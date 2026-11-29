@@ -276,7 +276,10 @@ sec("10. A FIAÇÃO NO APP");
      intenção da asserção (o furto passa a marca ao dado) fica, agora pela régua aMaoFoiVista. */
   t("o furto às escondidas passa a marca ao dado", /dado: \{ passou: true, escondido: !aMaoFoiVista\(/.test(app));
   t("a troca da frase diz a quitação", /comAQuitacao\(/.test(app));
-  t("a ficha lê as linhas da dívida (atrás da chave)", /asDividasDaFicha\(/.test(app));
+  /* 29/11 (Lote C2a da 18.ª): a bolsa lê as pendências (pendencias-a-vista.js), e são elas que leem as linhas da
+     dívida por asDividasDaFicha — a intenção (as dívidas chegam à ficha, atrás da chave) fica, um elo adiante */
+  const pend = readFileSync(new URL("../src/pendencias-a-vista.js", import.meta.url), "utf8");
+  t("a ficha lê as linhas da dívida (atrás da chave)", /asPendencias\(possesRef\.current/.test(app) && /asDividasDaFicha\(/.test(pend));
 }
 
 console.log(`\n${bons} ok, ${maus} falharam`);

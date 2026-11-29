@@ -52,6 +52,7 @@ import { ligarACena, asAcoesDaFrase } from "../o-ouvido.js";
 import { asDividasDaCena, asTransacoesDoVeredito, aCobrancaDaLeitura, aTransacaoDoPedido, aplicarAsTransacoes, nomesDasTransacoes, oVereditoDaRecusa, oVereditoDoQueVeio } from "../a-troca-por-transacao.js";
 import { oQualComRotulos, aEscolhaDoQual } from "../quem-esta-aqui.js";
 import { aLeitoraDecide, oDesempate, aRelidaSoPerde } from "../a-leitora.js";
+import { O_VEREDITO_DA_TROCA, deQuem } from "../o-veredito-da-troca.js";
 
 export const UMA_PORTA_SO = Object.freeze({
   /* o resultado lido na proposta da frase vale para o turno da mesma frase por este tempo (ms) */
@@ -63,8 +64,11 @@ export const UMA_PORTA_SO = Object.freeze({
     desiste: "🤝 Fica assim: nada muda de mão.",
     semTroco: "◉ Não há troco: nada foi pago aqui.",
     naoHa: "✋ Não há {coisa} aqui que se leve.",
-    /* a bancada da troca (B64): o que está à venda numa banca não se leva da banca sem pagar */
-    daBanca: "🛒 {Coisa} é de {Nome}: só sai da banca pago.",
+    /* a bancada da troca (B64): o que está à venda numa banca não se leva da banca sem pagar.
+       29/11 (Lote C2a da 18.ª): era «🛒 {Coisa} é de {Nome}: só sai da banca pago.» — uma segunda cara para a
+       mesma ação (e «de O Sino Rachado», rótulo cru). A linha é agora a do veredito da troca, com o preço */
+    daBanca: O_VEREDITO_DA_TROCA.tela.pegarAVenda,
+    daBancaSemPreco: O_VEREDITO_DA_TROCA.tela.pegarDono,
     ausente: "🤝 {Nome} não está aqui.",
     semCaminho: "🤝 Nada muda de mão.",
     /* 23/11 (as frases novas da bancada, N43): a moeda oferecida a quem é do grupo — a bolsa do grupo é uma só */
@@ -543,8 +547,9 @@ function decidir(o, sai, ctxT, cena, r0, R) {
     if (achado) return sai({ caminho: "recolher", recolher: Object.freeze([achado.id]) });
     /* a bancada da troca (B64): «pego a corda da banca» — a coisa está à venda, e da banca só sai paga */
     if (l.coisaTipo === "dele" && l.dono) {
-      const o2 = { Coisa: maiuscula(str(l.coisa)), Nome: semAposto(l.dono) };
-      return sai({ caminho: "nao", veredito: negada("daBanca", tpl(R.tela.daBanca, o2), tpl(R.fato.daBanca, o2)) });
+      const P = Math.max(0, Math.floor(Number(l.preco) || 0));
+      const o2 = { Coisa: maiuscula(str(l.coisa)), Nome: semAposto(l.dono), doDono: deQuem(semAposto(l.dono)), P };
+      return sai({ caminho: "nao", veredito: negada("daBanca", tpl(P > 0 ? R.tela.daBanca : R.tela.daBancaSemPreco, o2), tpl(R.fato.daBanca, o2)) });
     }
     if (l.coisaTipo !== "solta") return sai({ caminho: "nao", veredito: negada("naoHa", tpl(R.tela.naoHa, { coisa: str(l.coisa) || "isso" }), tpl(R.fato.naoHa, { coisa: str(l.coisa) || "isso" })) });
   }

@@ -233,8 +233,11 @@ export function oFurtoPorTransacao(o) {
   } catch { return vazio; }
 }
 
-/* oVereditoDoFurto(res, { alvo, coisa, vazia, semACoisa }) → o veredito, na forma de oVereditoDaTroca
-   (a linha e o fato das tabelas de O_VEREDITO_DA_TROCA: a voz é a mesma de sempre) */
+/* oVereditoDoFurto(res, { alvo, de, coisa, vazia, semACoisa }) → o veredito, na forma de oVereditoDaTroca
+   (a linha e o fato das tabelas de O_VEREDITO_DA_TROCA: a voz é a mesma de sempre). `de`: o id da vítima —
+   29/11 (Lote C2a da 18.ª): a origem da linha («Da bolsa», «Da banca», «Do caixa») sai do tipo de dono (o
+   prefixo do id: banca ou pessoa) e do que veio (só moeda, ou coisa), pela tabela `origemDoFurto` */
+const tipoDoDono = (id) => (str(id).startsWith(Q.lados.banca) ? "banca" : "pessoa");
 const nomeDoAlvo = (a) => maiuscula(str(a).split(",")[0]) || maiuscula(V.alvoSemNome);
 const doAlvoDe = (a) => { const n = str(a).split(",")[0].trim() || V.alvoSemNome; const m = n.match(/^(o|a|os|as)\s+(.+)$/i); return m ? `${V.contracao[m[1].toLowerCase()]} ${m[2]}` : `de ${n}`; };
 export function oVereditoDoFurto(res, o) {
@@ -252,7 +255,8 @@ export function oVereditoDoFurto(res, o) {
     const ganho = [moedas ? `◉ ${moedas}` : "", ...itens].filter(Boolean).join(" e ");
     const mudou = [...(moedas ? [{ coisa: "moedas", quantos: moedas, de: Alvo, para: "heroi" }] : []), ...itens.map((x) => ({ coisa: x, quantos: 1, de: Alvo, para: "heroi" }))];
     const B = inteiro(obj(r.ficha) && r.ficha.moedas);
-    return Object.freeze({ tipo: "furto", estado: "aplicada", ficha: r.ficha, mudou: Object.freeze(mudou), linha: tpl(V.tela.furto, { Alvo, doAlvo, Ganho: ganho, B }), fato: tpl(V.fato.furto, { Alvo, doAlvo, Ganho: ganho }), veto });
+    const Origem = V.origemDoFurto[tipoDoDono(c.de)][itens.length ? "coisa" : "moedas"];
+    return Object.freeze({ tipo: "furto", estado: "aplicada", ficha: r.ficha, mudou: Object.freeze(mudou), linha: tpl(V.tela.furto, { Origem, Alvo, doAlvo, Ganho: ganho, B }), fato: tpl(V.fato.furto, { Alvo, doAlvo, Ganho: ganho }), veto });
   } catch { return null; }
 }
 

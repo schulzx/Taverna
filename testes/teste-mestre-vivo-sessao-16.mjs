@@ -366,7 +366,10 @@ sec("§7 a bancada da troca — o que o jogo jogado mostrou");
     ["peço à Prudence o nome do homem de manto cinza", (r) => !r.troca && !r.veredito, "pedir um nome é conversa, nunca um item inventado (L07)"],
     ["dou duas moedas à Mercy Quintus", (r) => r.caminho === "nao" && /Mercy Quintus não está aqui/.test(r.veredito.linha), "quem está longe: a linha diz que não está (B45)"],
     ["devolvo o símbolo sagrado riscado à Mercy", (r) => r.caminho === "nao" && /Mercy não está aqui/.test(r.veredito.linha), "«à Mercy» (com crase) também é o nome de fora (B80)"],
-    ["pego a corda da banca e saio andando", (r) => r.caminho === "nao" && /só sai da banca pago/.test(r.veredito.linha), "o que está à venda não se leva da banca (B64)"],
+    /* MOVIDA em 29/11 (Lote C2a da 18.ª), e o motivo: «só sai da banca pago» era uma segunda cara da mesma ação (o veredito
+       da troca dizia «levar sem pedir é furto»), e trazia «de O Sino Rachado». A linha é uma só, com o dono pelo nome e o
+       preço; a intenção (o que está à venda não se leva da banca) fica */
+    ["pego a corda da banca e saio andando", (r) => r.caminho === "nao" && /levar sem pedir é furto/.test(r.veredito.linha) && !/de O /.test(r.veredito.linha), "o que está à venda não se leva da banca (B64)"],
     ["dou três flechas à Lavinia", (r) => r.caminho === "nao" && /não tem flecha/.test(r.veredito.linha), "o número antes do nome: «flechas» é coisa, e você não tem (B44)"],
     ["Lavinia, fica com o símbolo, de presente", (r) => r.caminho === "aplicado" && r.leitura.subtipo === "dar", "«de presente» é dar (B41)"],
     /* MOVIDA em 23/11 (etapa 6), e o motivo: a leitura continua cobrar; sem dívida de Cornelius no registro, a resposta

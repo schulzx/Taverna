@@ -127,12 +127,20 @@ export const A_REACAO_DA_VITIMA = Object.freeze({
     devolvida: "{Nome} tem {Coisa} de volta, e o assunto morre aí.",
     recusou: "{Nome} não recebeu o que pediu.",
   }),
+  /* 29/11 (Lote C2a da 18.ª): a reação inteira tem cara na tela — a falta (T47: «nada» na tela), o
+     silêncio de quem viu e a coisa devolvida. O preço de cada saída (pagar, recusar, devolver,
+     deixar passar) e a paciência que resta não estão aqui: saem de pendencias-a-vista.js, da MESMA
+     pendência que a bolsa mostra, e vêm colados à linha do evento (comAsSaidas) */
   tela: Object.freeze({
     denunciar: "{Nome} foi contar {Quem} o que você lhe tomou.",
     denunciarComLei: " Você é procurado em {Cidade} (◉ {Recompensa} pela sua cabeça, por {Dias} dias).",
-    cobrar: "{Nome} viu você tomar {Coisa}. {Nome} quer {Preco} para guardar segredo: pague, ou recuse.",
+    cobrar: "{Nome} viu você tomar {Coisa} e quer {Preco} para guardar segredo.",
     confrontar: "{Nome} viu você tomar {Coisa} e quer de volta.",
+    calar: "{Nome} viu você tomar {Coisa} e guardou silêncio; mas já olha para você de outro jeito.",
+    falta: "{Nome} deu pela falta de {Coisa}, sem saber quem foi.",
     paga: "{Nome} guarda o segredo.",
+    devolvida: "{Nome} tem {Coisa} de volta, e o assunto morre aí.",
+    /* a recusa não tem linha própria: a denúncia que ela abre vem logo a seguir, e diz tudo (a bancada leu «não pagou» como negativa) */
   }),
   quemSemLei: "a quem quisesse ouvir",
   contracao: Object.freeze({ a: "à", o: "ao", as: "às", os: "aos" }),

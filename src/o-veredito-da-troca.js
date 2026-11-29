@@ -166,6 +166,10 @@ export const O_VEREDITO_DA_TROCA = Object.freeze({
   /* O QUE A TELA DIZ (a voz da mesa: «você», nunca o nome do mecanismo) */
   tela: Object.freeze({
     pegarDono: "✋ Isso é {doDono}: levar sem pedir é furto.",
+    /* 29/11 (a décima oitava sessão, T7: «Isso é da corda»): o que está à venda (na banca, ou com quem vende) é do dono,
+       e a linha diz o preço que ele pede (o veredito antes do clique). É a ÚNICA cara de «pegar o que está à venda»:
+       a porta única (motor/uma-porta-so.js) usa esta mesma linha. `pegarDono` fica para o que não tem preço */
+    pegarAVenda: "🛒 {Coisa} é {doDono} e custa ◉ {P}: levar sem pedir é furto.",
     /* a nona sessão (T25, T26, T28, T58): a mesma frase para um mapa molhado, um remo e um frasco «soava a erro» — a negativa diz a coisa */
     pegarInventado: Object.freeze(["✋ Não há {coisa} aqui que se leve: fica onde está.", "✋ {Coisa} fica onde está: não é coisa de se levar."]),
     companheiroDa: "🤝 {Nome} passa a você: {Coisa}.",
@@ -193,7 +197,9 @@ export const O_VEREDITO_DA_TROCA = Object.freeze({
     deGracaNaoTem: "🎁 {Alvo} não tem {coisa} para dar.",
     dar: "🤝 {Coisa} agora é de {Quem}.",
     fiado: "⛔ Fiado não: aqui se paga na hora.",
-    furto: "🤲 Da bolsa {doAlvo}: {Ganho} (bolsa: ◉ {B}).",
+    /* 29/11 (Lote C2a da 18.ª): «Da bolsa do Sino Rachado» quando a coisa saiu de uma banca — a origem sai da
+       forma da transação (que tipo de dono, que coisa), pela tabela `origemDoFurto` */
+    furto: "🤲 {Origem} {doAlvo}: {Ganho} (bolsa: ◉ {B}).",
     furtoVazio: "🤲 A bolsa {doAlvo} estava quase vazia: nada que valha levar.",
     furtoSemACoisa: "🤲 {Alvo} não tinha {Coisa} com ele: a mão volta vazia.",
     deGraca: "🎁 {Alvo} lhe dá: {Coisa}.",
@@ -273,6 +279,11 @@ export const O_VEREDITO_DA_TROCA = Object.freeze({
      sistema não lia. O nome vem de quem está (presentes), ou do papel dito na
      frase, com o artigo dela; a contração sai daqui («de» + «o» = «do»). */
   contracao: Object.freeze({ o: "do", a: "da", os: "dos", as: "das" }),
+  /* DE ONDE SAIU O FURTO (29/11): pelo tipo de dono (a pessoa, a banca) e pelo que veio (só moeda, ou coisa) */
+  origemDoFurto: Object.freeze({
+    pessoa: Object.freeze({ moedas: "Da bolsa", coisa: "Da bolsa" }),
+    banca: Object.freeze({ moedas: "Do caixa", coisa: "Da banca" }),
+  }),
   contracaoA: Object.freeze({ o: "ao", a: "à", os: "aos", as: "às" }),
   alvoSemNome: "quem estava ao seu lado",
   papelNaFrase: /\b(?:(do|da|dos|das|ao|aos|a|as)\s+)(?:(?:um|uma) (?:dos|das) |(?:o |a )?(?:outr[oa]s?) )?([a-z]{4,})\b/g,
@@ -1041,12 +1052,17 @@ export function oVereditoDaTroca(frase, ctx) {
       const pres = arr(c.presentes).map(str).filter(Boolean);
       /* a nona sessão, T27: o frasco de sais da banca é da banca (era «não é coisa que valha levar», dito de um frasco de ◉ 40) */
       const daBanca = arr(c.bancas).map(obj).find((b) => b && arr(b.estoque).some((x) => obj(x) && x.nome && (nomeiaOItem(coisa, x.nome) || nomeiaOItem(frase, x.nome))));
-      const quemBanca = daBanca ? (() => { const q = quemDaFrase(frase, pres); return q ? maiuscula(q.nome) : str(daBanca.nome); })() : "";
-      const dono = quemBanca || (it.dono && it.dono !== "?" ? pres.find((p) => primeiro(p) === it.dono) : "");
+      /* 29/11 (a décima oitava sessão, T7: «Isso é da corda»): o papel que a frase diz só é o dono quando não é a
+         própria coisa, nem a própria banca, nem nada do estoque dela; senão, o dono é a banca — pela forma da posse, não pela frase */
+      const ehACoisa = (n) => { const w = sem(n).replace(/^(o|a|os|as)\s+/, ""); return !!w && (sem(coisa).includes(w) || sem(daBanca && daBanca.nome).split(" ").includes(w) || arr(daBanca && daBanca.estoque).some((x) => obj(x) && sem(x.nome).includes(w))); };
+      const quemBanca = daBanca ? (() => { const q = quemDaFrase(frase, pres); return q && !ehACoisa(q.nome) ? maiuscula(q.nome) : ""; })() : "";
+      const aBanca = daBanca && !quemBanca ? str(daBanca.nome) : "";
+      const precoDaBanca = aBanca ? Number((arr(daBanca.estoque).map(obj).find((x) => x && x.nome && (nomeiaOItem(coisa, x.nome) || nomeiaOItem(frase, x.nome))) || {}).preco) || 0 : 0;
+      const dono = quemBanca || aBanca || (it.dono && it.dono !== "?" ? pres.find((p) => primeiro(p) === it.dono) : "");
       const semDono = doOriginal(frase, dono ? coisa.replace(/\s+(?:de|da|do)\s+[a-z]{3,}$/, "") : coisa);
       /* \`coisa\`: o conferente corta a prosa que a põe na mochila */
       if (dono) {
-        return Object.freeze({ ...negada("pegar", "dono", tpl(T.pegarDono, { Coisa: maiuscula(semDono), Dono: dono, doDono: deQuem(dono.charAt(0).toLowerCase() === dono.charAt(0) ? dono : (/^(O|A|Os|As) /.test(dono) ? dono.charAt(0).toLowerCase() + dono.slice(1) : dono)) }), tpl(F.pegarDono, { coisa: semDono, Dono: dono, doDono: deQuem(/^(O|A|Os|As) /.test(dono) ? dono.charAt(0).toLowerCase() + dono.slice(1) : dono) }), tpl(X.pegar, { coisa: semDono })), coisa: semDono });
+        return Object.freeze({ ...negada("pegar", "dono", tpl(precoDaBanca > 0 ? T.pegarAVenda : T.pegarDono, { P: precoDaBanca, Coisa: maiuscula(semDono), Dono: dono, doDono: deQuem(dono.charAt(0).toLowerCase() === dono.charAt(0) ? dono : (/^(O|A|Os|As) /.test(dono) ? dono.charAt(0).toLowerCase() + dono.slice(1) : dono)) }), tpl(F.pegarDono, { coisa: semDono, Dono: dono, doDono: deQuem(/^(O|A|Os|As) /.test(dono) ? dono.charAt(0).toLowerCase() + dono.slice(1) : dono) }), tpl(X.pegar, { coisa: semDono })), coisa: semDono });
       }
       const L = tpl(T.pegarInventado[Math.floor(sorteDe(`${chave}|pegar`) * T.pegarInventado.length)], { coisa: semDono, Coisa: maiuscula(semDono) });
       return Object.freeze({ ...negada("pegar", "inventado", L, tpl(F.pegarInventado, { coisa: semDono }), tpl(X.pegar, { coisa: semDono })), coisa: semDono });
@@ -1168,7 +1184,7 @@ export function oVereditoDaTroca(frase, ctx) {
       const nova = { ...ficha, moedas, ...(b.item ? { inventario: [...arr(ficha.inventario), b.item] } : {}) };
       const ganho = [b.moedas ? `◉ ${b.moedas}` : "", b.item].filter(Boolean).join(" e ");
       const mudou = [...(b.moedas ? [{ coisa: "moedas", quantos: b.moedas, de: Alvo, para: "heroi" }] : []), ...(b.item ? [{ coisa: b.item, quantos: 1, de: Alvo, para: "heroi" }] : [])];
-      return aplicada("furto", nova, mudou, tpl(T.furto, { Alvo, doAlvo, Ganho: ganho, B: moedas }), tpl(F.furto, { Alvo, doAlvo, Ganho: ganho }), X.furto);
+      return aplicada("furto", nova, mudou, tpl(T.furto, { Origem: V.origemDoFurto.pessoa[b.item ? "coisa" : "moedas"], Alvo, doAlvo, Ganho: ganho, B: moedas }), tpl(F.furto, { Alvo, doAlvo, Ganho: ganho }), X.furto);
     }
 
     if (it.tipo === "tomar") {

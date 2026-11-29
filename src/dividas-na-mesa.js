@@ -170,7 +170,7 @@ export function comAQuitacao(v, transacoes, antes, depois, nomes) {
 }
 
 /* ============================================================
-   asDividasDaFicha(posses, ctx) → [{ texto, vencida }]
+   asDividasDaFicha(posses, ctx) → [{ texto, vencida, chave }]
    O que o herói deve e o que lhe devem (abertas), para a ficha. ctx:
    { dia, nomes: { id: nome } }. A restituição do que se tomou não entra
    (quem tomou sabe; o mundo é que pode lembrar).
@@ -185,7 +185,8 @@ export function asDividasDaFicha(posses, ctx) {
     const out = [];
     const linha = (k, quem, x) => {
       const Vence = x.venceu ? tpl(D.ficha.vencida, { Prazo: x.venceu }) : x.prazo ? tpl(D.ficha.prazo, { Prazo: x.prazo }) : "";
-      out.push(Object.freeze({ texto: tpl(D.ficha[k], { Coisa: aCoisa({ ...x.oQue, quantos: x.quanto }), Nome: nome(quem), Vence }), vencida: !!x.venceu }));
+      /* `chave` (29/11, pendencias-a-vista.js): quem e que coisa — a mesma linha somada tem a mesma chave entre dois turnos */
+      out.push(Object.freeze({ texto: tpl(D.ficha[k], { Coisa: aCoisa({ ...x.oQue, quantos: x.quanto }), Nome: nome(quem), Vence }), vencida: !!x.venceu, chave: `div|${k}|${quem}|${x.k}` }));
     };
     const porQuem = (lista, lado) => { const ids = []; for (const d of lista) if (!ids.includes(d[lado])) ids.push(d[lado]); return ids; };
     const deve = Dv.deve.filter((d) => !ehRestituicao(d)), recebe = Dv.aReceber.filter((d) => !ehRestituicao(d));

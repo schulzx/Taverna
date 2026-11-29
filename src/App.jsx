@@ -127,10 +127,11 @@ import { garantirPessoas } from "./quem-e-quem.js";
 import { garantirPosses, posseDe, QUEM_TEM_O_QUE } from "./quem-tem-o-que.js";
 import { oDesafioDaTrocaAoDado, quemTemACoisa, aCoisaNaPosse } from "./o-que-e-de-outro.js";
 import { aplicarAsTransacoes, nomesDasTransacoes, oVereditoDaRecusa, oVereditoDoQueVeio, oLadoDaTroca } from "./a-troca-por-transacao.js";
-import { asLinhasDasDividas, quemEstaNaMesa, comAQuitacao, asDividasDaFicha } from "./dividas-na-mesa.js";
+import { asLinhasDasDividas, quemEstaNaMesa, comAQuitacao } from "./dividas-na-mesa.js";
 import { comAsDividasDaQuest, semAsDividasDerivadas, oFurtoPorTransacao, oVereditoDoFurto, aCompraNaBanca, oPagamentoABanca, aCompraNoBalcao, aVendaNaBanca, oQueOMundoDa, asChavesQuePagaram, aChaveDoCaminho } from "./os-caminhos-da-posse.js";
 import { asReacoesDoTurno, asLinhasDaReacao, asLinhasDoTurno, comAAfeicaoCaida, aMaoFoiVista } from "./a-reacao-da-vitima.js";
 import { aMaoDoTurno, oRetratoDaMao } from "./a-mao-do-turno.js";
+import { asPendencias, comAsSaidas, asNovidadesAVista, comoDitas } from "./pendencias-a-vista.js";
 import { A_CENA_DO_OUVIDO } from "./motor/a-cena-do-ouvido.js";
 import { idDoLugar } from "./livro-de-factos.js";
 import { chamadoDoMomento, chamadoQueOMundoProvoca } from "./a-cena-do-jogo.js";
@@ -6015,6 +6016,8 @@ export default function Taverna() {
   const compradorDaVendaRef = useRef(null); // 22/11 (a décima sessão): quem a frase de vender diz que compra ({ item, rotulo }) — bilhete, nunca vai ao save
   /* 22/11 (a décima terceira sessão, E1): a bolsa da última vez que o Narrador foi chamado — bilhete, nunca vai ao save */
   const bolsaDoUltimoEnvioRef = useRef(null);
+  /* 29/11 (Lote C2a da 18.ª): o que a tela já disse das pendências ({ chave: marca }, pendencias-a-vista.js) — bilhete, nunca vai ao save */
+  const pendenciasVistasRef = useRef(null);
   const trocaDoTurnoRef = useRef(null);     // 21/11: o veredito da troca deste turno ({ frase, intencao, ctx, veredito }) — bilhete, nunca vai ao save
   const [crimeVereditoPendente, setCrimeVereditoPendente] = useState(null); // { texto, aoConfirmar, aoDeixar }
   const [npcs, setNpcs] = useState({});
@@ -11505,6 +11508,7 @@ export default function Taverna() {
         if (mf) porNaPautaDoTurno(mf);
         bolsaDoUltimoEnvioRef.current = retE;
       } catch (e) { calou("Mestre vivo · a mão do turno", e); }
+      pendenciasNoFio(null);
     }
     /* a sessão como arquivo: o que este turno vai gravar, juntado aqui */
     let turnoDaSessao = null;
@@ -19389,15 +19393,35 @@ export default function Taverna() {
       pessoas: vale("quem está", () => Object.fromEntries(((P && P.aqui) || []).filter((p) => p && p.id).map((p) => [p.id, { nome: p.nome, papel: p.papel || (mestreVivoLigado() && p.nome && npcsRef.current && npcsRef.current[p.nome] && typeof npcsRef.current[p.nome].papel === "string" ? npcsRef.current[p.nome].papel : "") }])), {}),
     };
   };
-  /* etapa 9: o que o herói deve e o que lhe devem, em texto simples na bolsa (a banca pelo nome dela) */
+  /* etapa 9: o que o herói deve e o que lhe devem, em texto simples na bolsa (a banca pelo nome dela).
+     29/11 (Lote C2a da 18.ª, pendencias-a-vista.js): a mesma linha diz TUDO o que está aberto no registro de
+     posse — as dívidas nos dois sentidos, a vítima que espera (o que exige, a paciência, o preço de cada
+     saída), a denúncia que segue, a falta dada. O urgente vem em vermelho, como a dívida vencida */
+  const pendenciasAgora = () => {
+    const nomes = {};
+    try { for (const b of (Array.isArray(mercadoAqui) ? mercadoAqui : [])) if (b && b.id != null && b.nome) nomes["banca|" + b.id] = b.nome; } catch (e) { calou("a ficha · os nomes das bancas", e); }
+    let cidade = "";
+    try { const cP = cidadeAtualRef.current && !jornadaRef.current ? cidadeDoMapa(cidadeAtualRef.current) : null; cidade = (cP && cP.nome) || ""; } catch (e) { calou("as pendências · a cidade", e); }
+    return asPendencias(possesRef.current, { dia: diaRef.current, turno: turnoDeRegistroRef.current, nomes, lei: leiRef.current, cidade });
+  };
   const dividasDaFichaAgora = () => {
     if (!mestreVivoLigado()) return null;
     try {
-      const nomes = {};
-      try { for (const b of (Array.isArray(mercadoAqui) ? mercadoAqui : [])) if (b && b.id != null && b.nome) nomes["banca|" + b.id] = b.nome; } catch (e) { calou("a ficha · os nomes das bancas", e); }
-      const l = asDividasDaFicha(possesRef.current, { dia: diaRef.current, nomes });
+      const l = pendenciasAgora().map((p) => ({ texto: p.texto, vencida: p.urgente }));
       return l.length ? l : null;
     } catch (e) { calou("a ficha · as dívidas", e); return null; }
+  };
+  /* o que mudou nas pendências desde a última vez que a tela falou (a paciência que desceu, a dívida nova ou
+     vencida) vira a linha de sistema no fio; `ditas`: as chaves que o evento deste turno acabou de dizer */
+  const pendenciasNoFio = (ditas) => {
+    if (!mestreVivoLigado()) return;
+    try {
+      const ps = pendenciasAgora();
+      const base = Array.isArray(ditas) && ditas.length ? comoDitas(pendenciasVistasRef.current, ps, ditas) : pendenciasVistasRef.current;
+      const n = asNovidadesAVista(base, ps);
+      pendenciasVistasRef.current = n.vistas;
+      if (n.linhas.length) pushMsgs(n.linhas.map((texto) => ({ autor: "sistema", texto })));
+    } catch (e) { calou("as pendências à vista · o fio", e); }
   };
   const posAPosse = (res, pos) => {
     possesRef.current = semAsDividasDerivadas(res.posses);
@@ -19468,8 +19492,13 @@ export default function Taverna() {
         }
         return lei;
       });
-      const telas = r.eventos.map((e, i) => asLinhasDaReacao(e, { lei: leis[i] }).tela).filter(Boolean);
+      /* 29/11 (Lote C2a da 18.ª): a linha do evento diz também o preço de cada saída e a paciência (a MESMA
+         pendência que a bolsa mostra, pendencias-a-vista.js) */
+      let psR = [];
+      try { psR = pendenciasAgora(); } catch (e) { calou("a reação da vítima · as pendências", e); psR = []; }
+      const telas = comAsSaidas(r.eventos.map((e, i) => ({ texto: asLinhasDaReacao(e, { lei: leis[i] }).tela, chave: e.chave })), psR);
       if (telas.length) pushMsgs(telas.map((texto) => ({ autor: "sistema", texto })));
+      pendenciasNoFio(r.eventos.map((e) => e.chave));
       const paR = asLinhasDoTurno(r.eventos, leis);
       if (paR) porNaPautaDoTurno(paR);
       try { salvar({ posses: possesRef.current, lei: leiRef.current, npcs: npcsRef.current }); } catch (e) { calou("a reação da vítima · gravar", e); }
@@ -19708,7 +19737,7 @@ export default function Taverna() {
           const coisaF = (tr.intencao && tr.intencao.coisa) || "";
           const fF = oFurtoPorTransacao({ vitima, coisa: coisaF, posse: posseDe(vitima, posF.posses, pers, { ...posF, bancas: bancasT }), turno: turnoDeRegistroRef.current, frase });
           const resF = fF.transacoes.length ? aplicarNaPosse("o furto", fF.transacoes, pers, { bancas: bancasT, dado: { passou: true, escondido: !aMaoFoiVista({ porPouco: !!vista }) }, onde: (lugarRef.current && lugarRef.current.nome) || cidadeAtualRef.current || "" }) : null;
-          const vF = oVereditoDoFurto(resF, { alvo: nomeVF, coisa: coisaF, vazia: fF.vazia || !!(fF.transacoes.length && !(resF && resF.ok)), semACoisa: fF.semACoisa });
+          const vF = oVereditoDoFurto(resF, { alvo: nomeVF, de: vitima, coisa: coisaF, vazia: fF.vazia || !!(fF.transacoes.length && !(resF && resF.ok)), semACoisa: fF.semACoisa });
           if (vF) v = vF;
         }
       }

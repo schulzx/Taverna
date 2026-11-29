@@ -116,7 +116,11 @@ sec("3. A COBRANÇA DO SILÊNCIO");
   const dv = dividasDe(r.posses, "heroi").deve.find((d) => d.id.startsWith(R.divida.prefixo));
   t("o veredito antes: a cobrança é uma dívida aberta com ela, do preço, no registro", !!dv && dv.para === VITIMA && dv.quanto === preco && dv.oQue.tipo === "moedas" && dv.origem === R.divida.origem, J(r.posses.dividas));
   const l = asLinhasDaReacao(e);
-  t("a linha da tela diz o preço ANTES de o herói aceitar", l.tela.includes(`◉ ${preco}`) && /pague, ou recuse/.test(l.tela), l.tela);
+  /* 29/11 (Lote C2a da 18.ª): o «pague, ou recuse» saiu da tela da reação — o preço de cada saída (pagar,
+     recusar) e a paciência vêm agora da MESMA pendência que a bolsa mostra (pendencias-a-vista.js), colados à
+     linha do evento por comAsSaidas. A intenção (o preço ANTES de aceitar) fica: aqui o preço na linha; os dois
+     lados, em teste-pendencias-a-vista.mjs §4 */
+  t("a linha da tela diz o preço ANTES de o herói aceitar", l.tela.includes(`◉ ${preco}`) && /para guardar segredo/.test(l.tela), l.tela);
   t("o fato do Narrador diz o preço e o que acontece nos dois lados", l.fato.includes(`◉ ${preco}`) && /pagar/.test(l.fato) && /recusar/.test(l.fato));
   t("a reação fica pendente, com o prazo da tabela em turnos", r.reacoes.porChave[e.chave].estado === "pendente" && r.reacoes.porChave[e.chave].ate === 10 + R.reacoes.cobrar.prazo);
   /* pagar: a transação «devido» pela porta única (a mesma de «pago … à Fulana») */
@@ -197,7 +201,11 @@ sec("7. AS LINHAS E A AFEIÇÃO");
   t("a denúncia com lei: quem, a cidade, a recompensa e os dias (de crime.js)", /contar à guarda da cidade/.test(com.fato) && /procurado em Vau/.test(com.fato) && /22 moedas/.test(com.fato) && /◉ 22/.test(com.tela), J(com));
   const sem = asLinhasDaReacao(den, {});
   t("a denúncia sem lei (fora de cidade): só o fato, sem procurado", !/procurado/.test(sem.fato) && sem.fato.includes(R.quemSemLei));
-  t("calar e falta não têm linha de tela (o Narrador narra)", asLinhasDaReacao({ tipo: "calar", nome: "Bento", coisa: "x" }).tela === "" && asLinhasDaReacao({ tipo: "falta", nome: "Bento", coisa: "x" }).tela === "");
+  /* 29/11 (Lote C2a da 18.ª): a asserção virou. Na 18.ª sessão a falta do Kael foi registrada e a tela não disse
+     nada (T47), e a vítima que cala sente-se só pelo efeito (a afeição cai) — o jogador precisa saber que ela viu.
+     A intenção que fica: a falta NÃO diz quem foi, e nenhuma das duas tem preço a pagar */
+  const lCalar = asLinhasDaReacao({ tipo: "calar", nome: "Bento", coisa: "x" }).tela, lFalta = asLinhasDaReacao({ tipo: "falta", nome: "Bento", coisa: "x" }).tela;
+  t("calar e falta têm linha de tela: a falta sem dizer quem foi, e nenhuma com preço", /guardou silêncio/.test(lCalar) && /sem saber quem foi/.test(lFalta) && !/◉/.test(lCalar + lFalta), J([lCalar, lFalta]));
   const pa = asLinhasDoTurno([den, { tipo: "calar", nome: "Ione", coisa: "x" }, { tipo: "falta", nome: "A", coisa: "x" }, { tipo: "falta", nome: "B", coisa: "y" }]);
   t("a pauta: secção da tabela, com teto de linhas", pa[R.secao].length === R.teto.eventos);
   t("a secção existe na pauta de um turno", Object.prototype.hasOwnProperty.call(PAUTA_DE_UM_TURNO.secoes || PAUTA_DE_UM_TURNO, R.secao) || J(PAUTA_DE_UM_TURNO).includes(`"${R.secao}"`));
