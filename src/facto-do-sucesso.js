@@ -81,7 +81,7 @@ export const FACTO_DO_SUCESSO = Object.freeze({
   frases: Object.freeze({
     passo: "{o}",
     achado: "escondido aqui: {o}, {onde}",
-    livro: "o que já sabes de {nome}: {linhas}",
+    livro: "o que você já sabe de {nome}: {linhas}",
     bestiario: Object.freeze({
       rasto: "sinais de {nome} por aqui: {sinal}",
       saber: "{nome}: {desc}; {comportamento}",
@@ -107,11 +107,11 @@ export const FACTO_DO_SUCESSO = Object.freeze({
   }),
   /* o livro: as partes de uma entrada de lugar e de pessoa, em frase */
   doLivro: Object.freeze({
-    esteve: "estiveste lá {vezes}",
-    descobriu: "o segredo de lá caiu contigo",
-    favor: "deve-te um favor",
-    falou: "falaste com {quem} {vezes}",
-    derrotado: "caiu às tuas mãos ({como})",
+    esteve: "você esteve lá {vezes}",
+    descobriu: "você descobriu o segredo de lá",
+    favor: "deve um favor a você",
+    falou: "você falou com {quem} {vezes}",
+    derrotado: "caiu pelas suas mãos ({como})",
   }),
   vezes: Object.freeze({ uma: "uma vez", muitas: "{n} vezes" }),
   /* S19 (defeito 4): a pergunta que é sobre o sítio onde se está («o que sei

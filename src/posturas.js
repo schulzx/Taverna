@@ -70,7 +70,7 @@ export const POSTURAS = [
     (l) => l.termometro === "afogando" || l.derrotasComFama,
     { inimigos: "se aproveitam: perseguem quem recua, emboscam feridos, exigem mais na rendição",
       gente: "a fé curta some; o humilde ajuda escondido", poderosos: "cobram agora o que esperariam meses; convites viram intimações",
-      mercado: "compra teu espólio por menos; o penhor aparece como solução", oraculo: "crédito e favor perdem um degrau; apelar à piedade ganha um",
+      mercado: "compra seu espólio por menos; o penhor aparece como solução", oraculo: "crédito e favor perdem um degrau; apelar à piedade ganha um",
       encontros: "abutres: batedores escolhem alvos mancando", portas: "as douradas fecham; as de madeira abrem",
       sementes: "a mão estendida: a ajuda que chega TEM dono e preço, e vira semente" }),
 
@@ -101,17 +101,17 @@ export const POSTURAS = [
   P("festa", "A Festa", 1, -1,
     (l) => l.pesoRecente === "gloria",
     { inimigos: "somem das ruas — hoje não; os espertos usam a festa para agir onde ninguém olha",
-      gente: "brindes, canções com teu nome (metade errada), abraços de estranhos", poderosos: "querem estar no teu retrato: honras públicas, promessas de praça",
+      gente: "brindes, canções com seu nome (metade errada), abraços de estranhos", poderosos: "querem estar no seu retrato: honras públicas, promessas de praça",
       mercado: "desconto de gratidão hoje — e amanhã o dobro de pedidos", oraculo: "quase tudo social ganha um degrau; discrição é impossível",
-      encontros: "peregrinos chegando para VER você; impostores usando teu nome", portas: "escancaradas, inclusive as que não deviam: é o dia de pedir o absurdo",
+      encontros: "peregrinos chegando para VER você; impostores usando seu nome", portas: "escancaradas, inclusive as que não deviam: é o dia de pedir o absurdo",
       sementes: "planta rápido e raso: na multidão todo sinal passa, e paga barato" }),
 
   P("apice", "O Ápice", 3, -3,
     (l) => (l.termometro === "folgado" || l.termometro === "passeando") && l.famaAlta,
     { inimigos: "receosos: rendem-se mais cedo, fogem de luta justa, só atacam com vantagem clara ou reforço",
-      gente: "bajulação, pedidos, crianças imitando teu gesto", poderosos: "cortejam E vigiam: um herói grande demais é um problema de Estado",
+      gente: "bajulação, pedidos, crianças imitando seu gesto", poderosos: "cortejam E vigiam: um herói grande demais é um problema de Estado",
       mercado: "o preço de herói: tudo sobe para quem pode pagar", oraculo: "portas sociais ganham um degrau; passar despercebido perde dois",
-      encontros: "caçadores de fama: o duelista que quer o teu nome no cartaz dele", portas: "todas abertas — e cada uma cobra presença",
+      encontros: "caçadores de fama: o duelista que quer o seu nome no cartaz dele", portas: "todas abertas — e cada uma cobra presença",
       sementes: "planta a da inveja e o preço da onda cobra de verdade" }),
 
   P("escassez", "A Escassez", 6, +1,
@@ -128,7 +128,7 @@ export const POSTURAS = [
       gente: "curiosidade: é ele? — pedidos pequenos para ver se o boato é verdade", poderosos: "o primeiro olheiro: alguém importante mandou perguntar quem você é",
       mercado: "o primeiro fiado, pequeno, para ver se você honra", oraculo: "neutro: o mundo ainda decide o que você é",
       encontros: "rivais da mesma estatura, medindo", portas: "entreabertas: entra quem prova, e a prova aparece",
-      sementes: "planta as de origem: alguém do teu passado ouviu teu nome" }),
+      sementes: "planta as de origem: alguém do seu passado ouviu seu nome" }),
 
   P("bonanca", "A Bonança", 2, 0,
     (l) => l.termometro === "passeando" && l.semRelogio,
@@ -234,7 +234,7 @@ export function viesDoOraculo(posturaId, tipo) {
 const FATOR_MERCADO = {
   apice: { compra: { fator: 1.25, porque: "o preço de herói: sobe para quem pode pagar" } },
   festa: { compra: { fator: 0.85, porque: "desconto de gratidão, só hoje" } },
-  crise: { vende: { fator: 0.75, porque: "compram teu espólio por menos, sabendo do aperto" } },
+  crise: { vende: { fator: 0.75, porque: "compram seu espólio por menos, sabendo do aperto" } },
   escassez: { compra: { fator: 1.2, porque: "escassez: comida e lenha caras" } },
   suspeita: { vende: { fator: 0.85, porque: "pagam menos a quem não confiam" } },
 };

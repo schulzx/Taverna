@@ -87,16 +87,28 @@ const MARCAS = [
 /* Os catálogos que LEEM a frase do jogador: o que ele escreve em PT-PT
    continua a valer. Isenta as strings dentro da variável/chave `nome`. */
 const ISENTOS = [
-  /* Nenhum hoje: os catálogos de leitura do projeto são regex (literais, que
+  { arquivo: "src/o-trato-por-voce.js", nome: "O_TRATO",
+    motivo: "28/11 (Lote C1): é a tabela do órgão que passa o «tu» da prosa a «você» — as formas da 2.ª pessoa são o que ele procura, não voz do sistema" },
+  /* Antes de 28/11, nenhum: os catálogos de leitura do projeto são regex (literais, que
      o varredor não lê, ou fontes em string, que ehRegex reconhece). Quando um
      catálogo de PALAVRAS do jogador em string aparecer, entra aqui:
      { arquivo, nome, motivo }. */
 ];
 /* uma frase exata, com o motivo */
 const FRASES = [
-  { frase: "Os de cima são tratados por «vós», e os iguais, por «tu»; xingar um deus em voz alta ainda é chamar desgraça para a casa.",
-    motivo: "lexico-do-mundo.js: diz como a gente daquele mundo se trata — a palavra «tu» é o assunto, não a voz do sistema" },
+  /* 28/11 (Lote C1): saiu a única que morava aqui — a linha do léxico que
+     dizia como «se trata aos iguais» já tinha mudado de texto (a isenção
+     não a cobria mais), e era ela que ensinava o «tu» ao Narrador: o
+     COMO SE FALA vai ao prompt, e o herói é um igual. Reescrita em PT-BR. */
 ];
+
+/* ---------------- O TRATO, A ZERO (28/11, Lote C1) ----------------
+   A 18.ª sessão: o Narrador tratou o jogador por «tu» em 20 de 59 falas, e
+   as tabelas do motor semeavam-no («COMO SE FALA: tu aos iguais», «o que já
+   sabes», «estiveste lá», «teu nome»). As marcas de TRATAMENTO não têm teto
+   por arquivo: são zero em todo o src/, porque o Narrador copia o registo
+   que lê. A outra metade (a chegada) é src/o-trato-por-voce.js. */
+const TRATO_A_ZERO = new Set(["tu", "teu/tua", "ti/contigo", "-te (ênclise)", "verbo na 2.ª pessoa"]);
 /* arquivos que não são texto de jogo */
 const FORA = [/\/acervo\/.*\.json$/];
 
@@ -121,17 +133,17 @@ const TETO = {
   "src/acervo/artefactos-lote-1.js": 0,  /* 24/11/2026: PT-BR (as dádivas e os gestos dos artefatos) */
   "src/plano-do-vilao.js": 60,
   "src/subtramas.js": 35,
-  "src/lexico-do-mundo.js": 34,
+  "src/lexico-do-mundo.js": 33,  /* 28/11 (Lote C1): o «COMO SE FALA» do mundo de fantasia sem o «tu aos iguais» */
   "src/acervo/planos-lote-5.js": 0,  /* 24/11/2026: PT-BR */
   "src/acervo/planos-lote-4.js": 0,
   "src/nucleo.js": 23,
   "src/saida-da-luta.js": 0,  /* F4d (20/11): a ênclise europeia das falas do vencedor saiu toda */
-  "src/condicoes-da-quest.js": 17,
+  "src/condicoes-da-quest.js": 13,  /* 28/11 (Lote C1): o favor e o nome do herói em «você»/«seu» */
   "src/sessao.js": 13,
-  "src/facto-do-sucesso.js": 12,
+  "src/facto-do-sucesso.js": 6,  /* 28/11 (Lote C1): as linhas do livro em «você» */
   "src/motor/eco-do-turno.js": 10,
   "src/motor/o-mestre-chama.js": 10,
-  "src/posturas.js": 10,
+  "src/posturas.js": 1,  /* 28/11 (Lote C1): «teu» → «seu» nas ondas */
   "src/batidas.js": 9,
   "src/fichas.js": 9,
   "src/acampamento.js": 8,
@@ -193,7 +205,6 @@ const TETO = {
   "src/lexico.js": 1,
   "src/licenca.js": 1,
   "src/marca-da-porta.js": 1,
-  "src/mesa-posta.js": 1,
   "src/motor/a-proposta-da-frase.js": 1,
   "src/motor/aplicar.js": 1,
   "src/motor/o-mestre-pede.js": 1,
@@ -207,7 +218,6 @@ const TETO = {
   "src/salvaguardas.js": 1,
   "src/temporario.js": 1,
   "src/turno-no-servidor.js": 1,
-  "src/vilao.js": 1,
   "src/vozes.js": 1,
 };
 
@@ -321,6 +331,7 @@ if (isMain) {
   }
   const porArquivo = {};
   const porMarca = {};
+  const porTrato = {};
   let total = 0, erros = [];
   for (const a of arquivos) {
     const rel = path.relative(RAIZ, a).split(path.sep).join("/");
@@ -328,6 +339,7 @@ if (isMain) {
     if (erro) { erros.push(`${rel}: ${erro}`); continue; }
     if (achados.length) porArquivo[rel] = achados.length;
     for (const x of achados) porMarca[x.marca] = (porMarca[x.marca] || 0) + 1;
+    for (const x of achados) if (TRATO_A_ZERO.has(x.marca)) porTrato[rel] = (porTrato[rel] || 0) + 1;
     total += achados.length;
   }
   if (medir) {
@@ -342,6 +354,7 @@ if (isMain) {
   let mal = 0;
   const falha = (m) => { mal++; console.log("  XX  " + m); };
   if (erros.length) falha("arquivos que o parser não leu: " + erros.join("; "));
+  for (const [rel, n] of Object.entries(porTrato)) falha(`O TRATO: ${rel} trata o jogador por «tu» em ${n} lugar(es) — escreva com «você» (veja --listar ${rel}).`);
   for (const [rel, n] of Object.entries(porArquivo)) {
     const teto = TETO[rel] || 0;
     if (n > teto) falha(`SUBIU: ${rel} tem ${n} marcas de PT-PT, o teto é ${teto}. Escreva em PT-BR (veja --listar ${rel}).`);

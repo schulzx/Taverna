@@ -261,7 +261,7 @@ export const ARQUETIPOS = [
   {
     id: "santo_vivo", nome: "O Santo Vivo", peso: 2,
     nasceDe: (c, st) => (st.fama || 0) >= 55,
-    crenca: "milagre não admite concorrência, e o teu nome anda grande demais para o meu gosto",
+    crenca: "milagre não admite concorrência, e o seu nome anda grande demais para o meu gosto",
     metodo: "caridade em praça, milagres encenados e difamação sussurrada de todo rival de fé",
     quer: "ser a única boca por onde o divino fala nesta região — e você virou boca demais",
     assinaturas: ["curados que somem antes de qualquer reexame", "a esmola que vem com uma condição", "um milagre sempre na hora em que a praça olhava"],

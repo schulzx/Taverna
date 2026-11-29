@@ -262,7 +262,7 @@ export const CONDICOES = Object.freeze({
   deve_favor: Object.freeze({
     args: [A.lugar], le: ["livro"], facto: "favor", volta: false,
     portas: [P("src/motor/quests-do-turno.js", "oTurnoDasQuests", "as consequências das quests: o efeito «favor» escreve-o no livro de factos")],
-    texto: "ter {0} a dever-te um favor", nao: "nunca ficar com {0} a dever-te nada" }),
+    texto: "ter {0} devendo um favor a você", nao: "nunca ficar com {0} devendo nada a você" }),
   concluiu: Object.freeze({
     args: [A.lugar], le: ["base"], volta: false,
     portas: [P("src/mundo-base.js", "concluirLugar", "a masmorra que chegou ao fundo")],
@@ -284,7 +284,7 @@ export const CONDICOES = Object.freeze({
   sabe_nome: Object.freeze({
     args: [], le: ["vilao"], volta: false,
     portas: [P("src/plano-do-vilao.js", "reagirAoHeroi", "a reação que lhe ensina o nome do herói: o servo poupado que volta, a oferta aceite")],
-    texto: "que ele saiba o teu nome", nao: "sem que ele saiba o teu nome" }),
+    texto: "que ele saiba o seu nome", nao: "sem que ele saiba o seu nome" }),
   /* os dias contam-se do primeiro em que o herói viu a pessoa (os vistos do
      elenco guardam os últimos VISTOS.porPessoa dias distintos: por isso o
      teto é um a menos, e a conta nunca mente); quem o herói conhece de antes

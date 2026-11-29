@@ -289,6 +289,7 @@ import { vetosDoVeredito, andarOsVetos, canoneSemInvencao } from "./motor/correc
 import { lembrarOInventado } from "./motor/memoria-do-inventado.js";
 import { aLutaDaResposta } from "./motor/luta-do-turno.js";
 import { oPerigoDaResposta, aQuaseMorte, aMesaDoTurno } from "./motor/fecho-da-resposta.js";
+import { oTratoPorVoce } from "./o-trato-por-voce.js";
 import { aNemesisNaNarrativa, osVistosDaNarrativa, oTrabalhoPendente, aQueda, aEntrega } from "./motor/entrega-do-turno.js";
 import { portaAberta, oModoDoNarrador, oPesoPeloSistema, oPedidoDoModo, oCronistaChama } from "./motor/portas-do-narrador.js";
 import { lexicoDoMundo } from "./lexico-do-mundo.js";
@@ -11827,9 +11828,17 @@ export default function Taverna() {
          AQUI — antes de a narrativa chegar à tela e antes de ela entrar no
          histórico. O que o Mestre lembra na próxima vez é o texto corrigido,
          não o errado; era esse o furo de sempre corrigir só no turno seguinte. */
-      const narrativaFinal = (portaoRef.current || []).length
+      let narrativaFinal = (portaoRef.current || []).length
         ? await passarPeloPortao(resp.narrativa || "")
         : (resp.narrativa || "");
+      /* 28/11 (Lote C1, 18.ª sessão): O TRATO POR «VOCÊ» (src/o-trato-por-voce.js).
+         O Narrador tratou o jogador por «tu» em 20 de 59 falas; a ordem da
+         pessoa é PT-BR em tudo o que o jogador lê. Aqui, depois do portão (que
+         reescreve por IA) e antes da tela e do histórico — o que o Narrador
+         relê no turno seguinte já vem em «você», e não aprende o «tu» de si
+         mesmo. Para todos: é só passar texto a limpo, sem estado nem save, e
+         um commit desfaz. Se estourar, a prosa passa como veio. */
+      try { narrativaFinal = oTratoPorVoce(narrativaFinal); } catch (e) { calou("o trato por você", e); }
       /* o "anterior" do fecho é o que se leu, quando o Narrador fechou de outro jeito */
       try { const lido = fechoDaNarrativa(narrativaFinal); if (lido === "pergunta" || lido === "corte") fechoRef.current = lido; } catch (e) { calou("o fecho lido", e); }
       /* ONDA 1 DO CUSTO (13/10): no histórico vai a FRASE do jogador (e a

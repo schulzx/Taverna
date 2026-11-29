@@ -134,7 +134,7 @@ export const SITUACOES = [
   /* ---- VONTADE ---- */
   S("concentracao_ferido", "vontade", "Manter a concentração ferido", "vigor", "", "dano sofrido −; âncora de ritual +", "recurso", "a magia escapa — no turno em que mais fazia falta", ["manter a concentração", "segurar o feitiço", "não perder a magia"]),
   S("medo_lendario", "vontade", "Resistir ao medo do lendário", "presenca", "", "aliados de pé +; primeira vez −", "posicao", "hesita: age por último na rodada", ["resistir ao medo", "encarar o dragão", "não fugir", "coragem diante"], "fica de pé, e as mãos tremem na primeira troca"),
-  S("recusar_oferta", "vontade", "Recusar a oferta do inimigo", "presenca", "", "a oferta toca teu propósito −; testemunhas +", "info", "aceita 'só ouvir' — e o grupo viu aceitar", ["recusar a oferta", "resistir à tentação", "dizer não ao"]),
+  S("recusar_oferta", "vontade", "Recusar a oferta do inimigo", "presenca", "", "a oferta toca seu propósito −; testemunhas +", "info", "aceita 'só ouvir' — e o grupo viu aceitar", ["recusar a oferta", "resistir à tentação", "dizer não ao"]),
   S("velar_acordado", "vontade", "Velar acordado no velório", "vigor", "", "exaustão −; dever +", "condicao", "o cochilo — e a cidade repara quem dormiu", ["velar", "ficar acordado", "vigília do morto", "não dormir no velório"], "vela até o fim, e o corpo cobra no dia seguinte"),
   S("ponte_balanca", "vontade", "Atravessar a ponte que balança", "presenca", "", "vento −; corda-guia +; vertigem conhecida −", "posicao", "paralisa no meio: alguém precisa voltar", ["ponte", "travessia perigosa", "abismo embaixo", "corda bamba"], "atravessa, de joelhos e agarrado à corda"),
 ];

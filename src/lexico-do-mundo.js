@@ -131,7 +131,7 @@ export const LEXICO_DOS_GENEROS = Object.freeze({
       "O sangue nobre manda e o dinheiro compra: um plebeu rico vale mais que um cavaleiro pobre, mas nunca diante do rei.",
     ],
     comoSeFala: [
-      "Fala-se com vós aos de cima e tu aos iguais; xingar um deus em voz alta ainda é chamar desgraça para a casa.",
+      "Aos de cima, «senhor» e olhos baixos; entre iguais, fala-se reto e sem cerimônia; xingar um deus em voz alta ainda é chamar desgraça para a casa.",
       "O povo fala por provérbios e juramentos; nome de morto recente não se diz em voz alta à mesa.",
     ],
     continente: ["Valdória", "as Terras de Aldmar", "Ermagard", "o Reino Partido"],

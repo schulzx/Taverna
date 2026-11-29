@@ -129,7 +129,9 @@ sec("4. a pauta: o momento do fio, O QUE VOLTA e O FECHO");
 
 sec("5. depois da resposta, o fecho lido");
 {
-  const iNar = pos("const narrativaFinal = (portaoRef.current || []).length");
+  /* 28/11 (Lote C1): a âncora dizia «const narrativaFinal» — virou «let», porque o trato por «você»
+     (src/o-trato-por-voce.js) passa a narrativa final a limpo logo depois do portão; a ordem provada é a mesma */
+  const iNar = pos("let narrativaFinal = (portaoRef.current || []).length");
   const iLido = pos("fechoDaNarrativa(narrativaFinal)");
   /* onda 1 do custo (13/10): o histórico guarda a memória do turno (a frase),
      não o corpo com a pauta — a âncora segue a linha que o grava */

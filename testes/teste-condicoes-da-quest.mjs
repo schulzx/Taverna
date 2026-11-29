@@ -507,7 +507,9 @@ sec("§9 os três pressupostos (Fase TE · TE2)");
   const lido = casos.map(([r, sb]) => avaliarCondicao(["sabe_nome"], { estado: comVilao(r, { saber: sb }) }));
   t("sabe_nome é sabeONome: o registo que o guardou, ou a linha «nome» no livro dele (e a «onde» não ensina o nome)", J(lido) === J(esperado) && J(esperado) === J([true, true, false, false, true, false]), J({ lido, esperado }));
   t("sabe_nome não leva argumentos", ok(["sabe_nome"]) && !ok(["sabe_nome", "papel:tenente"]));
-  t("sabe_nome: o «o que falta» é de mundo", julgarEtapa({ conclui: ["sabe_nome"] }, { estado: vazio() }).falta[0].texto === "que ele saiba o teu nome");
+  /* 28/11 (Lote C1, 18.ª sessão): a asserção dizia «o teu nome» — o texto da tabela passou a «você»/«seu»
+     (o Narrador copia o registo que lê, e o «tu» é PT-PT); a intenção, o «o que falta» dito em mundo, é a mesma */
+  t("sabe_nome: o «o que falta» é de mundo", julgarEtapa({ conclui: ["sabe_nome"] }, { estado: vazio() }).falta[0].texto === "que ele saiba o seu nome");
   /* a convivência: os vistos do elenco, e quem vem de antes passa logo */
   const NPCS2 = { ...NPCS, Lia: { ...NPCS.Lia, conhecidoEm: 0 } };
   const vistaEm = (d) => ({ ...vazio(), npcs: NPCS2, elenco: registrarVisto(null, "Lia", d) });
