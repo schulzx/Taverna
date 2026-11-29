@@ -98,6 +98,7 @@ import { avaliarCondicao } from "./condicoes-da-quest.js";
 import { contrair } from "./lugar.js";
 import { compararItem, rotuloDoEquipar, encaixeDoItem, fraseDaTroca } from "./comparar-item.js";
 import { ARTEFACTOS_LOTE_1 } from "./acervo/artefactos-lote-1.js";
+import { oTipoDoLocal } from "./o-tipo-do-local.js";
 
 /* ============================================================
    1. AS TABELAS
@@ -408,6 +409,13 @@ function sitioDe(F, R, lugar, tipoDoLugar) {
     dito = typeof tipoDoLugar === "function" ? tipoDoLugar(lugar.nome, p) : obj(tipoDoLugar) ? tipoDoLugar[lugar.nome] : null;
   } catch { dito = null; }
   for (const c of [dito, p.sitio, arr(lugar.decl.tipos)[0], SITIO_DO_PAPEL[lugar.nome]]) {
+    /* 29/11 (C2b, a décima oitava sessão): o tipo que o mundo deu ao local
+       («poço das brigas», a Roda dos Punhos) não era chave daqui, e o achado
+       caía no primeiro `tipos` da ficha — «as moedas sobre os olhos de um
+       morto sem nome», de um cemitério, numa roda de punhos. O tipo do local
+       diz o sítio pela tabela de todos os tipos (o-tipo-do-local.js) */
+    const doTipo = oTipoDoLocal(c);
+    if (doTipo && ACHADO_DO_SITIO[doTipo.sitio]) return doTipo.sitio;
     const k = semAcento(c);
     if (k && ACHADO_DO_SITIO[k]) return k;
     if (k && SITIO_DO_PAPEL[k] && ACHADO_DO_SITIO[SITIO_DO_PAPEL[k]]) return SITIO_DO_PAPEL[k];

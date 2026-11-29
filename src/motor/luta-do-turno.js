@@ -68,6 +68,7 @@ import { MINUTOS_POS_COMBATE } from "../calendario.js";
 import { temAcaoBonus } from "./combate-do-turno.js";
 import { aRespostaPelaPorta } from "./portas-do-narrador.js";
 import { COMO_CAIU } from "../livro-de-factos.js";
+import { aLinhaDaEssencia } from "../a-luta-e-a-cena.js";
 
 /* O RETRATO DO FIM, COM OS FINAIS. A vitória que a resposta do Mestre
    declara chega com o retrato de ANTES da resposta (`combateAntes`) e a
@@ -284,7 +285,8 @@ export function aLutaDaResposta(estado, ctx) {
        fechou a luta, e isso o jogador não escolhe. */
     {
       const ess = essenciaDeEspolio(m.__inimigosFinais || []);
-      if (ess > 0) { p2.essencia = (p2.essencia || 0) + ess; msgs.push(`⚗ +${ess} de essência — o que sobra quando algo com poder morre.`); }
+      /* C2b (29/11): a linha diz o como dos caídos — o poupado não morre */
+      if (ess > 0) { p2.essencia = (p2.essencia || 0) + ess; msgs.push(aLinhaDaEssencia(ess, m.__inimigosFinais)); }
     }
     /* UMA ESCADA SÓ. Esta linha era um laço à mão que subia o nível e
        contava o pendente — e não dava PV, nem PM, nem a dádiva épica do

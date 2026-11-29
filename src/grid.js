@@ -42,6 +42,8 @@ import { deslocamentoDeCriatura } from "./movimento.js";
 /* MM7: quem luta de longe, e a tabela do posto dele. atirador.js é folha
    (não importa nada), então esta seta também aponta para um lado só. */
 import { mantemDistancia, POSTURA_DO_ATIRADOR } from "./atirador.js";
+/* C2b (29/11): o tipo de cada local do mundo, e o chão dele — folha também */
+import { O_TIPO_DO_LOCAL, oTipoDoLocal } from "./o-tipo-do-local.js";
 
 export const METROS_POR_QUADRADO = 1.5;
 export const m2q = (metros) => Math.max(0, Math.round((Number(metros) || 0) / METROS_POR_QUADRADO));
@@ -330,6 +332,12 @@ export const PLANTA_DA_ESTRADA = {
     mar_aberto: "navio", recife: "navio", enseada: "navio", bruma: "navio", abissal: "navio",
   },
   porChao: { maritima: "navio" },
+  /* C2b (29/11): os biomas que não têm chão nenhum (o mar aberto, a bruma, as
+     águas fundas) só se cruzam embarcados; a enseada e o recife têm costa, e
+     ali o convés só com o chão marítimo ou o meio embarcado */
+  semChao: Object.freeze(["mar_aberto", "bruma", "abissal"]),
+  /* o meio da viagem que é ir embarcado (C2b, 29/11) */
+  meioNaval: /\b(barco|navio|nau|galera|galeao|caravela|bote|jangada|chalupa|escuna|balsa|embarcad\w*|veleiro)\b/,
   padrao: "estrada",
 };
 
@@ -372,8 +380,12 @@ export const PLANTA_DO_LUGAR = {
   covil: "caverna",
   /* 22/11 (a décima terceira sessão): o tipo do sítio quando o nome não diz nada
      (os tipos dos moldes, moldes.js: o portal da Torre é pedra a céu aberto) */
-  porTipo: Object.freeze({ portal: "cidade", "feira do andar": "cidade", "mercado de espolios": "cidade", concourse: "cidade", mercado: "cidade",
-    praca: "cidade", cais: "navio", "doca de atracacao": "navio", "taverna do porto": "taverna", descanso: "taverna", taverna: "taverna" }),
+  /* 29/11 (C2b, a décima oitava sessão): era uma lista à mão de onze tipos, e
+     o tipo que faltava (o «poço das brigas» da Roda dos Punhos) caía no «covil
+     é caverna». Agora sai da tabela de TODO tipo de local (o-tipo-do-local.js):
+     os que têm planta própria estão aqui; os outros são conhecidos da tabela
+     e nunca caem no covil (cenarioDe) */
+  porTipo: Object.freeze(Object.fromEntries(Object.entries(O_TIPO_DO_LOCAL).filter(([, v]) => v.planta).map(([k, v]) => [k, v.planta]))),
   porque: "a luta abre no chão onde o herói pisa: a estrada só com a jornada aberta, e na cidade o sítio dela, nunca o nome da cidade",
 };
 
@@ -389,8 +401,15 @@ export function cenarioDe(ctx) {
     /* 22/11 (a décima segunda sessão): a viagem por terra numa costa de enseada
        abria a luta no convés — com o chão da rota dito e não marítimo, o bioma
        do mar não põe navio debaixo dos pés */
+    /* 29/11 (C2b, a décima oitava sessão): a caminho do Recife das Ossadas, a
+       pé por uma trilha («faltam 5 avanços na estrada»), a luta com o cultista
+       abriu «no convés / atrás do mastro». Sem o chão dito, o bioma da cidade
+       de onde se partiu (a enseada) punha um barco debaixo dos pés. Só se luta
+       num convés quando se vai embarcado: o chão marítimo (acima), o bioma sem
+       chão nenhum (`T.semChao`) ou o meio da viagem (`T.meioNaval`); a costa
+       (a enseada, o recife) sem nenhum dos três é a estrada */
     const pb = de(T.porBioma, N(bioma));
-    if (pb === "navio" && N(c.chao)) return T.padrao;
+    if (pb === "navio" && !T.semChao.includes(N(bioma)) && !T.meioNaval.test(N(c.meio))) return T.padrao;
     return pb || T.padrao;
   }
   /* PLANTA_DO_LUGAR: o sítio e a cidade, ditos às claras */
@@ -404,7 +423,14 @@ export function cenarioDe(ctx) {
      vale para o sítio fechado que nada diz */
   const pelo = lg ? L.porSitio.find((x) => x.rx.test(nomeDoSitio)) || null : null;
   const doTipo = lg ? de(L.porTipo, N(lg.tipoDoLocal)) : "";
-  if (c.covil === true && !pelo && !doTipo) return PLANTA_DO_LUGAR.covil;
+  /* 29/11 (C2b, a décima sétima e a décima oitava sessões): o «covil é
+     caverna» abria a caverna na Roda dos Punhos (um poço das brigas, tipo que
+     a lista à mão não tinha) e numa feira (sem sítio nenhum: só a cidade). O
+     covil só é caverna num SÍTIO que nada diz — sem palavra no nome e sem tipo
+     que a tabela dos locais conheça (o-tipo-do-local.js). Na cidade sem sítio
+     é a rua, e o tipo conhecido sem planta própria cai no chão de sempre */
+  const tipoConhecido = lg ? !!oTipoDoLocal(lg.tipoDoLocal) : false;
+  if (c.covil === true && lg && nomeDoSitio && !pelo && !doTipo && !tipoConhecido) return PLANTA_DO_LUGAR.covil;
   if (nomeDoSitio) {
     const casa = pelo;
     if (casa) return casa.planta;

@@ -137,7 +137,12 @@ sec("4. a furna e a estrada: a luta abre no chão onde se pisa");
   t("  PAR: o mesmo sítio sem confronto continua o de sempre", cenarioDe({ lugar: { nome: "Molhe Velho", distancia: "dentro" }, cidade: "Ponta Quebrada" }) === "taverna");
   t("  «furna», «covil», «lapa» no nome do sítio já são caverna", cenarioDe({ lugar: { nome: "A Furna do Poço" }, cidade: "x" }) === "caverna");
   t("na estrada por terra numa costa de enseada, estrada (era o convés)", cenarioDe({ emViagem: true, bioma: "enseada", chao: "estrada" }) === "estrada");
-  t("  PAR: a rota marítima é convés; sem o chão dito, o bioma de sempre", cenarioDe({ emViagem: true, bioma: "planicie", chao: "maritima" }) === "navio" && cenarioDe({ emViagem: true, bioma: "enseada" }) === "navio");
+  /* 29/11 (C2b, a décima oitava sessão): a metade «sem o chão dito, o bioma de
+     sempre» saiu. A caminho do Recife das Ossadas, a pé, a enseada da cidade de
+     partida pôs a luta no convés (T53). Só se luta num convés embarcado: o chão
+     marítimo ou o meio da viagem dizem-no; o bioma do mar sozinho é a estrada
+     (a prova inteira em teste-a-luta-e-a-cena.mjs §2) */
+  t("  PAR: a rota marítima é convés; sem o chão dito, o bioma do mar sozinho já não põe barco debaixo dos pés", cenarioDe({ emViagem: true, bioma: "planicie", chao: "maritima" }) === "navio" && cenarioDe({ emViagem: true, bioma: "enseada" }) === "estrada" && cenarioDe({ emViagem: true, bioma: "enseada", meio: "de barco" }) === "navio");
   t("a fiação: a planta recebe o chão da rota e o covil", /chao: \(jornadaRef\.current && jornadaRef\.current\.terreno\) \|\| "", covil: typeof confrontoEmLutaRef !== "undefined"/.test(app));
 }
 

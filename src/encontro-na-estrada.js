@@ -336,7 +336,28 @@ export const PAUTA_DO_ENCONTRO = {
   semLuta: { acabou: "{quem}: {frase}.", naoPode: "fazer {criatura} voltar a aparecer neste trecho" },
   viu: { heroi: "ainda não me viu", eles: "já me viu" },
   ameaca: { aEvitar: "uma ameaça a evitar", lendario: "uma lenda", outra: "à vista" },
+  /* C2b (29/11, a décima oitava sessão): na estrada, o cultista que «ainda não
+     me viu» falou com o herói na prosa («tu tens cara de quem já escolheu o
+     lado»), e o cartão seguiu a dizer que não o tinha visto. Enquanto não viu,
+     não fala nem vem: o veto que a escolha leva a mais */
+  naoViu: "fazer {criatura} notar, falar comigo ou vir até mim: ainda não me viu",
+  /* C2b: a luta do confronto na Roda dos Punhos — o sistema lutava contra o
+     Golem e o Narrador pôs na roda o Hakon, que desafiara o herói dois turnos
+     antes. Quem luta é quem a mesa tem, pelo nome com que a mesa o mostra; e
+     ninguém da cena entra nela */
+  quemLuta: "pôr outro adversário na luta ou trocar quem luta por alguém da cena: na luta está só {quemLuta}",
 };
+/* os nomes da luta como a mesa os mostra («2× Lobo», «Golem de Pedra a
+   Viúva de Ferro»); sem lista, o nome do encontro */
+function quemLutaDe(estado, quem) {
+  const conta = new Map();
+  for (const x of Array.isArray(estado.inimigos) ? estado.inimigos : []) {
+    const n = limpo(obj(x) ? x.nome : x);
+    if (n) conta.set(n, (conta.get(n) || 0) + 1);
+  }
+  if (!conta.size) return quem;
+  return [...conta].map(([n, k]) => (k > 1 ? `${k}× ${n}` : n)).join(", ");
+}
 const encher = (tpl, v) => String(tpl).replace(/\{(\w+)\}/g, (m, k) => (v[k] == null ? m : String(v[k])));
 
 export function pautaDoEncontro(estado) {
@@ -350,7 +371,14 @@ export function pautaDoEncontro(estado) {
     viu: P.viu[estado.quemViu] || P.viu.eles,
     frase: estado.desfecho ? estado.desfecho.frase : "",
   };
-  const t = estado.fase === "sinal" ? P.sinal : estado.fase === "escolha" ? (estado.tabela === "confronto" ? P.confronto : P.escolha) : estado.desfecho && estado.desfecho.luta ? P.luta : P.semLuta;
+  const luta = !!(estado.desfecho && estado.desfecho.luta);
+  const t = estado.fase === "sinal" ? P.sinal : estado.fase === "escolha" ? (estado.tabela === "confronto" ? P.confronto : P.escolha) : luta ? P.luta : P.semLuta;
   if (estado.fase === "resolvido" && !estado.desfecho) return { acabou: [], naoPode: [] };
-  return { acabou: [encher(t.acabou, v)], naoPode: [encher(t.naoPode, v)] };
+  /* C2b: na luta, o nome é o da mesa (no confronto, a criatura era o rótulo
+     — «o que desce ao anoitecer» —, e o Narrador vestia-o com quem a cena tinha) */
+  if (estado.fase === "resolvido" && luta) v.quem = quemLutaDe(estado, quem);
+  const naoPode = [encher(t.naoPode, v)];
+  if (estado.fase === "escolha" && estado.quemViu === "heroi") naoPode.push(encher(P.naoViu, v));
+  if (estado.fase === "resolvido" && luta) naoPode.push(encher(P.quemLuta, { quemLuta: v.quem }));
+  return { acabou: [encher(t.acabou, v)], naoPode };
 }

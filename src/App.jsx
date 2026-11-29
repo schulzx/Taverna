@@ -475,6 +475,8 @@ import { chegadaDaViagem, perigoDoTrecho } from "./partida.js";
 /* CB lote 1 (09/11, a fiação do oficial): o encontro na estrada em três tempos,
    a intenção do inimigo anunciada, a previsão do golpe e as peças do encontro */
 import { oEncontroNaEstrada, avistar, escolhasDoEncontro, resolverEscolha, pautaDoEncontro, ESCOLHAS_DO_ENCONTRO } from "./encontro-na-estrada.js";
+/* C2b (29/11): a luta é a cena — a surpresa que a frase desfaz e o desfecho na linha da essência */
+import { oEncontroDianteDaFrase, aLinhaDaEssencia } from "./a-luta-e-a-cena.js";
 import { intencoesDaRodada, balancoDasIntencoes } from "./intencao.js";
 import { previsaoDoHeroi } from "./previsao.js";
 /* CB lote 3 (10/11): a altura, o chão que reage, o cenário que se usa e o
@@ -6461,7 +6463,7 @@ export default function Taverna() {
     try { ondeG = { emViagem: !!jornadaRef.current, cidade: cidadeAtualRef.current || "", lugar: lugarRef.current || null }; } catch (e) { calou("o lugar da planta", e); ondeG = {}; }
     /* 22/11 (a décima segunda sessão): a luta da fera na furna abria no salão de uma taverna, e a
        da estrada por terra, no convés — o chão da rota e o covil do confronto dizem onde se pisa */
-    try { ondeG = { ...ondeG, chao: (jornadaRef.current && jornadaRef.current.terreno) || "", covil: typeof confrontoEmLutaRef !== "undefined" && !!(confrontoEmLutaRef && confrontoEmLutaRef.current) }; } catch (e) { calou("o chão e o covil da planta", e); }
+    try { ondeG = { ...ondeG, chao: (jornadaRef.current && jornadaRef.current.terreno) || "", covil: typeof confrontoEmLutaRef !== "undefined" && !!(confrontoEmLutaRef && confrontoEmLutaRef.current), meio: (jornadaRef.current && jornadaRef.current.meio) || "" }; } catch (e) { calou("o chão e o covil da planta", e); }
     /* 22/11 (a décima terceira sessão): o tipo do sítio (o portal, a feira) diz o chão da luta antes do «covil é caverna» */
     try { const lT = typeof lugarComOTipoDaBase === "function" ? lugarComOTipoDaBase() : null; if (lT && lT.tipoDoLocal) ondeG = { ...ondeG, lugar: lT }; } catch (e) { calou("o tipo do sítio da planta", e); }
     /* (o typeof: a planta é recortada à letra pela prova da luta, teste-motor-luta, que corre sem esta ref;
@@ -14813,6 +14815,18 @@ export default function Taverna() {
       }
     } catch (e) { calou("o que a proposta paga ou vende", e); }
     pagoNaPropostaRef.current = { frase: acao, total: pagoNaProposta };
+    /* C2b (29/11, a décima oitava sessão): A SURPRESA QUE A CENA DESFAZ. O cartão
+       da estrada dizia que o cultista «ainda não te viu» um turno depois de o
+       herói lhe meter a mão na bolsa. A frase que nomeia quem está à vista num
+       gesto que não é de se esconder vira o encontro para «já te viu»
+       (a-luta-e-a-cena.js#oEncontroDianteDaFrase); o cartão relê as escolhas. */
+    try {
+      const ep0 = encontroPendenteRef.current;
+      if (ep0 && !combateRef.current && !acao.startsWith("/") && !acao.startsWith("[")) {
+        const ep1 = oEncontroDianteDaFrase(ep0, acao);
+        if (ep1 && ep1 !== ep0) pousarOEncontro(ep1);
+      }
+    } catch (e) { calou("C2b · a surpresa que a frase desfaz", e); }
     /* QQ · Q3: O GESTO SEM DADO (plano-quadro §11, 6). A receita punha-o em
        adjudicarAcao, no «sem teste» — mas o despachante só chama
        adjudicarAcao quando HÁ teste, e o «pago a quem sabe» passa antes pela
@@ -15805,7 +15819,7 @@ export default function Taverna() {
       let p2 = { ...fichaPelaPorta("o espólio da luta", oQueOMundoDa({ caminho: "espolio", moedas: esp.moedas, identidade: "espolio|" + diaRef.current + "|" + turnoDeRegistroRef.current + "|" + (derrotados || []).map((d) => (d && (d.id || d.nome)) || "").join(",") }), base), xp: (base.xp || 0) + esp.xp };
       if (essenciaGanha > 0) {
         p2.essencia = (p2.essencia || 0) + essenciaGanha;
-        msgsU.push(`⚗ +${essenciaGanha} de essência — o que sobra quando algo com poder morre.`);
+        msgsU.push(aLinhaDaEssencia(essenciaGanha, derrotados)); /* C2b: o poupado não morre na linha */
       }
       /* a mesma escada do outro caminho de espólio: `aplicarNivel`, e não um
          laço à mão que esquece o corpo e a dádiva */
