@@ -46,6 +46,7 @@ import { O_VEREDITO_DA_TROCA } from "./o-veredito-da-troca.js";
 import { QUEM_TEM_O_QUE, garantirPosses } from "./quem-tem-o-que.js";
 import { idDe } from "./quem-e-quem.js";
 import { hashSemente } from "./semente.js";
+import { ehODinheiro } from "./o-que-e-de-outro.js";
 
 /* ---------------- A TABELA ----------------
    `gente`: os `de` de papel que são pessoa (PAPEIS_DA_QUEST). `agradece`:
@@ -221,10 +222,12 @@ export function oFurtoPorTransacao(o) {
     const coisa = sem(c.coisa);
     const chave = aChaveDoCaminho("furto", c.turno, c.frase, vitima);
     const t = (oQue) => ({ transacoes: [Object.freeze({ de: vitima, para: Q.lados.heroi, oQue, contra: null, consentimento: "tomado", origem: C.origem.furto, chave })], vazia: false, semACoisa: false });
-    if (coisa && !V.dinheiroDoBolso.test(coisa)) {
-      const achada = arr(p.itens).find((x) => casaACoisa(coisa, nomeDe(x)));
-      return achada ? t({ tipo: "item", nome: nomeDe(achada), quantos: 1 }) : { transacoes: [], vazia: false, semACoisa: true };
-    }
+    /* 27/11 (o-que-e-de-outro.js): a posse primeiro — o que a vítima TEM com esse nome é a coisa, ainda que
+       o nome fale de bolso («a balança de bolso» lia-se dinheiro, e vinham moedas); e só a CABEÇA do nome
+       diz que a coisa é o dinheiro («a bolsa de moedas») */
+    const achada = coisa ? arr(p.itens).find((x) => casaACoisa(coisa, nomeDe(x))) : null;
+    if (achada) return t({ tipo: "item", nome: nomeDe(achada), quantos: 1 });
+    if (coisa && !ehODinheiro(coisa)) return { transacoes: [], vazia: false, semACoisa: true };
     const moedas = inteiro(p.moedas);
     return moedas > 0 ? t({ tipo: "moedas", nome: "moedas", quantos: Math.min(moedas, Q.teto.quantos) }) : vazio;
   } catch { return vazio; }

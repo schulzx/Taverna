@@ -577,12 +577,13 @@ export function oOuvido(frase, cena, opcoes) {
   }
 }
 
-function ler(L, frase, pedeTroca) {
+function ler(L, frase, pedeTroca, forcada) {
   const { toks, marcas, cena: cn } = L;
   const C = O_OUVIDO.confianca;
   const marcaEm = (k) => marcas.find((m) => m.i <= k && k < m.j) || null;
   const comecoSem = toks.filter((x) => !/^["—]$/.test(x.s)).slice(0, 4).map((x) => x.s).join(" ");
-  const pergunta = /\?\s*$/.test(frase) || (O_OUVIDO.comecoDePergunta.test(comecoSem) && !/^como (o|a|os|as|um|uma|meu|minha)\b/.test(comecoSem));
+  /* a releitura da oração-moldura (`forcada`, abaixo) sem «?» na frase não é pergunta: o começo era a moldura */
+  const pergunta = /\?\s*$/.test(frase) || (O_OUVIDO.comecoDePergunta.test(comecoSem) && !/^como (o|a|os|as|um|uma|meu|minha)\b/.test(comecoSem) && !(forcada && !/\?/.test(frase)));
   const aoMestre = toks.length > 1 && O_OUVIDO.oMestre.includes(toks[0].s) && /^[,:!?]$/.test(toks[1].s) || /\b(pergunto|digo|falo) (ao|pro|para o) (mestre|narrador)\b/.test(toks.map((x) => x.s).join(" "));
   const fala = toks.length > 0 && (toks[0].s === '"' || toks[0].s === "—");
   const ors = oracoesDe(toks);
@@ -600,7 +601,10 @@ function ler(L, frase, pedeTroca) {
   for (const o of ors) { const v = soPessoa(o); if (v) { if (!vocativo) vocativo = v; } else resto.push(o); }
   const saudacao = (o) => { const s = o.map((k) => toks[k].s).filter((w) => !/^["—]$/.test(w)).join(" "); return O_OUVIDO.saudacoes.some((x) => s === x || s.startsWith(x + " ")) || O_OUVIDO.marcaDeDiscurso.includes(s); };
 
-  const base = { marcada: L.marcada, fala, pergunta, negada: false, condicional: false, direcao: null, regateio: false, propostaDeEmTroca: null };
+  /* 27/11 (a décima oitava sessão): `posseDita` — a frase nomeia moeda ou coisa da cena (de alguém, do
+     herói, do chão), onde quer que esteja. É o traço que a IA leitora lê para saber se uma leitura fraca
+     é DÚVIDA (a-leitora.js, A_LEITORA.duvida): o ouvido não achou o gesto, mas a frase fala de posse */
+  const base = { marcada: L.marcada, fala, pergunta, negada: false, condicional: false, direcao: null, regateio: false, propostaDeEmTroca: null, posseDita: marcas.some((m) => m.tipo === "MOEDA" || m.tipo === "COISA") };
   const todasPessoas = marcas.filter((m) => m.tipo === "PESSOA");
   /* 23/11 (identidade · etapa 2): o `quemId` vai com o `quem` quando a cena traz ids — é por ele que
      a porta única confere presença, ausência e morte dali em diante */
@@ -774,6 +778,8 @@ function ler(L, frase, pedeTroca) {
   /* relida como troca: a oração que traz o verbo de troca é a ação («Cornelius, topa trocar…», «vê se me paga…») */
   const temVerboDeTroca = (o) => arr(o).some((k) => { const vv = verboDe(toks[k].s); return !!(vv && vv.fam === "trocar" && !marcaEm(k)); });
   if (pedeTroca && !negada && !condicional && !temVerboDeTroca(principal)) { const outra = cand.find(temVerboDeTroca); if (outra) principal = outra; }
+  /* a oração-moldura (abaixo): a releitura com a oração da ação já escolhida */
+  if (forcada) principal = forcada;
   if (!principal || !principal.length) principal = toks.map((_, k) => k);
   const todos = toks.map((_, k) => k);
   const ks = principal;
@@ -824,9 +830,35 @@ function ler(L, frase, pedeTroca) {
     const mP = vocativo || primeiraPessoa(todos);
     return sai({ familia: "falar", ...quemDe(mP), coisa: coisaDe(todos, 0, "dele"), quantia: quantiaDe(todos), confianca: C.falaOuPergunta });
   }
+  /* A ORAÇÃO-MOLDURA (27/11, a décima oitava sessão: T20, T31, T39, T51). A oração que não abre por
+     verbo — a de tempo («quando», «enquanto», «antes de»), a do modal com «que», a que termina em
+     dois-pontos — situa a ação e não é ela: «Antes de subir o monte, compro duas tochas», «Agora tenho
+     como pagar: compro a corda», «Aproveito que todos olham e furto a bolsa», «Enquanto ele fala, furto
+     a bolsa dele». A leitura caía em `agir` sem verbo (0,35), e nada respondia; e a que abre por
+     «quando», sem «?», lia-se pergunta. A ação é a primeira oração seguinte que ABRE por verbo (depois
+     do enchimento, do clítico e do modal), seja qual for a família: a regra é da estrutura, e não de
+     palavra nenhuma. Só quando a principal não abre por verbo e, se nomeia posse (moeda, coisa,
+     quantia), tem verbo dentro (é oração, e não a ação dita sem verbo: «duas tochas, por favor» segue
+     pela estrutura de sempre). A negada, a condicional e a relida ficam. */
+  const abrePorVerbo = (o) => {
+    let k = comeca(o);
+    if (k < o.length && O_OUVIDO.clitico.includes(toks[o[k]].s)) k++;
+    if (k < o.length && O_OUVIDO.modais.includes(toks[o[k]].s) && k + 1 < o.length) { let j = k + 1; if (O_OUVIDO.clitico.includes(toks[o[j]].s) && j + 1 < o.length) j++; const vi = verboDe(toks[o[j]].s); if (vi && !marcaEm(o[j]) && (ehInfinitivo(toks[o[j]].s) || vi.formas.includes(toks[o[j]].s))) return true; }
+    return k < o.length && !!verboDe(toks[o[k]].s) && !marcaEm(o[k]);
+  };
+  const temPosseNa = (o) => o.some((k) => { const m = marcaEm(k); return m && ["MOEDA", "COISA", "N"].includes(m.tipo); });
+  const temVerboNa = (o) => o.some((k) => verboDe(toks[k].s) && !marcaEm(k));
+  const aAcaoDepoisDaMoldura = () => {
+    if (negada || condicional || pedeTroca || forcada || !ks.length || abrePorVerbo(ks)) return null;
+    if (temPosseNa(ks) && !temVerboNa(ks)) return null;
+    const i0 = cand.indexOf(ks);
+    return i0 >= 0 ? cand.slice(i0 + 1).find(abrePorVerbo) || null : null;
+  };
   /* a pergunta: de preço (falar), a alguém (falar), ao mundo (Mestre) */
   const principalAcao = !ks.some((k) => toks[k].s === "?") && (() => { const k1 = ks[comeca(ks)]; const vv = k1 != null ? verboDe(toks[k1].s) : null; return !!(vv && !marcaEm(k1)); })();
-  if (pergunta && !principalAcao && !pedeTroca) {
+  /* a moldura que abre por palavra de pergunta, sem «?» na frase, não é pergunta («Quando ele dormir, furto…») */
+  const molduraSemInterrogacao = pergunta && !/\?/.test(frase) && !!aAcaoDepoisDaMoldura();
+  if (pergunta && !principalAcao && !pedeTroca && !molduraSemInterrogacao) {
     const ehPreco = O_OUVIDO.precoPergunta.some((w) => new RegExp("\\b" + w + "\\b").test(txtTudo)) && !/\bquanto (falta|tempo|demora|dura|anda)\b/.test(txtTudo) && !(!vocativo && /\b(eu tenho|tenho|me resta|resta|sobrou|sobra|tenho de|de vida)\b/.test(txtTudo));
     const pedido = /\b(me (vende|empresta|da|de|passa|arruma|ve)|pode me|poderia me|vende pra mim)\b/.test(txtTudo);
     const m = vocativo || primeiraPessoa(todos);
@@ -865,6 +897,7 @@ function ler(L, frase, pedeTroca) {
   if (!v && i < ks.length && marcaEm(ks[i]) && marcaEm(ks[i]).tipo === "PESSOA") {
     for (let j = i; j < ks.length; j++) { const vv = verboDe(toks[ks[j]].s); if (vv && !marcaEm(ks[j])) { vk = ks[j]; v = vv; i = j; break; } }
   }
+  if (!v) { const outra = aAcaoDepoisDaMoldura(); if (outra) return ler(L, frase, pedeTroca, outra); }
   /* relida como troca: o verbo de troca da oração é a ação, ainda que outro venha antes («topa trocar») */
   if (pedeTroca && !(v && v.fam === "trocar")) {
     for (let j = 0; j < ks.length; j++) {

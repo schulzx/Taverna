@@ -1,0 +1,26 @@
+{
+ "nota": "27/11 (Lote B da décima oitava sessão jogada; src/o-que-e-de-outro.js e a oração-moldura do ouvido): frases NOVAS, escritas para a classe e não copiadas da sessão. Três classes: (1) a compra digitada depois de uma oração-moldura (tempo, dois-pontos, modal com «que»), que o ouvido lia «agir» sem verbo e ninguém respondia; (2) o tomar o que é de outro — furto de moeda sem a palavra «bolsa», furto de objeto barato e caro, de pessoa e de banca, e o tomar da mão — que a porta mandava ao dado e o dado não vinha, ou vinha e a mão voltava vazia; (3) os pares negativos: a moldura com outra ação, olhar a coisa, falar do furto. O «[rolar]» mede o que o dado faz (o d20 da bancada tem semente).",
+ "frases": [
+  { "id": "G01", "estado": "balanca", "frase": "Já que estou com a bolsa cheia, compro duas tochas do Cornelius.", "tipo": "cartao", "ficha": { "moedas": -2, "sup": { "toc": 2 } }, "ouvido": { "familia": "trocar", "subtipo": "comprar" } },
+  { "id": "G02", "estado": "balanca", "frase": "Antes que escureça, compro o dente grande demais do Sino Rachado.", "tipo": "cartao", "ficha": { "moedas": -61, "inv": { "+": ["Dente grande demais para ser de bicho comum"] } }, "ouvido": { "familia": "trocar", "subtipo": "comprar" } },
+  { "id": "G03", "estado": "balanca", "frase": "Agora que o Cornelius terminou de falar: compro a corda dele.", "tipo": "cartao", "ficha": { "moedas": -50, "inv": { "+": ["Corda que sempre volta enrolada"] } }, "ouvido": { "familia": "trocar", "subtipo": "comprar" } },
+  { "id": "G04", "estado": "balanca", "frase": "Enquanto a Lavinia espera, compro uma tocha do Cornelius.", "tipo": "cartao", "ficha": { "moedas": -1, "sup": { "toc": 1 } }, "ouvido": { "familia": "trocar", "subtipo": "comprar" } },
+  { "id": "G05", "estado": "balanca", "frase": "Antes de comprar qualquer coisa, olho as cordas do Cornelius.", "tipo": "nada", "ficha": {} },
+  { "id": "G06", "estado": "balanca", "frase": "Enquanto o Cornelius arruma a banca, fico quieto.", "tipo": "nada", "ficha": {} },
+  { "id": "G07", "estado": "balanca", "frase": "Quando eu tiver mais moedas, quem sabe eu compro o dente?", "tipo": "nada", "ficha": {} },
+  { "id": "G08", "estado": "balanca", "frase": "Furto as moedas da Prudence enquanto ela arruma a banca.", "tipo": "dado", "ficha": {}, "ouvido": { "familia": "trocar", "subtipo": "furtar", "quem": "Prudence" } },
+  { "id": "G09", "estado": "balanca", "frase": "Furto três moedas do Cornelius quando ele se abaixa.", "tipo": "dado", "ficha": {}, "ouvido": { "familia": "trocar", "subtipo": "furtar", "quem": "Cornelius" } },
+  { "id": "G10", "estado": "balanca", "antes": ["Furto as moedas da Prudence enquanto ela arruma a banca."], "frase": "[rolar]", "tipo": "dado", "ficha": { "moedas": "+" } },
+  { "id": "G11", "estado": "balanca", "frase": "Quando o Cornelius vira o rosto, furto a balança de bolso dele.", "tipo": "dado", "ficha": {}, "ouvido": { "familia": "trocar", "subtipo": "furtar" } },
+  { "id": "G12", "estado": "balanca", "antes": ["Quando o Cornelius vira o rosto, furto a balança de bolso dele."], "frase": "[rolar]", "tipo": "dado", "ficha": { "inv": { "+": ["Balança de bolso"] } } },
+  { "id": "G13", "estado": "balanca", "frase": "Furto o dente grande demais do Sino Rachado sem ninguém ver.", "tipo": "dado", "ficha": {}, "ouvido": { "familia": "trocar", "subtipo": "furtar" } },
+  { "id": "G14", "estado": "balanca", "antes": ["Furto o dente grande demais do Sino Rachado sem ninguém ver."], "frase": "[rolar]", "tipo": "dado", "ficha": { "inv": { "+": ["Dente grande demais para ser de bicho comum"] } } },
+  { "id": "G15", "estado": "balanca", "frase": "Aproveito que todos olham a rua e furto a corda do Cornelius.", "tipo": "dado", "ficha": {}, "ouvido": { "familia": "trocar", "subtipo": "furtar" } },
+  { "id": "G16", "estado": "balanca", "antes": ["Aproveito que todos olham a rua e furto a corda do Cornelius."], "frase": "[rolar]", "tipo": "dado", "ficha": { "inv": { "+": ["Corda que sempre volta enrolada"] } } },
+  { "id": "G17", "estado": "balanca", "frase": "Arranco a balança de bolso da mão do Cornelius.", "tipo": "dado", "ficha": {}, "ouvido": { "familia": "trocar", "quem": "Cornelius" } },
+  { "id": "G18", "estado": "balanca", "antes": ["Arranco a balança de bolso da mão do Cornelius."], "frase": "[rolar]", "tipo": "dado", "ficha": { "inv": { "+": ["Balança de bolso"] } } },
+  { "id": "G19", "estado": "balanca", "frase": "Olho a balança de bolso do Cornelius sem tocar nela.", "tipo": "nada", "ficha": {} },
+  { "id": "G20", "estado": "balanca", "frase": "Conto à Prudence que alguém furtou as moedas do Cornelius ontem.", "tipo": "nada", "ficha": {} },
+  { "id": "G21", "estado": "lampada", "frase": "Enquanto a Charity serve a mesa, furto as moedas do avental dela.", "tipo": "dado", "ficha": {}, "ouvido": { "familia": "trocar", "subtipo": "furtar", "quem": "Charity" } }
+ ]
+}

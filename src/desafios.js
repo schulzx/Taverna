@@ -66,6 +66,7 @@ import { pressionaSegredo, pedidoDoSegredo, ARRANCAR } from "./segredo-guardado.
 import { cdDaSaida } from "./cativeiro.js";
 /* 21/11 (a nona sessão): o suborno, o de graça e o tomar da mão têm UMA leitura — a do veredito da troca */
 import { oSubornoDaFrase, aIntencaoDaTroca } from "./o-veredito-da-troca.js";
+import { oDesafioDaTrocaAoDado } from "./o-que-e-de-outro.js";
 
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 /* o nome (ou um pedaço dele) dito como palavra inteira na frase */
@@ -2236,6 +2237,15 @@ export function lerAcao(texto, ctx = {}) {
      não é do grupo («peço emprestado à vendedora um odre», T22) e o tomar da mão
      de alguém («tomo a faca de peixe da mão do estivador», T28: força contra quem
      segura). A leitura é a do veredito da troca; o dado decide o veredito. */
+  /* 27/11 (a décima oitava sessão, T21 T22 T30): A TROCA QUE A PORTA MANDOU AO DADO. A porta única leu
+     «furto», «tomar», «suborno» ou «de graça» e decidiu que o dado julga; o catálogo acima só casa as
+     frases da lista dele («furto a bolsa» sim, «furto as moedas» não), e sem ele o furto saía sem dado
+     nenhum. Com `ctx.intencaoDaPorta` (o App o põe só quando a porta decidiu), o desafio sai da tabela
+     de o-que-e-de-outro.js: a decisão é da porta, e o catálogo não precisa ouvir a frase. */
+  if (!d && !pedido && ctx.intencaoDaPorta) {
+    const idP = oDesafioDaTrocaAoDado(ctx.intencaoDaPorta);
+    if (idP) d = DESAFIOS.find((x) => x.id === idP) || null;
+  }
   if (!d && !pedido) {
     try {
       /* o pedido ao companheiro é da bolsa do grupo (sem dado): a intenção lê o grupo da ficha, e a frase dita a alguém pelo nome, na vírgula, fica com ele */

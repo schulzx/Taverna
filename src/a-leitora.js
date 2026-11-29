@@ -71,6 +71,9 @@ export const A_LEITORA = Object.freeze({
     classesDoGesto: Object.freeze(["tomar"]),
     precoDoSistema: Object.freeze({ familia: "falar", coisaTipo: "dele" }),
   }),
+  /* A DÚVIDA (27/11): a leitura do ouvido com confiança até este limiar (a do caminho sem verbo, da tabela
+     dele) numa frase que nomeia posse é dúvida por definição, e ela é chamada */
+  duvida: Object.freeze({ confiancaAte: O_OUVIDO.confianca.semVerbo }),
   /* o resumo da cena que vai com a frase (só ficção do jogo: lugar, quem está, o que o herói tem, o que se vende) */
   cena: Object.freeze({
     lugar: "Lugar: {lugar}{tipo}.",
@@ -203,8 +206,12 @@ function ondeOOuvidoManda(l) {
   return null;
 }
 
-/* a leitura em que o ouvido não vê posse nenhuma: nem troca, nem coisa, nem moeda, nem quantia */
-const semPosse = (l) => l.familia !== "trocar" && !l.coisaTipo && l.quantia == null;
+/* a leitura em que o ouvido não vê posse nenhuma: nem troca, nem coisa, nem moeda, nem quantia.
+   27/11 (a décima oitava sessão, T12, T20, T31, T39): a leitura FRACA (confiança até o limiar de
+   A_LEITORA.duvida) numa frase que nomeia moeda ou coisa da cena (o traço `posseDita` do ouvido) não é
+   «sem posse»: é dúvida — o ouvido não achou o gesto, e a frase fala do que muda de mão. Aí ela é chamada. */
+const duvida = (l) => Number(l.confianca) <= A_LEITORA.duvida.confiancaAte && l.posseDita === true;
+const semPosse = (l) => l.familia !== "trocar" && !l.coisaTipo && l.quantia == null && !duvida(l);
 
 /* ============================================================
    aLeitoraDecide(leituraDoOuvido) → bool

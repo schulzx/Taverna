@@ -124,7 +124,8 @@ import { montarEmCena, quemNaFrase } from "./em-cena.js";
 import { fichasDaCena, marcasDaProsa, quemNoEnvio, bancasDoToque, garantirMemoriaDoSave, lembrarFicha, lembrarCompra, paginasDoCodice, procuraNaMemoria } from "./fichas.js";
 import { garantirFactos } from "./livro-de-factos.js";
 import { garantirPessoas } from "./quem-e-quem.js";
-import { garantirPosses, posseDe } from "./quem-tem-o-que.js";
+import { garantirPosses, posseDe, QUEM_TEM_O_QUE } from "./quem-tem-o-que.js";
+import { oDesafioDaTrocaAoDado, quemTemACoisa, aCoisaNaPosse } from "./o-que-e-de-outro.js";
 import { aplicarAsTransacoes, nomesDasTransacoes, oVereditoDaRecusa, oVereditoDoQueVeio, oLadoDaTroca } from "./a-troca-por-transacao.js";
 import { asLinhasDasDividas, quemEstaNaMesa, comAQuitacao, asDividasDaFicha } from "./dividas-na-mesa.js";
 import { comAsDividasDaQuest, semAsDividasDerivadas, oFurtoPorTransacao, oVereditoDoFurto, aCompraNaBanca, oPagamentoABanca, aCompraNoBalcao, aVendaNaBanca, oQueOMundoDa, asChavesQuePagaram, aChaveDoCaminho } from "./os-caminhos-da-posse.js";
@@ -19599,6 +19600,13 @@ export default function Taverna() {
          porta — o «↺ já tentou aqui» com a régua dizendo «acontece» aplicava a
          Maçã seca e a Faca sem dado (oDadoDaTrocaSemRolar) */
       /* 22/11 (a décima primeira sessão, T44): o tomar do que não é coisa de mão sai negado sem esperar o dado */
+      /* 27/11 (o-que-e-de-outro.js): a coisa que a posse da vítima TEM (por id, a transação da porta) se toma — a lista de coisas de mão não julga o que o registro sabe */
+      if (it.tipo === "tomar") {
+        try {
+          const t0 = ov && Array.isArray(ov.transacoes) ? ov.transacoes[0] : null;
+          if (t0 && t0.oQue && t0.oQue.tipo === "item" && t0.de) { const posT = aPosseAgora(f0); if (aCoisaNaPosse(t0.oQue.nome, posseDe(t0.de, posT.posses, f0, { ...posT, bancas: bancasT }))) ctx.naPosse = true; }
+        } catch (e) { calou("o tomar · a coisa na posse", e); }
+      }
       if (it.tipo === "tomar") { const v0 = oVereditoDaTroca(acao, ctx); if (v0 && v0.estado === "negada") { aplicarOVereditoDaTroca(v0); return; } }
       let vCat = (m && m.veredito) || null;
       if (!vCat && porta !== "rola" && porta !== "acontece") { try { vCat = veredictoDaAcao(acao); } catch (e) { calou("o veredito da troca · o teste", e); } }
@@ -19660,12 +19668,24 @@ export default function Taverna() {
         /* de quem: o nome que o veredito pôs na linha, o alvo do dado, ou quem a frase aponta entre os que estão (com o id) */
         const daFraseF = quemDaFrase(frase, cenaF);
         const nomeV = (v.estado === "aplicada" && Array.isArray(v.mudou) && v.mudou[0] && v.mudou[0].de) || (alvo && alvo.nome) || (daFraseF && !daFraseF.qual && daFraseF.nome) || "";
-        const vitima = daFraseF && daFraseF.id && daFraseF.nome === nomeV ? daFraseF.id : nomeV ? oLadoDaTroca(nomeV, { pessoas: cenaF, grupo: (pers && pers.grupo) || [], bancas: bancasT }, null, "pessoa") : "";
+        let vitima = daFraseF && daFraseF.id && daFraseF.nome === nomeV ? daFraseF.id : nomeV ? oLadoDaTroca(nomeV, { pessoas: cenaF, grupo: (pers && pers.grupo) || [], bancas: bancasT }, null, "pessoa") : "";
+        let nomeVF = nomeV;
+        /* 27/11 (a décima oitava sessão, T23; o-que-e-de-outro.js): o mapa da Roda chegava como «a roda», a posse
+           vinha vazia e a mão voltava vazia depois de um 16. A vítima é quem TEM a coisa entre os que estão — a
+           coisa da banca é da banca —, e o nome dito só desempata */
+        try {
+          const ctxPF = { ...posF, bancas: bancasT };
+          const ovF = ouvidoDoTurnoRef.current;
+          const lidaF = ovF && String(ovF.frase || "").trim() === String(frase || "").trim() && ovF.leitura ? ovF.leitura : {};
+          const candF = [...cenaF.filter((p) => p && p.id), ...(bancasT || []).filter((b) => b && b.id != null && String(b.id)).map((b) => ({ id: QUEM_TEM_O_QUE.lados.banca + String(b.id), nome: b.nome || "" }))].map((x) => ({ ...x, posse: posseDe(x.id, posF.posses, pers, ctxPF) }));
+          const qt = quemTemACoisa({ coisa: (tr.intencao && tr.intencao.coisa) || "", dito: { id: vitima, nomes: [nomeV, lidaF.dono, lidaF.quem] }, candidatos: candF });
+          if (qt && qt.id) { vitima = qt.id; nomeVF = qt.nome || nomeV; }
+        } catch (e) { calou("o furto · quem tem a coisa", e); }
         if (vitima && !["nada", "heroi", "mundo"].includes(vitima)) {
           const coisaF = (tr.intencao && tr.intencao.coisa) || "";
           const fF = oFurtoPorTransacao({ vitima, coisa: coisaF, posse: posseDe(vitima, posF.posses, pers, { ...posF, bancas: bancasT }), turno: turnoDeRegistroRef.current, frase });
           const resF = fF.transacoes.length ? aplicarNaPosse("o furto", fF.transacoes, pers, { bancas: bancasT, dado: { passou: true, escondido: !aMaoFoiVista({ porPouco: !!vista }) }, onde: (lugarRef.current && lugarRef.current.nome) || cidadeAtualRef.current || "" }) : null;
-          const vF = oVereditoDoFurto(resF, { alvo: nomeV, coisa: coisaF, vazia: fF.vazia || !!(fF.transacoes.length && !(resF && resF.ok)), semACoisa: fF.semACoisa });
+          const vF = oVereditoDoFurto(resF, { alvo: nomeVF, coisa: coisaF, vazia: fF.vazia || !!(fF.transacoes.length && !(resF && resF.ok)), semACoisa: fF.semACoisa });
           if (vF) v = vF;
         }
       }
@@ -20133,6 +20153,15 @@ export default function Taverna() {
          frase encadeada); desligada, o ref fica null e é o catálogo de hoje */
       const dm = momentoAdjudicadoRef.current;
       let v = dm && dm.frase === acao ? dm.v : lerAcao(acao, ctxDesafio());
+      /* 27/11 (a décima oitava sessão, T21 T22 T30; o-que-e-de-outro.js): a troca que a porta única mandou ao
+         dado (o furto, o tomar, o suborno, o de graça) tem o dado da intenção dela, ainda que o catálogo não
+         ouça a frase — sem isto o furto saía «fora», sem dado e sem linha, e a prosa o narrava feito */
+      if (!v || (v.tipo === "livre" && !v.chave)) {
+        try {
+          const ovT = ouvidoDoTurnoRef.current;
+          if (mestreVivoLigado() && ovT && ovT.frase === acao && ovT.troca && !ovT.fechou && ovT.intencao && oDesafioDaTrocaAoDado(ovT.intencao)) v = lerAcao(acao, { ...ctxDesafio(), intencaoDaPorta: ovT.intencao.tipo }) || v;
+        } catch (e) { calou("a troca ao dado · o teste da porta", e); }
+      }
       /* "livre" sem chave é conversa e caminhada: não é assunto deste código,
          e interceptar aqui inundaria o jogo de avisos sobre o óbvio. */
       if (!v || (v.tipo === "livre" && !v.chave)) return null;

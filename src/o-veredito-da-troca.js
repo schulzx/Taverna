@@ -1179,7 +1179,10 @@ export function oVereditoDaTroca(frase, ctx) {
          passou, e só depois a linha disse que não havia colher. O que não é coisa
          de se ter na mão é negado ANTES do dado — sem dado, e o momento não rola */
       if (it.abstrato) return Object.freeze({ ...negada("tomar", "naoHa", tpl(T.tomarNaoSeSegura, { Coisa: maiuscula("a " + coisaT), doAlvo }), tpl(F.tomarNaoSeSegura, { coisa: coisaT, doAlvo }), X.tomar), coisa: coisaT });
-      if (!V.tomaveis.includes(sem(it.coisa).split(" ")[0])) return Object.freeze({ ...negada("tomar", "naoHa", tpl(T.tomarNaoHa, { coisa: coisaT, doAlvo }), tpl(F.tomarNaoHa, { coisa: coisaT, doAlvo }), X.tomar), coisa: coisaT });
+      /* 27/11 (a décima oitava sessão; o-que-e-de-outro.js): `c.naPosse` — a posse da vítima TEM a coisa
+         (quem chama já conferiu, por id). O que ela tem, ela segura: a lista abaixo só julga quando a posse
+         não foi conferida (o jogo sem o registro) */
+      if (c.naPosse !== true && !V.tomaveis.includes(sem(it.coisa).split(" ")[0])) return Object.freeze({ ...negada("tomar", "naoHa", tpl(T.tomarNaoHa, { coisa: coisaT, doAlvo }), tpl(F.tomarNaoHa, { coisa: coisaT, doAlvo }), X.tomar), coisa: coisaT });
       const d = obj(c.dado);
       if (!d) return Object.freeze({ tipo: "tomar", estado: "pendente", ficha: null, mudou: Object.freeze([]), linha: "", fato: "", veto: [] });
       const passou = d.passou === true || d.acontece === true;
