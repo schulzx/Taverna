@@ -165,7 +165,10 @@ for (const f of PECA) for (const s of Object.keys(f.pautaObj || {})) vivos[s] = 
    vivo (oMundoFechadoDoTurno); nenhum dos casos gravados a tem, e o dourado fica byte a byte o de
    antes. A prova dela (a linha, a prio e o que ela tira numa pauta cheia, medido nas 138 pautas
    reais da 6.ª e 7.ª sessões) é teste-mestre-vivo-sessao-13.mjs, E1. */
-const FALTAM = ["forma", "boato", "quadro", "vetoDoCaso", "nomes", "ultimaVez", "fato", "maoFechada"];
+/* MOVIDA (27/11, Lote A da 18.ª): e A MÃO (mao) — como o mundo fechado, só se escreve pelo canal de um
+   turno, e quem a põe é o envio do App com a chave do Mestre vivo (aMaoDoTurno); nenhum dos casos gravados
+   a tem, e o dourado fica byte a byte o de antes. A prova dela é teste-a-mao-do-turno.mjs. */
+const FALTAM = ["forma", "boato", "quadro", "vetoDoCaso", "nomes", "ultimaVez", "fato", "maoFechada", "mao"];
 const POUCOS = SECOES.map((s) => s.id).filter((s) => !FALTAM.includes(s) && !(vivos[s] >= 5));
 t(`toda secção da pauta aparece em ≥5 casos, salvo ${FALTAM.join(", ")} (que nenhum sítio da pauta escreve)${POUCOS.length ? " — poucos: " + POUCOS.join(",") : ""}`, POUCOS.length === 0,
   SECOES.map((s) => `${s.id} ${vivos[s.id] || 0}`).join(" · "));
@@ -309,7 +312,8 @@ sec("9. O canal de um turno (CB lote 2) — o encontro já não vai emprestado p
      em secções que a pauta já tem, e nenhum bloco estático nasce dele. */
   /* 22/11 (a décima terceira sessão do Mestre vivo, E1): e «maoFechada» — o mundo fechado, o veto de todo turno
      em que nada mudou de mão. A intenção continua: só secções que a pauta já tem (SECOES), nenhum bloco estático */
-  t("as secções do canal são as que a pauta tem para isto (o fato da troca, ACABOU DE, NÃO PODE e o mundo fechado)", JSON.stringify(PAUTA_DE_UM_TURNO.secoes) === JSON.stringify(["fato", "acabou", "naoPode", "maoFechada"]) && PAUTA_DE_UM_TURNO.secoes.every((x) => SECOES.some((s) => s.id === x)));
+  /* MOVIDA (27/11, Lote A da 18.ª): e a mão do turno (mao) — o fecho, a reação que espera e a dívida que mudou */
+  t("as secções do canal são as que a pauta tem para isto (o fato da troca, ACABOU DE, NÃO PODE, o mundo fechado e a mão)", JSON.stringify(PAUTA_DE_UM_TURNO.secoes) === JSON.stringify(["fato", "acabou", "naoPode", "maoFechada", "mao"]) && PAUTA_DE_UM_TURNO.secoes.every((x) => SECOES.some((s) => s.id === x)));
   const j = juntarNaPautaDeUmTurno({ acabou: ["o lobo uivou"] }, { acabou: "a ponte rangeu", naoPode: ["não abra luta"], outra: ["fica de fora"] });
   t("juntar soma ao que já lá estava, sem apagar, e só as duas secções", JSON.stringify(j) === JSON.stringify({ acabou: ["o lobo uivou", "a ponte rangeu"], naoPode: ["não abra luta"] }));
   t("juntar nada dá nada, e o lixo não estoura", juntarNaPautaDeUmTurno(null, null) === null && juntarNaPautaDeUmTurno([], "x") === null && juntarNaPautaDeUmTurno({ acabou: [3, "", null] }, {}) === null);

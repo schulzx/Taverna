@@ -52,6 +52,11 @@ export function subirNarradorDeMentira(porta, { leitora = false } = {}) {
       let j = {};
       try { j = JSON.parse(corpo || "{}"); } catch { /* corpo torto: registra assim mesmo */ }
       chamadas.push({ t: Date.now(), metodo: req.method, url: req.url, tarefa: j.tarefa || null, formato: j.formato || null, host: req.headers.host });
+      /* 27/11 (Lote A da 18.ª): o pedido do Narrador fica guardado, para a bancada ler a PAUTA que ele
+         recebeu (o fato da posse, o veto da mão fechada, a reação pendente) — só o do Narrador, e só o texto */
+      if (j.system !== A_LEITORA.pedido.system && (!j.tarefa || j.tarefa === "narrador")) {
+        try { chamadas[chamadas.length - 1].pedido = [String(j.system || ""), ...(Array.isArray(j.messages) ? j.messages : []).map((m) => (typeof (m && m.content) === "string" ? m.content : JSON.stringify((m && m.content) || "")))].join("\n"); } catch { /* corpo torto: sem pedido */ }
+      }
       res.setHeader("content-type", "application/json");
       if (!/^\/api\/narrador/.test(req.url || "")) { res.statusCode = 404; res.end(JSON.stringify({ erro: "rota sem Narrador de mentira" })); return; }
       let texto;

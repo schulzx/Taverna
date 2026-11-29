@@ -93,6 +93,15 @@ function ouvidosDoConsole(pag) {
   return pag.consoleLog.filter((c) => /^\[o ouvido\]/.test(c.texto)).map((c) => { try { return JSON.parse(c.texto.replace(/^\[o ouvido\]\s*/, "")); } catch { return null; } }).filter(Boolean);
 }
 
+/* o bloco [PAUTA DO TURNO …] de um pedido do Narrador, até o bloco seguinte («\n[») */
+function aPautaDoPedido(pedido) {
+  const i = String(pedido).lastIndexOf("[PAUTA DO TURNO");
+  if (i < 0) return "";
+  const resto = String(pedido).slice(i);
+  const j = resto.indexOf("\n[", 1);
+  return j > 0 ? resto.slice(0, j) : resto;
+}
+
 /* uma frase: restaura, digita, colhe, (confirma o cartão), colhe de novo */
 async function medir(pag, infra, f) {
   const tR = Date.now();
@@ -104,6 +113,7 @@ async function medir(pag, infra, f) {
   const fichaAntes = await M.ficha(pag);
   const n0 = (await M.mensagens(pag)).length;
   pag.consoleLog.length = 0;
+  const nPedidos0 = infra.narrador.chamadas.length;
   const tIni = Date.now();
   /* 25/11 (a reação da vítima): «[rolar]» como frase medida mede o que o dado faz (o furto e a reação de quem viu) */
   if (f.frase === "[rolar]") await M.rolar(pag); else await M.digitar(pag, f.frase);
@@ -134,6 +144,8 @@ async function medir(pag, infra, f) {
   /* com cartão, o turno só corre ao confirmar: a linha do ouvido nasce depois do clique */
   if (!r.ouvido) { const oo = ouvidosDoConsole(pag); r.ouvido = oo.find((o) => o.frase === f.frase) || oo[0] || null; r.ouvidoDepoisDoCartao = !!r.ouvido; }
   r.fichaDepois = await M.ficha(pag);
+  /* 27/11 (Lote A da 18.ª): a PAUTA que o Narrador de mentira recebeu no turno medido (o último pedido dele) */
+  r.pauta = aPautaDoPedido(infra.narrador.chamadas.slice(nPedidos0).filter((x) => x.pedido).map((x) => x.pedido).pop() || "");
   r.ms = Date.now() - tIni; r.msRestaurar = msRestaurar;
   r.fase2 = classificar({ linhas: r.linhas2, cartoes: [], pergunta: null, ouvido: r.ouvido, fichaAntes: fichaMeio, fichaDepois: r.fichaDepois });
   return r;

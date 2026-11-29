@@ -70,7 +70,9 @@ import { hashSemente } from "./semente.js";
    o que o jogador lê. */
 export const A_REACAO_DA_VITIMA = Object.freeze({
   v: 1,
-  secao: "acabou",
+  /* 27/11 (Lote A da 18.ª): «mao», e não «acabou». Em ACABOU DE (prio 3) a linha cortava em toda pauta
+     cheia, e na 18.ª o Narrador narrou 0 de 2 reações; na secção da mão (a-mao-do-turno.js) é de ferro */
+  secao: "mao",
   semente: "reacao",
   reacoes: Object.freeze({
     denunciar: Object.freeze({ peso: 2, afeicaoCai: true, prazo: 0, seNao: "", crime: "roubar" }),

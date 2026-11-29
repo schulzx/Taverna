@@ -85,6 +85,16 @@ export const SECOES = [
      corta antes de tudo, para nunca tirar o lugar a um veto). Só existe no turno que tem troca — o canal de um
      turno (PAUTA_DE_UM_TURNO); nenhum bloco estático. */
   { id: "fato", rotulo: "FATO DESTE TURNO:", prio: 9, ferro: 1, o: "a troca que o sistema decidiu e aplicou agora (o que mudou de mão, ou que nada mudou)" },
+  /* 27/11 (Lote A da 18.ª sessão do Mestre vivo): A MÃO DO TURNO (a-mao-do-turno.js). A verdade
+     da posse existia e perdia o lugar: na sonda da bancada (quatro pautas de cena com gente, todas a
+     ~1.400 de 1.400) o veto da mão fechada (2,41) não entrou em nenhuma, o veto do fato (no NÃO PODE)
+     era o 5.º de 6, e a reação da vítima (ACABOU DE, 3) cortou sempre — e a prosa narrou furto sem
+     dado, desfez a cobrança paga e nunca fez a vítima cobrar. Agora o fecho da mão, a reação que
+     espera e a dívida que abriu ou fechou neste turno vêm numa secção só, logo depois do fato, e as
+     duas primeiras linhas são de ferro (cada uma cortada a 190 caracteres; o pior caso ~400 dos 1.400,
+     o caso comum uma linha de ~150). O que cede é a decoração; o teto não cresce. A 3.ª linha em
+     diante corta com 2,3, à frente do rumo e da planta. */
+  { id: "mao", rotulo: "A MÃO", prio: 2.3, passo: 0.05, ferro: 2, o: "o que mudou de mão neste turno e o que está pendente sobre a posse: o fecho da mão, a reação da vítima, a dívida" },
   /* MM19 (a 5.ª sessão de prova): A CAUDA DO ONDE. A 1.ª linha (o lugar) é
      de ferro e a 2.ª (o endereço ⌖, ~30 caracteres) continua a prio 1,1. Da
      3.ª em diante é O LUGAR REPETIDO — o "comporta: correr, cercar, atirar

@@ -206,8 +206,16 @@ export function comparar(f, r) {
      não muda a ficha nem tem a forma de troca: sem isto, a bancada não a via). Só o lote que o declara o usa. */
   const faltamLinhas = (Array.isArray(f.linhas) ? f.linhas : []).filter((s) => !textos.some((x) => norm(x).includes(norm(s))));
   for (const s of faltamLinhas) motivos.push(`linha: esperava uma linha com «${s}»`);
+  /* 27/11 (Lote A da 18.ª): `pauta` / `semPauta` — o que tem (e o que não pode ter) de chegar à PAUTA que o
+     Narrador de mentira recebeu no turno medido (o fato da posse, o fecho da mão, a reação que espera). A
+     pauta é a do último pedido do Narrador no turno, como o modelo a leria. Só o lote que o declara o usa. */
+  const pautaLida = norm(String(r.pauta || ""));
+  const faltamNaPauta = (Array.isArray(f.pauta) ? f.pauta : []).filter((s) => !pautaLida.includes(norm(s)));
+  const sobramNaPauta = (Array.isArray(f.semPauta) ? f.semPauta : []).filter((s) => pautaLida.includes(norm(s)));
+  for (const s of faltamNaPauta) motivos.push(`pauta: esperava «${s}» na pauta do Narrador`);
+  for (const s of sobramNaPauta) motivos.push(`pauta: «${s}» não podia estar na pauta do Narrador`);
   return {
-    ok: tipoOk && fichaOk && !faltamLinhas.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
+    ok: tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
     deltaTexto: textoDoDelta(obs), motivos,
   };
 }

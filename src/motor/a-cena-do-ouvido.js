@@ -105,6 +105,11 @@ export const A_CENA_DO_OUVIDO = Object.freeze({
     escambo: "🤝 Você troca {Coisa} por {Outra} com {Quem}.",
     pegarDoMorto: "✋ Não há {coisa} com {Nome} que se leve.",
     dadoSemDado: "🤝 {Nome} não cede: nada muda de mão.",
+    /* 27/11 (Lote A da 18.ª, T5 e T15): sem nome na frase, a recusa não diz «alguém» (rótulo cru) */
+    dadoSemDadoSemQuem: "🤝 Ninguém aqui cede isso: nada muda de mão.",
+    /* 27/11 (Lote A da 18.ª, T15): o fiado recusado diz por quê — não há fiado (decisão da pessoa, 25/11) */
+    fiado: "⛔ {Nome} não vende fiado: aqui se paga na hora, e você não fica devendo nada.",
+    fiadoSemQuem: "⛔ Aqui não se vende fiado: aqui se paga na hora, e você não fica devendo nada.",
   }),
   /* O QUE O NARRADOR RECEBE (bastidor, na pauta do turno: o fato e o veto, em primeira pessoa) */
   fato: Object.freeze({
@@ -137,8 +142,13 @@ export const A_CENA_DO_OUVIDO = Object.freeze({
     pegarDoMorto: "Quis levar «{coisa}» de {Nome}, e não há tal coisa com {Nome}: nada entrou na minha mochila.",
     dadoSemDado: "Tentei {gesto}, e {Nome} não cedeu: nada mudou de mão.",
     dadoPendente: "Tentei {gesto}; o que {Nome} responde depende do teste, e nesta resposta nada muda de mão.",
+    /* o fiado recusado: o motivo é fato, e ninguém o oferece na prosa */
+    fiado: "Quis levar fiado, para pagar depois; {Nome} não vende fiado: nada mudou de mão, e não fiquei devendo nada.",
+    fiadoSemQuem: "Quis levar fiado, para pagar depois; aqui não se vende fiado: nada mudou de mão, e não fiquei devendo nada.",
   }),
   veto: Object.freeze({
+    /* 27/11 (Lote A da 18.ª, T15: a prosa ofereceu o fiado que o sistema recusou) */
+    fiado: "oferecer fiado, pagar depois ou pendurar na conta: aqui não se vende fiado",
     nada: "fazer esta troca acontecer nesta resposta, ou pôr nas minhas mãos ou tirar delas qualquer coisa",
     feita: "desfazer esta troca, ou pôr nas minhas mãos ou tirar delas outra coisa além do que está dito",
   }),
@@ -522,10 +532,18 @@ export function aTrocaDoOuvido(o, ctx) {
 
     /* o dado: o caminho de hoje rola o furto, o pedido, o tomar e o suborno; o resto não muda de mão sem o teste */
     if (v === "dado") {
+      /* 27/11 (Lote A da 18.ª, T15): o fiado não vai ao dado — não há fiado (decisão da pessoa, 25/11). A
+         leitura já marca o fiado pela forma (O_OUVIDO.fiado, `leitura.fiado`); a recusa diz o motivo, e o
+         veto impede a prosa de o oferecer */
+      if (l.fiado === true) {
+        const oF = { Nome: Quem };
+        const nf = negada("fiado", "fiado", tpl(Quem ? T.fiado : T.fiadoSemQuem, oF), tpl(Quem ? F.fiado : F.fiadoSemQuem, oF));
+        return Object.freeze({ ...nf, veto: Object.freeze([R.veto.fiado, R.veto.nada]) });
+      }
       if (c.porta === "rola" && R.dadoDeHoje.includes(s)) return null;
       const o2 = { Nome: Quem || R.alguem, gesto: oGesto(l) };
       if (c.porta === "rola") return negada("ouvido", "dado", "", tpl(F.dadoPendente, o2));
-      return negada("ouvido", "dado", tpl(T.dadoSemDado, o2), tpl(F.dadoSemDado, o2));
+      return negada("ouvido", "dado", tpl(Quem ? T.dadoSemDado : T.dadoSemDadoSemQuem, o2), tpl(F.dadoSemDado, o2));
     }
     if (v !== "sim" && v !== "sim_com_preco") return null;
 

@@ -129,6 +129,7 @@ import { aplicarAsTransacoes, nomesDasTransacoes, oVereditoDaRecusa, oVereditoDo
 import { asLinhasDasDividas, quemEstaNaMesa, comAQuitacao, asDividasDaFicha } from "./dividas-na-mesa.js";
 import { comAsDividasDaQuest, semAsDividasDerivadas, oFurtoPorTransacao, oVereditoDoFurto, aCompraNaBanca, oPagamentoABanca, aCompraNoBalcao, aVendaNaBanca, oQueOMundoDa, asChavesQuePagaram, aChaveDoCaminho } from "./os-caminhos-da-posse.js";
 import { asReacoesDoTurno, asLinhasDaReacao, asLinhasDoTurno, comAAfeicaoCaida, aMaoFoiVista } from "./a-reacao-da-vitima.js";
+import { aMaoDoTurno, oRetratoDaMao } from "./a-mao-do-turno.js";
 import { A_CENA_DO_OUVIDO } from "./motor/a-cena-do-ouvido.js";
 import { idDoLugar } from "./livro-de-factos.js";
 import { chamadoDoMomento, chamadoQueOMundoProvoca } from "./a-cena-do-jogo.js";
@@ -455,7 +456,7 @@ import { metamagiaDe, armarMetamagia, consumirMetamagia, alcanceComMetamagia, eh
 import { aplicarPoder } from "./poder-de-classe.js";
 import { empilhar, firmarEfeito, efeitoDeBuff, efeitoDeMagia, quebrarConcentracao, notaDosBuffs } from "./efeitos.js";
 import { carimbarALuta } from "./motor/carimbo-da-luta.js";
-import { REFS_DA_PAUTA, juntarNaPautaDeUmTurno } from "./motor/pauta-do-turno.js";
+import { REFS_DA_PAUTA, juntarNaPautaDeUmTurno, PAUTA_DE_UM_TURNO } from "./motor/pauta-do-turno.js";
 /* CB lote 2 (10/11): o turno deles contado em passos, o golpe da habilidade na
    mesa, a economia da vez e a linha do caminho */
 import { passosDoTurno, duracaoDosPassos, golpeDaHabilidade } from "./turno-contado.js";
@@ -11490,11 +11491,16 @@ export default function Taverna() {
        (oMundoFechadoDoTurno). Uma linha do canal de um turno, nunca bloco estático. */
     if (mestreVivoLigado()) {
       try {
-        const bolsaE = aBolsaAgora(fichaViva() || persAtual || personagem);
-        const mf = oMundoFechadoDoTurno({ um: pautaDeUmTurnoRef.current, antes: bolsaDoUltimoEnvioRef.current, agora: bolsaE });
+        /* 27/11 (Lote A da 18.ª): A MÃO DO TURNO (a-mao-do-turno.js) — o retrato da mão (a bolsa, as dívidas e as
+           reações do registro de posse) contra o do último envio: o fecho da mão, a dívida que mudou e a reação
+           da vítima em cena que espera, de ferro na pauta. O ref continua só em memória (nunca vai ao save) */
+        const posE = aPosseAgora() || {};
+        const pesE = posE.pessoas || {};
+        const retE = oRetratoDaMao(aBolsaAgora(fichaViva() || persAtual || personagem), posE.posses);
+        const mf = aMaoDoTurno({ um: pautaDeUmTurnoRef.current, antes: bolsaDoUltimoEnvioRef.current, agora: retE, turno: turnoDeRegistroRef.current, presentes: Object.keys(pesE), nomes: Object.fromEntries(Object.entries(pesE).map(([id, p]) => [id, (p && p.nome) || ""])) });
         if (mf) porNaPautaDoTurno(mf);
-        bolsaDoUltimoEnvioRef.current = bolsaE;
-      } catch (e) { calou("Mestre vivo · o mundo fechado", e); }
+        bolsaDoUltimoEnvioRef.current = retE;
+      } catch (e) { calou("Mestre vivo · a mão do turno", e); }
     }
     /* a sessão como arquivo: o que este turno vai gravar, juntado aqui */
     let turnoDaSessao = null;
@@ -26066,7 +26072,7 @@ export default function Taverna() {
   };
   const porNaPautaDoTurno = (pa) => {
     try {
-      if (!pa || (!(pa.acabou || []).length && !(pa.naoPode || []).length && !(pa.fato || []).length && !(pa.maoFechada || []).length)) return;
+      if (!pa || !PAUTA_DE_UM_TURNO.secoes.some((sec) => Array.isArray(pa[sec]) && pa[sec].length)) return;
       pautaDeUmTurnoRef.current = juntarNaPautaDeUmTurno(pautaDeUmTurnoRef.current, pa);
     } catch (e) { calou("a pauta do encontro", e); }
   };

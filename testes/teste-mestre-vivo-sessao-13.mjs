@@ -109,10 +109,15 @@ sec("E1 · o mundo fechado na pauta: «nada muda de mão» é o padrão de todo 
   t("nenhum veto do NÃO PODE sai por ela, e o que cede não cresce (catraca: ≤ 134 linhas nas 138 pautas)", vetoSaiu === 0 && tirou <= 134, `${tirou} · vetos ${vetoSaiu}`);
 
   const env = corpo("const enviar = useCallback(async (conteudo, persAtual, histBase) => {", "const { entradaDoPedido");
-  t("a fiação: no envio (frase e clique), só com o Mestre vivo, em calou, e a bolsa guardada para o próximo",
-    /if \(mestreVivoLigado\(\)\) \{\s*try \{\s*const bolsaE = aBolsaAgora\(/.test(env) && /oMundoFechadoDoTurno\(\{ um: pautaDeUmTurnoRef\.current, antes: bolsaDoUltimoEnvioRef\.current, agora: bolsaE \}\)/.test(env)
-    && /bolsaDoUltimoEnvioRef\.current = bolsaE/.test(env) && /calou\("Mestre vivo · o mundo fechado"/.test(env));
-  t("  e o canal aceita a secção nova", /!\(pa\.maoFechada \|\| \[\]\)\.length/.test(app));
+  /* MOVIDAS (27/11, Lote A da 18.ª — a mão do turno), e o motivo: o mundo fechado cresceu para a mão do
+     turno (a-mao-do-turno.js): o mesmo sítio do envio, a mesma chave, o mesmo calou e o mesmo ref em memória,
+     agora com o retrato da mão inteira (a bolsa, as dívidas e as reações) em vez de só a bolsa; e o canal
+     aceita toda secção da tabela PAUTA_DE_UM_TURNO, e não uma lista escrita à mão. A intenção fica: no envio,
+     só com o Mestre vivo, em calou, e o retrato guardado para o próximo; a prova da peça é teste-a-mao-do-turno.mjs. */
+  t("a fiação: no envio (frase e clique), só com o Mestre vivo, em calou, e o retrato da mão guardado para o próximo",
+    /if \(mestreVivoLigado\(\)\) \{\s*try \{[\s\S]{0,600}?const retE = oRetratoDaMao\(aBolsaAgora\(/.test(env) && /aMaoDoTurno\(\{ um: pautaDeUmTurnoRef\.current, antes: bolsaDoUltimoEnvioRef\.current, agora: retE,/.test(env)
+    && /bolsaDoUltimoEnvioRef\.current = retE/.test(env) && /calou\("Mestre vivo · a mão do turno"/.test(env));
+  t("  e o canal aceita a secção nova (toda secção da tabela)", /PAUTA_DE_UM_TURNO\.secoes\.some\(\(sec\) => Array\.isArray\(pa\[sec\]\) && pa\[sec\]\.length\)/.test(app));
   t("  o ref é bilhete (não vai ao save)", /const bolsaDoUltimoEnvioRef = useRef\(null\);/.test(app));
 }
 

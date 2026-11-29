@@ -1111,6 +1111,9 @@ export const TRADUCAO_DA_PAUTA = Object.freeze({
   /* 21/11 (a nona sessão do Mestre vivo): O FATO DA TROCA — a troca que o sistema decidiu é a
      primeira coisa de ACONTECEU, logo depois da frase, com o rótulo e o fecho («Narre só isto») */
   "FATO DESTE TURNO:": [ { de: /^(.+)$/, vai: "fato", como: (m) => ponto(m[1].replace(O_VEREDITO_DA_TROCA.fatoFecho, "").trim()) } ], /* na voz do herói, como o ACABOU DE (a conversão do «me» ao nome entortava a frase) */
+  /* 27/11 (Lote A da 18.ª): A MÃO DO TURNO (a-mao-do-turno.js) — o fecho da mão, a reação da vítima
+     que espera e a dívida que mudou: o fato cru, com o herói pelo nome (o crivo à porta) */
+  "A MÃO": [ { de: /^(.+)$/, vai: "aconteceu", como: (m, c) => ponto(maiuscula(doHeroi(m[1], c.H))) } ],
   "DESFECHO": [ { de: /^(.+)$/, vai: "aconteceu", como: (m) => ponto(m[1]) } ],
   "ACABOU DE": [ { de: /^(?:\[[^\]]+\]\s*)?(.+)$/, vai: "aconteceu", como: (m) => ponto(m[1]) } ],
   "QUEM": [ { de: /^na luta agora — (.+)$/, vai: "luta", como: (m) => m[1] } ],
