@@ -24,6 +24,20 @@ O coordenador, com o bastão das 21:55 às 22:05. A prova viva do mapa (v9.443) 
 
 ---
 
+## 29/11 · v9.685 · as correções da 18.ª sessão jogada, por classe · commits 9bd4d0f · 4fb63f8 · 07ac25c · f856501 · 3f892ef · 1b4a3b4
+
+Quem rege (Fable), manual, com cinco mãos em Opus, cada uma num worktree isolado, duas de cada vez. A 18.ª sessão do Mestre vivo (27/11, `mente/lancamento/mestre-vivo-sessao-18.md`: 58 turnos, 81 chamadas de IA, trocas 45% de concordância contra 32% na 17, débito em dobro curado) mostrou cinco defeitos, e a pessoa mandou corrigir com uma regra dita na hora: «conserte o sistema e não caso a caso; se não for possível, crie um sistema para que aquele problema seja resolvido». Cada lote nomeou a classe e fechou-a com um órgão; as frases da sessão foram amostra, nunca regra.
+
+- **A (`9bd4d0f`, `a-mao-do-turno.js`)**: a verdade da posse existia e perdia o lugar na pauta cheia (o veto «nada mudou de mão» não entrou em nenhuma pauta medida). Secção própria, «A MÃO», de ferro: o fecho da mão em todo turno, a dívida que abriu ou fechou, a reação pendente da vítima em cena com a paciência. O fiado recusado diz o motivo. **Médio/pesado do motor, dentro da Fase MM.**
+- **B (`4fb63f8`, `o-que-e-de-outro.js`)**: tomar o que é de outro resolve-se pela posse (a vítima é quem tem a coisa, por id; pessoa ou banca), e o dado existe sempre que a porta decide — antes dependia de um segundo leitor casar a frase. A ação de troca depois de uma oração de moldura passa a ser lida (regra de estrutura). A leitora ganha o critério de dúvida por confiança baixa.
+- **C1 (`07ac25c`, `o-trato-por-voce.js`)**: o «tu» do Narrador (20 de 59 falas) vinha das tabelas do motor («tu aos iguais» no léxico do mundo, «teu nome» nas posturas). Tabelas reescritas, varredor a zero, e um órgão que passa a prosa a limpo antes da tela e do histórico, por terminação e não por lista de verbos. Vale para todos os jogadores: só limpa texto. **Decisão média com motivo:** a fala de NPC também se converte, porque o sistema nunca escolheu «tu» como voz de ninguém.
+- **C2b (`f856501` + `1b4a3b4`, `o-tipo-do-local.js`, `a-luta-e-a-cena.js`)**: o chão e o achado da luta saem de uma tabela dos 36 tipos de local (a caverna na roda de punhos era tipo fora da lista antiga); o Narrador recebe o nome que a mesa conhece do adversário e o veto de outro; a linha da essência segue o desfecho. A primeira versão da surpresa era lista de radicais de verbo: **devolvida** e refeita para sair da leitura do turno (alvo por id, perícia furtiva por tabela, o dado).
+- **C2a (`3f892ef`, `pendencias-a-vista.js`)**: o que está aberto no registro de posse aparece para quem joga — na linha de dívidas da bolsa, no fio com o preço de cada saída antes, e quando a paciência desce. Nenhuma forma nova de tela.
+
+**Prova:** bancada no conjunto 98/98 · 50/50 · 12/12 · 10/10 · vítima 9/9 · mão 9/9 · sessão 18 21/21; inéditas 46/60 (só medida, não se mexeu). Uma armadilha repetida: o cherry-pick grava CRLF na árvore principal e dez suítes que leem o `App.jsx` por régua ficam vermelhas sem defeito nenhum; converte-se para LF e passam.
+
+**Fica aberto:** nada disto foi jogado com IA real; a criatura de um encontro pendente não é presença (o ouvido não a resolve como alvo, e a surpresa do T51 não se desfaria); a leitora não corrige o TIPO da troca; pegar à vista numa banca continua «só sai pago»; falta a forma de um indicador fixo de «procurado» (é do Figma); o vilão que entra na luta sem ter falado antes.
+
 ## 17/11 · sem versão — os dois becos da quest · commits 27c2cbd · ee0d924
 
 A mão do motor, a pedido (dois becos em produção na v9.657, achados a jogar com a IA real). Bastão do `App.jsx` tomado e devolvido no mesmo quarto de hora (duas linhas, em `calou`).
