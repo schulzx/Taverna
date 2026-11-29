@@ -31,11 +31,15 @@
 
    2. A SURPRESA. O encontro guarda `quemViu` no instante do sinal e nunca
       mais o relê — mas a cena continua: o herói fala com quem está à
-      vista, mete-lhe a mão na bolsa. `oEncontroDianteDaFrase` relê o
-      encontro à luz da frase do jogador: quem a frase NOMEIA num gesto que
-      não é de se esconder já viu o herói. O lado do Narrador (não o pôr a
-      falar com o herói enquanto «ainda não me viu») é o veto da pauta do
-      encontro (encontro-na-estrada.js#PAUTA_DO_ENCONTRO.naoViu).
+      vista, mete-lhe a mão na bolsa. `oEncontroDianteDoTurno` relê o
+      encontro pelo que o SISTEMA já sabe do turno, sem ler a frase de novo:
+      o ALVO que o ouvido resolveu contra a presença (o id, ou o nome que a
+      cena dá) e o desafio que o catálogo rola (desafios.js#lerAcao, pela
+      perícia). O adversário que é alvo de uma ação já viu o herói — salvo a
+      ação furtiva (a classe sai de `A_SURPRESA_DA_CENA.furtivas`, por id
+      de perícia) cujo dado passou. Sem leitura, nada muda. O lado do
+      Narrador (não o pôr a falar com o herói enquanto «ainda não me viu») é
+      o veto da pauta do encontro (encontro-na-estrada.js#PAUTA_DO_ENCONTRO.naoViu).
 
    3. O DESFECHO. A linha da essência dizia «morre» para quem foi poupado:
       `aLinhaDaEssencia` escolhe a frase pelo como de cada caído (a régua de
@@ -52,54 +56,67 @@ const sem = (x) => String(x == null ? "" : x).toLowerCase().normalize("NFD").rep
 const obj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
 const arr = (x) => (Array.isArray(x) ? x : []);
 
-/* ---------------- 2. A SURPRESA QUE A CENA DESFAZ ----------------
-   `semSerVisto`: os gestos de quem continua escondido — espreitar,
-   contornar, esperar, recuar… A frase que nomeia quem está à vista SEM um
-   destes é um gesto feito à vista dele (falar, furtar, empurrar, atacar).
-   `cabecaMinima`: a palavra do nome que a frase tem de dizer (a primeira
-   com pelo menos isto de letras: «Golem», «Cultista», «Godfrey»). */
+/* ---------------- 2. A SURPRESA QUE O TURNO DESFAZ ----------------
+   `furtivas`: as perícias (ids de pericias.js) cujo dado, quando passa,
+   deixa o herói por ver — esgueirar-se e a mão leve. Qualquer outra ação
+   com o adversário por alvo (falar, empurrar, tomar) é feita à vista dele.
+   `naCena`: o estado em que o ouvido dá o alvo por presente. */
 export const A_SURPRESA_DA_CENA = Object.freeze({
-  semSerVisto: /\b(escond\w*|espreit\w*|contorn\w*|evit\w*|desvi\w*|recu\w*|fuj\w*|fug\w*|embosc\w*|observ\w*|vigi\w*|esper\w*|agach\w*|rastej\w*|furtiv\w*|silencio\w*|de longe|sem ser vist\w*|sem que (ele|ela|eles|elas) (me )?(veja|vejam|note|notem|perceba|percebam)|as escondidas|a distancia)\b/,
-  particulas: Object.freeze(["de", "do", "da", "dos", "das", "o", "a", "os", "as", "e"]),
-  cabecaMinima: 4,
-  porque: "quem o herói nomeia num gesto feito à vista já o viu: a cena desfaz a surpresa que o sinal deu",
+  furtivas: Object.freeze(["furtividade", "prestidigitacao"]),
+  naCena: "aqui",
+  porque: "o adversário que é alvo de uma ação feita à vista já viu o herói: o turno desfaz a surpresa que o sinal deu",
 });
 
-const cabecaDoNome = (nome) => {
-  const A = A_SURPRESA_DA_CENA;
-  const w = sem(String(nome || "").split(",")[0]).replace(/[^a-z0-9 -]+/g, " ").split(/[\s-]+/)
-    .filter((x) => x && !A.particulas.includes(x));
-  return w.find((x) => x.length >= A.cabecaMinima) || "";
-};
-
-/* Os nomes de quem está do outro lado, como a cena os conhece: os da luta
-   (`inimigos`) e, fora do confronto, a criatura (no confronto, a criatura é
-   o rótulo — «o que desce ao anoitecer» — e não um nome que se diga). */
-function nomesDoAdversario(estado) {
-  const n = arr(estado.inimigos).map((x) => (obj(x) ? x.nome : x));
-  if (estado.tabela !== "confronto") n.push(estado.criatura);
-  return [...new Set(n.map((x) => String(x || "").trim()).filter(Boolean))];
+/* Quem está do outro lado, como a mesa e a cena o conhecem: os ids e os
+   nomes da luta (`inimigos`), o id do papel no confronto (`quest.alvo`)
+   e, fora do confronto, a criatura (no confronto, a criatura é o rótulo —
+   «o que desce ao anoitecer» — e não um nome que a cena dê). */
+function oAdversario(estado) {
+  const nomes = arr(estado.inimigos).map((x) => (obj(x) ? x.nome : x));
+  if (estado.tabela !== "confronto") nomes.push(estado.criatura);
+  const ids = arr(estado.inimigos).map((x) => (obj(x) ? x.id : "")).concat([obj(estado.quest) ? estado.quest.alvo : ""]);
+  return { nomes: new Set(nomes.map(sem).filter(Boolean)), ids: new Set(ids.map((x) => String(x || "").trim()).filter(Boolean)) };
 }
 
-/* oEncontroDianteDaFrase(estado, frase) → estado (o mesmo, se nada muda)
-   O encontro na fase da escolha, com o herói ainda por ver, e a frase do
-   jogador que nomeia quem está à vista num gesto que não é de se esconder:
-   esse já viu o herói (`quemViu: "eles"`, `vistoPelaCena: true`). O cartão
-   relê as escolhas pela régua de sempre (o espreitar e o esconder somem,
-   «já te viu»), e a pauta do encontro passa a dizer «já me viu». */
-export function oEncontroDianteDaFrase(estado, frase) {
+/* o alvo do turno é o adversário: pelo id, quando os dois lados o têm;
+   senão pelo nome inteiro que a cena dá (o ouvido já o resolveu contra a
+   presença — aqui só se confere a igualdade) */
+function eOAdversario(estado, alvo) {
+  const a = oAdversario(estado);
+  const id = String(alvo.id || "").trim();
+  if (id && a.ids.size) return a.ids.has(id);
+  const n = sem(alvo.nome);
+  return !!n && a.nomes.has(n);
+}
+
+/* oEncontroDianteDoTurno(estado, turno) → estado (o mesmo, se nada muda)
+   `turno`: { alvo: { nome, id, estado } | null — o que o ouvido resolveu;
+              pericia: a perícia do desafio que a ação rola, ou null (sem dado);
+              passou: true | false | null (o dado ainda não caiu) }
+   O encontro na escolha, com o herói ainda por ver, e o adversário como
+   alvo presente da ação: a ação não furtiva desfaz a surpresa já; a
+   furtiva só quando o dado falha (`passou: false`); a furtiva que passou,
+   ou cujo dado ainda não caiu, mantém. `quemViu: "eles"` e
+   `vistoPelaCena: true`; o cartão relê as escolhas pela régua de sempre. */
+export function oEncontroDianteDoTurno(estado, turno) {
   try {
     if (!obj(estado) || estado.fase !== "escolha" || estado.quemViu !== "heroi") return estado;
-    const f = sem(frase);
-    if (!f || f.startsWith("/")) return estado;
-    if (A_SURPRESA_DA_CENA.semSerVisto.test(f)) return estado;
-    const nomeia = nomesDoAdversario(estado).some((n) => {
-      const c = cabecaDoNome(n);
-      return !!c && new RegExp(`\\b${c}\\w{0,2}\\b`).test(f);
-    });
-    if (!nomeia) return estado;
+    const T = obj(turno) ? turno : null;
+    const alvo = T && obj(T.alvo) ? T.alvo : null;
+    if (!alvo || (alvo.estado != null && alvo.estado !== A_SURPRESA_DA_CENA.naCena)) return estado;
+    if (!eOAdversario(estado, alvo)) return estado;
+    const furtiva = A_SURPRESA_DA_CENA.furtivas.includes(String(T.pericia || ""));
+    if (furtiva && T.passou !== false) return estado;
     return { ...estado, quemViu: "eles", vistoPelaCena: true };
   } catch { return estado; }
+}
+
+/* o alvo do turno a partir da leitura do ouvido (o-ouvido.js: `quem`,
+   `quemId`, `quemEstado`); sem quem resolvido, null */
+export function oAlvoDaLeitura(leitura) {
+  const l = obj(leitura) ? leitura : null;
+  if (!l || !String(l.quem || "").trim()) return null;
+  return { nome: String(l.quem).trim(), id: String(l.quemId || "").trim(), estado: l.quemEstado == null ? null : String(l.quemEstado) };
 }
 
 /* ---------------- 3. O DESFECHO NA LINHA ----------------

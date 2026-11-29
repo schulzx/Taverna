@@ -477,7 +477,7 @@ import { chegadaDaViagem, perigoDoTrecho } from "./partida.js";
    a intenção do inimigo anunciada, a previsão do golpe e as peças do encontro */
 import { oEncontroNaEstrada, avistar, escolhasDoEncontro, resolverEscolha, pautaDoEncontro, ESCOLHAS_DO_ENCONTRO } from "./encontro-na-estrada.js";
 /* C2b (29/11): a luta é a cena — a surpresa que a frase desfaz e o desfecho na linha da essência */
-import { oEncontroDianteDaFrase, aLinhaDaEssencia } from "./a-luta-e-a-cena.js";
+import { oEncontroDianteDoTurno, oAlvoDaLeitura, aLinhaDaEssencia } from "./a-luta-e-a-cena.js";
 import { intencoesDaRodada, balancoDasIntencoes } from "./intencao.js";
 import { previsaoDoHeroi } from "./previsao.js";
 /* CB lote 3 (10/11): a altura, o chão que reage, o cenário que se usa e o
@@ -9664,6 +9664,8 @@ export default function Taverna() {
      e `entradaNaMesa` o ente que a entrada mostra antes de a mesa abrir. */
   const [encontroPendente, setEncontroPendente] = useState(null);
   const encontroPendenteRef = useRef(null);
+  /* C2b: a ação furtiva deste turno contra o adversário à vista, à espera do dado */
+  const surpresaDoTurnoRef = useRef(null);
   const [escolhaNoEncontro, setEscolhaNoEncontro] = useState(null);
   /* S7: os confrontos da quest de que o herói recuou, no covil onde está (sai do covil, esquece-os) */
   const confrontosRecusadosRef = useRef({ onde: "", chaves: [] });
@@ -14819,18 +14821,6 @@ export default function Taverna() {
       }
     } catch (e) { calou("o que a proposta paga ou vende", e); }
     pagoNaPropostaRef.current = { frase: acao, total: pagoNaProposta };
-    /* C2b (29/11, a décima oitava sessão): A SURPRESA QUE A CENA DESFAZ. O cartão
-       da estrada dizia que o cultista «ainda não te viu» um turno depois de o
-       herói lhe meter a mão na bolsa. A frase que nomeia quem está à vista num
-       gesto que não é de se esconder vira o encontro para «já te viu»
-       (a-luta-e-a-cena.js#oEncontroDianteDaFrase); o cartão relê as escolhas. */
-    try {
-      const ep0 = encontroPendenteRef.current;
-      if (ep0 && !combateRef.current && !acao.startsWith("/") && !acao.startsWith("[")) {
-        const ep1 = oEncontroDianteDaFrase(ep0, acao);
-        if (ep1 && ep1 !== ep0) pousarOEncontro(ep1);
-      }
-    } catch (e) { calou("C2b · a surpresa que a frase desfaz", e); }
     /* QQ · Q3: O GESTO SEM DADO (plano-quadro §11, 6). A receita punha-o em
        adjudicarAcao, no «sem teste» — mas o despachante só chama
        adjudicarAcao quando HÁ teste, e o «pago a quem sabe» passa antes pela
@@ -14958,6 +14948,25 @@ export default function Taverna() {
     /* UMA PORTA SÓ (23/11): com a leitura do ouvido, nenhuma porta antiga de troca abre — a resposta já é uma */
     const portasDeTroca = !ouvido;
     if (portasDeTroca) { try { registarABolsaDaFrase(acao); } catch (e) { calou("a bolsa da frase", e); } }
+    /* C2b (29/11, a décima oitava sessão): A SURPRESA QUE O TURNO DESFAZ. O cartão
+       da estrada dizia que o cultista «ainda não te viu» um turno depois de o
+       herói lhe meter a mão na bolsa. O encontro relê-se pelo que o turno já
+       sabe: o alvo que o ouvido resolveu e o desafio que o catálogo rola
+       (a-luta-e-a-cena.js#oEncontroDianteDoTurno). A ação furtiva espera o dado
+       (concluirRolagem). Sem o ouvido, nada muda. */
+    try {
+      surpresaDoTurnoRef.current = null;
+      const ep0 = encontroPendenteRef.current;
+      const alvoS = ep0 && ouvido && ouvidoDoTurnoRef.current && !combateRef.current ? oAlvoDaLeitura(ouvidoDoTurnoRef.current.leitura) : null;
+      if (alvoS) {
+        let vS = null;
+        try { vS = lerAcao(acao, ctxDesafio()); } catch (er) { vS = null; }
+        const periciaS = vS && vS.tipo === "teste" ? vS.pericia || null : null;
+        const ep1 = oEncontroDianteDoTurno(ep0, { alvo: alvoS, pericia: periciaS, passou: null });
+        if (ep1 !== ep0) pousarOEncontro(ep1);
+        else if (periciaS) surpresaDoTurnoRef.current = { alvo: alvoS, pericia: periciaS };
+      }
+    } catch (e) { calou("C2b · a surpresa que o turno desfaz", e); surpresaDoTurnoRef.current = null; }
     try { if (ouvido && ouvidoDoTurnoRef.current) ouvidoDoTurnoRef.current = { ...ouvidoDoTurnoRef.current, bolsaFalou: (naoPodeDoTurnoRef.current || []).length + (semFolgaDoTurnoRef.current || []).length > 0 }; } catch (e) { calou("o ouvido · o que a bolsa disse", e); }
     /* NE4 (13/11): A PALAVRA DO HERÓI. A promessa da frase entra no caderno
        do prometido pelo sistema (palavra-dada.js#sementeDaPalavra) — antes só
@@ -18130,6 +18139,17 @@ export default function Taverna() {
     const total = valor + mod;
     const dc = r.dificuldade;
     const critico = valor === 20, desastre = valor === 1;
+    /* C2b: o dado da ação furtiva contra o adversário à vista — falhou, ele viu */
+    try {
+      const spS = surpresaDoTurnoRef.current;
+      surpresaDoTurnoRef.current = null;
+      const epS = encontroPendenteRef.current;
+      if (spS && epS && r.desafio && r.desafio.pericia === spS.pericia) {
+        const passouS = critico || (!desastre && dc != null && total >= dc);
+        const ep1 = oEncontroDianteDoTurno(epS, { alvo: spS.alvo, pericia: spS.pericia, passou: passouS });
+        if (ep1 !== epS) pousarOEncontro(ep1);
+      }
+    } catch (e) { calou("C2b · o dado furtivo e a surpresa", e); }
     /* 21/11 (a nona sessão, T31): «Prestidigitação 10 + 4 = 14 vs 15 · falha»,
        a bandeja «falhou» — e o butim entrou, porque o motor dá o «quase»
        (falhar por 1 ou 2, FAIXAS_DA_MARGEM) por conseguido pagando

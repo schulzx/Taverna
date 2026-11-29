@@ -11,9 +11,10 @@
       que nada diz; a cidade sem sítio é a rua; o convés só embarcado; a
       masmorra continua masmorra;
    §3 O ACHADO: o sítio sai do tipo do local onde a etapa fechou;
-   §4 A SURPRESA: a frase que nomeia quem está à vista num gesto à vista
-      desfaz o «ainda não te viu»; o gesto de se esconder não; o cartão
-      relê as escolhas;
+   §4 A SURPRESA: pelo que o turno já sabe (o alvo que o ouvido resolveu,
+      a perícia do desafio, o dado), nunca por um segundo leitor de frase:
+      a ação à vista desfaz o «ainda não te viu», a furtiva só se falhar;
+      o cartão relê as escolhas;
    §5 A PAUTA DO ENCONTRO: na luta, o nome da mesa e o veto de pôr outro
       adversário; na escolha sem ser visto, o veto de o pôr a falar;
    §6 O DESFECHO NA LINHA: poupar, matar, fugir;
@@ -24,7 +25,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { O_TIPO_DO_LOCAL, oTipoDoLocal } from "../src/o-tipo-do-local.js";
-import { A_SURPRESA_DA_CENA, oEncontroDianteDaFrase, LINHA_DA_ESSENCIA, aLinhaDaEssencia } from "../src/a-luta-e-a-cena.js";
+import { A_SURPRESA_DA_CENA, oEncontroDianteDoTurno, oAlvoDaLeitura, LINHA_DA_ESSENCIA, aLinhaDaEssencia } from "../src/a-luta-e-a-cena.js";
 import { MOLDES } from "../src/moldes.js";
 import { PLANTAS, PLANTA_DO_LUGAR, PLANTA_DA_ESTRADA, cenarioDe } from "../src/grid.js";
 import { ACHADO_DO_SITIO, achadosDaEtapa } from "../src/espolios.js";
@@ -96,38 +97,53 @@ sec("§3 o achado: o sítio é o tipo do local onde a etapa fechou");
   t("  outro molde, outro achado: o cais é das docas", !!noCais && noCais.sitio === "docas", J(noCais));
 }
 
-sec("§4 a surpresa que a cena desfaz");
+sec("§4 a surpresa que o turno desfaz (pela leitura, não pela frase)");
 const CULTISTA = { tipo: "perigo", criatura: "Cultista", ameaca: "comum", quantos: 1 };
 const base = oEncontroNaEstrada(CULTISTA, { pers: { nivel: 1 }, bonus: { percepcao: 0 }, dia: 3, trecho: "Enseada>Recife" });
 const visto = base && base.fase === "sinal" ? avistar(base, { d20: 20, bonus: { percepcao: 0 } }) : base;
+/* a leitura do ouvido como a porta única a devolve (o-ouvido.js: quem, quemId, quemEstado) */
+const leitura = (quem, extra = {}) => ({ familia: "agir", subtipo: null, quem, quemEstado: "aqui", ...extra });
+const ALVO = oAlvoDaLeitura(leitura("Cultista"));
 {
   t("o encontro de partida: escolha, «ainda não te viu»", !!visto && visto.fase === "escolha" && visto.quemViu === "heroi", J(visto && { f: visto.fase, q: visto.quemViu }));
-  const furto = oEncontroDianteDaFrase(visto, "Enquanto o cultista fala, furto a bolsa de moedas dele.");
-  t("S18 T51→T52: furtar o cultista à vista é ser visto por ele", furto.quemViu === "eles" && furto.vistoPelaCena === true);
-  const esp = escolhasDoEncontro(furto, { bonus: {}, moedas: 99 });
-  t("  o cartão relê: o espreitar/esconder/emboscar somem com «já te viu»", esp.filter((x) => ["esconder", "emboscar"].includes(x.id)).every((x) => !x.disponivel && x.porqueNao === "já te viu"));
-  t("falar com ele também é ser visto", oEncontroDianteDaFrase(visto, "Ei, Cultista! O que você quer de nós?").quemViu === "eles");
-  t("  PAR: esconder-se dele não desfaz a surpresa", oEncontroDianteDaFrase(visto, "Me escondo atrás das pedras e espero o cultista passar.") === visto);
-  t("  PAR: espreitar e contornar também não", oEncontroDianteDaFrase(visto, "Espreito o cultista de longe") === visto && oEncontroDianteDaFrase(visto, "Contorno o cultista pelo mato") === visto);
-  t("  PAR: a frase que não o nomeia não muda nada", oEncontroDianteDaFrase(visto, "Ingrid, segura a minha mochila.") === visto);
-  const lobo = { ...visto, criatura: "Lobo", inimigos: [{ nome: "Lobo" }] };
-  t("  PAR: o nome dentro de outra palavra não conta («lobisomem» não é o lobo)", oEncontroDianteDaFrase(lobo, "Conto a Ingrid a história do lobisomem") === lobo);
-  t("o plural pega («os goblins»)", oEncontroDianteDaFrase({ ...visto, criatura: "Goblin", inimigos: [{ nome: "Goblin" }, { nome: "Goblin" }] }, "Grito para os goblins largarem as armas").quemViu === "eles");
+  t("o alvo sai da leitura do ouvido (nome, id, estado)", J(oAlvoDaLeitura(leitura("Cultista", { quemId: "npc|Cultista" }))) === J({ nome: "Cultista", id: "npc|Cultista", estado: "aqui" }));
+  t("  sem quem resolvido, sem alvo", oAlvoDaLeitura(leitura(null)) === null && oAlvoDaLeitura(null) === null && oAlvoDaLeitura({}) === null);
+  const furtoFalhou = oEncontroDianteDoTurno(visto, { alvo: ALVO, pericia: "prestidigitacao", passou: false });
+  t("S18 T51→T52: o furto (prestidigitação) contra ele que falhou: ele viu", furtoFalhou.quemViu === "eles" && furtoFalhou.vistoPelaCena === true);
+  const esp = escolhasDoEncontro(furtoFalhou, { bonus: {}, moedas: 99 });
+  t("  o cartão relê: o esconder e o emboscar somem com «já te viu»", esp.filter((x) => ["esconder", "emboscar"].includes(x.id)).every((x) => !x.disponivel && x.porqueNao === "já te viu"));
+  t("  PAR: o furto que passou mantém «ainda não te viu»", oEncontroDianteDoTurno(visto, { alvo: ALVO, pericia: "prestidigitacao", passou: true }) === visto);
+  t("  PAR: esgueirar-se dele (furtividade) que passou mantém; que falhou, desfaz",
+    oEncontroDianteDoTurno(visto, { alvo: ALVO, pericia: "furtividade", passou: true }) === visto
+    && oEncontroDianteDoTurno(visto, { alvo: ALVO, pericia: "furtividade", passou: false }).quemViu === "eles");
+  t("  PAR: a furtiva com o dado ainda por cair espera (nada muda)", oEncontroDianteDoTurno(visto, { alvo: ALVO, pericia: "prestidigitacao", passou: null }) === visto);
+  t("falar com ele (sem dado) desfaz", oEncontroDianteDoTurno(visto, { alvo: ALVO, pericia: null, passou: null }).quemViu === "eles");
+  t("empurrá-lo (atletismo) desfaz, passe ou falhe o dado", ["atletismo"].every((p) => oEncontroDianteDoTurno(visto, { alvo: ALVO, pericia: p, passou: true }).quemViu === "eles" && oEncontroDianteDoTurno(visto, { alvo: ALVO, pericia: p, passou: false }).quemViu === "eles"));
+  t("tomar-lhe a coisa (a troca sem dado) desfaz", oEncontroDianteDoTurno(visto, { alvo: oAlvoDaLeitura(leitura("Cultista", { familia: "trocar", subtipo: "pegar" })), pericia: null }).quemViu === "eles");
+  t("  PAR: a ação cujo alvo é outro (a companheira) mantém", oEncontroDianteDoTurno(visto, { alvo: oAlvoDaLeitura(leitura("Ingrid Pé-Leve")), pericia: null }) === visto);
+  t("  PAR: o alvo que o ouvido dá noutro lugar (longe) mantém", oEncontroDianteDoTurno(visto, { alvo: oAlvoDaLeitura(leitura("Cultista", { quemEstado: "longe" })), pericia: null }) === visto);
+  t("  PAR: sem leitura (sem o ouvido), mantém", oEncontroDianteDoTurno(visto, { alvo: null, pericia: null }) === visto && oEncontroDianteDoTurno(visto, null) === visto);
+  const comId = { ...visto, inimigos: [{ nome: "Cultista", id: "npc|Cultista do Sal" }] };
+  t("o id manda quando os dois lados o têm: o mesmo id desfaz, outro id não",
+    oEncontroDianteDoTurno(comId, { alvo: { nome: "Cultista", id: "npc|Cultista do Sal", estado: "aqui" } }).quemViu === "eles"
+    && oEncontroDianteDoTurno(comId, { alvo: { nome: "Cultista", id: "npc|Outro Cultista", estado: "aqui" } }) === comId);
   const jaViu = { ...visto, quemViu: "eles" };
-  t("  PAR: quem já viu fica como está", oEncontroDianteDaFrase(jaViu, "furto o cultista") === jaViu);
+  t("  PAR: quem já viu fica como está", oEncontroDianteDoTurno(jaViu, { alvo: ALVO }) === jaViu);
   const sinal = base && base.fase === "sinal" ? base : { ...visto, fase: "sinal", quemViu: null };
-  t("  PAR: no sinal (ainda sem nome) nada muda", oEncontroDianteDaFrase(sinal, "furto o cultista") === sinal);
-  const conf = { ...visto, tabela: "confronto", criatura: "o que desce ao anoitecer", inimigos: [{ nome: "Golem de Pedra a Viúva de Ferro" }] };
-  t("no confronto, o nome da luta conta («o golem»), o rótulo não («desce»)",
-    oEncontroDianteDaFrase(conf, "Chamo o golem para a roda").quemViu === "eles" && oEncontroDianteDaFrase(conf, "O sol desce sobre a roda") === conf);
-  t("a tabela dos gestos escondidos é uma regex só, com o porquê", A_SURPRESA_DA_CENA.semSerVisto instanceof RegExp && /viu/.test(A_SURPRESA_DA_CENA.porque));
+  t("  PAR: no sinal (ainda sem nome) nada muda", oEncontroDianteDoTurno(sinal, { alvo: ALVO }) === sinal);
+  const conf = { ...visto, tabela: "confronto", criatura: "o que desce ao anoitecer", inimigos: [{ nome: "Golem de Pedra a Viúva de Ferro" }], quest: { alvo: "vilao|golem" } };
+  t("no confronto, o id do papel e o nome da luta contam; o rótulo não",
+    oEncontroDianteDoTurno(conf, { alvo: { nome: "Golem de Pedra a Viúva de Ferro", id: "", estado: "aqui" } }).quemViu === "eles"
+    && oEncontroDianteDoTurno(conf, { alvo: { nome: "x", id: "vilao|golem", estado: "aqui" } }).quemViu === "eles"
+    && oEncontroDianteDoTurno(conf, { alvo: { nome: "o que desce ao anoitecer", id: "", estado: "aqui" } }) === conf);
+  t("a classe furtiva é uma tabela de perícias, com o porquê", J(A_SURPRESA_DA_CENA.furtivas) === J(["furtividade", "prestidigitacao"]) && /viu/.test(A_SURPRESA_DA_CENA.porque));
 }
 
 sec("§5 a pauta do encontro: quem luta é quem a mesa tem");
 {
   const pe = pautaDoEncontro(visto);
   t("na escolha sem ser visto: o veto de o pôr a falar ou a vir (S18 T50)", pe.naoPode.length === 2 && /falar comigo/.test(pe.naoPode[1]) && pe.naoPode[1].includes("Cultista"), J(pe));
-  const pv = pautaDoEncontro(oEncontroDianteDaFrase(visto, "furto o cultista"));
+  const pv = pautaDoEncontro(oEncontroDianteDoTurno(visto, { alvo: ALVO, pericia: null }));
   t("  PAR: já visto, sem esse veto, e a linha diz «já me viu»", pv.naoPode.length === 1 && /já me viu/.test(pv.acabou[0]), J(pv));
   const conf = { ...visto, tabela: "confronto", criatura: "o que desce ao anoitecer", inimigos: [{ nome: "Golem de Pedra a Viúva de Ferro", ameaca: "competente" }], fala: false };
   const luta = resolverEscolha(conf, "lutar", {});
@@ -154,9 +170,15 @@ sec("§6 o desfecho na linha da essência");
 
 sec("§7 a fiação (lida no código; o turno não foi jogado aqui)");
 {
-  t("a frase do turno relê o encontro pendente, em calou, fora da luta e dos envelopes",
-    APP.includes("const ep1 = oEncontroDianteDaFrase(ep0, acao);") && APP.includes("if (ep1 && ep1 !== ep0) pousarOEncontro(ep1);") && APP.includes("calou(\"C2b · a surpresa que a frase desfaz\", e)")
-    && APP.includes("if (ep0 && !combateRef.current && !acao.startsWith(\"/\") && !acao.startsWith(\"[\")) {"));
+  t("o encontro relê-se depois do ouvido, pela leitura dele e pelo desafio do catálogo, em calou",
+    APP.includes("oAlvoDaLeitura(ouvidoDoTurnoRef.current.leitura)") && APP.includes("try { vS = lerAcao(acao, ctxDesafio()); }")
+    && APP.includes("oEncontroDianteDoTurno(ep0, { alvo: alvoS, pericia: periciaS, passou: null })") && APP.includes('calou("C2b · a surpresa que o turno desfaz", e)')
+    && APP.indexOf("ouvido = ouvirAFrase(acao)") < APP.indexOf("oAlvoDaLeitura(ouvidoDoTurnoRef.current.leitura)"));
+  t("sem o ouvido (sem a chave do Mestre vivo), nada: o alvo só sai da leitura dele",
+    APP.includes("const alvoS = ep0 && ouvido && ouvidoDoTurnoRef.current && !combateRef.current ?"));
+  t("a furtiva espera o dado: concluirRolagem relê com o passou, em calou",
+    APP.includes("oEncontroDianteDoTurno(epS, { alvo: spS.alvo, pericia: spS.pericia, passou: passouS })") && APP.includes('calou("C2b · o dado furtivo e a surpresa", e)'));
+  t("nenhum segundo leitor de frase sobrou", !APP.includes("oEncontroDianteDaFrase") && !fs.readFileSync(path.join(AQUI, "..", "src", "a-luta-e-a-cena.js"), "utf8").includes("semSerVisto"));
   t("a planta da luta recebe o meio da viagem", APP.includes("meio: (jornadaRef.current && jornadaRef.current.meio) || \"\" };"));
   t("a linha da essência dos dois caminhos de vitória sai da tabela",
     APP.includes("msgsU.push(aLinhaDaEssencia(essenciaGanha, derrotados));")
@@ -166,9 +188,9 @@ sec("§7 a fiação (lida no código; o turno não foi jogado aqui)");
 
 sec("§8 o null, o determinismo e a imutabilidade");
 {
-  t("o lixo volta como veio", oEncontroDianteDaFrase(null, "x") === null && oEncontroDianteDaFrase(undefined, "x") === undefined && oEncontroDianteDaFrase(visto, null) === visto && oEncontroDianteDaFrase(visto, "/god") === visto);
+  t("o lixo volta como veio", oEncontroDianteDoTurno(null, { alvo: ALVO }) === null && oEncontroDianteDoTurno(undefined, { alvo: ALVO }) === undefined && oEncontroDianteDoTurno(visto, "x") === visto && oEncontroDianteDoTurno(visto, { alvo: "Cultista" }) === visto);
   const copia = J(visto);
-  const a = J(oEncontroDianteDaFrase(visto, "furto o cultista")), b = J(oEncontroDianteDaFrase(visto, "furto o cultista"));
+  const a = J(oEncontroDianteDoTurno(visto, { alvo: ALVO })), b = J(oEncontroDianteDoTurno(visto, { alvo: ALVO }));
   t("determinístico, e não toca no estado que recebe", a === b && J(visto) === copia);
   t("a tabela é congelada", Object.isFrozen(O_TIPO_DO_LOCAL) && Object.values(O_TIPO_DO_LOCAL).every(Object.isFrozen));
   t("a mesma semente, o mesmo achado", J(achadosDaEtapa(questPorId("o_livro_dos_nomes"), { id: "o_livro_dos_nomes", estado: "aberta", papeis: {}, feitas: { destino: { dia: 1, ramo: "devolver" } } }, "destino", { semente: "s", tipoDoLugar: () => "arena" }))
