@@ -27,13 +27,24 @@ A régua dos níveis é uma só: **o que acontece se lançarmos sem isto.**
 | **P0-4** | **A porta de convites** (6.1) | o endereço está aberto a quem o tiver | o convite é um código no link; sem ele, a chegada mostra a nota «a taverna abre por convite». Sem coleta de e-mail (lista de espera é P1 e pede termos). | link com código entra; sem código não gasta uma chamada |
 | **P0-5** | **A chegada medida** (portão da Onda 2) | **medido em 29/11, os três fora do portão** (celular simulado: 375 px, CPU 4× mais lenta, 4G lenta; mediana de 3): primeiro quadro **2,5 s** (pede < 1,5), maior quadro **6,1 s** (pede < 2,5), JS inicial **676 KB** (pede < 600); o jogo só fica pronto aos **13,4 s** | três causas, uma classe (a chegada espera pelo que não usa): a folha de estilo de 5 KB bloqueia o primeiro quadro atrás do JS; a arte de abertura só é descoberta depois do JS; e `main.jsx` puxa 114 módulos (4 MB de fonte: `estilo.js` inteiro e, por `criacao-da-mesa.js` → `registro-da-sessao.js` → `biblioteca-de-quests.js`, o motor todo). Estilo embutido no HTML, arte no HTML estático, a chegada sem o motor, e uma catraca de orçamento do pacote inicial | `node mente/lancamento/medir-chegada.mjs <url>` com os três dentro do portão; toques e segundos até a primeira narração saem da sessão jogada |
 | **P0-6** | **O dado sem falta e sem sobra** (portão da Onda 3) | forma única e lance no centro feitos; a sessão de 40 nunca foi julgada com o Mestre vivo | sai da mesma sessão do P0-1: cada dado pedido e cada dado omitido julgado contra «um mestre real pediria?» | 0 ação arriscada sem dado e 0 dado indevido em 40 |
-| **P0-7** | **O cartão da sessão jogado** (T2) | existe no código, sem registro de uso em sessão | abrir e partilhar o cartão no fim da sessão do P0-1 | imagem gerada com herói, lugar, dados e semente certos |
+| **P0-7** | **O cartão da sessão jogado** (T2) | **fechado em 29/11**: aberto no fim da 19.ª sessão («A noite do vinte»: retrato, lugar, o 20 natural com a frase, semente); o gancho de saída também existe | — | feita |
 | **P0-8** | **O relato com semente e turno** | não há como um convidado dizer «foi aqui» | um botão no escudo copia versão, semente e turno; o canal de relatos é da pessoa (criar conta é dela) | um relato colado reproduz o turno na bancada |
 
-**Abertos dentro do P0-1, já com nome de classe** (da sessão 18):
-a criatura de um encontro pendente não é presença (o ouvido não a resolve como alvo) · a leitora diz
-se é troca, não o tipo · o «tu» que escapa em verbo solto e em ênclise («diz-me») · pegar à vista
-numa banca · o vilão que entra na luta sem ter falado.
+**P0-1 depois da 19.ª sessão** (`mestre-vivo-sessao-19.md`, 41 turnos, US$ 0,19): as trocas
+concordam em 10 de 12 (eram 13 de 29), o furto sempre tem dado, o «tu» caiu de 34% para 7% das falas.
+O portão ainda não fecha: 3 divergências prosa × bolsa, e a quest principal travou. As classes que
+faltam, na ordem em que se corrigem:
+
+| lote | a classe | o que se viu |
+|---|---|---|
+| **Q** | a oferta do sistema carrega a própria intenção até a resolução; o clímax acontece onde o passo manda | a jogada escrita pelo quadro é relida como frase livre (perícia errada, ou dado nenhum) e a carta não vira; «encarar na toca» não abre nada, e a criatura surge como encontro de estrada |
+| **P** | uma presença só, por id | a criatura do encontro não é alvo (o raio foi lido contra a companheira); figurante da prosa vira candidato com rótulo cru; o chip duplica quem falou; testemunhas e bancas de outro lugar |
+| **L** | a prosa passa a limpo ANTES de ser publicada | o trato por «você» roda depois de `aplicarResposta`: a tela mostra o «tu» que o histórico já não tem |
+| **D** | a ação de duas partes faz as duas, ou diz qual ficou | «volto e desço», «desço e espero», «subo para ver»: o sistema faz uma, a prosa narra as duas |
+| **M** | miúdos com molde e com preço | molde com buraco («Não há  na mão…»), «A MÃO» que nega o recolhimento, esperar 23 h sem avisar a exaustão, flagrante de furto sem consequência, pedir e pagar na estalagem, gênero do chip |
+
+A leitora ficou lenta (4 de 9 chamadas acima de 2,5 s, três perto de 8 s): mede-se de novo na 20.ª
+antes de mexer, porque pode ser o provedor do dia.
 
 ---
 
