@@ -1,0 +1,95 @@
+# O que falta para lançar — por importância
+
+**29/11/2026 · conferido contra o código da v9.685.** A pessoa: *«categorize tudo por nível de
+importância e comece o plano de resolução, tem minha permissão para tomar decisões»*. Este arquivo é
+a fila do lançamento. A planta continua em `plano-de-lancamento.md` (ondas e portões) e
+`arquitetura.md` (telas e pacotes); aqui só vive **o que ainda não está fechado**, na ordem em que se
+resolve. Um item sai daqui quando a prova dele está escrita, com o endereço.
+
+A régua dos níveis é uma só: **o que acontece se lançarmos sem isto.**
+
+| nível | o que significa | trava |
+|---|---|---|
+| **P0** | o beta fechado engana, quebra ou gasta sem freio | o convite do primeiro jogador |
+| **P1** | o jogador de fora desiste, ou não temos como saber por quê | o beta aberto |
+| **P2** | o lançamento público não tem o que mostrar | o meteoro |
+| **P3** | melhora o jogo, e pode esperar jogadores reais | nada |
+
+---
+
+## P0 — antes do primeiro convidado
+
+| # | o quê | estado em 29/11 | como se resolve | prova que fecha |
+|---|---|---|---|---|
+| **P0-1** | **O Mestre provado jogando** (portão da Onda 1) | Mestre vivo desligado em produção (`?mestre=1`). Sessão 18: prosa e ficha concordaram em 45% das trocas. As correções da v9.685 nunca foram jogadas. | 19.ª sessão jogada na versão do dia → corrigir por classe → repetir. Quando o portão fechar, o Mestre vivo liga em produção (uma tabela). | sessão de 40 respostas com 0 divergência prosa × bolsa e ≤ 1 pessoa inventada |
+| **P0-2** | **Teto global de gasto** (6.1) | não existe; só 500 chamadas/dia por endereço (`api/_portao.js`) | contador global do dia no mesmo Redis; ao acabar, «a taverna está cheia por hoje», nunca erro; a campanha fica guardada e o turno não é cobrado | suíte do portão + chamada real recusada com a mensagem na tela |
+| **P0-3** | **Telemetria anônima e registro de erros** (6.2) | não existe | contagens agregadas por dia (o funil dos dez primeiros minutos, os erros por versão), sem nome, sem endereço, sem texto de jogador; aviso e chave de desligar no escudo do Mestre | os eventos de uma sessão aparecem na leitura do dia |
+| **P0-4** | **A porta de convites** (6.1) | o endereço está aberto a quem o tiver | o convite é um código no link; sem ele, a chegada mostra a nota «a taverna abre por convite». Sem coleta de e-mail (lista de espera é P1 e pede termos). | link com código entra; sem código não gasta uma chamada |
+| **P0-5** | **A chegada medida** (portão da Onda 2) | os pacotes entraram em 16/11 e nunca foram medidos; o JS inicial está em 676 KB comprimido (o portão pede < 600) | medir sem IA (primeiro quadro, maior quadro, toques e segundos do link à primeira narração); cortar o pacote inicial | os quatro números dentro do portão |
+| **P0-6** | **O dado sem falta e sem sobra** (portão da Onda 3) | forma única e lance no centro feitos; a sessão de 40 nunca foi julgada com o Mestre vivo | sai da mesma sessão do P0-1: cada dado pedido e cada dado omitido julgado contra «um mestre real pediria?» | 0 ação arriscada sem dado e 0 dado indevido em 40 |
+| **P0-7** | **O cartão da sessão jogado** (T2) | existe no código, sem registro de uso em sessão | abrir e partilhar o cartão no fim da sessão do P0-1 | imagem gerada com herói, lugar, dados e semente certos |
+| **P0-8** | **O relato com semente e turno** | não há como um convidado dizer «foi aqui» | um botão no escudo copia versão, semente e turno; o canal de relatos é da pessoa (criar conta é dela) | um relato colado reproduz o turno na bancada |
+
+**Abertos dentro do P0-1, já com nome de classe** (da sessão 18):
+a criatura de um encontro pendente não é presença (o ouvido não a resolve como alvo) · a leitora diz
+se é troca, não o tipo · o «tu» que escapa em verbo solto e em ênclise («diz-me») · pegar à vista
+numa banca · o vilão que entra na luta sem ter falado.
+
+---
+
+## P1 — antes de abrir a lista
+
+| # | o quê | estado | prova que fecha |
+|---|---|---|---|
+| P1-1 | **O fim da campanha** (5.2) | é só uma instrução ao Narrador (`src/historia.js`), sem estado nem tela. A tela nasce no Figma. | uma campanha fechada pelo sistema, com tela |
+| P1-2 | **Derrota, cativeiro e morte ao vivo** (5.3) | código de 17/11 (S7c), sem prova jogada | os três jogados numa sessão |
+| P1-3 | **O save reaberto noutro dia** (5.4) e o «da última vez» (5.1) | sem registro de prova | campanha retomada em dia diferente, com o fio citado |
+| P1-4 | **Os portões da Onda 4 medidos** | pacotes de 16–17/11 sem medição contra o portão | 1000 mundos com a criatura antes da encruzilhada; 0 texto de bastidor em 20 turnos; ≥ 70% de conteúdo a 1440 |
+| P1-5 | **O custo por sessão com o Mestre vivo** (6.3) | a sessão 18 fez 1,4 chamada por turno; o valor em dinheiro não foi refeito | custo por sessão dentro do teto do dia |
+| P1-6 | **Acessibilidade mínima conferida** (6.4) | há marcação de leitura ao vivo; piso de 12 px e tamanho de texto sem conferência | varredor + leitura de tela numa sessão |
+| P1-7 | **Narração que chega escrevendo** (D7) | não existe; a resposta chega inteira | **espera a palavra da pessoa** (é infra) |
+| P1-8 | **O dado que se pode provar** (T1) e **a Semente da Semana** (T4) | não achados no código | um link repete o mesmo lançamento em duas máquinas |
+| P1-9 | **O indicador fixo de «procurado»**, **a sala à vista** e **«Como você quer fazer isto?»** | formas novas; nascem no Figma | — |
+| P1-10 | **Ensaio de carga** (6.6) | não feito | 50 sessões simultâneas contra o teto e o Redis |
+| P1-11 | **Página de entrada, domínio, termos, lista de espera** (6.5) | nada feito; domínio é dinheiro e e-mail é dado pessoal — **da pessoa** | — |
+| P1-12 | **Jogar os concorrentes** (L0-4) | não feito; sem isto «ninguém tem» é opinião | as dez perguntas feitas a quatro jogos |
+
+## P2 — antes do meteoro
+
+Som (dinheiro, da pessoa) · o trailer de 45 s e os três quadros que vendem · a mesa para quem assiste
+(16:9) · a crônica ilustrada (T7) · os criadores convidados.
+
+## P3 — depois
+
+A masmorra (tela K) · a mesa reproduzível, o replay da luta, o cartucho, a mesa assíncrona, o retrato
+que guarda a campanha (T5, T6, T8–T10) · o +2 de defesa das 34 fichas e os itens de 16/09 parados na
+pauta · Uma Noite e o Duelo.
+
+---
+
+## A ordem de resolução
+
+1. **Agora, em paralelo (duas mãos):** P0-2 (teto) e P0-3 (telemetria). Enquanto correm, P0-5 se mede
+   sem IA.
+2. Sobe a versão com os dois. **19.ª sessão jogada** nessa versão: julga P0-1, P0-6 e P0-7 de uma vez,
+   e os eventos dela provam o P0-3.
+3. Correção por classe do que a sessão mostrar + P0-4 (convites) + P0-8 (relato) + o corte do pacote
+   inicial se P0-5 ficar fora.
+4. Sessão 20 contra o portão inteiro. Fechou: o Mestre vivo liga em produção e o beta fechado abre.
+5. P1 pela ordem da tabela, com o Figma (Fable) à frente do que é tela.
+
+## Decisões tomadas em 29/11 (com a permissão dela)
+
+- **O teto global nasce em 4 000 chamadas de IA por dia**, mudável por variável de ambiente sem novo
+  deploy de código. Conta: um beta de 50 pessoas com uma sessão por dia (~80 chamadas cada). É teto,
+  não gasto: o pior dia custa da ordem de dezenas de dólares, e hoje não há pior dia definido.
+- **A telemetria é só contagem.** Nada de serviço de terceiros, nada de identificador, nada do texto
+  de quem joga. Liga por padrão, com aviso e chave de desligar.
+- **T1 (o dado que se pode provar) desce para P1.** Não está no portão do beta fechado, e o que
+  bloqueia o convite é a verdade, não o material de partilha.
+- **A lista de espera fica fora do P0.** O convite por código não guarda dado pessoal; e-mail guarda.
+
+## O que continua da pessoa
+
+Dinheiro novo (domínio, som) · a narração que chega escrevendo (infra, ainda sem o sim) · criar o
+canal de relatos · quem recebe convite · mudar campo de save que já existe ou apagar dado de jogador.
