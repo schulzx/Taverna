@@ -353,6 +353,17 @@ sec("11. A CONSULTA PASSA PELA ORIGEM, E MORA NUMA ROTA QUE JÁ EXISTE");
 {
   const fora = await comAmbienteEsperando({ VERCEL_URL: "taverna.vercel.app" }, () => P.consultarACasa(pedido({ origin: "https://malandro.example" })));
   t("de fora do jogo, a consulta é recusada (403) sem ir ao Redis", fora.status === 403 && fora.corpo.cheia === undefined);
+  /* 01/12, visto no ar na v9.686: o navegador não manda `Origin` num GET da
+     mesma origem, e a consulta do jogo de verdade saía 403. O pedido como o
+     navegador o faz: sem `Origin`, com `Sec-Fetch-Site: same-origin`. */
+  const doJogo = await comAmbienteEsperando({ VERCEL_URL: "taverna.vercel.app" }, () => P.consultarACasa(pedido({ [P.SINAL_DA_MESMA_ORIGEM.cabecalho]: P.SINAL_DA_MESMA_ORIGEM.valor })));
+  t("o GET da própria página (sem Origin, com o sinal do navegador) é atendido", doJogo.status === 200 && doJogo.corpo.cheia === false);
+  const semNada = await comAmbienteEsperando({ VERCEL_URL: "taverna.vercel.app" }, () => P.consultarACasa(pedido({})));
+  t("sem Origin e sem o sinal (curl, robô), continua recusado", semNada.status === 403);
+  const deOutroSite = await comAmbienteEsperando({ VERCEL_URL: "taverna.vercel.app" }, () => P.consultarACasa(pedido({ "sec-fetch-site": "cross-site" })));
+  t("o sinal de outro site não abre nada", deOutroSite.status === 403);
+  const origemRuimComSinal = await comAmbienteEsperando({ VERCEL_URL: "taverna.vercel.app" }, () => P.consultarACasa(pedido({ origin: "https://malandro.example", "sec-fetch-site": "same-origin" })));
+  t("com Origin presente, quem manda é o Origin (o sinal não o desmente)", origemRuimComSinal.status === 403);
   const NARR = readFileSync("../api/narrador.js", "utf8");
   t("o GET do Narrador é a consulta, e responde sem IA nem portão de contagem",
     /req\.method === "GET"\) \{ const c = await consultarACasa\(req\)/.test(NARR));

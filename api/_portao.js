@@ -72,6 +72,9 @@ export function origensPermitidas() {
 const ehDaMaquinaLocal = (origem) =>
   /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origem);
 
+/* o cabeçalho com que o navegador diz, ele próprio, de onde o pedido parte */
+export const SINAL_DA_MESMA_ORIGEM = Object.freeze({ cabecalho: "sec-fetch-site", valor: "same-origin" });
+
 export function origemAceita(req) {
   const permitidas = origensPermitidas();
   /* SEM DOMÍNIO CONFIGURADO, o portão fica aberto — é a máquina de quem
@@ -83,6 +86,17 @@ export function origemAceita(req) {
   /* Requisição sem `Origin` não veio de página nenhuma: é `curl`, script
      ou robô. Um navegador SEMPRE manda este cabeçalho num POST de outra
      origem, e manda também nas da mesma origem para `fetch`. */
+  /* A PÁGINA DO PRÓPRIO JOGO, NUM GET (01/12, visto no ar na v9.686): o
+     navegador NÃO manda `Origin` num GET da mesma origem — só nos outros
+     métodos. A consulta da casa cheia (`GET /api/narrador`) saía 403 «sem
+     origem» para o jogo de verdade, e a suíte, que montava o pedido com
+     `Origin`, nunca viu. O sinal certo para esse caso é `Sec-Fetch-Site`:
+     é o navegador que o escreve, e a página não consegue mentir nele (é
+     cabeçalho proibido para script). Quem monta o pedido à mão forja este
+     como forjava o outro; contra esse, quem defende é o teto. */
+  if (!origem && String(h[SINAL_DA_MESMA_ORIGEM.cabecalho] || "").toLowerCase() === SINAL_DA_MESMA_ORIGEM.valor) {
+    return { ok: true, motivo: "a mesma origem" };
+  }
   if (!origem) return { ok: false, motivo: "sem origem" };
   if (permitidas.includes(origem)) return { ok: true, motivo: "" };
   /* pré-visualizações da Vercel mudam de subdomínio a cada deploy, e
