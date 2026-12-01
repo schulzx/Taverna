@@ -52,6 +52,7 @@ import { PainelReacao } from "./painel-reacao.jsx";
 import { PREFERENCIAS_DO_GOLPE_FINAL, PREFERENCIA_PADRAO, haEscolhaNoGolpe, decidirGolpeFinal, aplicarEscolha, envelopeDoGolpeFinal, quedasComEscolhaNaRodada, oFechoPergunta, QUANDO_O_FECHO_PERGUNTA } from "./golpe-final.js";
 import { PainelGolpeFinal } from "./painel-golpe-final.jsx";
 import { PortaDoEscudo } from "./painel-escudo.jsx";
+import { pulsoDaCasa } from "./pulso-no-navegador.js";
 /* V10 (16/11): levantar da mesa — o cartão da sessão (composição pura em cartao-da-sessao.js, o canvas em painel-cartao.jsx) */
 import { LevantarDaMesa } from "./painel-cartao.jsx";
 import { oCartaoDaSessao, vilaoDoCartao } from "./cartao-da-sessao.js";
@@ -5350,7 +5351,7 @@ function useMesaLarga() {
 class LimiteErro extends React.Component {
   constructor(props) { super(props); this.state = { erro: null }; }
   static getDerivedStateFromError(erro) { return { erro }; }
-  componentDidCatch(erro, info) { console.error("Taverna erro:", erro, info); }
+  componentDidCatch(erro, info) { console.error("Taverna erro:", erro, info); try { pulsoDaCasa.erro("limite_app", erro); } catch (e) { calou("pulso · o erro da tela", e); } }
   render() {
     if (this.state.erro) {
       return (
@@ -5566,7 +5567,7 @@ export default function Taverna() {
      estava a morrer, que missões já estavam concluídas, a última luta. É a
      TRANSIÇÃO que grava o feito; o primeiro olhar (null) só aprende. */
   const antesDasMarcasRef = useRef({ morrendo: null, concluidas: null, combate: null });
-  const aBandeja = (l) => { try { if (!l) return; const b = naBandeja(bandejaRef.current, l); bandejaRef.current = b; setBandeja(b); } catch (err) { calou("a bandeja", err); }
+  const aBandeja = (l) => { try { if (!l) return; const b = naBandeja(bandejaRef.current, l); bandejaRef.current = b; setBandeja(b); try { pulsoDaCasa.marcar("primeiro_dado"); } catch (e2) { calou("pulso · o dado", e2); } } catch (err) { calou("a bandeja", err); }
     if (l) noRegistro((r) => anotarLance(r, l, { frase: ultimaFraseDoJogadorRef.current, agora: Date.now() })); };
   const [propostaAberta, setPropostaAberta] = useState(false);
   /* S4b (16/11): a proposta é do sítio onde nasceu — mudou o lugar, a cidade,
@@ -9087,8 +9088,15 @@ export default function Taverna() {
   };
   /* a primeira narração chegou: a passagem acaba */
   useEffect(() => {
-    if (passagem && (mensagens || []).some((m) => m && m.autor === "mestre")) setPassagem(false);
+    if (passagem && (mensagens || []).some((m) => m && m.autor === "mestre")) {
+      setPassagem(false);
+      try { pulsoDaCasa.narrou(); } catch (e) { calou("pulso · a primeira narração", e); }
+    }
   }, [mensagens, passagem]);
+  /* o pulso (P0-3): a primeira luta da visita; o «uma vez só» é do pulso.js */
+  useEffect(() => {
+    try { if (combate) pulsoDaCasa.marcar("primeira_luta"); } catch (e) { calou("pulso · a luta", e); }
+  }, [combate]);
 
   /* ao entrar no jogo, posiciona direto na última mensagem (sem animação) */
   useEffect(() => {
@@ -11513,6 +11521,8 @@ export default function Taverna() {
     } catch (e) { calou("foto do envio", e); }
     /* V6: a fala da entrada não tem desfeito — a luta já está posta */
     if (semDesfeitoRef.current) { semDesfeitoRef.current = false; fotoEnvio = null; fotoInicio = null; }
+    /* o pulso (P0-3): um turno desta visita; a abertura (histórico vazio) não conta */
+    try { if (!(Array.isArray(histBase) && histBase.length === 0)) pulsoDaCasa.turno(); } catch (e) { calou("pulso · o turno", e); }
     /* 22/11 (a décima terceira sessão do Mestre vivo, E1): O MUNDO FECHADO. Todo
        turno em que o Mestre vivo fala (frase ou clique) leva «nada muda de mão»
        quando o sistema não mudou nada; a bolsa que o sistema mudou sem fato de

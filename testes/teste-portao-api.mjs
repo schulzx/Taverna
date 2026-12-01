@@ -120,8 +120,23 @@ sec("5. AS TRÊS ROTAS ESTÃO ATRÁS DO PORTÃO");
      valem para ela); com chave de licenciante a trava é a licença
      (src/licenca.js, provada em teste-licenca.mjs §8), porque o servidor
      de um licenciante não manda `Origin`. */
-  t(`há ${rotas.length} rotas: ${rotas.join(", ")}`, rotas.length === 4);
-  for (const r of rotas) {
+  /* 29/11 (P0-3, a telemetria): passam a CINCO — nasce `pulso.js`, e ela
+     fica FORA do portão inteiro de propósito, e por isso sai do laço abaixo
+     (a asserção mudou de lugar, não sumiu). O teto de `deixarEntrar` conta
+     chamadas de IA por endereço: um evento de contagem gastaria a cota do
+     jogador sem gastar IA, e olharia o endereço que a telemetria promete
+     não olhar. O que se exige dela fica escrito aqui: a ORIGEM conferida
+     com `origemAceita`, logo na entrada do POST, e nenhum `dentroDoTeto`.
+     A suíte dela (teste-pulso.mjs) prova o resto. */
+  t(`há ${rotas.length} rotas: ${rotas.join(", ")}`, rotas.length === 5);
+  {
+    const src = readFileSync("../api/pulso.js", "utf8");
+    const corpo = src.slice(src.indexOf("export default async function handler"));
+    t("pulso.js importa a origem do portão", /import \{ origemAceita \} from "\.\/_portao\.js"/.test(src));
+    t("pulso.js confere a origem logo na entrada do POST", (() => { const i = corpo.indexOf("origemAceita(req)"); return i > 0 && i < 400; })());
+    t("pulso.js não gasta o teto de IA do jogador", !/dentroDoTeto|deixarEntrar/.test(src.replace(/\/\*[\s\S]*?\*\//g, "")));
+  }
+  for (const r of rotas.filter((x) => x !== "pulso.js")) {
     const src = readFileSync(`../api/${r}`, "utf8");
     t(`${r} importa o portão`, /import \{ deixarEntrar \} from "\.\/_portao\.js"/.test(src));
     /* MOVIDA (P0-2, 29/11): a chamada ganhou o segundo argumento — a rota

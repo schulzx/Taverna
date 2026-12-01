@@ -23,6 +23,7 @@ import { retratoDe } from "./retratos.js";
 import { noSexo } from "./criacao-da-mesa.js";
 import { BotaoDaMesa, Vinculo, useTelefone } from "./painel-chegada.jsx";
 import { CARTAO_DA_SESSAO, LEVANTAR_DA_MESA, quebrarEmLinhas } from "./cartao-da-sessao.js";
+import { pulsoDaCasa } from "./pulso-no-navegador.js";
 
 const C = CARTAO_DA_SESSAO;
 const K = C.tinta;
@@ -321,6 +322,7 @@ export function LevantarDaMesa({ cartao, fio = null, aoVoltar, aoSair }) {
       const b = canvas ? await emBlob(canvas) : null;
       if (!b) { setAviso("A imagem ainda está sendo feita. Tente de novo em um instante."); return; }
       baixar(b, cartao.nomeDoArquivo); setAviso("");
+      try { pulsoDaCasa.marcar("cartao_partilhado"); } catch { /* nunca custa a cena */ }
     } catch { setAviso("A imagem não saiu desta vez. Nada se perdeu."); }
   };
   const partilhar = async () => {
@@ -328,8 +330,11 @@ export function LevantarDaMesa({ cartao, fio = null, aoVoltar, aoSair }) {
       const b = canvas ? await emBlob(canvas) : null;
       if (!b) return;
       await navigator.share({ files: [new window.File([b], cartao.nomeDoArquivo, { type: "image/png" })], title: "Taverna" });
+      try { pulsoDaCasa.marcar("cartao_partilhado"); } catch { /* nunca custa a cena */ }
     } catch { /* o jogador fechou a folha: nada a dizer */ }
   };
+  /* o pulso (P0-3): o cartão foi aberto (uma vez por visita) */
+  React.useEffect(() => { try { pulsoDaCasa.marcar("cartao_aberto"); } catch { /* nunca custa a cena */ } }, []);
   React.useEffect(() => {
     const k = (e) => { if (e.key === "Escape") aoVoltar(); };
     window.addEventListener("keydown", k);

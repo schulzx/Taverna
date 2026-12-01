@@ -174,7 +174,11 @@ sec("10. O escudo do Mestre (quadro I)");
   for (const k of ["som", "texto", "rolagens", "rolaPorMim", "guardar", "voltar", "sair"]) t(`tem «${W[k].rotulo}»`, tx.includes(W[k].rotulo));
   t("o veredito antes do clique: a frase do preço por baixo de «Sair»", tx.indexOf(W.sair.rotulo) < tx.indexOf(W.sair.diz));
   t("os rótulos das opções são os das tabelas de hoje", ["Eu decido", "Deixar passar", "Perguntar a cada golpe final", "Sempre matar", "Sempre poupar", "Lento", "Normal", "Rápido"].every((r) => tx.includes(r)));
-  t("interruptores são role=switch com aria-checked e a palavra ligado/desligado", (m.match(/role="switch"/g) || []).length === 3 && /aria-checked="true"/.test(m) && tx.includes("ligado") && tx.includes("desligado"));
+  /* 29/11 (P0-3): eram três interruptores, e passam a QUATRO — nasce o das
+     contagens anônimas, na mesma forma dos outros (a telemetria pode ser
+     desligada pelo jogador, e o aviso diz o que ela é) */
+  t("tem o aviso das contagens anônimas, sem nome, sem texto, sem endereço", tx.includes(W.pulso.rotulo) && /sem nome/i.test(W.pulso.diz) && /sem texto/i.test(W.pulso.diz) && /sem endereço/i.test(W.pulso.diz));
+  t("interruptores são role=switch com aria-checked e a palavra ligado/desligado", (m.match(/role="switch"/g) || []).length === 4 &&/aria-checked="true"/.test(m) && tx.includes("ligado") && tx.includes("desligado"));
   t("as escolhas são radiogroup; a escolhida em osso com tinta", (m.match(/role="radiogroup"/g) || []).length === 4 && m.includes(`background:${T.osso};color:${T.tintaDoPergaminho}`));
   t("quatro «A» crescentes, cada um rotulado", ["Texto a 90 %", "Texto a 100 %", "Texto a 115 %", "Texto a 130 %"].every((r) => rotulos(m).includes(r)));
   t("todo controle tem alvo ≥ 44", minAlto(m).every((v) => v >= 44), JSON.stringify(minAlto(m)));

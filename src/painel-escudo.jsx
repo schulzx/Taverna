@@ -27,6 +27,7 @@ import { T, ESCUDO_DO_MESTRE, SOMBRA_DA_MESA, TAMANHO_DO_TEXTO, alfa } from "./e
 import { tamanhoNaEscala } from "./mesa-do-mestre.js";
 import { letraDaMesa, Lacre } from "./pecas-da-mesa.jsx";
 import { somLigado, ligarSom } from "./som-da-mesa.js";
+import { pulsoLigado, ligarPulso } from "./pulso-no-navegador.js";
 
 const E = ESCUDO_DO_MESTRE;
 
@@ -41,6 +42,8 @@ export const PALAVRAS_DO_ESCUDO = {
   texto: { rotulo: "Tamanho do texto", diz: "Vale para a página inteira. Nenhuma letra fica abaixo de 12.", opcao: (m) => `Texto a ${Math.round(m * 100)} %` },
   rolagens: { rotulo: "Rolagens à vista", diz: "Os dados do mundo pousam na bandeja." },
   rolaPorMim: { rotulo: "O Mestre rola por mim", diz: "Ele lança; você só vê pousar." },
+  /* P0-3: o aviso da telemetria, em palavras de gente, e a chave de desligar */
+  pulso: { rotulo: "Contagens anônimas", diz: "Ajudam a melhorar o jogo: só quantas mesas chegaram a cada ponto e que erros apareceram. Sem nome, sem texto seu, sem endereço." },
   guardar: { rotulo: "Guardar em arquivo", diz: "Baixa um arquivo com a campanha inteira. O save deste aparelho continua aqui." },
   voltar: { rotulo: "Voltar à mesa", diz: "Esc também volta." },
   /* V10: «Sair para o início» ganhou a cena de levantar da mesa (o cartão da sessão) */
@@ -134,6 +137,7 @@ export function EscudoDoMestre({
   tamanhoDoTexto = TAMANHO_DO_TEXTO.padrao, aoTamanhoDoTexto = null,
   rolagens = true, aoRolagens = null,
   rolaPorMim = false, aoRolaPorMim = null,
+  pulso = true, aoPulso = null,
   reacao = null, golpe = null, marcha = null,
   campanha = "", aoGuardar = null, aoSair = null, aoVoltar = null, refVoltar = null,
 }) {
@@ -153,6 +157,7 @@ export function EscudoDoMestre({
       <Escolha rotulo={W.texto.rotulo} opcoes={opcoesDoTexto} escolhida={tamanhoDoTexto} aoEscolher={aoTamanhoDoTexto} diz={W.texto.diz} rotuloDe={(o) => W.texto.opcao(o.id)} />
       <Interruptor rotulo={W.rolagens.rotulo} diz={W.rolagens.diz} ligado={rolagens} aoMudar={aoRolagens} />
       <Interruptor rotulo={W.rolaPorMim.rotulo} diz={W.rolaPorMim.diz} ligado={rolaPorMim} aoMudar={aoRolaPorMim} />
+      <Interruptor rotulo={W.pulso.rotulo} diz={W.pulso.diz} ligado={pulso} aoMudar={aoPulso} />
     </Secao>
   );
   const luta = reacao || golpe ? (
@@ -207,6 +212,9 @@ export function PortaDoEscudo({ aberto = false, aoFechar, refDevolver = null, ..
      Bolsa: a porta lê-o e guarda-o sem passar pelo App */
   const [som, setSom] = React.useState(() => { try { return somLigado(); } catch (e) { return true; } });
   const aoSom = (v) => { try { setSom(ligarSom(!!v)); } catch (e) { /* nunca custa o turno */ } };
+  /* o pulso, como o som: a porta lê e guarda a preferência (taverna_cfg_pulso) */
+  const [pulso, setPulso] = React.useState(() => { try { return pulsoLigado(); } catch (e) { return true; } });
+  const aoPulso = (v) => { try { setPulso(ligarPulso(!!v)); } catch (e) { /* nunca custa o turno */ } };
   const [telefone, setTelefone] = React.useState(() => { try { return window.innerWidth < E.telefone.ate; } catch (e) { return false; } });
   React.useEffect(() => {
     const medir = () => { try { setTelefone(window.innerWidth < E.telefone.ate); } catch (e) { /* segue */ } };
@@ -241,7 +249,7 @@ export function PortaDoEscudo({ aberto = false, aoFechar, refDevolver = null, ..
       className="tv-fade" style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", alignItems: "center", justifyContent: "center", padding: telefone ? 0 : 16 }}>
       <div aria-hidden="true" onClick={() => aoFechar && aoFechar()} style={{ position: "absolute", inset: 0, background: alfa(T.couroBaixo, E.veu) }} />
       <div ref={caixa} style={{ position: "relative", width: telefone ? "100%" : "auto", height: telefone ? "100%" : "auto" }}>
-        <EscudoDoMestre {...resto} som={som} aoSom={aoSom} telefone={telefone} aoVoltar={aoFechar} refVoltar={voltar} />
+        <EscudoDoMestre {...resto} som={som} aoSom={aoSom} pulso={pulso} aoPulso={aoPulso} telefone={telefone} aoVoltar={aoFechar} refVoltar={voltar} />
       </div>
     </div>,
     document.body,

@@ -19,6 +19,7 @@ import { ESTADO_VERSAO } from "./estado.js";
 import { resumoDoSave, sementeDaVisita, sementeSeguinte } from "./criacao-da-mesa.js";
 import { Chegada, MesaDaNoite, PedidoDaPorta } from "./painel-chegada.jsx";
 import { Criacao, MesaSendoPosta } from "./painel-criacao.jsx";
+import { pulsoDaCasa, escutarErrosDaJanela } from "./pulso-no-navegador.js";
 
 const carregarOJogo = () => import("./App.jsx");
 const App = React.lazy(carregarOJogo);
@@ -32,7 +33,7 @@ function lerAPorta() {
 class LimiteDaRaiz extends React.Component {
   constructor(props) { super(props); this.state = { erro: null }; }
   static getDerivedStateFromError(erro) { return { erro }; }
-  componentDidCatch(erro) { avisar("o jogo ao carregar", erro); }
+  componentDidCatch(erro) { avisar("o jogo ao carregar", erro); try { pulsoDaCasa.erro("limite_raiz", erro); } catch (e) { avisar("o pulso", e); } }
   render() {
     if (!this.state.erro) return this.props.children;
     return <MesaSendoPosta heroi={null} erro aoTentar={() => { try { window.location.reload(); } catch { /* idem */ } }} />;
@@ -63,9 +64,9 @@ function Raiz() {
     <>
       <style>{FONT_CSS}</style>
       {tela === "criacao"
-        ? <Criacao semente={semente} aoComecar={(mesa) => setEntrada({ tipo: "comecar", mesa })} aoNovaSemente={() => setSemente((s) => sementeSeguinte(s))} />
+        ? <Criacao semente={semente} aoComecar={(mesa) => { try { pulsoDaCasa.marcar("heroi_pronto"); } catch (e) { avisar("o pulso", e); } setEntrada({ tipo: "comecar", mesa }); }} aoNovaSemente={() => setSemente((s) => sementeSeguinte(s))} />
         : <Chegada resumo={resumo}
-            aoSentar={() => { setSemente(sementeDaVisita(Date.now())); setTela("criacao"); }}
+            aoSentar={() => { try { pulsoDaCasa.marcar("sentou"); } catch (e) { avisar("o pulso", e); } setSemente(sementeDaVisita(Date.now())); setTela("criacao"); }}
             aoContinuar={() => setEntrada({ tipo: "continuar", comResumo: false })}
             aoOuvir={() => setEntrada({ tipo: "continuar", comResumo: true })}
             aoArquivo={() => setEntrada({ tipo: "arquivo" })}
@@ -73,6 +74,10 @@ function Raiz() {
     </>
   );
 }
+
+/* o pulso (P0-3): a página abriu, e os erros que nenhum limite de React
+   apanha. Contagem anônima; desligada no escudo do Mestre, nada sai. */
+try { escutarErrosDaJanela(); pulsoDaCasa.abrir(); } catch (e) { avisar("o pulso", e); }
 
 /* uma raiz só: o recarregamento a quente do servidor de desenvolvimento reexecuta
    este arquivo, e uma segunda createRoot no mesmo #root avisa no console */
