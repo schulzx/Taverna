@@ -356,7 +356,13 @@ sec("11. A CONSULTA PASSA PELA ORIGEM, E MORA NUMA ROTA QUE JÁ EXISTE");
   const NARR = readFileSync("../api/narrador.js", "utf8");
   t("o GET do Narrador é a consulta, e responde sem IA nem portão de contagem",
     /req\.method === "GET"\) \{ const c = await consultarACasa\(req\)/.test(NARR));
-  t("não nasceu função nova na Vercel (ainda quatro rotas)", readdirSync("../api").filter((f) => f.endsWith(".js") && !f.startsWith("_")).length === 4);
+  /* MOVIDA (01/12, na junção de P0-2 com P0-3): a asserção contava quatro
+     rotas no diretório, e a telemetria nasceu no mesmo dia com a sua
+     (`pulso.js`, decidida e provada à parte). A intenção era só esta: a
+     CONSULTA DA CASA não custa uma função nova — ela mora no GET do
+     Narrador. Mede-se isso, e não o tamanho do diretório. */
+  t("a consulta da casa não ganhou função própria na Vercel (mora no GET do Narrador)",
+    !readdirSync("../api").some((f) => /casa|consulta|porta/.test(f)));
 }
 
 console.log(`\nportão v9.155: ${bons} passaram, ${maus} falharam`);
