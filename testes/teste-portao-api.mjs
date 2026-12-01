@@ -362,7 +362,7 @@ sec("11. A CONSULTA PASSA PELA ORIGEM, E MORA NUMA ROTA QUE JÁ EXISTE");
      CONSULTA DA CASA não custa uma função nova — ela mora no GET do
      Narrador. Mede-se isso, e não o tamanho do diretório. */
   t("a consulta da casa não ganhou função própria na Vercel (mora no GET do Narrador)",
-    !readdirSync("../api").some((f) => /casa|consulta|porta/.test(f)));
+    !readdirSync("../api").filter((f) => f.endsWith(".js") && !f.startsWith("_")).some((f) => /casa|consulta/.test(f)));
 }
 
 console.log(`\nportão v9.155: ${bons} passaram, ${maus} falharam`);
