@@ -17,7 +17,30 @@ A régua dos níveis é uma só: **o que acontece se lançarmos sem isto.**
 
 ---
 
-## P0 — antes do primeiro convidado
+## A porta do beta (ordem de 01/12)
+
+A pessoa: *«nosso sistema e jogo não precisa ser exatamente igual a um rpg de mesa convencional, desde
+que seja excelente, original e satisfatório, podemos começar o beta.»* A régua do P0 muda: sai «igual
+à mesa», fica **«quem joga encontra algo quebrado, enganoso ou sem saída?»**. Com ela, o P0 abaixo
+encolhe para cinco itens. **O beta fechado abre quando os cinco estiverem no ar**; tudo o resto corre
+com os convidados jogando.
+
+| # | o que segura o convite | por que ainda segura | estado |
+|---|---|---|---|
+| **B1** | teto global de gasto (P0-2) | sem ele, o link compartilhado gasta sem freio | escrito, em prova |
+| **B2** | telemetria anônima e erros (P0-3) | sem ela, o beta não ensina nada | escrita, em prova |
+| **B3** | a quest principal termina (lote Q) | na 19.ª sessão ela travou no último passo: é jogo sem saída | por fazer |
+| **B4** | a ação faz o que diz (lotes P e L) | atacar a criatura do encontro não faz nada e a prosa narra o golpe; o «tu» chega à tela | por fazer |
+| **B5** | o Mestre vivo ligado para todos, com uma sessão que termine a quest | é o jogo que vem sendo provado desde 19/11; o caminho antigo não é jogado há duas semanas | depois de B3 e B4 |
+
+**Saem da porta, por decisão de 01/12** (correm com o beta): a divergência zero entre prosa e bolsa
+(a ficha não mente; a prosa pode enfeitar), o dado «onde um mestre real pediria», os três números da
+chegada (P0-5), a porta de convites (P0-4: o teto global já protege o gasto de um beta por link) e o
+relato com semente (P0-8).
+
+---
+
+## P0 — antes do primeiro convidado (a lista de 29/11; a porta acima manda)
 
 | # | o quê | estado em 29/11 | como se resolve | prova que fecha |
 |---|---|---|---|---|

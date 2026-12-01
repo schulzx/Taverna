@@ -340,6 +340,28 @@ antigos ficam como estão; os novos, em PT-BR.)
 **4. O limite é o de sempre:** o que um commit revertido não desfaz — dinheiro novo, infra, campo de
 save que já existe, dado de jogador — avisa-se e espera-se.
 
+## A ordem de 01/12 — o beta abre, e a régua muda
+
+A pessoa, depois da 19.ª sessão jogada e da fila do lançamento por importância: *«nosso sistema e
+jogo não precisa ser exatamente igual a um rpg de mesa convencional, desde que seja excelente,
+original e satisfatório, podemos começar o beta.»* Dois dias antes, sobre a mesma fila: *«tem minha
+permissão para tomar decisões, já que conhece tanto sobre o projeto quanto eu e sabe da nossa
+ambição.»*
+
+**1. A régua deixa de ser a mesa convencional.** A pergunta da ordem de 28/09 (*um mestre real faria
+isto?*) continua a servir de bússola, e deixa de ser portão. O portão passa a ser: **quem joga
+encontra algo quebrado, enganoso ou sem saída?** O que é só *diferente* de uma mesa — o dado que um
+mestre pediria e o nosso não pediu, a prosa que enfeita um objeto de cena — não segura mais o beta.
+O que continua a segurar: a ficha mentir (moeda, item, vida), a quest não poder terminar, a ação não
+fazer nada, o gasto sem freio.
+
+**2. O beta fechado abre com a lista curta** de `mente/lancamento/o-que-falta.md` («A porta do
+beta»). Tudo o resto daquela fila corre **com** o beta, não antes dele: os convidados são a medida.
+
+**3. O que não muda:** o que um commit revertido não desfaz (dinheiro novo, infra além do teto e da
+telemetria já liberados, campo de save que já existe, dado de jogador) avisa-se e espera-se. Corrigir
+por classe, e não por caso, continua lei.
+
 ## A fila pode ser pausada
 
 A pessoa para as duas filas com uma frase, e parou em **16/09/2026** para
