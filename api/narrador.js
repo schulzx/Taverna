@@ -13,15 +13,18 @@
    (as suítes do Narrador leem-nas desta rota). */
 import { chamarOProvedor } from "./_provedor.js";
 import { deixarEntrar } from "./_portao.js";
+/* P0-2: GET é a consulta da casa — só lê o contador do dia, sem IA */
+import { consultarACasa } from "./_portao.js";
 
 export { PROVEDORES, PLANOS, CRONISTA, RESERVAS, REGUA_DA_REDE, SEM_SALDO, PISO_DO_PENSAMENTO, REDE_DE_SAIDA, redeDaTarefa, planoDoPedido, rotaDoPedido } from "./_provedor.js";
 
 export default async function handler(req, res) {
+  if (req.method === "GET") { const c = await consultarACasa(req); res.setHeader("cache-control", "no-store"); res.status(c.status).json(c.corpo); return; }
   if (req.method !== "POST") { res.status(405).json({ erro: "Use POST" }); return; }
   /* v9.155: O PORTAO. Sem ele esta rota respondia a internet inteira —
      e quem achasse a URL gastaria as chaves de graca, sem nem abrir o
      jogo. Vem antes de tudo: nao se paga pela contagem de um robo. */
-  { const p = await deixarEntrar(req); if (!p.ok) { res.status(p.status).json({ erro: p.erro, motivo: p.motivo, origem: p.origem }); return; } }
+  { const p = await deixarEntrar(req, { rota: "narrador" }); if (!p.ok) { res.status(p.status).json({ erro: p.erro, motivo: p.motivo, origem: p.origem }); return; } }
   const { status, corpo } = await chamarOProvedor(req.body);
   res.status(status).json(corpo);
 }

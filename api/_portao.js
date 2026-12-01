@@ -16,6 +16,10 @@
    O TETO barra o exagero DENTRO do jogo. Ele conta por endereço e por
    dia, no mesmo Redis que a sala já usa.
 
+   O ORÇAMENTO DO DIA (P0-2) barra o exagero de MUITOS: conta o jogo
+   inteiro, por dia, só nas rotas que gastam IA paga. Acabou, a taverna
+   está cheia até a virada — veja `ORCAMENTO_DO_DIA`, abaixo.
+
    ---------------- O QUE ISTO NÃO É ----------------
 
    Não é autenticação. Quem souber montar uma requisição à mão pode
@@ -117,28 +121,162 @@ const credenciais = () => ({
   token: String(process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || ""),
 });
 
-const hoje = () => new Date().toISOString().slice(0, 10);
+/* O dia da chave é o dia UTC. `agora` entra por argumento só para a suíte
+   poder virar o dia sem esperar a meia-noite; as rotas não o passam. A
+   expressão `new Date().toISOString().slice(0, 10)` fica escrita assim de
+   propósito: `teste-mm15-ligacao.mjs` lê-a para provar que a hora da virada
+   que a tela diz (`HORA_DA_VIRADA`, src/guardado.js) é a deste relógio. */
+const hoje = (agora) => (agora == null ? new Date().toISOString().slice(0, 10) : new Date(agora).toISOString().slice(0, 10));
 
-export async function dentroDoTeto(req) {
+/* ---------------- O ORÇAMENTO DO DIA (P0-2, 29/11) ----------------
+   O teto de cima conta por QUEM chama, e por isso não segura nada contra
+   muitos: mil endereços gastam mil vezes quinhentas chamadas. Faltava o
+   limite que não depende de quem — o do jogo inteiro, por dia. Quando ele
+   acaba, a taverna está cheia: quem chega lê uma fala de mesa e volta
+   amanhã, com a campanha guardada. Nunca um erro.
+
+   O QUE CONTA: só as chamadas que podem gastar IA paga. É a tabela
+   `ROTAS_QUE_GASTAM_IA`, e a suíte confere que toda rota de `api/` tem
+   linha nela:
+   · `narrador` — o Narrador e as leves (DeepSeek/Gemini): conta.
+   · `turno` — o turno pelo servidor chama o mesmo provedor: conta. (O
+     licenciante com chave não passa pelo portão; a quota dele é a da
+     licença, em src/licenca.js.)
+   · `voz` — o modelo da Fish é o gratuito (US$ 0): não conta.
+   · `sala` — a mesa partilhada só lê e grava no Redis, sem IA: não conta.
+   Rota que não se declarar conta — a omissão erra para o lado seguro.
+
+   O TETO é `tetoPadrao`, e a pessoa muda-o na Vercel pela variável
+   `TETO_GLOBAL_DO_DIA`, sem tocar no código (a Vercel aplica a variável
+   no próximo deploy ou redeploy). Zero é aceito e quer dizer "a casa está
+   fechada hoje": é o interruptor de emergência da conta. Valor torto
+   (texto, negativo, fração) volta ao padrão.
+
+   UMA IDA AO REDIS, como antes: o contador do dia entra no MESMO pipeline
+   do contador do endereço. A exceção é a recusa por endereço: aí a chamada
+   não acontece, e o dia devolve o que somou (um `DECR`, uma ida a mais só
+   no caminho de quem já passou do seu teto). Sem esse estorno, um único
+   endereço insistindo depois do seu teto encheria a casa de todos com
+   chamadas que nunca gastaram nada. */
+export const ORCAMENTO_DO_DIA = Object.freeze({
+  tetoPadrao: 4000,
+  variavel: "TETO_GLOBAL_DO_DIA",
+  prefixo: "uso-do-dia",
+  /* vinte e seis horas: o dia UTC inteiro com folga, como a chave do endereço */
+  validadeSeg: 60 * 60 * 26,
+});
+
+export const ROTAS_QUE_GASTAM_IA = Object.freeze({ narrador: true, turno: true, voz: false, sala: false });
+
+/* O teto lê a variável a cada chamada, não no carregamento do módulo:
+   uma instância quente da Vercel não guarda o número velho. */
+export function tetoGlobalDoDia() {
+  const bruto = process.env[ORCAMENTO_DO_DIA.variavel];
+  if (bruto == null || String(bruto).trim() === "") return ORCAMENTO_DO_DIA.tetoPadrao;
+  const n = Number(String(bruto).trim());
+  return Number.isInteger(n) && n >= 0 ? n : ORCAMENTO_DO_DIA.tetoPadrao;
+}
+
+const gastaIA = (rota) => ROTAS_QUE_GASTAM_IA[rota] !== false;
+
+/* AS RECUSAS, com o campo de máquina. O cliente decide pelo `motivo`
+   (src/guardado.js, `MOTIVOS_DO_SILENCIO`), nunca pelo texto. O `erro` da
+   casa cheia começa, ainda assim, por "Limite diário alcançado": um
+   navegador com o jogo antigo em cache não conhece `casa_cheia`, e por esse
+   texto ele lê a linha do teto do dia — sem botão de insistir, com a hora
+   da virada —, que é o comportamento certo também para a casa cheia. */
+export const RECUSAS_DO_PORTAO = Object.freeze({
+  tetoDoEndereco: Object.freeze({
+    status: 429, motivo: "teto_do_endereco",
+    erro: "Limite diário alcançado (TETO chamadas). Ele volta a zero à meia-noite — e se você chegou aqui jogando de verdade, me avise: o teto sobe.",
+  }),
+  casaCheia: Object.freeze({
+    status: 429, motivo: "casa_cheia",
+    erro: "Limite diário alcançado na casa inteira: o orçamento do dia acabou. Ele volta a zero à meia-noite (UTC).",
+  }),
+});
+
+const pipeline = async (fazerFetch, comandos) => {
+  const { url, token } = credenciais();
+  const r = await fazerFetch(`${url}/pipeline`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    body: JSON.stringify(comandos),
+  });
+  if (!r.ok) return null;
+  const dados = await r.json();
+  return Array.isArray(dados) ? dados : null;
+};
+
+/* `opcoes` (todas opcionais): `rota` (a linha de `ROTAS_QUE_GASTAM_IA`),
+   `agora` (ms, para a suíte virar o dia) e `fetch` (o Redis de mentira da
+   suíte). `= {}` não cobre `null`, por isso a leitura é campo a campo. */
+export async function dentroDoTeto(req, opcoes) {
+  const o = opcoes && typeof opcoes === "object" ? opcoes : {};
+  const fazerFetch = typeof o.fetch === "function" ? o.fetch : fetch;
+  const contaODia = gastaIA(o.rota);
+  const tetoDia = tetoGlobalDoDia();
+  const semMedida = { ok: true, usos: 0, teto: TETO_DIARIO, medido: false, motivo: "", dia: { usos: 0, teto: tetoDia, contado: false } };
   const { url, token } = credenciais();
   /* SEM REDIS, O TETO NÃO EXISTE — e deixar passar é a decisão certa: um
      jogo que para de funcionar porque o contador caiu é pior do que um
-     jogo sem contador. A origem continua barrando o principal. */
-  if (!url || !token) return { ok: true, usos: 0, teto: TETO_DIARIO, medido: false };
-  const chave = `uso:${hoje()}:${quemE(req)}`;
+     jogo sem contador. A origem continua barrando o principal. Vale para
+     os dois contadores. */
+  if (!url || !token) return semMedida;
+  const dia = hoje(o.agora);
+  const chave = `uso:${dia}:${quemE(req)}`;
+  const chaveDoDia = `${ORCAMENTO_DO_DIA.prefixo}:${dia}`;
+  const comandos = [["INCR", chave], ["EXPIRE", chave, 60 * 60 * 26]];
+  if (contaODia) comandos.push(["INCR", chaveDoDia], ["EXPIRE", chaveDoDia, ORCAMENTO_DO_DIA.validadeSeg]);
   try {
-    const r = await fetch(`${url}/pipeline`, {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-      body: JSON.stringify([["INCR", chave], ["EXPIRE", chave, 60 * 60 * 26]]),
-    });
-    if (!r.ok) return { ok: true, usos: 0, teto: TETO_DIARIO, medido: false };
-    const dados = await r.json();
-    const usos = Number(dados && dados[0] && dados[0].result) || 0;
-    return { ok: usos <= TETO_DIARIO, usos, teto: TETO_DIARIO, medido: true };
+    const dados = await pipeline(fazerFetch, comandos);
+    if (!dados) return semMedida;
+    const usos = Number(dados[0] && dados[0].result) || 0;
+    const usosDia = contaODia ? Number(dados[2] && dados[2].result) || 0 : 0;
+    const enderecoOk = usos <= TETO_DIARIO;
+    const casaOk = !contaODia || usosDia <= tetoDia;
+    if (!enderecoOk && contaODia) {
+      /* o estorno: a chamada recusada pelo endereço não gasta o dia de ninguém */
+      try { await pipeline(fazerFetch, [["DECR", chaveDoDia]]); } catch { /* o dia fica com um a mais; não derruba nada */ }
+    }
+    /* A CASA CHEIA FALA PRIMEIRO: se as duas travas fecham, a verdade que
+       vale para quem chega é a da casa — ela não depende do que ele fez. */
+    const motivo = !casaOk ? RECUSAS_DO_PORTAO.casaCheia.motivo : !enderecoOk ? RECUSAS_DO_PORTAO.tetoDoEndereco.motivo : "";
+    return {
+      ok: enderecoOk && casaOk, usos, teto: TETO_DIARIO, medido: true, motivo,
+      dia: { usos: usosDia, teto: tetoDia, contado: contaODia },
+    };
   } catch {
     /* Redis fora do ar não pode derrubar a mesa de ninguém. */
-    return { ok: true, usos: 0, teto: TETO_DIARIO, medido: false };
+    return semMedida;
+  }
+}
+
+/* ---------------- A CONSULTA DA CASA ----------------
+   Quem abre a mesa com a casa cheia deve saber antes de escrever uma
+   frase. `GET /api/narrador` responde só isto: `{ cheia }`, lido do
+   contador do dia, sem somar nada, sem IA e sem função nova na Vercel.
+   Passa pela origem (um robô não ganha uma sonda de graça) e não diz
+   números: quem está fora não precisa do tamanho da conta. Sem Redis, ou
+   com ele fora, a casa nunca está cheia — o mesmo lado seguro do teto. */
+export async function consultarACasa(req, opcoes) {
+  const o = opcoes && typeof opcoes === "object" ? opcoes : {};
+  const fazerFetch = typeof o.fetch === "function" ? o.fetch : fetch;
+  const origem = origemAceita(req);
+  if (!origem.ok) return { status: 403, corpo: { erro: "Este endereço só responde ao jogo.", motivo: origem.motivo } };
+  const livre = { status: 200, corpo: { cheia: false } };
+  const { url, token } = credenciais();
+  if (!url || !token) return livre;
+  try {
+    const dados = await pipeline(fazerFetch, [["GET", `${ORCAMENTO_DO_DIA.prefixo}:${hoje(o.agora)}`]]);
+    if (!dados) return livre;
+    const usosDia = Number(dados[0] && dados[0].result) || 0;
+    /* `>=`: com o contador NO teto, a próxima chamada já seria recusada */
+    return usosDia >= tetoGlobalDoDia()
+      ? { status: 200, corpo: { cheia: true, motivo: RECUSAS_DO_PORTAO.casaCheia.motivo } }
+      : livre;
+  } catch {
+    return livre;
   }
 }
 
@@ -146,7 +284,7 @@ export async function dentroDoTeto(req) {
    Uma chamada só, para as rotas não repetirem a ordem das travas — e a
    ordem importa: a origem é barata e local, o teto custa uma ida ao
    Redis. Barrar o robô antes de pagar pela contagem dele. */
-export async function deixarEntrar(req) {
+export async function deixarEntrar(req, opcoes) {
   const o = origemAceita(req);
   /* v9.171: a recusa passa a DIZER o que aconteceu. A mensagem para quem
      joga continua a mesma — ela não é lugar de detalhe de infraestrutura —,
@@ -167,12 +305,12 @@ export async function deixarEntrar(req) {
       origem: String((req.headers || {}).origin || "(nenhuma)"),
     };
   }
-  const t = await dentroDoTeto(req);
+  const t = await dentroDoTeto(req, opcoes);
   if (!t.ok) {
-    return {
-      ok: false, status: 429,
-      erro: `Limite diário alcançado (${t.teto} chamadas). Ele volta a zero à meia-noite — e se você chegou aqui jogando de verdade, me avise: o teto sobe.`,
-    };
+    /* P0-2: as duas recusas de teto viajam com o campo de máquina em
+       `motivo` (as rotas já o repassam), e é por ele que o cliente decide */
+    const r = t.motivo === RECUSAS_DO_PORTAO.casaCheia.motivo ? RECUSAS_DO_PORTAO.casaCheia : RECUSAS_DO_PORTAO.tetoDoEndereco;
+    return { ok: false, status: r.status, erro: r.erro.replace("TETO", String(t.teto)), motivo: r.motivo };
   }
   return { ok: true, usos: t.usos, teto: t.teto };
 }

@@ -394,6 +394,8 @@ import { criarSala, garantirSala, sentarNaSala, sairDaSala, sentarFicha, assento
    o console), o registro do turno resolvido que espera narracao e a trava
    que impede a re-rolagem. Nenhuma decisao mora aqui - so fiacao. */
 import { guardarTurno, maisUmaTentativa, oQueNarrar, travaODeclarar, lerOSilencio, SEM_GUARDADO, narrativaFaltou, MOTIVO_SEM_NARRATIVA, fotografarOTurno, destinoDaFalha, turnoNaoAconteceu } from "./guardado.js";
+/* P0-2 · a casa cheia, antes da frase: a consulta e a linha moram em guardado.js */
+import { avisoDaCasaCheia, CONSULTA_DA_CASA } from "./guardado.js";
 import { abrirCanal, novoIdDeParticipante, cabeNoFio } from "./transporte.js";
 import { aplicarNivel, PV_POR_NIVEL, PM_POR_NIVEL, evoluirCompanheiro, aplicarDescanso, recargaPadrao, bonusEquip, bonusEfeito, atributoEfetivo, processarCombate, migrarPersonagem } from "./regras-jogo.js";
 import { abrirOSave, aFichaAberta, comACidadePisada } from "./abrir-o-save.js";
@@ -5696,6 +5698,24 @@ export default function Taverna() {
   const [milagreSel, setMilagreSel] = useState(null);
   const [dadoRolando, setDadoRolando] = useState(false);
   const [falha, setFalha] = useState(null);
+  /* P0-2 · A CASA CHEIA, ANTES DA FRASE: ao abrir a mesa, uma consulta que
+     so le o contador do dia (sem IA, sem funcao nova). Cheia, a linha da
+     casa aparece onde as quedas de ligacao ja aparecem, sem botao, e
+     ninguem escreve uma frase em vao. Tudo em calou: a consulta que falha
+     deixa jogar, e uma falha que ja esta na tela nao e trocada. */
+  useEffect(() => {
+    if (fase !== "jogo") return undefined;
+    let vivo = true;
+    (async () => {
+      try {
+        const r = await fetch(CONSULTA_DA_CASA.rota, { method: CONSULTA_DA_CASA.metodo });
+        const corpo = await r.json().catch(() => null);
+        const aviso = avisoDaCasaCheia(corpo, { fuso: new Date().getTimezoneOffset() });
+        if (vivo && aviso) setFalha((f) => f || { casa: aviso.casa, podeTentar: aviso.podeTentar });
+      } catch (e) { calou("a consulta da casa cheia", e); }
+    })();
+    return () => { vivo = false; };
+  }, [fase]);
   /* O TURNO RESOLVIDO A ESPERA DE NARRACAO (v9.256, Fase X - X3). Ref, e
      nao estado: quem o le sao o `catch` de `enviar`, as duas portas do
      declarar e o `salvar` - todos fora do ciclo de render, e todos

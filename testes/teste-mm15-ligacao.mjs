@@ -36,6 +36,7 @@ const { extrairJSON } = await import("../src/json.js");
 const { MINUTOS_POR_TURNO, horaTxt } = await import("../src/calendario.js");
 const APP = readFileSync("../src/App.jsx", "utf8");
 const PORTAO = readFileSync("../api/_portao.js", "utf8");
+const PORTAO_MOD = await import("../api/_portao.js");
 /* MOVIDA (29/10, Fase 4, trilha B): o caminho ao provedor saiu à letra de
    api/narrador.js para api/_provedor.js, porque o /api/turno passou a
    chamar o Narrador pela mesma via. O que esta suíte guarda no texto da
@@ -109,10 +110,13 @@ sec("2. AS QUEDAS REAIS, ENCENADAS — todas \"a ligação\"");
 bloco(() => {
   /* O TETO E A ORIGEM SÃO LIDOS DO PORTÃO DE VERDADE, não copiados: se um
      dia `api/_portao.js` reescrever a frase, é aqui que se sabe. */
-  const mTeto = PORTAO.match(/erro:\s*`(Limite di[^`]*)`/);
+  /* MOVIDA (P0-2, 29/11): a frase do teto saiu do template-literal para a
+     tabela `RECUSAS_DO_PORTAO` (com o campo de máquina ao lado), e lê-se
+     dela — continua a ser a frase DE VERDADE do portão, não uma cópia. */
+  const mTeto = (PORTAO_MOD.RECUSAS_DO_PORTAO && PORTAO_MOD.RECUSAS_DO_PORTAO.tetoDoEndereco || {}).erro;
   const mOrigem = PORTAO.match(/erro:\s*"(Este endere[^"]*)"/);
-  t("o portão ainda escreve as duas recusas que esta suíte encena", !!mTeto && !!mOrigem);
-  const erroTeto = mTeto ? mTeto[1].replace("${t.teto}", "500") : "Limite diário alcançado (500 chamadas).";
+  t("o portão ainda escreve as duas recusas que esta suíte encena", /^Limite di/.test(mTeto || "") && !!mOrigem);
+  const erroTeto = mTeto ? mTeto.replace("TETO", "500") : "Limite diário alcançado (500 chamadas).";
   const erroOrigem = mOrigem ? mOrigem[1] : "Este endereço só responde ao jogo.";
 
   const QUEDAS = [

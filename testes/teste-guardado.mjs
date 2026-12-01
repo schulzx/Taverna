@@ -171,6 +171,15 @@ sec("1. A QUEDA DO NARRADOR, ENCENADA — os erros reais, sem rede e sem chave")
       erro: "Este endereço só responde ao jogo.", motivo: "sem origem", origem: "(nenhuma)" },
     { classe: "teto_do_dia", onde: "_portao.js:173 — teto diário", status: 429,
       erro: "Limite diário alcançado (500 chamadas). Ele volta a zero à meia-noite — e se você chegou aqui jogando de verdade, me avise: o teto sobe." },
+    /* P0-2 (29/11): o portão passou a mandar o campo `motivo`. A linha de
+       cima continua — é a resposta de um deploy antigo, sem o campo, e a
+       marca de texto é a retaguarda dela. As duas de baixo são o portão de
+       hoje: o teto do endereço e a casa cheia (o orçamento do dia do jogo
+       inteiro), com o mesmo começo de texto e campos diferentes. */
+    { classe: "teto_do_dia", onde: "_portao.js — teto do endereço, com o campo", status: 429,
+      erro: "Limite diário alcançado (500 chamadas). Ele volta a zero à meia-noite — e se você chegou aqui jogando de verdade, me avise: o teto sobe.", motivo: "teto_do_endereco" },
+    { classe: "casa_cheia", onde: "_portao.js — orçamento do dia, com o campo", status: 429,
+      erro: "Limite diário alcançado na casa inteira: o orçamento do dia acabou. Ele volta a zero à meia-noite (UTC).", motivo: "casa_cheia" },
     { classe: "porta_fechada", onde: "chave inválida do provedor", status: 401, erro: "Invalid API key" },
     { classe: "porta_fechada", onde: "modelo que não existe", status: 404 },
     { classe: "sem_rede", onde: "Chrome", erro: "Failed to fetch" },
@@ -222,8 +231,12 @@ sec("1. A QUEDA DO NARRADOR, ENCENADA — os erros reais, sem rede e sem chave")
      fiação que o sabe —, e por isso fica fora da conta das exercitadas por
      queda, como o resto. A prova dele está em teste-mm15-ligacao.mjs. */
   const ids = MOTIVOS_DO_SILENCIO.map((m) => m.id);
-  t("a tabela tem as nove classes, nesta ordem (a ordem É a precedência)",
-    ids.join(",") === "sem_dinheiro,teto_do_dia,porta_fechada,sem_rede,tempo_esgotado,conteudo,provedor_caiu,demanda,tropeco,desconhecido");
+  /* MOVIDA (P0-2, 29/11): eram nove, são dez — nasceu `casa_cheia`, o
+     orçamento do dia do jogo inteiro. Entra antes do teto do dia por ser a
+     mesma família (sem botão, volta à hora da virada); quem a acha, porém,
+     é o campo de máquina, que passa antes de toda a tabela de marcas. */
+  t("a tabela tem as dez classes, nesta ordem (a ordem É a precedência)",
+    ids.join(",") === "sem_dinheiro,casa_cheia,teto_do_dia,porta_fechada,sem_rede,tempo_esgotado,conteudo,provedor_caiu,demanda,tropeco,desconhecido");
   const exercitadas = new Set(QUEDAS.map((q) => q.classe));
   t("todas as que se acham por queda têm caso medido aqui (o resto e o tropeço provam-se à parte)",
     ids.filter((i) => i !== "desconhecido" && i !== "tropeco").every((i) => exercitadas.has(i)));
@@ -257,8 +270,10 @@ sec("1. A QUEDA DO NARRADOR, ENCENADA — os erros reais, sem rede e sem chave")
   /* MM15 (3): as mesmas portas trancadas, agora em três linhas (o teto
      saiu de `recusado` para a sua). `conteudo` fica COM botão: o filtro
      julga a resposta escrita, e uma segunda escrita pode passar */
-  t("as três classes sem conserto não oferecem tentar de novo",
-    MOTIVOS_DO_SILENCIO.filter((m) => m.podeTentar === false).map((m) => m.id).join(",") === "sem_dinheiro,teto_do_dia,porta_fechada");
+  /* MOVIDA (P0-2): a casa cheia entra na lista — insistir antes da virada
+     não abre a casa, e o botão ensinaria a bater na porta trancada */
+  t("as quatro classes sem conserto não oferecem tentar de novo",
+    MOTIVOS_DO_SILENCIO.filter((m) => m.podeTentar === false).map((m) => m.id).join(",") === "sem_dinheiro,casa_cheia,teto_do_dia,porta_fechada");
 
   /* e a encenação é encenação mesmo: nenhuma chamada saiu da máquina */
   const narrador = narradorQueCai({ status: 502, erro: "Todos os provedores falharam — deepseek (deepseek-chat: 500)" });
@@ -709,6 +724,77 @@ sec("8. A VOZ É DE MUNDO — o sistema não fala de si mesmo");
   t("e a classificação não o edita nem de leve", lerOSilencio(cru).tecnico.length === cru.length);
 
   pendente("frases de mundo medidas", MOTIVOS_DO_SILENCIO.map((m) => m.id).join(", "));
+}
+
+sec("9. A CASA CHEIA (P0-2) — decide o campo, nunca a frase; e o turno não é cobrado");
+{
+  const semAcento = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const lancar = (q) => { try { throw erroDoNarrador(q); } catch (e) { return String(e.message); } };
+  /* O CAMPO MANDA, seja qual for o texto que vier com ele — inclusive um
+     texto que, sozinho, seria de outra classe */
+  const casos = [
+    ["o portão de hoje", { status: 429, erro: "Limite diário alcançado na casa inteira: o orçamento do dia acabou.", motivo: "casa_cheia" }],
+    ["o campo com texto nenhum", { status: 429, motivo: "casa_cheia" }],
+    ["o campo com um texto que diria provedor caído", { status: 502, erro: "Todos os provedores falharam — deepseek (500)", motivo: "casa_cheia" }],
+    ["o campo em maiúsculas, num log", { erro: "HTTP 429 (CASA_CHEIA)" }],
+    ["o campo com a origem colada ao lado", { status: 429, erro: "x", motivo: "casa_cheia", origem: "https://taverna.vercel.app" }],
+  ];
+  for (const [onde, q] of casos) {
+    const s = lerOSilencio(lancar(q));
+    t(`${onde} → casa_cheia, sem botão`, s.id === "casa_cheia" && s.podeTentar === false);
+  }
+  /* e o campo do endereço também manda, mesmo com o 500 dentro do texto */
+  t("o campo teto_do_endereco manda no teto do dia", lerOSilencio(lancar({ status: 429, erro: "HTTP 500", motivo: "teto_do_endereco" })).id === "teto_do_dia");
+  /* O TEXTO NÃO É O CAMPO: prosa sobre casa cheia não é a casa cheia, e o
+     código só vale como palavra inteira */
+  t("prosa (\"a casa cheia de gente\") não é o campo", lerOSilencio("a casa cheia de gente gritava").id !== "casa_cheia");
+  t("nem o código colado a outro (\"casa_cheia_x\", \"xcasa_cheia\")",
+    lerOSilencio("motivo casa_cheia_x").id !== "casa_cheia" && lerOSilencio("motivo xcasa_cheia").id !== "casa_cheia");
+  /* a frase da casa cheia SEM o campo (o jogo novo falando com um deploy
+     antigo nunca a recebe; e o jogo antigo falando com o deploy novo lê a
+     retaguarda): cai no teto do dia, que é o mesmo comportamento sem botão */
+  t("o texto da casa cheia sem o campo cai na retaguarda: o teto do dia, sem botão",
+    lerOSilencio("Limite diário alcançado na casa inteira: o orçamento do dia acabou.").id === "teto_do_dia");
+
+  /* A FRASE É DE MESA: você, a hora da virada, nada de máquina nem número */
+  const linha = MOTIVOS_DO_SILENCIO.find((m) => m.id === "casa_cheia");
+  const PROIBIDAS = ["erro", "limite", "api", "servidor", "orcamento", "teto", "chamadas", "sistema", "cota", "tu", "teu", "tua"];
+  for (const txt of [linha.casa, linha.casaComHora]) {
+    const n = semAcento(txt);
+    t(`a frase não diz o mecanismo: "${txt.slice(0, 40)}…"`, PROIBIDAS.every((p) => !new RegExp("\\b" + p + "\\b").test(n)));
+  }
+  t("nenhum número na frase (só a hora, posta pela tela)", !/\d/.test(linha.casa) && !/\d/.test(linha.casaComHora));
+  t("diz que a campanha fica guardada, falando com você", /sua campanha fica guardada/.test(linha.casa) && /sua campanha fica guardada/.test(linha.casaComHora));
+  const comHora = lerOSilencio(lancar({ status: 429, motivo: "casa_cheia" }), { fuso: 180 });
+  t("com o fuso de Brasília, reabre às 21h", comHora.casa.includes("às 21h do seu relógio"));
+  t("sem fuso, \"amanhã\"", lerOSilencio("casa_cheia").casa === linha.casa && /amanhã/.test(linha.casa));
+
+  /* O TURNO NÃO É COBRADO: nada rolou, o mundo volta à foto do início e a
+     frase volta à caixa — a mesma maquinaria das outras quedas de ligação */
+  const frase = "Vou até o balcão pedir uma caneca.";
+  const inicio = GU.fotografarOTurno({ frase, retrato: { personagem: { nome: "Ana", ouro: 7 } }, soltos: {} });
+  const d = GU.destinoDaFalha({ motivo: lancar({ status: 429, erro: "x", motivo: "casa_cheia" }), conteudo: frase + " [a nota]", respondeu: false, emCombate: false, fuso: 180, inicio, envio: inicio });
+  t("o destino é: o turno não houve, desfeito até o início", d.silencio.id === "casa_cheia" && d.id === "turno_nao_houve" && d.desfazer === "turno");
+  t("a frase volta à caixa, nada se perde", d.frase === frase);
+  t("e não há botão de insistir", d.podeTentar === false);
+
+  /* A CONSULTA DA CHEGADA */
+  t("a consulta mora numa rota que já existe, por GET", GU.CONSULTA_DA_CASA.rota === "/api/narrador" && GU.CONSULTA_DA_CASA.metodo === "GET");
+  const aviso = GU.avisoDaCasaCheia({ cheia: true, motivo: "casa_cheia" }, { fuso: 180 });
+  t("casa cheia: o aviso é a linha da casa cheia, sem botão", !!aviso && aviso.id === "casa_cheia" && aviso.podeTentar === false && aviso.casa.includes("21h"));
+  for (const corpo of [{ cheia: false }, {}, null, undefined, "cheia", { cheia: "true" }, { erro: "Use POST" }, []]) {
+    t(`corpo ${JSON.stringify(corpo)} → sem aviso (a dúvida deixa jogar)`, GU.avisoDaCasaCheia(corpo) === null);
+  }
+  /* a fiação: o App consulta ao abrir a mesa, dentro de try/calou, e mostra
+     a linha na forma de queda que já existe (`falha.casa`), sem trocar uma
+     queda que já esteja na tela */
+  /* a agulha por regex escapada: esta suíte jura não conter chamada de
+     rede nenhuma (§1), e um literal com o parêntese aberto pareceria uma */
+  const i = APP.search(/fetch\(CONSULTA_DA_CASA\.rota/);
+  const trecho = i > 0 ? APP.slice(i - 400, i + 500) : "";
+  t("o App consulta a casa ao entrar na mesa", i > 0 && /fase !== "jogo"/.test(trecho));
+  t("dentro de try, com calou", /calou\("a consulta da casa cheia"/.test(trecho));
+  t("e põe a linha na falha que já existe, sem trocar a que estiver lá", /setFalha\(\(f\) => f \|\| \{ casa: aviso\.casa/.test(trecho));
 }
 
 console.log(`\nguardado (X3): ${bons} passaram, ${maus} falharam`);

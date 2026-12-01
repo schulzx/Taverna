@@ -160,8 +160,31 @@ export const MOTIVOS_DO_SILENCIO = [
        É o caso do T11. Insistir agora não abre — `podeTentar` é falso —,
        mas a porta abre SOZINHA à hora da virada, e é essa hora que a
        linha diz quando o App passa o fuso (`HORA_DA_VIRADA`, abaixo). */
+    id: "casa_cheia",
+    natureza: "ligacao",
+    /* P0-2 (29/11) — A CASA CHEIA: o orçamento do dia do jogo inteiro
+       acabou (`ORCAMENTO_DO_DIA`, api/_portao.js). Não é nada que o
+       jogador fez, nem o endereço dele: é a casa. Acha-se SÓ pelo campo de
+       máquina (`doPortao`, abaixo), nunca pelo texto — o `erro` que o
+       portão escreve começa por "Limite diário alcançado" de propósito,
+       para o jogo antigo em cache cair no teto do dia, e por isso esta
+       linha não tem marca nenhuma. A frase não diz número, limite nem
+       máquina: diz que a taverna lotou, quando reabre, e que a campanha
+       ficou como estava. */
+    doPortao: ["casa_cheia"],
+    codigos: [],
+    marcas: [],
+    casa: "A taverna está cheia hoje: a ligação com a mesa do Mestre só reabre amanhã, e a sua campanha fica guardada como está.",
+    casaComHora: "A taverna está cheia hoje: a ligação com a mesa do Mestre reabre às HORA do seu relógio, e a sua campanha fica guardada como está.",
+    podeTentar: false,
+  },
+  {
     id: "teto_do_dia",
     natureza: "ligacao",
+    /* P0-2: o portão passou a mandar o campo `motivo: "teto_do_endereco"`,
+       e é por ele que se decide. A marca de texto fica como RETAGUARDA,
+       para a resposta de um deploy antigo, que não tem o campo. */
+    doPortao: ["teto_do_endereco"],
     codigos: [],
     marcas: ["limite diario alcancado"],
     casa: "A mesa do Mestre fechou por hoje: a ligação só volta quando o dia da mesa virar.",
@@ -418,6 +441,17 @@ const pedacosDaQueda = (agulha) => {
   return pedacos.length ? pedacos : [agulha];
 };
 
+/* O CAMPO DE MÁQUINA DO PORTÃO (P0-2). `chamarModelo` (src/App.jsx) cola
+   o `motivo` da resposta ao fim da mensagem, entre parênteses — "(… ·
+   origem)" —, e é assim que ele chega aqui dentro da string. Um código de
+   máquina (`casa_cheia`) não é prosa: casa-se como PALAVRA INTEIRA, com o
+   sublinhado, e nunca como pedaço de frase — "a casa cheia de gente" não
+   é o campo, nem "casa_cheia_x". */
+const temOCampo = (agulha, campo) =>
+  new RegExp("(^|[^a-z0-9_])" + campo + "([^a-z0-9_]|$)").test(agulha);
+const linhaPeloCampo = (agulha) =>
+  MOTIVOS_DO_SILENCIO.find((l) => (l.doPortao || []).some((c) => temOCampo(agulha, c))) || null;
+
 export function lerOSilencio(motivoTecnico, opcoes) {
   const tecnico =
     typeof motivoTecnico === "string"
@@ -428,8 +462,11 @@ export function lerOSilencio(motivoTecnico, opcoes) {
   /* `= {}` não cobre `null`: as opções são lidas uma a uma */
   const o = opcoes && typeof opcoes === "object" ? opcoes : {};
   const agulha = semAcento(tecnico);
-  let achada = null;
-  if (agulha) {
+  /* P0-2: O CAMPO PRIMEIRO. Quando o portão manda `motivo` de máquina, ele
+     manda em tudo o resto — a marca de texto é só retaguarda para quem não
+     manda o campo. */
+  let achada = agulha ? linhaPeloCampo(agulha) : null;
+  if (agulha && !achada) {
     for (const linha of MOTIVOS_DO_SILENCIO) {
       const marcas = linha.marcas || [];
       const porMarca = linha.todos
@@ -448,6 +485,29 @@ export function lerOSilencio(motivoTecnico, opcoes) {
     natureza: linha.natureza || "ligacao",
     tecnico,
   };
+}
+
+/* ============================================================
+   A CASA CHEIA, ANTES DA FRASE (P0-2)
+
+   Quem abre a mesa com a casa cheia não deve escrever uma frase para só
+   então descobrir. A consulta é um GET na rota do Narrador, que só lê o
+   contador do dia (`consultarACasa`, api/_portao.js): sem IA e sem função
+   nova. A resposta é `{ cheia: true, motivo: "casa_cheia" }` ou
+   `{ cheia: false }`; um deploy antigo devolve 405 sem esse corpo, e então
+   a casa nunca está cheia — a dúvida erra para deixar jogar.
+
+   `avisoDaCasaCheia` recebe o corpo e devolve a linha a mostrar (a mesma
+   do silêncio `casa_cheia`, na mesma forma de tela que as quedas de
+   ligação já usam) ou `null`. Corpo torto devolve `null`, e nunca estoura.
+   ============================================================ */
+export const CONSULTA_DA_CASA = Object.freeze({ rota: "/api/narrador", metodo: "GET" });
+
+export function avisoDaCasaCheia(corpo, opcoes) {
+  const c = corpo && typeof corpo === "object" ? corpo : null;
+  if (!c || c.cheia !== true) return null;
+  const s = lerOSilencio("casa_cheia", opcoes);
+  return Object.freeze({ id: s.id, casa: s.casa, podeTentar: false });
 }
 
 /* ============================================================

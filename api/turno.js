@@ -95,7 +95,7 @@ export default async function handler(req, res) {
   if (req.method !== "POST") { res.status(405).json({ erro: "Use POST" }); return; }
   const chave = chaveDoPedido(req.headers);
   /* sem chave é o jogo: o portão de sempre, antes de tudo */
-  if (!chave) { const p = await deixarEntrar(req); if (!p.ok) { res.status(p.status).json({ erro: p.erro, motivo: p.motivo, origem: p.origem }); return; } }
+  if (!chave) { const p = await deixarEntrar(req, { rota: "turno" }); if (!p.ok) { res.status(p.status).json({ erro: p.erro, motivo: p.motivo, origem: p.origem }); return; } }
   let licenca = null, autorizado = null, armazem = null;
   if (chave) {
     /* com chave é um licenciante: o que falta na Vercel diz-se pelo nome */
