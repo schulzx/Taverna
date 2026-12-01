@@ -24,6 +24,20 @@ O coordenador, com o bastão das 21:55 às 22:05. A prova viva do mapa (v9.443) 
 
 ---
 
+## 01/12 · v9.686 · a porta do beta, o orçamento do dia e o pulso · commits 5ac8f66 · 1a0b40e · 736cb05 · cc28c56
+
+Quem rege (Fable), manual, com duas mãos em Opus em worktrees. A pessoa pediu em 29/11 a fila do lançamento por importância (`mente/lancamento/o-que-falta.md`) e liberou a infra para o teto global e a telemetria; em 01/12 mandou começar o beta e mudou a régua: «não precisa ser exatamente igual a um rpg de mesa convencional, desde que seja excelente, original e satisfatório». A ordem está no `CLAUDE.md` («A ordem de 01/12»): o portão passa a ser o que está quebrado, enganoso ou sem saída, e a porta do beta encolheu para cinco itens (B1–B5).
+
+- **B1 · o orçamento do dia (`5ac8f66`)**: contador do jogo inteiro no mesmo pipeline do Redis, só nas rotas que gastam IA paga (tabela `ROTAS_QUE_GASTAM_IA`), 4000 por omissão e mudável por `TETO_GLOBAL_DO_DIA` (zero fecha a casa); a recusa leva campo de máquina (`casa_cheia`), o cliente decide por ele, o turno não é cobrado e a mesa consulta a casa ao abrir (GET do Narrador, sem IA). **Decisão média com motivo:** 4000 = um beta de 50 pessoas com uma sessão por dia; é teto, não gasto.
+- **B2 · o pulso (`1a0b40e`)**: só contagem agregada por dia, sem identificador, sem endereço, sem texto de jogador, sem terceiros; eventos em tabela fechada (`EVENTOS_DO_PULSO`), o funil dos primeiros dez minutos e os alvos do beta (`ALVOS_DO_BETA`); a chave de desligar está no escudo do Mestre; a leitura pede `PULSO_CHAVE` (da pessoa, na Vercel).
+- **A junção (`736cb05`, `cc28c56`)**: a suíte do teto contava quatro rotas e o pulso criou a quinta de propósito; a asserção foi movida para medir a intenção (a consulta da casa não custa função nova).
+- **A chegada medida (29/11)**: celular simulado, mediana de três: primeiro quadro 2,5 s, maior quadro 6,1 s, 676 KB de JS inicial, jogo pronto aos 13,4 s. As réguas ficaram em `mente/lancamento/medir-chegada.mjs` e `grafo-inicial.cjs`. Saiu da porta do beta em 01/12; corre com ele.
+- **A 19.ª sessão jogada (29/11, `mestre-vivo-sessao-19.md`)**: 41 turnos, US$ 0,19; trocas concordam em 10 de 12 (eram 13 de 29), furto sempre com dado, «tu» em 3 de 41 falas; a quest principal travou no último passo. Seis classes abertas; duas seguram o beta (lotes Q e P/L, em curso).
+
+**Prova:** `cc28c56` em cópia limpa: 591/591 suítes, 29/29 varredores. **Armadilha repetida, agora com outra cara:** a máquina dormiu dois dias com a suíte dos agentes a meio; e o worktree de agente nasce do commit PUBLICADO, não do HEAD local — os dois lotes novos tiveram de avançar à mão para `cc28c56`.
+
+**Fica aberto:** teto e pulso nunca gravaram no Redis de verdade (só com o de mentira); o reenvio de um turno pode contar o marco duas vezes; a criação, se chamar IA com a casa cheia, só descobre na falha.
+
 ## 29/11 · v9.685 · as correções da 18.ª sessão jogada, por classe · commits 9bd4d0f · 4fb63f8 · 07ac25c · f856501 · 3f892ef · 1b4a3b4
 
 Quem rege (Fable), manual, com cinco mãos em Opus, cada uma num worktree isolado, duas de cada vez. A 18.ª sessão do Mestre vivo (27/11, `mente/lancamento/mestre-vivo-sessao-18.md`: 58 turnos, 81 chamadas de IA, trocas 45% de concordância contra 32% na 17, débito em dobro curado) mostrou cinco defeitos, e a pessoa mandou corrigir com uma regra dita na hora: «conserte o sistema e não caso a caso; se não for possível, crie um sistema para que aquele problema seja resolvido». Cada lote nomeou a classe e fechou-a com um órgão; as frases da sessão foram amostra, nunca regra.
