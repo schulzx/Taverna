@@ -291,7 +291,7 @@ import { vetosDoVeredito, andarOsVetos, canoneSemInvencao } from "./motor/correc
 import { lembrarOInventado } from "./motor/memoria-do-inventado.js";
 import { aLutaDaResposta } from "./motor/luta-do-turno.js";
 import { oPerigoDaResposta, aQuaseMorte, aMesaDoTurno } from "./motor/fecho-da-resposta.js";
-import { oTratoPorVoce } from "./o-trato-por-voce.js";
+import { aProsaALimpo, asFalasALimpo } from "./a-prosa-a-limpo.js";
 import { aNemesisNaNarrativa, osVistosDaNarrativa, oTrabalhoPendente, aQueda, aEntrega } from "./motor/entrega-do-turno.js";
 import { portaAberta, oModoDoNarrador, oPesoPeloSistema, oPedidoDoModo, oCronistaChama } from "./motor/portas-do-narrador.js";
 import { lexicoDoMundo } from "./lexico-do-mundo.js";
@@ -9363,6 +9363,13 @@ export default function Taverna() {
     try {
       novas = carimbarALuta(novas, combateRef.current || fechoDaLutaRef.current); /* T2-A (28/10): a regra mora em src/motor/carimbo-da-luta.js */
     } catch (e) { calou("carimbar naLuta na mensagem", e); }
+    /* 01/12 (Lote L, 19.ª sessão): A PROSA A LIMPO NA PORTA DA TELA
+       (src/a-prosa-a-limpo.js). O trato por «você» corria depois de a
+       mensagem do Mestre já estar no relato, e a tela mostrou «Tu queres».
+       Toda linha do Mestre entra por aqui (a entrega do turno, e a que o
+       portão segurou e soltou), então é aqui que ela passa a limpo, antes
+       de ser guardada para depois ou desenhada agora. */
+    try { novas = asFalasALimpo(novas); } catch (e) { calou("a prosa a limpo na tela", e); }
     if (seguraRef.current) { seguraRef.current = [...seguraRef.current, ...novas]; return; }
     mensagensRef.current = [...mensagensRef.current, ...novas];
     setMensagens(mensagensRef.current);
@@ -11876,7 +11883,9 @@ export default function Taverna() {
          relê no turno seguinte já vem em «você», e não aprende o «tu» de si
          mesmo. Para todos: é só passar texto a limpo, sem estado nem save, e
          um commit desfaz. Se estourar, a prosa passa como veio. */
-      try { narrativaFinal = oTratoPorVoce(narrativaFinal); } catch (e) { calou("o trato por você", e); }
+      /* 01/12 (Lote L): o mesmo ponto da tela (aProsaALimpo, src/a-prosa-a-limpo.js)
+         passa a limpo o que vai ao histórico — a tela e a memória leem o mesmo texto. */
+      try { narrativaFinal = aProsaALimpo(narrativaFinal); } catch (e) { calou("a prosa a limpo no histórico", e); }
       /* o "anterior" do fecho é o que se leu, quando o Narrador fechou de outro jeito */
       try { const lido = fechoDaNarrativa(narrativaFinal); if (lido === "pergunta" || lido === "corte") fechoRef.current = lido; } catch (e) { calou("o fecho lido", e); }
       /* ONDA 1 DO CUSTO (13/10): no histórico vai a FRASE do jogador (e a
@@ -27253,7 +27262,9 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       const limpo = (r || "").replace(/```json/gi, "").replace(/```/g, "").trim();
       const i = limpo.indexOf("{"), f = limpo.lastIndexOf("}");
       const obj = JSON.parse(limpo.slice(i, f + 1));
-      setCronica({ titulo: obj.titulo || nomeCampanha, texto: obj.texto || "" });
+      let textoDaCronica = obj.texto || "";
+      try { textoDaCronica = aProsaALimpo(textoDaCronica); } catch (e) { calou("a prosa a limpo na crônica", e); }
+      setCronica({ titulo: obj.titulo || nomeCampanha, texto: textoDaCronica });
     } catch {
       setCronica({ titulo: nomeCampanha, texto: "A crônica se perdeu na névoa. Tente novamente." });
     }

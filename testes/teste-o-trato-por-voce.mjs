@@ -183,15 +183,19 @@ sec("§11 o lixo não lança");
 
 sec("§12 a fiação no App");
 {
+  /* 01/12 (Lote L, 19.ª sessão): estas asserções olhavam o trato ligado
+     direto no `narrativaFinal` do App, depois do portão — e era esse o
+     defeito: ali a mensagem do Mestre já estava na tela, e o trato só
+     chegava ao histórico («Tu queres apertar» na 19.ª, com esta suíte
+     verde). O trato passou a ser um dos limpadores de
+     src/a-prosa-a-limpo.js, que a porta da tela (`pushMsgs`) e o
+     histórico chamam; a fiação mora agora em teste-a-prosa-a-limpo.mjs.
+     Aqui fica a intenção de antes: a peça está ligada, e por um caminho
+     que chega à tela. */
+  const limpo = fs.readFileSync(new URL("../src/a-prosa-a-limpo.js", import.meta.url), "utf8");
+  t("o trato é um dos limpadores da prosa", /import \{ oTratoPorVoce \} from "\.\/o-trato-por-voce\.js";/.test(limpo) && /limpar: oTratoPorVoce/.test(limpo));
   const app = fs.readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
-  t("o App importa a peça", /import \{ oTratoPorVoce \} from "\.\/o-trato-por-voce\.js";/.test(app));
-  /* a troca é depois do portão (que reescreve a prosa por IA) e antes da tela e do histórico */
-  const iPortao = app.indexOf("await passarPeloPortao(resp.narrativa");
-  const iTrato = app.indexOf("narrativaFinal = oTratoPorVoce(narrativaFinal)");
-  const iHist = app.indexOf("const histFinal = [...base");
-  const iTela = app.indexOf("texto: narrativaFinal || \"…\"");
-  t("depois do portão, antes do histórico e da tela", iPortao > 0 && iTrato > iPortao && iHist > iTrato && iTela > iTrato, JSON.stringify({ iPortao, iTrato, iHist, iTela }));
-  t("dentro de calou (nunca custa o turno)", /try \{ narrativaFinal = oTratoPorVoce\(narrativaFinal\); \} catch \(e\) \{ calou\(/.test(app));
+  t("o App não liga o trato por fora da porta da prosa", !/oTratoPorVoce\(/.test(app));
 }
 
 sec("§13 a origem: as tabelas do motor não semeiam o «tu»");
