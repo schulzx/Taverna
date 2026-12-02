@@ -121,7 +121,16 @@ t("pushMsgs carimba com a luta aberta ou com a luta a fechar, pela peça do moto
 t("e quem vê abrir e fechar a luta corre ANTES do carimbo, em try/calou",
   /try \{ acompanharALuta\(\); \} catch \(e\) \{ calou\("acompanhar a luta", e\); \}\s*\n\s*try \{\s*\n\s*novas = carimbarALuta\(/.test(corpoPush));
 t("o carimbo está em try/calou, ANTES da retenção do portão (a mensagem retida também leva a marca)",
-  /try \{\s*\n\s*novas = carimbarALuta\([^\n]*\n\s*\} catch \(e\) \{ calou\("carimbar naLuta na mensagem", e\); \}\s*\n\s*if \(seguraRef\.current\)/.test(corpoPush));
+  /* MOVIDA (01/12, lote L da 19.ª sessão): a régua exigia o carimbo COLADO à retenção do portão, e
+     entre os dois entrou a limpeza da prosa (`asFalasALimpo`), que também tem de valer para a mensagem
+     retida. A intenção é a mesma — nada que marca ou limpa a mensagem pode ficar depois da retenção —,
+     e mede-se pela ordem: o carimbo, a limpeza, e só então `seguraRef`. */
+  (() => {
+    const iCarimbo = corpoPush.search(/try \{\s*\n\s*novas = carimbarALuta\([^\n]*\n\s*\} catch \(e\) \{ calou\("carimbar naLuta na mensagem", e\); \}/);
+    const iLimpa = corpoPush.indexOf('try { novas = asFalasALimpo(novas); } catch (e) { calou("a prosa a limpo na tela", e); }');
+    const iSegura = corpoPush.indexOf("if (seguraRef.current)");
+    return iCarimbo > 0 && iLimpa > iCarimbo && iSegura > iLimpa;
+  })());
 const acompanhar = corpoDe("const acompanharALuta = () => {", "\n  };");
 t("a luta que fecha FORA de um turno não fica a carimbar: encerra-se no próximo tique",
   /if \(!turnoDoReciboRef\.current\) \{[\s\S]*?setTimeout\(\(\) => \{[\s\S]*?encerrarOFechoDaLuta\(f, fichaViva\(\)\)/.test(acompanhar));
