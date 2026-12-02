@@ -157,7 +157,8 @@ sec("§6 a fiação no App");
   const iPortas = ag.indexOf("const portasDeTroca = !ouvido");
   t("o ataque por frase vem antes do ouvido e das portas de troca", iOuvido > 0 && iAtaque > 0 && iAtaque < iOuvido && iPortas > iOuvido, JSON.stringify({ iOuvido, iAtaque, iPortas }));
   const blocoA = corpo("const oCartaoDianteDaFraseAgora = (acao) => {", 2600);
-  t("marca a escolha no cartão e o turno para (o veredito antes do clique)", /if \(d\.marca\) setEscolhaNoEncontro\(d\.marca\);\s*return true;/.test(blocoA) && /d\.marca \? d\.linha : d\.espera/.test(blocoA) && /calou\("o cartão espera a escolha"/.test(blocoA));
+  /* alargada (01/12, a 20.ª sessão): entre a marca e o fim, o turno sem Narrador grava a frase e a linha */
+  t("marca a escolha no cartão e o turno para (o veredito antes do clique)", /if \(d\.marca\) setEscolhaNoEncontro\(d\.marca\);[\s\S]{0,260}?calou\("o cartão espera · gravar", er\); \}\s*return true;/.test(blocoA) && /d\.marca \? d\.linha : d\.espera/.test(blocoA) && /calou\("o cartão espera a escolha"/.test(blocoA));
   t("as escolhas são as mesmas do cartão (escolhasDoEncontro com o bônus e a bolsa)", /escolhasDoEncontro\(ep, \{ bonus: bonusDoEncontro\(pA\), moedas: pA\.moedas \|\| 0 \}\)/.test(blocoA));
   t("a presença lê a tela sem o figurante da prosa", /const tela = \(\) => vale\("quem a tela põe em cena", \(\) => quemATelaPoeEmCena\(emCenaRef\.current\), \[\]\);/.test(APP));
   t("o crime lê as testemunhas da presença (o veredito e o crime em si)", /presentes: testemunhasAgora\(elenco\), grupo: p\.grupo \|\| \[\], hostis: \[\]/.test(corpo("const vereditoDoCrimeDe = (a, elenco, p) => {", 400)) && (APP.match(/presentes: testemunhasAgora\(elenco\)/g) || []).length === 2 && /return quemAgeAqui\(quemAgora\(\)\)/.test(APP));

@@ -126,7 +126,11 @@ sec("4. a fiação");
      antes do Narrador e gastam a frase do campo como qualquer outro: a jogada oferecida pelo quadro que se
      resolve sozinha, o ataque por frase que marca a escolha no cartão do encontro, e a frase diante do
      cartão (espreitar, falar) que a marca do mesmo jeito. A intenção fica: todo envio apaga o rascunho. */
-  t("apaga-se quando o turno parte (os dez que mandam) e quando se apaga o campo", (APP.match(/setEntrada\(""\); apagarORascunho\(\);/g) || []).length === 10 &&/if \(!e\.target\.value\.trim\(\)\) apagarORascunho\(\);/.test(COMP));
+  /* MOVIDA em 01/12 (a 20.ª sessão), e o motivo: dez → nove. O ataque por frase (lote P) e a frase diante do
+     cartão (lote Q) viraram um envio só — o portão do cartão do encontro (oCartaoDianteDaFraseAgora), que marca
+     a escolha ou diz que o encontro espera, e gasta a frase do campo do mesmo jeito. A intenção fica: todo envio
+     apaga o rascunho. */
+  t("apaga-se quando o turno parte (os nove que mandam) e quando se apaga o campo", (APP.match(/setEntrada\(""\); apagarORascunho\(\);/g) || []).length === 9 &&/if \(!e\.target\.value\.trim\(\)\) apagarORascunho\(\);/.test(COMP));
   t("o campo abre-se com foco ou texto, também na espera", /const campoAberto = campoFocado \|\| !!entrada\.trim\(\);/.test(APP));
   t("a sala a dois: a faixa e a promessa de reescrever ficam", /O turno sai quando os dois escreverem\. Dá para reescrever a sua até lá\./.test(APP));
   t("e nada disto custa o turno", /calou\("guardar o rascunho", e\)/.test(ORG) && /calou\("o toque no dado", e\)/.test(ORG) && /calou\("devolver o rascunho", e\)/.test(ORG));

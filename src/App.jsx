@@ -494,6 +494,7 @@ import { CartaoDoEncontro, SinalNaFolha, EntradaNaMesa } from "./painel-encontro
 import { oConfrontoAqui, oLivroDoEncontro, aChaveDoConfronto, aFichaDoEncontrado, aDerrotaNoConfronto, garantirAlertas, oCartaoDianteDaFrase, oConfrontoForaDoCovil, aLinhaDoEncontroAFrente } from "./o-confronto-da-quest.js";
 import { oArmamentoDaFicha } from "./o-que-o-heroi-empunha.js";
 import { aFichaDoSistema, aFichaNaVez, oQueAFichaFecha, aPautaDaEscolha } from "./a-frase-do-sistema.js";
+import { oQueValeArmado, oQueSobraDoFimDaLuta } from "./a-habilidade-armada.js";
 /* lote Q (01/12): a oferta do quadro leva a própria intenção até ao dado */
 import { aJogadaDoCaminho, aJogadaNaVez, aJogadaNoTurno, aCartaDaJogada, aCartaDaJogadaEmJogo, aConversaComQuemSabe, oQuadroComOnde } from "./a-jogada-oferecida.js";
 /* S10b (13/10): a arma da classe na mão da ficha nova — só na criação */
@@ -9619,6 +9620,21 @@ export default function Taverna() {
      num crash, o prejuízo máximo é o turno em andamento — nunca 90% da saga. */
   useEffect(() => { salvarRef2.current = salvar; }, [salvar]);
   useEffect(() => { faseRef.current = fase; }, [fase]);
+  /* 01/12 (a 20.ª sessão, a-habilidade-armada.js): A HABILIDADE ARMADA MORRE COM A LUTA. «✓ Tiro
+     Preciso» ficou marcado depois da luta e a fala seguinte saiu «Tiro Preciso — …», com 2 PM cobrados
+     fora de combate. A luta que acaba tira da seleção o que é só de luta (o ataque, a defesa). */
+  const lutaDasArmadasRef = useRef(false);
+  useEffect(() => {
+    try {
+      const aberta = !!combate;
+      if (lutaDasArmadasRef.current && !aberta) setHabsSel((hs) => { const sobra = oQueSobraDoFimDaLuta(hs); return sobra.length === (hs || []).length ? hs : sobra; });
+      lutaDasArmadasRef.current = aberta;
+    } catch (e) { calou("a habilidade armada · o fim da luta", e); }
+  }, [combate]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* fora da luta, o que é só de luta espera: não entra no turno nem é cobrado (em calou: estourou, nada vale) */
+  const armadasAgora = () => {
+    try { return oQueValeArmado(habsSel, { emCombate: !!combateRef.current }); } catch (e) { calou("a habilidade armada · o que vale", e); return { valem: [], esperam: habsSel || [] }; }
+  };
   useEffect(() => {
     const aoEsconder = () => {
       if (document.visibilityState !== "hidden" && !document.hidden) return;
@@ -14822,7 +14838,7 @@ export default function Taverna() {
          positiva da conferência da ficha: a v9.78 passou a recusar quando
          falta PM ou recarga, e quando sobrava a frase ia para a IA sem
          nada ser cobrado — nem os PM, nem a recarga, nem o efeito. */
-      temHabilidadesSelecionadas: habsSel.length > 0 || ler(() => !!habilidadeDeclarada(acao, fichaViva() || personagem)),
+      temHabilidadesSelecionadas: armadasAgora().valem.length > 0 || ler(() => !!habilidadeDeclarada(acao, fichaViva() || personagem)),
       emCombate: !!combateRef.current,
       emViagem: !!jornadaRef.current,
       bloqueado: !!(carregando || rolagem),
@@ -15382,8 +15398,10 @@ export default function Taverna() {
          sequência para o texto criaria a segunda régua no lugar exato onde
          a v9.78 fechou a primeira — aqui moram a trava da armadura, o
          caderno, o ritual, os PM, a recarga e a economia de ação. */
-      const doTexto = habsSel.length ? null : habilidadeDeclarada(acao, fichaViva() || personagem);
-      const escolhidas = habsSel.length ? [...habsSel] : (doTexto ? [doTexto] : []); setHabsSel([]);
+      /* 01/12 (a 20.ª sessão): só o armado que vale agora entra (fora da luta, o golpe espera, e fica armado) */
+      const armadas = armadasAgora();
+      const doTexto = armadas.valem.length ? null : habilidadeDeclarada(acao, fichaViva() || personagem);
+      const escolhidas = armadas.valem.length ? [...armadas.valem] : (doTexto ? [doTexto] : []); setHabsSel(armadas.esperam);
       const miraDoTurno = miraRef.current; miraRef.current = null; setMira(null);
       let pers = { ...(fichaViva() || personagem) };
       const linhas = [];
@@ -28472,7 +28490,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
        a pergunta do sistema) fica com ela: a 2.ª leva */
     /* a 2.ª leva: a luta e a habilidade da ficha também propõem; a habilidade
        escolhida no painel e o milagre armado já são toques */
-    if (s.ehComando || s.temEscolhaPendente || s.declarouPoderQueNaoTem || s.vaiConsumir || s.vaiAcionarReliquia || s.ehConjuracao || s.ehPortal || habsSel.length || s.temMilagreArmado || s.emCombate || s.bloqueado) return { ...L, acorda: true };
+    if (s.ehComando || s.temEscolhaPendente || s.declarouPoderQueNaoTem || s.vaiConsumir || s.vaiAcionarReliquia || s.ehConjuracao || s.ehPortal || armadasAgora().valem.length || s.temMilagreArmado || s.emCombate || s.bloqueado) return { ...L, acorda: true };
     const ctx = ctxDoRastro();
     try {
       if (s.ehIdaAMasmorra || s.ehEntradaEmMasmorra) {
