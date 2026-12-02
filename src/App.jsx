@@ -493,6 +493,7 @@ import { letreiroDaReacao } from "./batalha-na-tela.js";
 import { CartaoDoEncontro, SinalNaFolha, EntradaNaMesa } from "./painel-encontro.jsx";
 import { oConfrontoAqui, oLivroDoEncontro, aChaveDoConfronto, aFichaDoEncontrado, aDerrotaNoConfronto, garantirAlertas, oCartaoDianteDaFrase, oConfrontoForaDoCovil, aLinhaDoEncontroAFrente } from "./o-confronto-da-quest.js";
 import { oArmamentoDaFicha } from "./o-que-o-heroi-empunha.js";
+import { aFichaDoSistema, aFichaNaVez, oQueAFichaFecha, aPautaDaEscolha } from "./a-frase-do-sistema.js";
 /* lote Q (01/12): a oferta do quadro leva a própria intenção até ao dado */
 import { aJogadaDoCaminho, aJogadaNaVez, aJogadaNoTurno, aCartaDaJogada, aCartaDaJogadaEmJogo, aConversaComQuemSabe, oQuadroComOnde } from "./a-jogada-oferecida.js";
 /* S10b (13/10): a arma da classe na mão da ficha nova — só na criação */
@@ -6026,6 +6027,10 @@ export default function Taverna() {
   const leiRef = useRef(garantirLei(null));
   const crimeDoTurnoRef = useRef(null);       // as linhas do crime deste turno, para a pauta
   const pautaDeUmTurnoRef = useRef(null);
+  /* 01/12 (a 20.ª sessão, a-frase-do-sistema.js): a ficha da frase que o sistema escreveu e enviou (à espera
+     do turno), e a deste turno — memória de sessão, nada disto vai ao save */
+  const fraseDoSistemaRef = useRef(null);
+  const fichaDoTurnoRef = useRef(null);
   /* O OUVIDO (22/11): a leitura da frase deste turno, e a pergunta da troca à espera da resposta */
   const ouvidoDoTurnoRef = useRef(null);
   const leitoraRef = useRef(null);              // A IA LEITORA (25/11): { frase, emVoo, resposta } da última frase julgada
@@ -14867,6 +14872,16 @@ export default function Taverna() {
       }
     } catch (e) { calou("o que a proposta paga ou vende", e); }
     pagoNaPropostaRef.current = { frase: acao, total: pagoNaProposta };
+    /* 01/12 (a 20.ª sessão): A FRASE DO SISTEMA. A frase que o sistema escreveu e enviou (a carta da
+       encruzilhada, a porta da abertura, o rumo, o lugar da planta) chega com a ficha dela, e é a
+       intenção que o sistema ofereceu: a escolha já decidida chega com a leitura fechada e o fato do
+       que fez na pauta do turno; nenhuma delas vira troca (a-frase-do-sistema.js). */
+    try {
+      const fS = fraseDoSistemaRef.current;
+      fraseDoSistemaRef.current = null;
+      fichaDoTurnoRef.current = fS && aFichaNaVez(fS, acao) ? fS : null;
+      if (fichaDoTurnoRef.current && fichaDoTurnoRef.current.pauta) porNaPautaDoTurno(fichaDoTurnoRef.current.pauta);
+    } catch (e) { calou("a frase do sistema · a ficha do turno", e); fichaDoTurnoRef.current = null; }
     /* QQ · Q3: O GESTO SEM DADO (plano-quadro §11, 6). A receita punha-o em
        adjudicarAcao, no «sem teste» — mas o despachante só chama
        adjudicarAcao quando HÁ teste, e o «pago a quem sabe» passa antes pela
@@ -15000,6 +15015,15 @@ export default function Taverna() {
         jogadaFeita = rj === "gesto";
       }
     } catch (e) { calou("lote Q · a jogada no turno", e); jogadaFeita = false; }
+    /* 01/12 (a 20.ª sessão): a frase do sistema que já foi decidida (a escolha da encruzilhada) chega com
+       a leitura FECHADA: o ouvido não a relê, as portas de troca não abrem, e o momento não pede dado */
+    try {
+      const fS = fichaDoTurnoRef.current;
+      if (fS && aFichaNaVez(fS, acao) && oQueAFichaFecha(fS).leitura) {
+        jogadaFeita = true;
+        ouvidoDoTurnoRef.current = { frase: acao, lido: true, fechou: true, leitura: null, caminho: "sistema", troca: false };
+      }
+    } catch (e) { calou("a frase do sistema · a leitura fechada", e); }
     /* 01/12 (a 20.ª sessão): com o cartão do encontro na escolha, a frase ou é uma escolha dele, ou o
        encontro espera — antes do ouvido e das portas, que resolveriam a frase como ficção */
     try { if (!jogadaFeita && !acao.startsWith("/") && !acao.startsWith("[") && !combateRef.current && oCartaoDianteDaFraseAgora(acao)) return; } catch (e) { calou("o cartão espera · no turno", e); }
@@ -19122,6 +19146,8 @@ export default function Taverna() {
     try {
       /* 01/12 (a 20.ª sessão): com o cartão do encontro na escolha, a frase escrita espera o cartão (só a jogada que o quadro ofereceu passa) */
       if (oCartaoEsperaAqui(acao)) return false;
+      /* a frase do sistema já decidida não vira outra carta */
+      if (fichaDoTurnoRef.current && aFichaNaVez(fichaDoTurnoRef.current, acao) && oQueAFichaFecha(fichaDoTurnoRef.current).leitura) return false;
       const qs = quadrosAgora();
       if (!qs.length) return false;
       const frase = String(acao || "");
@@ -19758,6 +19784,17 @@ export default function Taverna() {
     ouvidoDoTurnoRef.current = null;
     if (!acao || acao.startsWith("/") || acao.startsWith("[") || combateRef.current) { portaUnicaRef.current = null; return null; }
     const r = aPortaDaFrase(acao);
+    /* 01/12 (a 20.ª sessão): a frase que o sistema escreveu sem oferecer troca (a porta da abertura, o rumo,
+       a planta) nunca vira troca — a leitura sai fechada, e as portas de troca não a relêem */
+    try {
+      const fS = fichaDoTurnoRef.current;
+      if (r && r.troca && fS && aFichaNaVez(fS, acao) && oQueAFichaFecha(fS).troca) {
+        try { console.info(oRegistroDoOuvido(acao, { leitura: r.leitura, resposta: r.resposta, caminho: "sistema", intencao: null })); } catch (er) { calou("a frase do sistema · o registro", er); }
+        portaUnicaRef.current = null;
+        ouvidoDoTurnoRef.current = { ...r, frase: acao, fechou: true, troca: false, caminho: "sistema", veredito: null, cartao: null };
+        return ouvidoDoTurnoRef.current;
+      }
+    } catch (e) { calou("a frase do sistema · sem troca", e); }
     /* 25/11 (a reação da vítima): a frase negada dirigida a quem cobra o silêncio é a recusa */
     try { leituraDaVitimaRef.current = r && r.leitura ? { frase: acao, negada: !!r.leitura.negada, quem: r.leitura.quem || "" } : null; } catch (e) { calou("a reação da vítima · a leitura", e); leituraDaVitimaRef.current = null; }
     portaUnicaRef.current = null;
@@ -27703,6 +27740,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
               aoClicar: () => {
                 try {
                   if (carregando || rolagem) return;
+                  try { fraseDoSistemaRef.current = aFichaDoSistema("abertura", p.frase); } catch (e) { calou("S5 · a ficha da porta", e); fraseDoSistemaRef.current = null; }
                   if (proporAFrase(p.frase)) return;
                   partirOTurno(p.frase);
                 } catch (e) { calou("S5 · a porta da abertura", e); }
@@ -27724,6 +27762,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
             aoClicar: () => {
               try {
                 if (carregando || rolagem) return;
+                try { fraseDoSistemaRef.current = aFichaDoSistema("rumo", rumo.frase); } catch (e) { calou("S7c · a ficha do rumo", e); fraseDoSistemaRef.current = null; }
                 if (proporAFrase(rumo.frase)) return;
                 partirOTurno(rumo.frase);
               } catch (e) { calou("S7c · o rumo da busca", e); }
@@ -28702,7 +28741,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
           const rU = aPortaDaFrase(acao0);
           /* 23/11 (o veredito antes do clique): o preço que o jogador não disse é o cartão de sempre, e só o clique aplica */
           if (rU && rU.caminho === "cartao" && rU.cartao) return mostrarOCartaoDaPorta(rU);
-          if (rU && rU.troca) {
+          const semTrocaDoSistema = (() => { try { const fS = fraseDoSistemaRef.current; return !!fS && aFichaNaVez(fS, acao0) && oQueAFichaFecha(fS).troca; } catch (e) { calou("a frase do sistema · a proposta", e); return false; } })();
+          if (rU && rU.troca && !semTrocaDoSistema) {
             setPropostaDaFrase(null); setPropostaAberta(false);
             if (rU.frase !== acao0) { partirOTurno(rU.frase); return true; }
             return false;
@@ -30008,6 +30048,9 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
         } catch (e) { calou("BQ7 · o preço da escolha", e); }
       }
       const frase = String(ab.frase || "").trim() || String((op && op.texto) || "").trim();
+      /* 01/12 (a 20.ª sessão): a escolha já foi aplicada pelo motor — a frase parte com a ficha (a leitura
+         fechada) e o fato do que a carta escolhida fez (o ganho e o custo) vai pela pauta do turno */
+      try { fraseDoSistemaRef.current = aFichaDoSistema("encruzilhada", frase, { pauta: aPautaDaEscolha(op) }); } catch (e) { calou("BQ7 · a ficha da escolha", e); fraseDoSistemaRef.current = null; }
       if (frase && !carregando && !rolagem && !combateRef.current) partirOTurno(frase);
     } catch (e) { calou("BQ7 · confirmar a escolha", e); }
   };
@@ -30174,7 +30217,11 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
          é «Chegar a X» (carta-do-mapa.js, estradaNoFim) — o último passo */
       if (jornadaRef.current) { chegarAoFimDaEstrada(); return; }
       if (!no || !no.nome) return;
-      if (no.tipo === "lugar") partirOTurno("Vou a " + no.nome + ".");
+      if (no.tipo === "lugar") {
+        const fP = "Vou a " + no.nome + ".";
+        try { fraseDoSistemaRef.current = aFichaDoSistema("planta", fP); } catch (e) { calou("a ficha da planta", e); fraseDoSistemaRef.current = null; }
+        partirOTurno(fP);
+      }
       else viajarPeloMapa(no.nome);
     } catch (e) { calou("partir pelo mapa vivo", e); }
   };
