@@ -308,12 +308,12 @@ function RotuloDaArea({ cor, children }) {
   return <span className="tv-mono uppercase block" style={{ fontSize: TIPOS.maquina, letterSpacing: DO_FIGMA.escolhida.rotulo, color: cor, lineHeight: "16px" }}>{children}</span>;
 }
 
-function BotaoDoCaminho({ caminho, aoEscrever }) {
+function BotaoDoCaminho({ caminho, carta = null, aoEscrever }) {
   const l = linhaDoCaminho(caminho);
   if (!l) return null;
   const P = Q.caminho, D = DO_FIGMA.caminho;
   return (
-    <button type="button" aria-label={l.nome} onClick={() => { if (aoEscrever) calado(() => aoEscrever(l.verbo, caminho)); }}
+    <button type="button" aria-label={l.nome} onClick={() => { if (aoEscrever) calado(() => aoEscrever(l.verbo, caminho, carta)); }}
       className="tv-anel-foco flex items-center text-left w-full"
       style={{ minHeight: P.alto, background: T.panel, border: `1px solid ${T.lineStrong}`, borderRadius: P.raio, padding: D.enchimento, gap: D.entre, cursor: "pointer" }}>
       <span className="flex flex-col flex-1 min-w-0" style={{ gap: 2 }}>
@@ -343,7 +343,7 @@ export function CaminhosDaCarta({ carta, aoEscrever }) {
       {extra && typeof carta.sobre === "string" && carta.sobre ? <span className="tv-body italic" style={{ fontSize: D.sobre, lineHeight: "20px", color: T.inkMeio }}>{carta.sobre}</span> : null}
       <RotuloDaArea cor={T.amberSoft}>{W.saber}</RotuloDaArea>
       <ul className="flex flex-col" style={{ gap: D.entre, listStyle: "none", margin: 0, padding: 0 }}>
-        {caminhos.map((c) => <li key={c.id}><BotaoDoCaminho caminho={c} aoEscrever={aoEscrever} /></li>)}
+        {caminhos.map((c) => <li key={c.id}><BotaoDoCaminho caminho={c} carta={carta} aoEscrever={aoEscrever} /></li>)}
       </ul>
       {extra || fichas.length ? (
         <div className="flex flex-col" style={{ background: T.perigoFundo, borderRadius: Q.caminho.raio, padding: F.enchimento, gap: 8 }}>
@@ -556,8 +556,9 @@ export function FilaDePistas({ cartas = [], telefone = false, aoTocar = null }) 
    · `aberta`, `aoFechar()`: só existe aberta; fecha pelo ✕, Esc, a pega
      arrastada para cima (telefone) e o toque fora (que não seja o sinal nem
      um campo de escrita: o campo aceita escrita com a gaveta aberta);
-   · `aoEscrever(verbo, caminho)`: tocar num caminho — o `oficial` escreve o
-     verbo no campo e fecha a gaveta;
+   · `aoEscrever(verbo, caminho, carta)`: tocar num caminho — o `oficial` escreve o
+     verbo no campo e fecha a gaveta; a carta vai junto (lote Q, 01/12: a
+     jogada oferecida leva a própria intenção até ao dado, a-jogada-oferecida.js);
    · `devolverFocoA`: o ref do botão do sinal (o foco volta lá);
    · `alturaMaxima`: px até 8 acima da soleira ou do campo (a conta é do
      leiaute do App, Q.gaveta.folga); o resto rola por dentro;

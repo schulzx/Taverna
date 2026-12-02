@@ -188,9 +188,13 @@ export function linhaDoCaminho(caminho) {
   const diz = txt(c.diz);
   const pericias = [...new Set(arr(c.pericias))].map(nomeDaPericia).filter(Boolean);
   const minutos = Number.isFinite(c.minutos) && c.minutos > 0 ? `${c.minutos} min` : "";
-  const linha = [...pericias, minutos].filter(Boolean).join(" · ");
+  /* lote Q (01/12, a 19.ª sessão): o jeito que não se faz onde o herói está diz
+     onde se faz («com Wystan, em O Posto Partido»), a linha vem do motor
+     (a-jogada-oferecida.js, oQuadroComOnde) */
+  const onde = txt(c.onde);
+  const linha = [...pericias, minutos, onde].filter(Boolean).join(" · ");
   const custa = obj(c.custa) && Number.isFinite(c.custa.moedas) && c.custa.moedas > 0 ? c.custa.moedas : null;
-  const nomeLinha = [pericias.join(" ou "), minutos ? frase(L.minutos, { n: c.minutos }) : ""].filter(Boolean).join(", ");
+  const nomeLinha = [pericias.join(" ou "), minutos ? frase(L.minutos, { n: c.minutos }) : "", onde].filter(Boolean).join(", ");
   const nome = [frase(L.caminho, { diz }), nomeLinha ? cap(nomeLinha) + "." : "", custa ? frase(L.custa, { n: custa }) : ""].filter(Boolean).join(" ");
   return { id: c.id, verbo: cap(diz), diz, linha, custa, nome };
 }

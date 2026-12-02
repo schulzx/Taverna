@@ -43,7 +43,7 @@
    ============================================================ */
 import { noLugarDoPasso } from "./a-quest-manda.js";
 import { chefePorNome } from "./mundo-base.js";
-import { QUEM_FALA, ESCOLHAS_DO_CONFRONTO } from "./encontro-na-estrada.js";
+import { QUEM_FALA, ESCOLHAS_DO_CONFRONTO, escolhasDoEncontro } from "./encontro-na-estrada.js";
 import { anotarTurno, RESOLVER_NOME } from "./livro-de-factos.js";
 
 /* `ameacaSemFicha`: quem o mundo não acha pelo nome (um servo de uma
@@ -109,7 +109,9 @@ export function oConfrontoAqui(passos, onde, opcoes) {
         ...(alerta ? { alerta: true } : {}),
         percepcao: null,
         escolha: null, teste: null, desfecho: null,
-        quest: { ...quest, alvo: limpo(c.id), nome: nomeNaLuta, covil: limpo(c.covil.nome) },
+        /* `covilCidade` (lote Q, 01/12): campo novo e aditivo — é por ele que o
+           cartão sabe se o herói ainda está no covil (oConfrontoForaDoCovil) */
+        quest: { ...quest, alvo: limpo(c.id), nome: nomeNaLuta, covil: limpo(c.covil.nome), covilCidade: limpo(c.covil.cidade) },
       };
     }
     return null;
@@ -179,6 +181,104 @@ export function aDerrotaNoConfronto(estado, como) {
       naoPode: [`narrar ${nome} vencida, presa, domada ou levada: segue solta`],
     };
   } catch { return null; }
+}
+
+/* ============================================================
+   O CARTÃO À FRENTE (lote Q, 01/12/2026 — a 19.ª sessão jogada, P0-2)
+
+   A prova jogada contou que «o clímax não acontece onde a quest manda». A
+   bancada sem IA, com o save da própria sessão, mostrou outra coisa: o
+   cartão do confronto ABRE no covil (a Terra Torta) assim que o herói lá
+   chega — e foi o resto que falhou:
+     · a frase que declara o confronto («entro na toca e encaro o que desce
+       ao anoitecer», «disparo um raio da varinha nela») ia ao Narrador como
+       conversa, com o veto «a escolha é do jogador», e o cartão ficava onde
+       estava; o próprio cartão promete «ou escreva o que você faz»;
+     · o cartão seguia o herói para fora do covil (o Posto Partido, dias
+       depois) e, à partida, a estrada dizia «há alguma coisa na estrada à
+       frente» — a criatura parecia um encontro de estrada (T34).
+
+   A CLASSE: o cartão à frente não era a cena. Fecha-se em três peças:
+     aEscolhaDoCartaoPelaFrase(estado, turno) → id | null
+       A frase escrita com o cartão aberto é a resposta à pergunta dele
+       quando o SISTEMA a lê como uma das escolhas: a família do ouvido
+       (lutar → Lutar; falar/convencer → Falar, se a criatura fala) ou a
+       perícia do desafio que o catálogo rolaria (Furtividade → Espreitar,
+       ou Esconder-se na estrada). O alvo, quando o ouvido resolveu um, tem
+       de ser quem está do outro lado; resolvido noutra pessoa, a frase é
+       com ela, e o cartão fica. A escolha tem de estar disponível (a mesma
+       régua do cartão). Nunca uma palavra da frase.
+     oConfrontoForaDoCovil(estado, onde) → boolean
+       O cartão do confronto com o herói já fora do covil: a fiação fecha-o
+       como um recuo (não escreve nada: quem saiu não esteve frente a frente).
+     aLinhaDoEncontroAFrente(estado) → texto
+       A linha de quem quer partir com o cartão por decidir — a criatura
+       «à sua frente» no confronto, «na estrada» na estrada.
+   ============================================================ */
+export const A_FRASE_DIANTE_DO_CARTAO = Object.freeze({
+  /* a família do ouvido (o-ouvido.js) → a escolha, por tabela do cartão. Na
+     estrada, Negociar paga tributo: um preço em moedas não sai de uma frase
+     sem o veredito à vista (a lei «o veredito antes do clique»), e fica no
+     toque do cartão */
+  porFamilia: Object.freeze({
+    confronto: Object.freeze({ lutar: "lutar", falar: "negociar", convencer: "negociar" }),
+    estrada: Object.freeze({ lutar: "lutar" }),
+  }),
+  /* a perícia do desafio que a frase rolaria (pericias.js) → a escolha */
+  porPericia: Object.freeze({
+    confronto: Object.freeze({ furtividade: "espreitar" }),
+    estrada: Object.freeze({ furtividade: "esconder" }),
+  }),
+  naCena: "aqui",
+  aFrente: Object.freeze({
+    confronto: "{quem} está à sua frente: primeiro, o que você faz?",
+    estrada: "Há alguma coisa na estrada à frente: primeiro, o que você faz?",
+  }),
+  porque: "a 19.ª sessão: o cartão do confronto abria no covil, mas a frase que o enfrentava não chegava a ele, e ele seguia o herói para fora",
+});
+
+const semAcento = (x) => String(x == null ? "" : x).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+/* quem está do outro lado: os nomes e ids da luta, o id do papel, e o rótulo */
+function eDoOutroLado(estado, alvo) {
+  const id = limpo(alvo.id);
+  const ids = arr(estado.inimigos).map((x) => limpo(obj(x) ? x.id : "")).concat([limpo(obj(estado.quest) ? estado.quest.alvo : "")]).filter(Boolean);
+  if (id && ids.length) return ids.includes(id);
+  const nomes = arr(estado.inimigos).map((x) => semAcento(obj(x) ? x.nome : x)).concat([semAcento(estado.criatura)]).filter(Boolean);
+  return nomes.includes(semAcento(alvo.nome));
+}
+
+export function aEscolhaDoCartaoPelaFrase(estado, turno) {
+  try {
+    const e = obj(estado);
+    const T = obj(turno);
+    if (!e || !T || e.fase !== "escolha") return null;
+    const A = A_FRASE_DIANTE_DO_CARTAO;
+    const tabela = e.tabela === "confronto" ? "confronto" : "estrada";
+    const alvo = obj(T.alvo);
+    if (alvo && limpo(alvo.nome) && !eDoOutroLado(e, alvo)) return null;
+    const id = A.porFamilia[tabela][limpo(T.familia)] || A.porPericia[tabela][limpo(T.pericia)] || null;
+    if (!id) return null;
+    const v = escolhasDoEncontro(e, {}).find((x) => x.id === id);
+    return v && v.disponivel ? id : null;
+  } catch { return null; }
+}
+
+export function oConfrontoForaDoCovil(estado, onde) {
+  try {
+    const e = obj(estado);
+    const q = e && obj(e.quest);
+    if (!q || e.tabela !== "confronto" || e.fase !== "escolha" || !limpo(q.covil)) return false;
+    const o = obj(onde);
+    if (!o) return false;
+    return !noLugarDoPasso({ nome: q.covil, cidade: limpo(q.covilCidade) }, o);
+  } catch { return false; }
+}
+
+export function aLinhaDoEncontroAFrente(estado) {
+  const e = obj(estado);
+  const A = A_FRASE_DIANTE_DO_CARTAO.aFrente;
+  if (e && e.tabela === "confronto") return A.confronto.replace("{quem}", (limpo(e.criatura) || "a criatura").replace(/^./, (c) => c.toUpperCase()));
+  return A.estrada;
 }
 
 /* as chaves guardadas no save (campo novo e aditivo): só texto, sem

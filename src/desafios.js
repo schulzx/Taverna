@@ -2228,7 +2228,14 @@ export function lerAcao(texto, ctx = {}) {
      que devolve a fala e tira o resto. Não é `lePergunta`: ali a pergunta é
      o gesto; aqui ela é de graça. */
   /* 20.ª sessão: e o gesto que casou não pode vir negado (NEGACAO_DO_GESTO) */
-  let d = DESAFIOS.find((x) => x.rx.test(x.lePergunta || x.leFala ? inteira : declarada) && !(x.naoSe && x.naoSe.test(inteira)) && !(x.naoSeCom && x.naoSeCom(daAcao, ctx)) && temOObjeto(x.precisaDe, ctx)
+  /* 01/12 (lote Q, a 19.ª sessão): A JOGADA OFERECIDA. O jeito que o quadro da
+     quest ofereceu («Apertar Wystan até falar — Intimidação») chega aqui com o
+     desafio que anunciou (`ctx.desafioDaOferta`, a-jogada-oferecida.js): a
+     decisão é da oferta, e o catálogo não relê a frase à procura de outro
+     («sem ser visto» puxava Furtividade de uma oferta de Saberes). O resto da
+     leitura (com quem, o livro de tentativas, a dificuldade) corre como sempre. */
+  let d = ctx.desafioDaOferta && !pedido ? (DESAFIOS.find((x) => x.id === ctx.desafioDaOferta) || null) : null;
+  if (!d) d = DESAFIOS.find((x) => x.rx.test(x.lePergunta || x.leFala ? inteira : declarada) && !(x.naoSe && x.naoSe.test(inteira)) && !(x.naoSeCom && x.naoSeCom(daAcao, ctx)) && temOObjeto(x.precisaDe, ctx)
     && !gestoNegado(x.rx, x.lePergunta || x.leFala ? inteira : declarada));
   /* 21/11 (a nona sessão do Mestre vivo): três frases de troca com risco que o
      catálogo não ouvia, e que por isso passavam sem dado — e a prosa fechava:

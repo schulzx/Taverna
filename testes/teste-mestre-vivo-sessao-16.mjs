@@ -268,7 +268,8 @@ sec("§4 a fiação, lida no App.jsx");
   t("o recolher vai pelo caminho do botão", /recolherDoChao\(r\.recolher\)/.test(oa));
   t("o preço que o sistema sabe vai como fato do turno", /porNaPautaDoTurno\(\{ fato: \[r\.fato\] \}\)/.test(oa));
   const ag = corpo("agirInterno");
-  t("com a leitura do ouvido, a bolsa da frase não abre (uma resposta só)", /const portasDeTroca = !ouvido;/.test(ag));
+  /* 01/12 (lote Q): `&& !jogadaFeita` — a jogada oferecida pelo quadro também fecha as portas de troca (a-jogada-oferecida.js) */
+  t("com a leitura do ouvido, a bolsa da frase não abre (uma resposta só)", /const portasDeTroca = !ouvido(?: && !jogadaFeita)?;/.test(ag));
   const fe = corpo("oOuvidoFechaATroca");
   t("o ouvido fecha só o dado adiado, com a porta do momento", /!ov\.adiado\) return;/.test(fe) && /aTrocaDoOuvido\(\{ caminho: "aplicar", leitura: ov\.leitura, resposta: ov\.resposta \}, \{ ficha: agora, bancas: \[\], porta: porta \|\| ""/.test(fe));
   t("o retrato traz quem a tela põe em cena, quem o sistema conhece, a conversa e a casa", /presentesDaTela\(\)/.test(corpo("retratoDoOuvido")) && /ausentesAgora\(\)\.conhecidos/.test(corpo("retratoDoOuvido")) && /anteriores = \{ jogador: /.test(corpo("retratoDoOuvido")) && /osPratosDaCasa\(/.test(corpo("retratoDoOuvido")));

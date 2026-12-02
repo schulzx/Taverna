@@ -309,7 +309,9 @@ sec("5 · o ofício que a tela mostra: no gênero, e o papel da quest");
   /* 23/11 (identidade · etapa 3): a régua aceita campos depois de «lugares» — o semSitioAgora passou a levar também
      a cidade (os ids da gente da base, poda-do-ausente.js); o que se prova continua a ser o ausente noutro sítio atrás da chave. */
   t("quem está aqui recebe os passos das quests (o rótulo do papel)", /passos: vale\("QUEM ESTÁ · os passos das quests", \(\) => passosDasQuestsAgora\(\), \[\]\)/.test(app));
-  t("o tipo do sítio pede os locais à cidade (o objeto), e não ao nome dela", /const loc = locaisDaCidade\(sementeMundo\(\), cidadeSobOsPes\(\),/.test(app));
+  /* 01/12 (lote Q): `locs` — o cômodo também procura o tipo do prédio onde está (dentroDe);
+     a intenção continua: os locais pedidos à cidade (o objeto) */
+  t("o tipo do sítio pede os locais à cidade (o objeto), e não ao nome dela", /const locs = locaisDaCidade\(sementeMundo\(\), cidadeSobOsPes\(\),/.test(app));
 }
 /* ============================================================ */
 console.log(`\na história depois da 17: ${ok} passaram, ${mal} falharam`);

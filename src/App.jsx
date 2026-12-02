@@ -491,7 +491,9 @@ import { empurrar, TABELA_DA_DISPUTA } from "./disputa.js";
 import { chaoDaLuta, vistasDaLuta, combateDoSave, entidadesDaLuta, feridasNaLuta, feridasDoChao, linhaDoChao, alturasNaMesa, objetosNaMesa, reacoesNaMesa, previsaoDoEmpurraoNaMesa } from "./motor/o-chao-na-mesa.js";
 import { letreiroDaReacao } from "./batalha-na-tela.js";
 import { CartaoDoEncontro, SinalNaFolha, EntradaNaMesa } from "./painel-encontro.jsx";
-import { oConfrontoAqui, oLivroDoEncontro, aChaveDoConfronto, aFichaDoEncontrado, aDerrotaNoConfronto, garantirAlertas } from "./o-confronto-da-quest.js";
+import { oConfrontoAqui, oLivroDoEncontro, aChaveDoConfronto, aFichaDoEncontrado, aDerrotaNoConfronto, garantirAlertas, aEscolhaDoCartaoPelaFrase, oConfrontoForaDoCovil, aLinhaDoEncontroAFrente } from "./o-confronto-da-quest.js";
+/* lote Q (01/12): a oferta do quadro leva a própria intenção até ao dado */
+import { aJogadaDoCaminho, aJogadaNaVez, aJogadaNoTurno, aCartaDaJogada, aCartaDaJogadaEmJogo, aConversaComQuemSabe, oQuadroComOnde } from "./a-jogada-oferecida.js";
 /* S10b (13/10): a arma da classe na mão da ficha nova — só na criação */
 import { equiparKitInicial } from "./kit-inicial.js";
 
@@ -5552,6 +5554,8 @@ export default function Taverna() {
      (posta no toque em «Rolar», limpa logo a seguir) — o veredito dela leva a
      chave da oferta (oVereditoDaOferta), e a busca do jogador fica aberta */
   const ofertaEmCursoRef = useRef(null);
+  /* lote Q (01/12): a ficha da jogada que o quadro ofereceu (a-jogada-oferecida.js) — do toque ao dado; não vai ao save */
+  const jogadaOferecidaRef = useRef(null);
   /* a nota ao Narrador ANTES do ato: «mudar de ideia» devolve-a como estava */
   const notaAntesDoAtoRef = useRef(undefined);
   const lancarOChamadoRef = useRef(null);
@@ -14981,9 +14985,23 @@ export default function Taverna() {
        a troca que ele leu entra pelas portas de hoje; a frase que ele não leu
        como troca não as abre (a régua de 22/11: as listas não somaram nenhuma
        troca ao ouvido, só falsas). Se ele estoura, vale o caminho de hoje. */
+    /* lote Q (01/12, a 19.ª sessão): A JOGADA OFERECIDA. A frase que o quadro
+       escreveu, enviada como estava, é a jogada que o sistema ofereceu — o
+       desafio, o custo e a carta dela (a-jogada-oferecida.js) —, e o ouvido e
+       as portas de troca não a relêem. «gesto»: a carta virou pela mão que
+       paga, e o turno segue para o Narrador. */
+    let jogadaFeita = false;
+    try {
+      /* com o cartão do encontro aberto também: a jogada é do quadro, e o cartão fica onde está (na 19.ª as ofertas foram tocadas com ele aberto) */
+      if (!acao.startsWith("/") && !combateRef.current && !escolhaPendenteRef.current) {
+        const rj = aJogadaOferecidaAgora(acao);
+        if (rj === "resolvido") { setEntrada(""); apagarORascunho(); return; }
+        jogadaFeita = rj === "gesto";
+      }
+    } catch (e) { calou("lote Q · a jogada no turno", e); jogadaFeita = false; }
     let ouvido = null;
     if (mestreVivoLigado()) {
-      try { ouvido = ouvirAFrase(acao); } catch (e) { calou("Mestre vivo · o ouvido", e); ouvido = null; ouvidoDoTurnoRef.current = null; }
+      try { if (!jogadaFeita) ouvido = ouvirAFrase(acao); } catch (e) { calou("Mestre vivo · o ouvido", e); ouvido = null; ouvidoDoTurnoRef.current = null; }
     }
     if (ouvido && ouvido.parou) return;
     /* 01/12 (Lote P, 19.ª sessão, T35): O ATAQUE AO ADVERSÁRIO É A ESCOLHA DO CARTÃO. «Disparo um raio
@@ -15006,7 +15024,7 @@ export default function Taverna() {
       }
     } catch (e) { calou("Lote P · o ataque ao adversário do encontro", e); }
     /* UMA PORTA SÓ (23/11): com a leitura do ouvido, nenhuma porta antiga de troca abre — a resposta já é uma */
-    const portasDeTroca = !ouvido;
+    const portasDeTroca = !ouvido && !jogadaFeita;
     if (portasDeTroca) { try { registarABolsaDaFrase(acao); } catch (e) { calou("a bolsa da frase", e); } }
     /* C2b (29/11, a décima oitava sessão): A SURPRESA QUE O TURNO DESFAZ. O cartão
        da estrada dizia que o cultista «ainda não te viu» um turno depois de o
@@ -15275,6 +15293,10 @@ export default function Taverna() {
         if (mv && !mv.rola) { const pa = pautaDoMomento(mv); if (pa) porNaPautaDoTurno(pa); }
       } catch (e) { calou("Mestre vivo · o destino e a resposta", e); }
     }
+    /* lote Q (01/12, a 19.ª sessão): a frase diante do cartão do encontro, e a
+       jogada que o quadro ofereceu — antes das portas, que relêem a frase */
+    try { if (!acao.startsWith("/") && !combateRef.current && aFraseNoCartaoAgora(acao)) return; } catch (e) { calou("lote Q · o cartão no turno", e); }
+    try { if (!jogadaFeita && !acao.startsWith("/") && !combateRef.current && !encontroPendenteRef.current && !escolhaPendenteRef.current && aConversaComQuemSabeAgora(acao)) return; } catch (e) { calou("lote Q · a conversa no turno", e); }
     /* AS PEÇAS, FASE B (17/11, src/pecas/no-jogo.js): com a quest da prova
        aberta e o interruptor ligado, a frase encaixa na peça ANTES das portas.
        A solução chama o dado (o chamado de sempre, com a seta por preço); o
@@ -18487,7 +18509,10 @@ export default function Taverna() {
       try { if (des && des.peca) resolverAPeca(des, passou); } catch (e) { calou("peças B · o dado pousou", e); }
       try {
         if (des && !des.peca && quadrosDoTeste.length) {
-          const alvoQ = aCartaDoTeste(quadrosDoTeste, { ...des, resultado: passou ? "sucesso" : "falha", passou, total, dc, frase: r.frase || r.motivo || "" }, { ...ondeDoPasso(), emCena: presentesAgora() });
+          /* lote Q (01/12): a jogada oferecida vira a carta dela (a-jogada-oferecida.js) */
+          let alvoQ = null;
+          try { if (des.oferta) alvoQ = aCartaDaJogada(quadrosDoTeste, des.oferta, { desafio: des.id || "", resultado: passou ? "sucesso" : "falha", total, dc }); } catch (e) { calou("lote Q · a carta da jogada", e); alvoQ = null; }
+          if (!alvoQ) alvoQ = aCartaDoTeste(quadrosDoTeste, { ...des, resultado: passou ? "sucesso" : "falha", passou, total, dc, frase: r.frase || r.motivo || "" }, { ...ondeDoPasso(), emCena: presentesAgora() });
           const quadroQ = alvoQ && quadrosDoTeste.find((q) => q.quest === alvoQ.quest);
           const viraQ = quadroQ && virarCarta(quadroQ, alvoQ.veredito, { carta: alvoQ.carta, caminho: alvoQ.caminho, memoria: quadroRef.current, dia: diaRef.current });
           const jaConsultou = des.social && des.pessoa && des.pessoa.nome && consultouInformante({ conta: des.social, pessoa: des.pessoa, passou }) ? des.pessoa.nome : "";
@@ -18821,7 +18846,9 @@ export default function Taverna() {
     try {
       const cid = cidadeAtualRef.current || "";
       if (!l || !l.nome || !cid) return l;
-      const loc = locaisDaCidade(sementeMundo(), cidadeSobOsPes(), generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico).find((x) => x && semNome(x.nome) === semNome(l.nome));
+      const locs = locaisDaCidade(sementeMundo(), cidadeSobOsPes(), generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico);
+      /* lote Q (01/12, a 19.ª sessão): o cômodo («o jazigo antigo») tem o tipo do prédio onde está (a Terra Torta, o cemitério) — a luta no jazigo abria em caverna */
+      const loc = locs.find((x) => x && semNome(x.nome) === semNome(l.nome)) || (l.dentroDe ? locs.find((x) => x && semNome(x.nome) === semNome(l.dentroDe)) : null);
       return loc && loc.tipo ? { ...l, tipoDoLocal: loc.tipo } : l;
     } catch (e) { calou("Mestre vivo · o tipo do local", e); return l; }
   };
@@ -18888,6 +18915,97 @@ export default function Taverna() {
         quadro: quadroRef.current,
       }, { mundo: mundoDaBase() });
     } catch (e) { calou("Q3 · os quadros", e); return []; }
+  };
+  /* lote Q (01/12): onde mora cada pessoa que os passos das quests pedem — é por
+     ela que o jeito diz «com Wystan, em O Posto Partido» */
+  const casasDasQuestsAgora = () => {
+    try {
+      const out = [];
+      for (const p of passosDasQuestsAgora()) {
+        for (const q of [...(p.quem || []), ...((p.candidatos && p.candidatos.pessoa) || [])]) if (q && q.nome) out.push({ nome: q.nome, onde: q.onde || "", cidade: q.cidade || "" });
+      }
+      return out;
+    } catch (e) { calou("lote Q · as casas das quests", e); return []; }
+  };
+  /* lote Q (01/12): A JOGADA OFERECIDA NO TURNO. A ficha decide o turno: onde
+     se faz, o custo, ou o dado do desafio anunciado com a carta presa à
+     rolagem. → "resolvido" (o turno acabou aqui), "gesto" (a carta virou pela
+     mão que paga, e o turno segue para o Narrador sem as portas de troca
+     relerem a frase) ou "" (nada: o turno de hoje). */
+  /* onde o herói está e quem está NA CENA (a presença que a tela põe em cena, não a
+     cidade inteira): na 19.ª o quadro oferecia apertar Wystan com ele noutro sítio */
+  const ondeDaJogadaAgora = () => {
+    let emCena = [];
+    try { emCena = (presencaAgora("tela").tela || []).map((x) => x && x.nome).filter(Boolean); } catch (e) { calou("lote Q · quem está na cena", e); emCena = []; }
+    return { ...ondeDoPasso(), emCena };
+  };
+  const resolverAJogada = (acao, ficha, qs, onde) => {
+    const r = aJogadaNoTurno(qs, ficha, { onde, casas: casasDasQuestsAgora(), moedas: Number((fichaViva() || {}).moedas) || 0 });
+    if (!r) return "";
+    if (r.tipo === "longe" || r.tipo === "semMoeda") {
+      pushMsgs([{ autor: "jogador", texto: acao }, { autor: "sistema", texto: r.linha }]);
+      return "resolvido";
+    }
+    if (r.tipo === "gesto") {
+      const quadro = qs.find((q) => q.quest === r.alvo.quest);
+      const vira = quadro && virarCarta(quadro, r.alvo.veredito, { carta: r.alvo.carta, caminho: r.alvo.caminho, memoria: quadroRef.current, dia: diaRef.current });
+      if (vira) aplicarACartaVirada(vira, quadro, { pago: false });
+      return vira ? "gesto" : "";
+    }
+    if (r.tipo === "dado") {
+      const v = lerAcao(acao, { ...ctxDesafio(), desafioDaOferta: r.desafio });
+      if (!v || v.tipo !== "teste") return "";
+      try { notaAntesDoAtoRef.current = notaRef.current; } catch (e) { calou("lote Q · a nota antes do ato", e); }
+      rolarDesafio({ ...v, oferta: r.oferta }, acao);
+      return "resolvido";
+    }
+    return "";
+  };
+  /* a ficha do toque: antes do ouvido e das portas de troca (é a intenção do
+     sistema, e ninguém a relê) */
+  const aJogadaOferecidaAgora = (acao) => {
+    try {
+      const ficha = jogadaOferecidaRef.current;
+      jogadaOferecidaRef.current = null;
+      if (!ficha || !aJogadaNaVez(ficha, acao) || rolagem || carregando) return "";
+      const qs = quadrosAgora();
+      if (!qs.length) return "";
+      return resolverAJogada(acao, ficha, qs, ondeDaJogadaAgora());
+    } catch (e) { calou("lote Q · a jogada oferecida", e); return ""; }
+  };
+  /* A CONVERSA COM QUEM SABE (T24, T25): falar com a pessoa de uma carta
+     essencial, à frente dela, é o jeito «falar» da carta — pelo que o ouvido
+     leu (a família e quem ele resolveu presente), com nenhum outro teste na frase */
+  const aConversaComQuemSabeAgora = (acao) => {
+    try {
+      if (!mestreVivoLigado() || rolagem || carregando) return false;
+      const ov = ouvidoDoTurnoRef.current;
+      if (!ov || ov.frase !== acao || !ov.leitura || ov.troca || veredictoDaAcao(acao)) return false;
+      const qs = quadrosAgora();
+      if (!qs.length) return false;
+      const onde = ondeDaJogadaAgora();
+      const ficha = aConversaComQuemSabe(qs, ov.leitura, onde, acao);
+      return !!ficha && resolverAJogada(acao, ficha, qs, onde) === "resolvido";
+    } catch (e) { calou("lote Q · a conversa com quem sabe", e); return false; }
+  };
+  /* lote Q (01/12): A FRASE DIANTE DO CARTÃO. Com o cartão do encontro aberto,
+     a frase que o sistema lê como uma das escolhas (a família do ouvido, a
+     perícia do catálogo; o alvo, se há, é quem está do outro lado) é essa
+     escolha — o cartão promete «ou escreva o que você faz». */
+  const aFraseNoCartaoAgora = (acao) => {
+    try {
+      const ep = encontroPendenteRef.current;
+      if (!ep || ep.fase !== "escolha" || carregando) return false;
+      const ov = ouvidoDoTurnoRef.current;
+      const leitura = ov && ov.frase === acao ? ov.leitura : null;
+      let pericia = "";
+      try { const vP = lerAcao(acao, ctxDesafio()); pericia = vP && vP.tipo === "teste" ? vP.pericia || "" : ""; } catch (er) { pericia = ""; }
+      const id = aEscolhaDoCartaoPelaFrase(ep, { familia: leitura ? leitura.familia : "", alvo: leitura ? oAlvoDaLeitura(leitura) : null, pericia });
+      if (!id) return false;
+      pushMsgs([{ autor: "jogador", texto: acao }]);
+      escolherNoEncontro(id);
+      return true;
+    } catch (e) { calou("lote Q · a frase diante do cartão", e); return false; }
   };
   const presentesAgora = () => {
     try {
@@ -21021,7 +21139,9 @@ export default function Taverna() {
       if (!ch) return ch;
       const qs = quadrosAgora();
       if (!qs.length) return ch;
-      const c = aCartaEmJogo(qs, { ...v, frase: String(frase || "") }, { ...ondeDoPasso(), emCena: presentesAgora() });
+      let c = null;
+      try { if (v && v.oferta) c = aCartaDaJogadaEmJogo(qs, v.oferta); } catch (e) { calou("lote Q · a carta da jogada no chamado", e); c = null; }
+      if (!c) c = aCartaEmJogo(qs, { ...v, frase: String(frase || "") }, { ...ondeDoPasso(), emCena: presentesAgora() });
       if (!c) return ch;
       const W = PALAVRAS_DO_QUADRO;
       const minuscula = (s) => String(s || "").charAt(0).toLowerCase() + String(s || "").slice(1);
@@ -26519,7 +26639,7 @@ export default function Taverna() {
     /* CB3: com um encontro à frente ainda por decidir, a estrada não anda — o
        cartão (ou a frase do jogador) decide primeiro */
     try {
-      if (encontroPendenteRef.current && !combateRef.current) { pushMsgs([{ autor: "sistema", texto: "Há alguma coisa na estrada à frente: primeiro, o que você faz?" }]); return; }
+      if (encontroPendenteRef.current && !combateRef.current) { pushMsgs([{ autor: "sistema", texto: aLinhaDoEncontroAFrente(encontroPendenteRef.current) }]); return; }
     } catch (e) { calou("a estrada com um encontro à frente", e); }
     /* v9.165: a quarta boca do porteiro — botões e sinais do Mestre chegam
        direto aqui, sem passar pela interceptação. Confere ANTES de qualquer
@@ -28723,13 +28843,20 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
      masmorra, nada. */
   useEffect(() => {
     try {
-      if (fase !== "jogo" || carregando || combate || encontroPendente || entradaNaMesa) return;
+      if (fase !== "jogo" || carregando || entradaNaMesa || combate) return;
+      if (encontroPendente && !(encontroPendente.tabela === "confronto" && encontroPendente.fase === "escolha")) return;
       const l = lugarRef.current;
       const ondeK = l && l.nome ? `${l.nome}|${cidadeAtualRef.current || ""}` : "";
       if (confrontosRecusadosRef.current.onde !== ondeK) confrontosRecusadosRef.current = { onde: ondeK, chaves: [] };
       if (!ondeK || jornadaRef.current || masmorraRef.current) return;
+      /* lote Q (01/12, a 19.ª sessão): o herói saiu do covil com o cartão por
+         decidir — é um recuo, e o cartão não o segue (não escreve nada) */
+      try {
+        const ep = encontroPendenteRef.current;
+        if (ep && oConfrontoForaDoCovil(ep, ondeDoPasso())) { pousarOEncontro(null); return; }
+      } catch (er) { calou("lote Q · o cartão fora do covil", er); }
       const e = oConfrontoAqui(passosDasQuestsAgora(), ondeDoPasso(), { mundo: mundoDaBase(), recusados: confrontosRecusadosRef.current.chaves, alertas: confrontosAlertasRef.current });
-      if (e) seguirOEncontro(e, fichaViva() || personagem);
+      if (e && !encontroPendenteRef.current) seguirOEncontro(e, fichaViva() || personagem);
     } catch (er) { calou("S7 · o confronto da quest", er); }
   }, [lugar, fase, carregando, combate, encontroPendente, entradaNaMesa]); // eslint-disable-line react-hooks/exhaustive-deps
   /* CB: A LUTA QUE NASCE (por qualquer porta: o encontro, a frase, o Narrador,
@@ -29082,7 +29209,9 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       if (cache.chave && cache.chave.length === chave.length && cache.chave.every((x, i) => x === chave[i])) brutos = cache.valor;
       else { brutos = quadrosAgora(); quadrosCacheRef.current = { chave, valor: brutos }; }
       if (!brutos.length) return null;
-      const quadros = brutos.map((q) => oQuadroNaTela(q)).filter(Boolean);
+      let quadros = brutos.map((q) => oQuadroNaTela(q)).filter(Boolean);
+      /* lote Q (01/12): o jeito que não se faz aqui diz onde se faz */
+      try { const ondeT = ondeDaJogadaAgora(); const casasT = casasDasQuestsAgora(); quadros = quadros.map((q) => oQuadroComOnde(q, brutos, ondeT, casasT)); } catch (e) { calou("lote Q · onde se faz na tela", e); }
       if (!quadros.length) return null;
       const daVez = (brutos.find((q) => q.tipo !== 2) || brutos[0]).quest;
       const qv = quadros.find((q) => q.quest === daVez) || quadros[0];
@@ -29111,10 +29240,16 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
   };
   /* tocar num caminho escreve-o no campo, com o cursor no fim, e fecha a
      gaveta — o dado é do Chamado do Mestre, nunca do quadro */
-  const escreverOCaminho = (verbo) => {
+  const escreverOCaminho = (verbo, caminho, carta) => {
     try {
       const texto = String(verbo || "");
       if (!texto) return;
+      /* lote Q (01/12, a 19.ª sessão): a jogada que o quadro oferece leva a carta,
+         o jeito, o desafio e o custo até à resolução — o texto no campo é só o
+         que o jogador lê (a-jogada-oferecida.js). Reescrito, a frase é dele. */
+      try {
+        jogadaOferecidaRef.current = aJogadaDoCaminho(quadrosAgora(), { carta: carta && carta.id, caminho: caminho && caminho.id, texto });
+      } catch (e) { calou("lote Q · a ficha da jogada", e); jogadaOferecidaRef.current = null; }
       setEntrada(texto);
       setQuadroAberto(false);
       setTimeout(() => {

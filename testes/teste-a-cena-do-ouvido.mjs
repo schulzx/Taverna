@@ -267,9 +267,13 @@ sec("§7 a fiação, lida no App.jsx");
   const ag = corpo("agirInterno");
   const iO = ag.indexOf("ouvido = ouvirAFrase(acao)"), iB = ag.indexOf("registarABolsaDaFrase(acao)");
   t("no turno, o ouvido lê antes da bolsa da frase", iO > 0 && iB > iO);
-  t("…só com a chave do Mestre vivo, em try e calou", /if \(mestreVivoLigado\(\)\) \{\n\s*try \{ ouvido = ouvirAFrase\(acao\); \} catch \(e\) \{ calou\("Mestre vivo · o ouvido", e\);/.test(ag));
+  /* 01/12 (lote Q): a jogada que o quadro ofereceu e que virou pela mão que paga
+     (`jogadaFeita`) não é relida pelo ouvido nem pelas portas de troca — é a
+     intenção do sistema (a-jogada-oferecida.js). A régua continua: o ouvido só
+     com a chave, em try e calou; sem ele, a bolsa da frase abre — salvo essa jogada. */
+  t("…só com a chave do Mestre vivo, em try e calou", /if \(mestreVivoLigado\(\)\) \{\n\s*try \{ if \(!jogadaFeita\) ouvido = ouvirAFrase\(acao\); \} catch \(e\) \{ calou\("Mestre vivo · o ouvido", e\);/.test(ag));
   t("a pergunta para o turno antes do Narrador", /if \(ouvido && ouvido\.parou\) return;/.test(ag));
-  t("sem o ouvido (chave desligada ou estouro), a bolsa da frase abre como hoje — e com ele, nunca", /const portasDeTroca = !ouvido;/.test(ag) && /if \(portasDeTroca\) \{ try \{ registarABolsaDaFrase\(acao\); \}/.test(ag));
+  t("sem o ouvido (chave desligada ou estouro), a bolsa da frase abre como hoje — e com ele, nunca", /const portasDeTroca = !ouvido && !jogadaFeita;/.test(ag) && /if \(portasDeTroca\) \{ try \{ registarABolsaDaFrase\(acao\); \}/.test(ag));
   t("depois das portas de hoje, o ouvido fecha a troca, em calou", /vereditoDaTrocaAntes\(acao, [^\n]*\n\s*\/\*[^\n]*\*\/\n\s*try \{ oOuvidoFechaATroca\(acao, oQueOMomentoFaz\(momentoDoTurnoRef\.current\)\); \} catch \(e\) \{ calou\("Mestre vivo · o ouvido fecha a troca", e\); \}/.test(ag));
   t("o momento não rola a troca que o ouvido já negou", /&& !ouvidoFechou\) momentoDoTurnoRef\.current = momentoDaAdjudicacao\(acao\);/.test(ag));
   const vt = corpo("vereditoDaTrocaAntes");
