@@ -24,6 +24,20 @@ O coordenador, com o bastão das 21:55 às 22:05. A prova viva do mapa (v9.443) 
 
 ---
 
+## 01/12 · v9.687 · a quest termina, a ação faz o que diz · commits 98b0d02 · 7f64c08 · 73ba851 · bf7a6a1 · 9379fd1
+
+Quem rege (Fable), manual, com duas mãos em Opus em worktrees. São os itens B3 e B4 da porta do beta (`mente/lancamento/o-que-falta.md`), saídos da 19.ª sessão jogada.
+
+- **A consulta da casa (`98b0d02`)**: visto no ar na v9.686 — o navegador não manda `Origin` num GET da mesma origem, e a consulta de casa cheia saía 403. O portão aceita, na falta de `Origin`, o `Sec-Fetch-Site: same-origin`. Feito por quem rege (três linhas, causa diagnosticada no ar).
+- **L (`7f64c08`, `a-prosa-a-limpo.js`)**: quem limpava a prosa agia depois de ela ser publicada. A porta do relato (`pushMsgs`) passa a limpar toda fala do Mestre antes de guardar ou desenhar; uma catraca falha se alguém publicar por fora.
+- **P (`73ba851`)**: uma presença só, por id. O adversário do encontro aberto entra na cena do ouvido (`cena.adversarios`) e o ataque por frase marca a escolha do cartão; o figurante da prosa não é candidato; o id desconhecido cede ao do catálogo (o chip que duplicava); o crime lê quem está no lugar. **Decisão média com motivo:** as palavras comuns que apontam o adversário («a criatura», «a fera») ficaram em tabela do ouvido — é léxico de classe, como os pronomes, e só vale com adversário em cena.
+- **Q (`bf7a6a1`, `a-jogada-oferecida.js`)**: a jogada que o quadro escreve leva uma ficha (a carta, o jeito, o desafio, o custo) e é resolvida antes do ouvido — a releitura perdia a perícia anunciada em 8.895 de 10.320 jogadas do catálogo. O cartão do confronto fecha como recuo ao sair do covil, e o cômodo herda o tipo do prédio. `teste-quest-fechavel` media que o covil existe, não o caminho; a suíte nova mede as 34 etapas de confronto das 28 quests.
+- **A junção (`9379fd1`)**: os dois lotes trataram a frase diante do cartão de duas formas (P marcava a escolha; Q rolava na hora). Ficou uma: a frase marca, o botão do cartão lança. Três asserções movidas com o motivo.
+
+**Prova dos agentes:** bancada a 100% em todos os lotes (98 · 50 · 12 · 10 · 9 · 9 · 21, e presença 10/10); a quest concluída sem IA em dois mundos, por frase livre e pelas ofertas do quadro (a luta vencida com `/matar`).
+
+**Fica aberto:** nada disto jogado com IA real; a luta de verdade até o fim da quest; o ramo sem luta da quest; os lotes novos da bancada não foram rodados contra o código antigo. B5 (o Mestre vivo ligado para todos) espera a 20.ª sessão.
+
 ## 01/12 · v9.686 · a porta do beta, o orçamento do dia e o pulso · commits 5ac8f66 · 1a0b40e · 736cb05 · cc28c56
 
 Quem rege (Fable), manual, com duas mãos em Opus em worktrees. A pessoa pediu em 29/11 a fila do lançamento por importância (`mente/lancamento/o-que-falta.md`) e liberou a infra para o teto global e a telemetria; em 01/12 mandou começar o beta e mudou a régua: «não precisa ser exatamente igual a um rpg de mesa convencional, desde que seja excelente, original e satisfatório». A ordem está no `CLAUDE.md` («A ordem de 01/12»): o portão passa a ser o que está quebrado, enganoso ou sem saída, e a porta do beta encolheu para cinco itens (B1–B5).

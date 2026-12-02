@@ -27,10 +27,10 @@ com os convidados jogando.
 
 | # | o que segura o convite | por que ainda segura | estado |
 |---|---|---|---|
-| **B1** | teto global de gasto (P0-2) | sem ele, o link compartilhado gasta sem freio | **no ar na v9.686** (01/12); a consulta de casa cheia saía 403 no ar (o navegador não manda `Origin` num GET da mesma origem) e está corrigida no commit seguinte, por subir |
+| **B1** | teto global de gasto (P0-2) | sem ele, o link compartilhado gasta sem freio | **no ar na v9.686** (01/12); a consulta de casa cheia saía 403 no ar (o navegador não manda `Origin` num GET da mesma origem) e corrigida na v9.687 |
 | **B2** | telemetria anônima e erros (P0-3) | sem ela, o beta não ensina nada | **no ar na v9.686** (01/12): o POST do pulso responde 200 em produção e a leitura sem chave dá 404; falta a pessoa criar `PULSO_CHAVE` na Vercel para ler |
-| **B3** | a quest principal termina (lote Q) | na 19.ª sessão ela travou no último passo: é jogo sem saída | em curso (mão em Opus) |
-| **B4** | a ação faz o que diz (lotes P e L) | atacar a criatura do encontro não faz nada e a prosa narra o golpe; o «tu» chega à tela | em curso (mão em Opus) |
+| **B3** | a quest principal termina (lote Q) | na 19.ª sessão ela travou no último passo: é jogo sem saída | **no código (v9.687)**: concluída sem IA em dois mundos, por frase e pelas ofertas; falta jogar com IA |
+| **B4** | a ação faz o que diz (lotes P e L) | atacar a criatura do encontro não faz nada e a prosa narra o golpe; o «tu» chega à tela | **no código (v9.687)**: bancada a 100%; falta jogar com IA |
 | **B5** | o Mestre vivo ligado para todos, com uma sessão que termine a quest | é o jogo que vem sendo provado desde 19/11; o caminho antigo não é jogado há duas semanas | depois de B3 e B4 |
 
 **Saem da porta, por decisão de 01/12** (correm com o beta): a divergência zero entre prosa e bolsa
