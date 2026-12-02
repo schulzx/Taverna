@@ -5,7 +5,8 @@
    estavam provadas; esta suíte prende a ponte nova (src/o-mestre-vivo-no-jogo.js)
    e lê o App como texto, no padrão de teste-chamado-fiacao:
 
-     1. A CHAVE existe, nasce desligada e mora fora do save e fora da tela.
+     1. A CHAVE existe, nasce LIGADA desde o beta (01/12, B5), desliga por
+        ?mestre=0 e mora fora do save e fora da tela.
      2. O RETRATO sai só do que os refs dão, na forma de FORMA_DO_RETRATO.
      3. O MOMENTO vira uma de quatro portas, e as quatro situações da prova
         (a busca sem nada, a pergunta, o pedido com motivo para negar, o
@@ -49,15 +50,25 @@ const caixa = (ini = {}) => {
 sec("1. A CHAVE");
 {
   t("a chave é taverna_cfg_mestre_vivo, e ?mestre=1 a liga", MESTRE_VIVO.chave === "taverna_cfg_mestre_vivo" && MESTRE_VIVO.parametros.includes("mestre") && MESTRE_VIVO.liga === "1");
-  t("nasce desligada (sem configuração)", lerAChaveDoMestreVivo(caixa(), "") === false);
+  /* 01/12 (B5): a asserção era «nasce desligada». A pessoa abriu o beta com o jogo provado em vinte
+     sessões com a chave; agora nasce ligada, e o desligado é a saída de emergência (?mestre=0). */
+  t("nasce ligada (sem configuração) — o beta roda o Mestre vivo", MESTRE_VIVO.porOmissao === true && lerAChaveDoMestreVivo(caixa(), "") === true);
   t("sem storage, desligada (nunca lança)", lerAChaveDoMestreVivo(null, "?mestre=1") === false);
   const c = caixa();
   t("?mestre=1 liga e grava a configuração local", lerAChaveDoMestreVivo(c, "?mestre=1") === true && c.getItem(MESTRE_VIVO.chave) === "1");
   t("a configuração gravada vale sem o parâmetro", lerAChaveDoMestreVivo(c, "") === true);
-  t("?mestre=0 apaga", lerAChaveDoMestreVivo(c, "?x=2&mestre=0") === false && c.getItem(MESTRE_VIVO.chave) === null);
+  /* 01/12 (B5): era «?mestre=0 apaga». Apagar agora seria religar (ausente = ligado), então o
+     desligado é gravado, e vale nas visitas seguintes sem o parâmetro. */
+  t("?mestre=0 desliga e grava o desligado", lerAChaveDoMestreVivo(c, "?x=2&mestre=0") === false && c.getItem(MESTRE_VIVO.chave) === MESTRE_VIVO.desliga);
+  t("o desligado gravado vale sem o parâmetro", lerAChaveDoMestreVivo(c, "") === false);
+  t("?mestre=1 volta a ligar quem desligou", lerAChaveDoMestreVivo(c, "?mestre=1") === true && lerAChaveDoMestreVivo(c, "") === true);
+  t("quem já tinha a chave ligada continua ligado", lerAChaveDoMestreVivo(caixa({ [MESTRE_VIVO.chave]: "1" }), "") === true);
   t("?mestrevivo=1 (o nome do roteiro de §15.4) também liga", lerAChaveDoMestreVivo(caixa(), "?mestrevivo=1") === true);
-  t("outro valor não liga", lerAChaveDoMestreVivo(caixa({ [MESTRE_VIVO.chave]: "sim" }), "") === false);
-  t("?mestre=10 não é ?mestre=1", lerAChaveDoMestreVivo(caixa(), "?mestre=10") === false);
+  /* 01/12 (B5): eram «outro valor não liga» e «?mestre=10 não é ?mestre=1» (=== false). Com o padrão
+     ligado, lixo na configuração e parâmetro malformado caem no padrão — e não gravam nada. */
+  t("outro valor cai no padrão", lerAChaveDoMestreVivo(caixa({ [MESTRE_VIVO.chave]: "sim" }), "") === MESTRE_VIVO.porOmissao);
+  { const c10 = caixa(); t("?mestre=10 não é parâmetro: cai no padrão e não grava", lerAChaveDoMestreVivo(c10, "?mestre=10") === MESTRE_VIVO.porOmissao && c10.getItem(MESTRE_VIVO.chave) === null); }
+  t("desfazer o B5 é uma linha: o padrão sai da tabela", /porOmissao === true/.test(String(lerAChaveDoMestreVivo)));
 }
 
 sec("2. O RETRATO (só o que os refs dão)");

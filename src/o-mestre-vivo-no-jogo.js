@@ -6,9 +6,10 @@
    tela o que elas dizem. Tudo o que DECIDE mora aqui, provado em Node por
    `testes/teste-mestre-vivo-fiacao.mjs`:
 
-   - A CHAVE (`MESTRE_VIVO`, `lerAChaveDoMestreVivo`): desligada por omissão,
-     guardada na configuração local (fora do save), como a das peças. O
-     jogador real só cai no Mestre novo se a ligar à mão.
+   - A CHAVE (`MESTRE_VIVO`, `lerAChaveDoMestreVivo`): ligada por omissão desde
+     a abertura do beta (01/12/2026), guardada na configuração local (fora do
+     save), como a das peças. `?mestre=0` desliga e grava o desligado: é a
+     saída de emergência, e o caminho antigo que a suíte ainda prova.
    - O RETRATO (`retratoDosRefs`): os valores crus dos refs → o retrato no
      formato de `FORMA_DO_RETRATO`. Só copia e normaliza; nunca inventa um
      campo. Sem saber onde o herói está, `null` — e o turno é o de hoje.
@@ -37,29 +38,39 @@ const num = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null);
 /* ---------------- A CHAVE ----------------
    `chave`: a configuração local (localStorage), fora do save;
    `parametros`: os nomes aceitos na URL (`?mestre=1` liga e grava, `=0`
-   apaga) — o segundo é o nome que o roteiro de §15.4 escreveu;
-   `liga`: o valor que liga. Nada disto aparece em tela nenhuma. */
+   desliga e grava) — o segundo é o nome que o roteiro de §15.4 escreveu;
+   `liga` / `desliga`: os valores gravados; `porOmissao`: o que vale sem
+   configuração (ou com lixo nela). Desfazer o B5 é pôr `porOmissao: false`.
+   Nada disto aparece em tela nenhuma. */
 export const MESTRE_VIVO = Object.freeze({
   chave: "taverna_cfg_mestre_vivo",
   parametros: Object.freeze(["mestre", "mestrevivo"]),
   liga: "1",
-  porque: "o Mestre que lê o momento está em prova: o jogador real só cai nele se o ligar à mão",
+  desliga: "0",
+  porOmissao: true,
+  porque: "o beta abre com o jogo que foi provado: vinte sessões jogadas com o Mestre que lê o momento, desde 19/11; o desligado fica como saída de emergência",
 });
 
 /* lerAChaveDoMestreVivo(storage, busca) → true | false. `storage`: o
    localStorage ({ getItem, setItem, removeItem }); `busca`: o
-   location.search. Nunca lança; sem storage, desligado. */
+   location.search. Nunca lança; sem storage, desligado (sem configuração
+   local não há como gravar a escolha, e o lado seguro é o caminho antigo).
+   Com storage: «1» liga, «0» desliga, e o resto (ausente ou lixo) é o
+   `porOmissao` — quem já tinha a chave ligada continua ligado. */
 export function lerAChaveDoMestreVivo(storage, busca) {
   try {
     const b = String(busca || "");
     for (const p of MESTRE_VIVO.parametros) {
       const m = b.match(new RegExp(`[?&]${p}=([01])(?:&|$)`));
       if (!m || !storage) continue;
-      if (m[1] === MESTRE_VIVO.liga) storage.setItem(MESTRE_VIVO.chave, MESTRE_VIVO.liga);
-      else if (typeof storage.removeItem === "function") storage.removeItem(MESTRE_VIVO.chave);
+      storage.setItem(MESTRE_VIVO.chave, m[1] === MESTRE_VIVO.liga ? MESTRE_VIVO.liga : MESTRE_VIVO.desliga);
       break;
     }
-    return !!storage && storage.getItem(MESTRE_VIVO.chave) === MESTRE_VIVO.liga;
+    if (!storage) return false;
+    const v = storage.getItem(MESTRE_VIVO.chave);
+    if (v === MESTRE_VIVO.liga) return true;
+    if (v === MESTRE_VIVO.desliga) return false;
+    return MESTRE_VIVO.porOmissao === true;
   } catch {
     return false;
   }

@@ -9724,7 +9724,7 @@ export default function Taverna() {
   const pecaEscreveuRef = useRef(false);
   const pecaCalaRef = useRef(false);
   /* O MESTRE VIVO (19/11, o-mestre-vivo.md §16): a chave (lida uma vez:
-     taverna_cfg_mestre_vivo, ou ?mestre=1), o momento da frase deste turno,
+     taverna_cfg_mestre_vivo; ligada por omissão, ?mestre=0 desliga), o momento da frase deste turno,
      o veredito que a régua julgou (o de veredictoDaAcao neste turno), o
      chamado que o momento deu ao teste, e o retrato do fim do turno anterior
      (o espontâneo). Memória de sessão: nada disto vai ao save. */
@@ -19232,9 +19232,9 @@ export default function Taverna() {
 
   /* ================= O MESTRE VIVO (19/11/2026) =================
      mente/lancamento/o-mestre-vivo.md §15.4 e §16. O Mestre que lê o MOMENTO
-     (a cena) além da frase, atrás de uma chave desligada por omissão
-     (src/o-mestre-vivo-no-jogo.js). Desligada, nada daqui é chamado e o
-     turno é o de hoje. Tudo em calou: qualquer falha devolve o Mestre de hoje. */
+     (a cena) além da frase, atrás de uma chave ligada por omissão desde a
+     abertura do beta (src/o-mestre-vivo-no-jogo.js#MESTRE_VIVO; ?mestre=0
+     desliga). Desligada, nada daqui é chamado e o turno é o antigo. Tudo em calou: qualquer falha devolve o Mestre de hoje. */
   /* 21/11 (o-mestre-vivo.md §20): A FALA DA MESA. Com o Mestre vivo ligado, a
      linha de tela que explicava o mecanismo («Faltaram 2, e ainda assim:»,
      «Insistir igual não muda nada…») dá lugar ao que aconteceu, dito como um
