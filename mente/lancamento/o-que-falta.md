@@ -33,6 +33,8 @@ com os convidados jogando.
 | **B4** | a ação faz o que diz (lotes P e L) | atacar a criatura do encontro não faz nada e a prosa narra o golpe; o «tu» chega à tela | **v9.687 + v9.688**: o «tu» não chegou à tela em 12 falas; o ataque por frase dito de outro jeito ainda ia ao Narrador na 20.ª, e a v9.688 fecha o cartão (a frase é escolha, ou o encontro espera) |
 | **B5** | o Mestre vivo ligado para todos, com uma sessão que termine a quest | é o jogo que vem sendo provado desde 19/11; o caminho antigo não é jogado há duas semanas | **v9.688**: ligado por omissão, `?mestre=0` desliga; a sessão que termina a quest é a 20.ª |
 
+**A porta fechou em 02/12, com a v9.688 no ar** (598/598 suítes e 29/29 varredores em cópia limpa). Conferido em produção, sem a chave: a campanha abre, o Mestre narra, e uma frase de furto sem ninguém por perto recebeu «Não há ninguém aqui para isso» do sistema, com a prosa de acordo. O link pode ir aos convidados. O que a 19.ª e a 20.ª sessões deixaram e não segura o beta está nos relatórios delas e entra na fila abaixo, atrás do que os convidados mostrarem.
+
 **Saem da porta, por decisão de 01/12** (correm com o beta): a divergência zero entre prosa e bolsa
 (a ficha não mente; a prosa pode enfeitar), o dado «onde um mestre real pediria», os três números da
 chegada (P0-5), a porta de convites (P0-4: o teto global já protege o gasto de um beta por link) e o
