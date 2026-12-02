@@ -24,6 +24,19 @@ O coordenador, com o bastão das 21:55 às 22:05. A prova viva do mapa (v9.443) 
 
 ---
 
+## 02/12 · v9.688 · o Mestre vivo para todos: a porta do beta fecha · commits de0fd0b · 9280b0a · f3f5962 · f2c5776 · c101c10 · e80a29d · c829f57
+
+Quem rege (Fable), manual, com uma mão em Opus. A v9.687 subiu depois de uma recusa do guarda (`de0fd0b`: duas réguas que mediam o `App.jsx` por posição e por contagem ficaram vermelhas só na suíte inteira; movidas com o motivo). A **20.ª sessão jogada** (`mestre-vivo-sessao-20.md`, 12 turnos, US$ 0,05, outra quest e outra classe) respondeu ao B3: «O Livro dos Nomes — cumprida», com luta de verdade e a escolha final.
+
+- **B5 (`f3f5962`)**: o Mestre vivo liga por omissão (`MESTRE_VIVO.porOmissao`); `?mestre=0` grava o desligado e é a saída de emergência. **Decisão pesada, tomada pela delegação de 29/11 e pela ordem de 01/12:** o beta roda o jogo que as vinte sessões provaram; o caminho antigo não era jogado desde 19/11. A leitora vem junto (7% do custo da sessão 19). Desfaz-se numa linha.
+- **O cartão espera a escolha (`f2c5776`)**: na 20.ª, «solto uma flecha nela» foi ação comum e o Narrador narrou a flecha. O lote P reconhecia o ataque pela família do ouvido, que sai do verbo. Agora há um portão só (`oCartaoDianteDaFrase`): com o encontro na fase de escolha, a frase marca uma escolha do cartão ou recebe a linha de que o encontro espera — nunca o Narrador. O ataque reconhece-se pelo que o herói empunha (`o-que-o-heroi-empunha.js`: arma equipada, munição pela base do catálogo, habilidade de ataque pelo tipo).
+- **A frase do sistema (`c101c10`)**: a escolha da encruzilhada fechava a quest e era relida como troca no mesmo turno («Bjorn não está aqui»). `a-frase-do-sistema.js` generaliza a ficha do lote Q: quem envia frase pronta assina-a com o tipo; a encruzilhada chega com a leitura fechada e o ganho e o custo vão como FATO.
+- **A habilidade armada (`e80a29d`)**: ficava marcada depois da luta e era cobrada na frase seguinte. Ataque e defesa são só de luta; a luta que acaba tira-os da seleção.
+
+**Prova do agente:** bancada com o Mestre vivo por omissão, 9 lotes a 100% (98 · 50 · 12 · 10 · 9 · 9 · 21 · 10 e o novo do cartão 10/10); suíte inteira 597/598, a vermelha consertada no `c829f57`.
+
+**Fica aberto:** a encruzilhada e o confronto «Frente a frente» não têm estado na bancada (provados em Node e por régua de texto); o jogo ligado sem a chave nunca foi jogado com IA; da 20.ª, o que o jogador sente e não segura o beta (a chegada que narra a cena anterior, a adversária com dois nomes, o rótulo «ninguém ao seu alcance» com arco, o verbo solto de 2.ª pessoa).
+
 ## 01/12 · v9.687 · a quest termina, a ação faz o que diz · commits 98b0d02 · 7f64c08 · 73ba851 · bf7a6a1 · 9379fd1
 
 Quem rege (Fable), manual, com duas mãos em Opus em worktrees. São os itens B3 e B4 da porta do beta (`mente/lancamento/o-que-falta.md`), saídos da 19.ª sessão jogada.

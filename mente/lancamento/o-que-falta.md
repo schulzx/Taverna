@@ -29,9 +29,9 @@ com os convidados jogando.
 |---|---|---|---|
 | **B1** | teto global de gasto (P0-2) | sem ele, o link compartilhado gasta sem freio | **no ar na v9.686** (01/12); a consulta de casa cheia saía 403 no ar (o navegador não manda `Origin` num GET da mesma origem) e corrigida na v9.687 |
 | **B2** | telemetria anônima e erros (P0-3) | sem ela, o beta não ensina nada | **no ar na v9.686** (01/12): o POST do pulso responde 200 em produção e a leitura sem chave dá 404; falta a pessoa criar `PULSO_CHAVE` na Vercel para ler |
-| **B3** | a quest principal termina (lote Q) | na 19.ª sessão ela travou no último passo: é jogo sem saída | **no código (v9.687)**: concluída sem IA em dois mundos, por frase e pelas ofertas; falta jogar com IA |
-| **B4** | a ação faz o que diz (lotes P e L) | atacar a criatura do encontro não faz nada e a prosa narra o golpe; o «tu» chega à tela | **no código (v9.687)**: bancada a 100%; falta jogar com IA |
-| **B5** | o Mestre vivo ligado para todos, com uma sessão que termine a quest | é o jogo que vem sendo provado desde 19/11; o caminho antigo não é jogado há duas semanas | depois de B3 e B4 |
+| **B3** | a quest principal termina (lote Q) | na 19.ª sessão ela travou no último passo: é jogo sem saída | **fechado (v9.687)**: na 20.ª sessão, «O Livro dos Nomes — cumprida» em 12 turnos, com luta de verdade e a escolha final |
+| **B4** | a ação faz o que diz (lotes P e L) | atacar a criatura do encontro não faz nada e a prosa narra o golpe; o «tu» chega à tela | **v9.687 + v9.688**: o «tu» não chegou à tela em 12 falas; o ataque por frase dito de outro jeito ainda ia ao Narrador na 20.ª, e a v9.688 fecha o cartão (a frase é escolha, ou o encontro espera) |
+| **B5** | o Mestre vivo ligado para todos, com uma sessão que termine a quest | é o jogo que vem sendo provado desde 19/11; o caminho antigo não é jogado há duas semanas | **v9.688**: ligado por omissão, `?mestre=0` desliga; a sessão que termina a quest é a 20.ª |
 
 **Saem da porta, por decisão de 01/12** (correm com o beta): a divergência zero entre prosa e bolsa
 (a ficha não mente; a prosa pode enfeitar), o dado «onde um mestre real pediria», os três números da
