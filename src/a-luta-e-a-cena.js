@@ -119,6 +119,82 @@ export function oAlvoDaLeitura(leitura) {
   return { nome: String(l.quem).trim(), id: String(l.quemId || "").trim(), estado: l.quemEstado == null ? null : String(l.quemEstado) };
 }
 
+/* ---------------- 2b. O ADVERSÁRIO É PRESENÇA (Lote P, 01/12/2026) ----------------
+   A 19.ª sessão (T35): com o cartão «Frente a frente · o que desce ao
+   anoitecer · ainda não te viu» aberto, «Antes que a criatura me veja,
+   disparo um raio da varinha nela» foi lido como luta contra a companheira,
+   sem dado e sem luta — e a prosa narrou o raio acertando. A classe: o jogo
+   tinha mais de uma resposta para «quem está aqui e pode ser alvo», e a do
+   ouvido não tinha o adversário do encontro aberto. Duas peças:
+
+   · `osAdversariosDoEncontro(estado)` — quem está do outro lado, como a
+     presença o conhece: o id (o dos inimigos da luta, o do papel no
+     confronto, ou um id estável pela criatura), o nome e as palavras que o
+     dizem (o rótulo da mesa, os nomes de combate). O ouvido lê-os
+     (`cena.adversarios`, o-ouvido.js) à parte da gente;
+   · `aEscolhaDoAtaque(estado, leitura)` — a frase que ataca o adversário
+     resolvido vai ao MESMO lugar que o cartão: a escolha do cartão que um
+     ataque é. Com o herói ainda por ver, a escolha que o cartão oferece para
+     atacar sem ser visto (`O_ATAQUE_AO_ENCONTRO.porVer`, com o dado e o preço
+     que o cartão já mostra); visto, ou sem essa escolha, «Lutar». O App só
+     a marca no cartão: o veredito vem antes do clique, como no toque. */
+export const O_ATAQUE_AO_ENCONTRO = Object.freeze({
+  /* a família do ouvido que é um ataque */
+  familia: "lutar",
+  /* a escolha do cartão quando o adversário ainda não viu o herói (se o cartão a oferecer) */
+  porVer: "emboscar",
+  /* a escolha de sempre */
+  visto: "lutar",
+  /* o id estável de quem não traz id (prefixo + a criatura) */
+  prefixo: "encontro|",
+  /* a linha que diz ao jogador onde o ataque espera ({N}: quem está do outro lado) */
+  linha: "⚔ Você mira {N} — o cartão do encontro mostra o preço antes do golpe.",
+  porque: "atacar o adversário por frase é a mesma escolha do cartão, com o mesmo dado e o mesmo preço à vista",
+});
+
+export function osAdversariosDoEncontro(estado) {
+  try {
+    /* só com o adversário à vista (a escolha): no sinal ainda não se sabe o que é */
+    if (!obj(estado) || estado.fase !== "escolha") return [];
+    const criatura = String(estado.criatura || "").trim();
+    const inimigos = arr(estado.inimigos).filter(obj);
+    const nomes = [criatura, ...inimigos.map((x) => String(x.nome || "").trim())].filter(Boolean);
+    if (!nomes.length) return [];
+    const ids = [obj(estado.quest) ? estado.quest.alvo : "", ...inimigos.map((x) => x.id)].map((x) => String(x || "").trim()).filter(Boolean);
+    const id = ids[0] || O_ATAQUE_AO_ENCONTRO.prefixo + sem(criatura || nomes[0]);
+    const ditos = [...new Set(nomes)];
+    return [Object.freeze({ id, nome: ditos[0], ditos: Object.freeze(ditos) })];
+  } catch { return []; }
+}
+
+/* `escolhas`: o que escolhasDoEncontro(estado) devolve (o App já o calcula para
+   o cartão) — é por ela que se sabe se a escolha de atacar sem ser visto está
+   disponível. → o id da escolha, ou null (a frase não ataca o adversário) */
+export function aEscolhaDoAtaque(estado, leitura, escolhas) {
+  try {
+    if (!obj(estado) || estado.fase !== "escolha") return null;
+    const l = obj(leitura) ? leitura : null;
+    if (!l || l.familia !== O_ATAQUE_AO_ENCONTRO.familia || l.negada || l.condicional || l.pergunta) return null;
+    const alvo = oAlvoDaLeitura(l);
+    if (!alvo || (alvo.estado != null && alvo.estado !== A_SURPRESA_DA_CENA.naCena)) return null;
+    const adv = osAdversariosDoEncontro(estado)[0];
+    if (!adv) return null;
+    const ehEle = alvo.id && adv.id ? alvo.id === adv.id : adv.ditos.some((d) => sem(d) === sem(alvo.nome));
+    if (!ehEle && !eOAdversario(estado, alvo)) return null;
+    const lista = arr(escolhas).filter(obj);
+    const pode = (id) => lista.some((e) => e.id === id && e.disponivel !== false);
+    if (estado.quemViu === "heroi" && pode(O_ATAQUE_AO_ENCONTRO.porVer)) return O_ATAQUE_AO_ENCONTRO.porVer;
+    if (!lista.length || pode(O_ATAQUE_AO_ENCONTRO.visto)) return O_ATAQUE_AO_ENCONTRO.visto;
+    return null;
+  } catch { return null; }
+}
+
+/* a linha do ataque marcado no cartão */
+export function aLinhaDoAtaque(estado) {
+  const adv = osAdversariosDoEncontro(estado)[0];
+  return O_ATAQUE_AO_ENCONTRO.linha.replace("{N}", adv ? adv.nome : "o adversário");
+}
+
 /* ---------------- 3. O DESFECHO NA LINHA ----------------
    A essência que sobra da luta, dita pelo como dos caídos: basta um morto
    para «morre»; todos poupados (desacordado, rendido, fugido —

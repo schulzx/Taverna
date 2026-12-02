@@ -303,7 +303,7 @@ import { aTrocaDoOuvido, oRegistroDoOuvido, osPratosDaCasa } from "./motor/a-cen
 import { aPortaUnica, UMA_PORTA_SO } from "./motor/uma-porta-so.js";
 import { oPedidoDaLeitora, perguntarALeitora } from "./a-leitora.js";
 import { aPessoaDoPasso } from "./motor/a-pessoa-do-passo.js";
-import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, ondeDaCena, falasDoMestreAqui, aPresencaUnica, comRotuloDoHomonimo } from "./quem-esta-aqui.js";
+import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, ondeDaCena, falasDoMestreAqui, aPresencaUnica, comRotuloDoHomonimo, quemATelaPoeEmCena } from "./quem-esta-aqui.js";
 import { osAusentes, podarOAusente, PODA_DO_AUSENTE } from "./motor/poda-do-ausente.js";
 import { lerOInterruptor, oTurnoDaPeca, resolverNoJogo, oVereditoDaSolucao, oChamadoDaPeca, ausentesDaPeca, foraDaCenaNaProsa, semAChegadaDaPeca } from "./pecas/no-jogo.js";
 import { oBatismo } from "./motor/o-batismo.js";
@@ -480,7 +480,7 @@ import { chegadaDaViagem, perigoDoTrecho } from "./partida.js";
    a intenção do inimigo anunciada, a previsão do golpe e as peças do encontro */
 import { oEncontroNaEstrada, avistar, escolhasDoEncontro, resolverEscolha, pautaDoEncontro, ESCOLHAS_DO_ENCONTRO } from "./encontro-na-estrada.js";
 /* C2b (29/11): a luta é a cena — a surpresa que a frase desfaz e o desfecho na linha da essência */
-import { oEncontroDianteDoTurno, oAlvoDaLeitura, aLinhaDaEssencia } from "./a-luta-e-a-cena.js";
+import { oEncontroDianteDoTurno, oAlvoDaLeitura, aLinhaDaEssencia, osAdversariosDoEncontro, aEscolhaDoAtaque, aLinhaDoAtaque } from "./a-luta-e-a-cena.js";
 import { intencoesDaRodada, balancoDasIntencoes } from "./intencao.js";
 import { previsaoDoHeroi } from "./previsao.js";
 /* CB lote 3 (10/11): a altura, o chão que reage, o cenário que se usa e o
@@ -7524,7 +7524,8 @@ export default function Taverna() {
      pagar a conta inteira; sem `parte`, a presença inteira. Cada leitura no seu calou. */
   const presencaAgora = (parte) => {
     const vale = (rotulo, f, seNao) => { try { return f(); } catch (e) { calou("a presença · " + rotulo, e); return seNao; } };
-    const tela = () => vale("quem a tela põe em cena", () => (Array.isArray(emCenaRef.current) ? emCenaRef.current : []).filter((x) => x && x.tipo === "pessoa" && x.aqui && x.nome).map((x) => ({ nome: x.nome })), []);
+    /* 01/12 (Lote P): o figurante que só a prosa trouxe não é presença (quem-esta-aqui.js#quemATelaPoeEmCena) */
+    const tela = () => vale("quem a tela põe em cena", () => quemATelaPoeEmCena(emCenaRef.current), []);
     const naCidade = () => vale("quem está à vista na cidade", () => (elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: [] }).aqui || []).filter((x) => x && x.nome).map((x) => ({ nome: x.nome })), []);
     if (parte === "tela") return { tela: tela() };
     if (parte === "naCidade") return { naCidade: naCidade() };
@@ -7593,7 +7594,8 @@ export default function Taverna() {
     const quem = vale("FICHAS · quem está aqui", () => quemAgora(), null);
     const presentes = quem ? quem.aqui : vale("FICHAS · quem está aqui (cidade)", () => elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: p.grupo || [], masmorra: masmorraRef.current }).aqui || [], []);
     const crime = vale("FICHAS · o contexto do crime", () => ({
-      ctx: { npcs: npcsRef.current, presentes, grupo: p.grupo || [], hostis: [], elenco: nomesDoElenco() },
+      /* 01/12 (Lote P): as testemunhas do cartão são as da porta (testemunhasAgora): quem age aqui */
+      ctx: { npcs: npcsRef.current, presentes: quem ? vale("FICHAS · as testemunhas", () => quemAgeAqui(quem), presentes) : presentes, grupo: p.grupo || [], hostis: [], elenco: nomesDoElenco() },
       mundo: { semente: sementeMundo(), mapa: mapaRef.current, cidade: cidadeDoMapa(cidadeAtualRef.current), genero: generoMundo(), lex: (mundoAtual() || {}).lexico, molde: moldeMundo(), noite: ehNoite(minutoRef.current), elencoCtx: contextoDoElenco() },
     }), null);
     return {
@@ -14984,6 +14986,25 @@ export default function Taverna() {
       try { ouvido = ouvirAFrase(acao); } catch (e) { calou("Mestre vivo · o ouvido", e); ouvido = null; ouvidoDoTurnoRef.current = null; }
     }
     if (ouvido && ouvido.parou) return;
+    /* 01/12 (Lote P, 19.ª sessão, T35): O ATAQUE AO ADVERSÁRIO É A ESCOLHA DO CARTÃO. «Disparo um raio
+       nela» com o cartão do encontro aberto ia ao Narrador como ficção, sem dado nem luta, e a prosa
+       narrou o acerto. A frase que o ouvido leu como ataque ao adversário (a-luta-e-a-cena.js#
+       aEscolhaDoAtaque) marca no cartão a mesma escolha que o toque marcaria — a de atacar sem ser
+       visto, se ele ainda não viu o herói e o cartão a oferece; senão «Lutar» —, e o turno para aqui:
+       o veredito (o dado, o preço) vem antes do clique, e é o botão do cartão que resolve. */
+    try {
+      const epA = encontroPendenteRef.current;
+      if (epA && epA.fase === "escolha" && ouvido && ouvidoDoTurnoRef.current && !combateRef.current) {
+        const pA = fichaViva() || personagem || {};
+        const idA = aEscolhaDoAtaque(epA, ouvidoDoTurnoRef.current.leitura, escolhasDoEncontro(epA, { bonus: bonusDoEncontro(pA), moedas: pA.moedas || 0 }));
+        if (idA) {
+          setEntrada(""); apagarORascunho();
+          pushMsgs([{ autor: "jogador", texto: acao }, { autor: "sistema", texto: aLinhaDoAtaque(epA) }]);
+          setEscolhaNoEncontro(idA);
+          return;
+        }
+      }
+    } catch (e) { calou("Lote P · o ataque ao adversário do encontro", e); }
     /* UMA PORTA SÓ (23/11): com a leitura do ouvido, nenhuma porta antiga de troca abre — a resposta já é uma */
     const portasDeTroca = !ouvido;
     if (portasDeTroca) { try { registarABolsaDaFrase(acao); } catch (e) { calou("a bolsa da frase", e); } }
@@ -19340,7 +19361,11 @@ export default function Taverna() {
     try { anteriores = { jogador: fraseAnteriorDoJogador(mensagensRef.current), mestre: falasDoMestre(mensagensRef.current, 1)[0] || "" }; } catch (e) { calou("o ouvido · a conversa", e); anteriores = {}; }
     /* a casa: o que a taverna serve, pelos preços comuns do cenário e o fator do pouso */
     try { if (cidadeAtualRef.current && !jornadaRef.current && !masmorraRef.current && !foraDosMuros) casa = osPratosDaCasa((PRECOS_COMUNS || []).map((p) => ({ id: p.id, rx: p.rx, preco: precoComum(p.id, fatorDoPouso()) }))); } catch (e) { calou("o ouvido · a casa", e); casa = []; }
-    return { lugar: { nome: (lugarRef.current && lugarRef.current.nome) || cidadeAtualRef.current || "", tipo: (lugarRef.current && lugarRef.current.tipo) || "" }, pessoas, grupo: f0.grupo || [], bancas, ausentes, conhecidos, chao, anteriores, casa, ficha: f0 };
+    /* 01/12 (Lote P, 19.ª sessão, T35): quem está do outro lado do encontro aberto é presença por id
+       (a-luta-e-a-cena.js#osAdversariosDoEncontro) — o alvo de um ataque, nunca a companheira */
+    let adversarios = [];
+    try { if (!combateRef.current) adversarios = osAdversariosDoEncontro(encontroPendenteRef.current); } catch (e) { calou("o ouvido · o adversário do encontro", e); adversarios = []; }
+    return { lugar: { nome: (lugarRef.current && lugarRef.current.nome) || cidadeAtualRef.current || "", tipo: (lugarRef.current && lugarRef.current.tipo) || "" }, pessoas, grupo: f0.grupo || [], bancas, ausentes, conhecidos, chao, anteriores, casa, ficha: f0, adversarios };
   };
   /* ---------------- UMA PORTA SÓ (23/11, a décima sexta sessão) ----------------
      A sessão mediu a fiação do ouvido: 12 de 40 trocas com linha, ficha e prosa
@@ -20634,8 +20659,15 @@ export default function Taverna() {
     return a ? { a, elenco, p } : null;
   };
   /* o veredito do crime, o mesmo que o cartão do crime mostra */
+  /* 01/12 (Lote P, 19.ª sessão, T21): AS TESTEMUNHAS SÃO A PRESENÇA. Na toca do cemitério o veredito
+     disse que «Dagny, Ivarr o Silencioso, Bjorn da Foz estão vendo» — gente da estalagem: o crime lia a
+     régua antiga da cidade inteira (elencoDaCena). Quem vê é quem age aqui (quem-esta-aqui.js#quemAgeAqui,
+     a mesma presença do ouvido e da pauta); se a conta estoura, a de antes. */
+  const testemunhasAgora = (elenco) => {
+    try { return quemAgeAqui(quemAgora()); } catch (e) { calou("Lote P · as testemunhas da presença", e); return (elenco && elenco.aqui) || []; }
+  };
   const vereditoDoCrimeDe = (a, elenco, p) => {
-    const crimeCtx = { npcs: npcsRef.current, presentes: elenco.aqui || [], grupo: p.grupo || [], hostis: [], elenco: nomesDoElenco() };
+    const crimeCtx = { npcs: npcsRef.current, presentes: testemunhasAgora(elenco), grupo: p.grupo || [], hostis: [], elenco: nomesDoElenco() };
     const mundoCtx = { semente: sementeMundo(), mapa: mapaRef.current, cidade: cidadeDoMapa(cidadeAtualRef.current), genero: generoMundo(), lex: (mundoAtual() || {}).lexico, molde: moldeMundo(), noite: ehNoite(minutoRef.current), elencoCtx: contextoDoElenco() };
     return veredictoDoCrime(a, crimeCtx, mundoCtx);
   };
@@ -20695,7 +20727,7 @@ export default function Taverna() {
        dela, `lerCrime` leria a própria vítima como inimigo declarado e
        nunca veria o crime que acabou de acontecer. */
     try {
-      const crime = lerCrime(a, { npcs: npcsRef.current, presentes: elenco.aqui || [], grupo: p.grupo || [], hostis: [], elenco: nomesDoElenco() });
+      const crime = lerCrime(a, { npcs: npcsRef.current, presentes: testemunhasAgora(elenco), grupo: p.grupo || [], hostis: [], elenco: nomesDoElenco() });
       if (crime) {
         const cons = consequenciaDoCrime(crime, { semente: sementeMundo(), mapa: mapaRef.current, cidade: cidadeDoMapa(cidadeAtualRef.current), genero: generoMundo(), lex: (mundoAtual() || {}).lexico, molde: moldeMundo(), noite: ehNoite(minutoRef.current), elencoCtx: contextoDoElenco() });
         if (cons) {

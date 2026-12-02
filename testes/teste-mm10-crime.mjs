@@ -226,7 +226,11 @@ sec("8. lixo");
   t("(a) confirmar marca o ref e volta à mesma função; deixar não gasta turno", agressao.includes("crimeConfirmadoRef.current = true; declararAgressao(acao);") && agressao.includes("aoDeixar: () => { setCrimeVereditoPendente(null); pushMsgs("));
   /* MOVIDA em 04/11: a confirmação pode vir do cartão do crime (`jaNoCartao`, que já pôs a fala no log) ou do cartão da proposta (que não a pôs) — só a primeira cala a fala; a intenção fica: não duplica */
   t("(a) a confirmação não duplica a fala do jogador no log", agressao.includes("...(jaNoCartao ? [] : [{ autor: \"jogador\", texto: acao }]),") && agressao.includes("const jaConfirmado = jaNoCartao || vistoNaProposta;"));
-  t("(b) o crime em si: legítima defesa não conta (hostis vazio é quem já me atacou)", agressao.includes('lerCrime(a, { npcs: npcsRef.current, presentes: elenco.aqui || [], grupo: p.grupo || [], hostis: [], elenco: nomesDoElenco() })'));
+  /* MOVIDA em 01/12 (Lote P, 19.ª sessão, T21): as testemunhas deixaram de ser a régua antiga da cidade
+     (`elenco.aqui`) e passaram a ser a presença (`testemunhasAgora`: quem age aqui) — na toca do cemitério
+     o veredito dizia que a gente da estalagem estava vendo. A intenção fica: `hostis` vazio (quem já me
+     atacou é legítima defesa e não passa por aqui) */
+  t("(b) o crime em si: legítima defesa não conta (hostis vazio é quem já me atacou)", agressao.includes('lerCrime(a, { npcs: npcsRef.current, presentes: testemunhasAgora(elenco), grupo: p.grupo || [], hostis: [], elenco: nomesDoElenco() })'));
   t("(b) crime conhecido registra a lei e o elenco reage", agressao.includes("leiRef.current = registrarCrime(leiRef.current, cons, crime, diaRef.current);") && agressao.includes("elencoSaveRef.current = reacaoDoElenco(elencoSaveRef.current, crime, cons, diaRef.current);") && agressao.includes("crimeDoTurnoRef.current = cons.linhas;"));
   /* O BUG ACHADO NO JOGO VIVO (frontend, MM10, 30/09): "ataco Ivo" → "atacar
      mesmo assim" abria a luta, mas `lei.porCidade` ficava vazio no save. A

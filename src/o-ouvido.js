@@ -214,6 +214,15 @@ export const O_OUVIDO = Object.freeze({
   /* a forma manda (e não o ouvido) nestes subtipos: a régua em sombra mediu, subtipo a subtipo, que a
      forma acerta tanto quanto o ouvido ou mais (veja a-forma-da-troca.js e a suíte) */
   aFormaManda: Object.freeze(["comprar", "vender", "pagar", "dar", "pedir", "pegar", "furtar", "emprestar", "devolver", "subornar", "escambo", "cobrar"]),
+  /* 01/12 (Lote P, 19.ª sessão, T35): O ADVERSÁRIO É PRESENÇA. Com o cartão do encontro aberto, «disparo
+     um raio da varinha nela» foi lido como luta contra a companheira: o adversário não estava na cena do
+     ouvido, e o pronome retomou a única gente que havia. A cena do jogo traz agora quem está do outro lado
+     (`cena.adversarios`: [{ id, nome, ditos }], a-luta-e-a-cena.js#osAdversariosDoEncontro); estas são as
+     palavras comuns que o apontam (com o artigo que a frase der), e só valem quando há adversário em cena.
+     O pronome de um ataque retoma o adversário, nunca um aliado. */
+  adversario: Object.freeze({
+    genericos: Object.freeze(["criatura", "criaturas", "besta", "bestas", "bicho", "bichos", "monstro", "monstros", "fera", "feras", "inimigo", "inimigos", "inimiga", "inimigas", "coisa"]),
+  }),
 });
 
 /* ---------------- os verbos (a forma-base sem acento → família e subtipo) ----------------
@@ -345,13 +354,45 @@ function arrumarCena(cena) {
   /* 23/11 (etapa 8): quem deve a quem, pelo registro de posse — a cena do jogo o traz (`dividas`:
      [{ nome, id?, deveAoHeroi: [{ tipo, nome }], heroiDeve: [...] }]); a de exame não o traz */
   const dividas = arr(c.dividas).filter((d) => d && str(d.nome).trim());
-  return { dividas, pessoas, companheiro, ausentes, mortos, idsAusentes, idsMortos, carrega, coisas, moeda, catalogo, tipo: str(c.tipo), lugar: str(c.lugar), bancas, temFoco, foco, doCompanheiro };
+  /* 01/12 (Lote P): quem está do outro lado de um encontro aberto — presença por id, à parte da gente
+     (nunca candidato de troca); cada um com as palavras que o dizem (o nome de combate, o rótulo da mesa) */
+  const adversarios = arr(c.adversarios).filter((a) => a && str(a.nome).trim()).map((a) => ({
+    nome: str(a.nome).trim(), ...(a.id ? { id: str(a.id) } : {}),
+    ditos: [...new Set([a.nome, ...arr(a.ditos)].map((d) => palavrasDoNome(d)).filter((w) => w.length).map((w) => w.join(" ")))].map((d) => d.split(" ")),
+  }));
+  return { dividas, adversarios, pessoas, companheiro, ausentes, mortos, idsAusentes, idsMortos, carrega, coisas, moeda, catalogo, tipo: str(c.tipo), lugar: str(c.lugar), bancas, temFoco, foco, doCompanheiro };
 }
 const palavrasDoNome2 = (n) => sem(n).replace(/[^a-z0-9-]+/g, " ").trim().split(" ").filter(Boolean);
 
 /* ---------------- 3. ligar a frase à cena (as marcas) ---------------- */
 const ehNumero = (s) => /^\d+$/.test(s) || Object.prototype.hasOwnProperty.call(O_OUVIDO.numeros, s);
 const valorDe = (s) => (/^\d+$/.test(s) ? Number(s) : O_OUVIDO.numeros[s] || 0);
+
+/* 01/12 (Lote P): o adversário dito a partir da palavra i — por uma das palavras que o dizem (o nome de
+   combate, o rótulo da mesa: «o que desce ao anoitecer»), com as partículas da frase de permeio, ou pela
+   palavra comum que aponta quem está do outro lado («a criatura»). Sem adversário em cena, nada.
+   → { j, estado: "aqui", nome, id?, adversario: true } | null */
+function adversarioEm(toks, i, cn) {
+  if (!arr(cn.adversarios).length) return null;
+  let melhor = null;
+  for (const a of cn.adversarios) {
+    for (const w of a.ditos) {
+      if (!w.length || toks[i].s !== w[0]) continue;
+      let j = i + 1, k = 1;
+      while (k < w.length && j < toks.length) {
+        if (toks[j].s === w[k]) { j++; k++; continue; }
+        if (PART.includes(toks[j].s)) { j++; continue; }
+        break;
+      }
+      /* o nome inteiro, ou a cabeça dele sozinha («o lobo» é o Lobo Cinzento), se ela não é palavra de função */
+      const cabeca = k === 1 && w.length > 1 && w[0].length >= 3 && !O_OUVIDO.interrogativos.includes(w[0]) && !O_OUVIDO.artigos.includes(w[0]) && !O_OUVIDO.enchimento.includes(w[0]);
+      if ((k === w.length || cabeca) && (!melhor || j > melhor.j)) melhor = { j, a };
+    }
+  }
+  const a = melhor ? melhor.a : O_OUVIDO.adversario.genericos.includes(toks[i].s) ? cn.adversarios[0] : null;
+  if (!a) return null;
+  return { j: melhor ? melhor.j : i + 1, estado: "aqui", nome: a.nome, opcoes: [], adversario: true, ...(a.id ? { id: a.id } : {}) };
+}
 
 /* a pessoa dita a partir da palavra i: { j (fim exclusivo), estado, nome, opcoes, morto } | null */
 function pessoaEm(toks, i, cn) {
@@ -454,8 +495,8 @@ export function ligarACena(frase, cena) {
       const ehVerbo = (t === "conto" || t === "contos" || t === "cobre" || t === "troco") && (i === 0 || O_OUVIDO.enchimento.includes(toks[i - 1].s) || O_OUVIDO.clitico.includes(toks[i - 1].s) || O_OUVIDO.negacoes.includes(toks[i - 1].s) || /^[,"—]$/.test(toks[i - 1].s));
       if (!cs.length && !ehVerbo) { marcas.push({ i, j: i + 1, tipo: "MOEDA" }); i++; continue; }
     }
-    const p = Object.prototype.hasOwnProperty.call(O_OUVIDO.pronomes, t) ? null : pessoaEm(toks, i, cn);
-    if (p) { marcas.push({ i, j: p.j, tipo: "PESSOA", estado: p.estado, nome: p.nome, opcoes: p.opcoes, ...(p.id ? { id: p.id } : {}), ...(p.ids ? { ids: p.ids } : {}) }); i = p.j; continue; }
+    const p = Object.prototype.hasOwnProperty.call(O_OUVIDO.pronomes, t) ? null : (adversarioEm(toks, i, cn) || pessoaEm(toks, i, cn));
+    if (p) { marcas.push({ i, j: p.j, tipo: "PESSOA", estado: p.estado, nome: p.nome, opcoes: p.opcoes, ...(p.id ? { id: p.id } : {}), ...(p.ids ? { ids: p.ids } : {}), ...(p.adversario ? { adversario: true } : {}) }); i = p.j; continue; }
     if (Object.prototype.hasOwnProperty.call(O_OUVIDO.pronomes, t)) { marcas.push({ i, j: i + 1, tipo: "PRONOME", genero: O_OUVIDO.pronomes[t] }); i++; continue; }
     const cs = coisasEm(toks, i, cn);
     if (cs.length) {
@@ -967,6 +1008,8 @@ function ler(L, frase, pedeTroca, forcada) {
       if (objEhMoeda) ctx("trocar", "dar");
       else if (/^(em|no|na|contra|nele|nela)\b/.test(txtDps) && pessoaDepois) ctx("lutar");
       else if (pessoaDepois && /\b(em|no|na|contra)\s+<p>/.test(txtDpsP)) ctx("lutar");
+      /* 01/12 (Lote P): com adversário em cena, o que se atira «nele/nela» vai contra ele (o pronome é dele) */
+      else if (arr(cn.adversarios).length && /\b(nele|nela)\b/.test(txtDps)) ctx("lutar");
       else if (objDepois && objDepois.tipo === "minha" && dst) ctx("trocar", "dar");
       else if (objDepois && objDepois.tipo === "minha") ctx("usar");
       else ctx("agir");
@@ -1441,7 +1484,17 @@ function ler(L, frase, pedeTroca, forcada) {
     m = vocativo || primeiraPessoa(ks) || null;
     if (!m) {
       const pr = ks.map(marcaEm).find((x) => x && x.tipo === "PRONOME");
-      if (pr && ["convencer", "falar", "lutar"].includes(familia)) m = resolverPronome(ks, null, false);
+      /* 01/12 (Lote P): o pronome de um ataque com adversário em cena é o adversário — nunca o aliado que
+         o foco ou o «único candidato» dariam (T35: o raio «nela» foi para a companheira) */
+      const adv = familia === "lutar" && arr(cn.adversarios).length ? cn.adversarios[0] : null;
+      if (pr && adv) m = { tipo: "PESSOA", estado: "aqui", nome: adv.nome, opcoes: [], adversario: true, ...(adv.id ? { id: adv.id } : {}) };
+      else if (pr && ["convencer", "falar", "lutar"].includes(familia)) m = resolverPronome(ks, null, false);
+    }
+    /* e o aliado nunca é o alvo de um ataque quando há adversário em cena: o nome do companheiro numa
+       frase de luta («com a Lysa, disparo na criatura») não leva o golpe */
+    if (familia === "lutar" && arr(cn.adversarios).length && m && !m.adversario && m.tipo !== "PRONOME" && cn.companheiro && sem(m.nome) === sem(cn.companheiro)) {
+      const adv = marcas.find((x) => x.tipo === "PESSOA" && x.adversario);
+      if (adv) m = adv;
     }
     if (familia === "perguntar_ao_mestre" && m && m.estado === "aqui" && !vocativo) m = null;
     const desde = vk == null ? 0 : vk + 1;

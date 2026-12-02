@@ -294,6 +294,11 @@ export function aCenaDoOuvido(retrato) {
   };
   /* o foco da conversa só vai quando o retrato o traz (o jogo): sem ele, o pronome segue a regra de antes */
   if (Object.prototype.hasOwnProperty.call(r, "foco")) cena.foco = str(r.foco).trim() || null;
+  /* 01/12 (Lote P, 19.ª sessão, T35): quem está do outro lado de um encontro aberto é presença por id
+     (a-luta-e-a-cena.js#osAdversariosDoEncontro) — à parte da gente: nunca candidato de troca nem «de
+     quem?», e o alvo que o ouvido dá a um ataque. Sem encontro, a cena de sempre, byte a byte. */
+  const adversarios = arr(r.adversarios).filter((a) => obj(a) && nomeDe(a).trim()).map((a) => ({ nome: nomeDe(a).trim(), ...(idDe(a) ? { id: idDe(a) } : {}), ditos: arr(a.ditos).map(str).filter(Boolean) }));
+  if (adversarios.length) cena.adversarios = adversarios;
   return cena;
 }
 

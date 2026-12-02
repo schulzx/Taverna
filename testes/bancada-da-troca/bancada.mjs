@@ -108,7 +108,12 @@ async function medir(pag, infra, f) {
   await M.restaurar(pag, infra.portaVite, estadoDe(f.estado));
   const msRestaurar = Date.now() - tR;
   /* «[rolar]» no antes rola o dado que o cartão pede (24/11: o furto que prepara a medida) */
+  /* 01/12 (Lote P da 19.ª): `narracaoAntes` — a prosa que o Narrador de mentira devolve às frases do «antes»
+     (o figurante que o Narrador descreveu), pela ordem; o turno medido volta à narração fixa */
+  infra.narrador.fila.length = 0;
+  infra.narrador.fila.push(...(Array.isArray(f.narracaoAntes) ? f.narracaoAntes : []));
   for (const a of f.antes || []) { if (a === "[rolar]") { await M.rolar(pag); await M.esperarFim(pag); continue; } await M.digitar(pag, a); await M.esperarFim(pag); }
+  infra.narrador.fila.length = 0;
   const cartoesAntes = (await M.cartao(pag)) || [];
   const fichaAntes = await M.ficha(pag);
   const n0 = (await M.mensagens(pag)).length;
@@ -144,6 +149,8 @@ async function medir(pag, infra, f) {
   /* com cartão, o turno só corre ao confirmar: a linha do ouvido nasce depois do clique */
   if (!r.ouvido) { const oo = ouvidosDoConsole(pag); r.ouvido = oo.find((o) => o.frase === f.frase) || oo[0] || null; r.ouvidoDepoisDoCartao = !!r.ouvido; }
   r.fichaDepois = await M.ficha(pag);
+  /* 01/12 (Lote P da 19.ª): o cartão do encontro (um diálogo, sem data-momento) — a escolha marcada e se ele segue aberto */
+  r.encontro = await M.encontro(pag);
   /* 27/11 (Lote A da 18.ª): a PAUTA que o Narrador de mentira recebeu no turno medido (o último pedido dele) */
   r.pauta = aPautaDoPedido(infra.narrador.chamadas.slice(nPedidos0).filter((x) => x.pedido).map((x) => x.pedido).pop() || "");
   r.ms = Date.now() - tIni; r.msRestaurar = msRestaurar;

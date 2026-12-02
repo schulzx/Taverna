@@ -58,6 +58,7 @@ import { fichaDaPessoa } from "./gente-por-dentro.js";
 import { quemAtende } from "./elenco-do-lugar.js";
 import { oficioNoGenero } from "./nomes.js";
 import { ESTADO_SEM_VOLTA } from "./npcs.js";
+import { SO_DA_PROSA } from "./em-cena.js";
 import { catalogoDasListas, oNomeDitoDiz, candidatos, catalogoDoElenco, idDe, idNaPresenca, idsDaGente, QUEM_E_QUEM_DITO, rotuloDe, palavrasDoNome } from "./quem-e-quem.js";
 
 const ehObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
@@ -173,6 +174,22 @@ export function quemEstaAqui(estado) {
   let cat = null;
   try { cat = catalogoDoElenco({ gente: arr(e.gente), npcs: ehObj(e.npcs) ? e.npcs : {}, grupo, cidade, heroi: nomeDe(pers) }, e.pessoas); } catch { cat = null; }
   const fim = (id) => (id && cat && cat.alias && cat.alias[id]) || id;
+  /* 01/12 (Lote P, 19.ª sessão, T24): UMA PESSOA, UM ID NA PRESENÇA. O chip disse «Wystan, Wystan, de O
+     Posto Partido…»: a pessoa do passo chegou com um id que o catálogo não conhece (o do papel da quest),
+     a mesma Wystan do posto e do registo entrou com o id do catálogo, e o rótulo do homônimo separou as
+     duas. O id que a entrada traz vale se o catálogo o conhece (pelo alias, até ao fim); o que ele não
+     conhece cede ao id do catálogo para o nome, quando o nome dá uma pessoa só. Sem catálogo, ou com o
+     nome ambíguo, o id que veio. */
+  const conhece = (id) => !!id && !!cat && (Object.prototype.hasOwnProperty.call(cat.porId || {}, id) || Object.prototype.hasOwnProperty.call(cat.alias || {}, id));
+  const idCanonico = (x) => {
+    const dado = ehObj(x) && typeof x.id === "string" ? x.id.trim() : "";
+    if (dado && conhece(dado)) return fim(dado);
+    if (!cat) return dado;
+    let cs = [];
+    try { cs = candidatos(nomeDe(x), cat).filter((c) => c.porque !== "heroi"); } catch { cs = []; }
+    return cs.length === 1 ? fim(cs[0].id) : dado;
+  };
+  const canonico = (x) => { if (!ehObj(x) || typeof x.id !== "string" || !x.id) return x; const id = idCanonico(x); return id && id !== x.id ? { ...x, id } : x; };
   let idsG = [];
   try { idsG = idsDaGente(arr(e.gente).map((g) => (ehObj(g) ? g : { nome: g })), cidade); } catch { idsG = []; }
   const idDaGenteEm = (p) => { const i = arr(e.gente).indexOf(p); return i >= 0 ? fim(idsG[i] || "") : ""; };
@@ -239,7 +256,7 @@ export function quemEstaAqui(estado) {
     if (r && r !== n.papel) aqui[i] = { ...n, papel: r };
   }
   /* a pessoa do passo, e a da carta com o herói no sítio dela */
-  const doPasso = arr(e.doPasso).filter((x) => ehObj(x) && nomeDe(x));
+  const doPasso = arr(e.doPasso).filter((x) => ehObj(x) && nomeDe(x)).map(canonico);
   if (L) {
     let cartas = [];
     try { cartas = pessoasDasCartas(e.quadros, { npcs: e.npcs, gente: e.gente }); } catch { cartas = []; }
@@ -304,7 +321,7 @@ export function quemEstaAqui(estado) {
   const usados = new Set();
   const comId = (x, id0) => {
     if (!ehObj(x)) return x;
-    if (typeof x.id === "string" && x.id) { usados.add(x.id); return x; }
+    if (typeof x.id === "string" && x.id) { const y = canonico(x); usados.add(y.id); return y; }
     const id = id0 || idNaPresenca(nomeDe(x), cat, { usados });
     usados.add(id);
     return { ...x, id };
@@ -473,11 +490,12 @@ export function aPresencaUnica(q, ctx) {
   try { age = quemAgeAqui(x); } catch { age = []; }
   const aqui = balde(age, true, (n) => ({ papel: str(n.papel), deOnde: str(n.deOnde || "") }));
   for (const p of aqui) aquiIds.push(p.id);
-  const daTela = balde(arr(c.tela), false, (n) => ({ papel: str(ehObj(n) ? n.papel || n.rotulo : ""), deOnde: "tela" }));
+  /* 01/12 (Lote P): o que só a prosa trouxe nunca é presença (quemATelaPoeEmCena), venha a tela de onde vier */
+  const daTela = balde(arr(c.tela).filter((n) => !(ehObj(n) && SO_DA_PROSA.deOnde.includes(str(n.deOnde)))), false, (n) => ({ papel: str(ehObj(n) ? n.papel || n.rotulo : ""), deOnde: "tela" }));
   aqui.push(...daTela);
   for (const p of daTela) aquiIds.push(p.id);
   /* a tela inteira, também com quem já estava (a leitura de presentesDaTela) */
-  const tela = arr(c.tela).map((n) => { const nome = nomeDe(n); const a = aqui.find((p) => p.nome === nome); return nome ? Object.freeze({ id: a ? a.id : idDaEntrada(n, false), nome }) : null; }).filter(Boolean);
+  const tela = arr(c.tela).filter((n) => !(ehObj(n) && SO_DA_PROSA.deOnde.includes(str(n.deOnde)))).map((n) => { const nome = nomeDe(n); const a = aqui.find((p) => p.nome === nome); return nome ? Object.freeze({ id: a ? a.id : idDaEntrada(n, false), nome }) : null; }).filter(Boolean);
   const grupo = grupoObj.map((g, i) => Object.freeze({ id: fim(arr(x.gruposIds)[i] || idDe(g, "grupo")), nome: nomeDe(g) }));
   for (const g of grupo) vistos.add(g.id);
   const comIdDe = (lista) => arr(lista).filter((n) => ehObj(n) && nomeDe(n)).map((n) => Object.freeze({ id: n.id ? fim(n.id) : idDaEntrada(n, false), nome: nomeDe(n) }));
@@ -562,6 +580,21 @@ export function linhaDeQuemNaoEsta(q, ctx) {
 export function contextoDeQuemEsta(q) {
   const x = ehObj(q) ? q : {};
   return { presentes: arr(x.aqui), longe: arr(x.longe), doPasso: arr(x.doPasso), doSitio: arr(x.doSitio), foraDaCidade: !!x.fora, postosLonge: arr(x.postosLonge) };
+}
+
+/* QUEM A TELA PÕE EM CENA (01/12/2026, Lote P, 19.ª sessão, T5)
+   «De quem você pede a caneca? 1. Ivarr · 2. Bjorn · 3. Mulher do balcão
+   secando · 4. Homem»: a gente sem nome que o Narrador descreveu entrou na
+   presença com o texto cortado, e virou candidata de troca. A lista da cena
+   (em-cena.js#montarEmCena) guarda o que só a prosa trouxe (`deOnde:
+   "prosa"`, SO_DA_PROSA) para a frase poder apontá-lo — mas a lei de 13/11 é
+   «nada entra pela IA»: o figurante da prosa não tem id, não é presença, não
+   é candidato de troca nem testemunha. Esta é a leitura que a presença faz
+   da lista: a gente à vista, sem o que só a prosa trouxe.
+   lista: [{ tipo, nome, aqui, deOnde, id? }] → [{ nome, id? }] */
+export function quemATelaPoeEmCena(lista) {
+  return arr(lista).filter((x) => ehObj(x) && x.tipo === "pessoa" && x.aqui && nomeDe(x) && !SO_DA_PROSA.deOnde.includes(str(x.deOnde)))
+    .map((x) => ({ nome: nomeDe(x) }));
 }
 
 /* ============================================================

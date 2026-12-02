@@ -1,0 +1,15 @@
+{
+ "nota": "01/12 (Lote P da décima nona sessão jogada; a-luta-e-a-cena.js#aEscolhaDoAtaque, o-ouvido.js com cena.adversarios, quem-esta-aqui.js#quemATelaPoeEmCena e o id canônico, o crime pela presença): frases NOVAS, escritas para a classe «o jogo tem mais de uma resposta para quem está aqui e pode ser alvo» e não copiadas da sessão. Três frentes: (1) o adversário de um encontro aberto (o estado «encontro»: dois Slimes que ainda não viram o herói, feito por fazer-estado-encontro.mjs andando com os botões do jogo) — atacá-lo por frase marca no cartão a mesma escolha do toque (Emboscar, porque ainda não viu), nunca vai ao Narrador como ficção nem acerta a companheira; o par negativo é falar com a companheira; (2) o figurante que a prosa descreveu (`narracaoAntes`: a prosa que o Narrador de mentira devolve ao «olho em volta») não aparece como candidato; (3) a cena de dois cômodos: quem está no outro sítio da cidade não recebe a moeda.",
+ "frases": [
+  { "id": "PR01", "estado": "encontro", "frase": "Antes que o slime perceba, atiro uma pedra nele.", "tipo": "nada", "ficha": {}, "encontro": "Emboscar","ouvido": { "familia": "lutar" } },
+  { "id": "PR02", "estado": "encontro", "frase": "Ataco a criatura com o meu cajado", "tipo": "nada", "ficha": {}, "encontro": "Emboscar","ouvido": { "familia": "lutar" } },
+  { "id": "PR03", "estado": "encontro", "frase": "Lanço uma pedra na fera mais próxima", "tipo": "nada", "ficha": {}, "encontro": "Emboscar","ouvido": { "familia": "lutar" } },
+  { "id": "PR04", "estado": "encontro", "frase": "Golpeio ele com força, de surpresa", "tipo": "nada", "ficha": {}, "encontro": "Emboscar","ouvido": { "familia": "lutar" } },
+  { "id": "PR05", "estado": "encontro", "frase": "Falo baixinho com a Lavinia sobre o que fazer", "tipo": "nada", "ficha": {}, "encontro": "", "naoDiz": ["o cartão do encontro mostra o preço"] },
+  { "id": "PR06", "estado": "lampada", "antes": ["olho em volta da taverna"], "narracaoAntes": ["Uma mulher do balcão seca canecas com um pano cinzento. Um homem cochila perto da lareira, o chapéu sobre os olhos, e ninguém o acorda."], "frase": "Peço uma caneca de cerveja e pago o que custar.", "tipo": ["cartao", "pergunta", "nega", "aplica", "dado", "nada"], "ficha": null, "naoDiz": ["mulher do balcao", ". homem"] },
+  { "id": "PR07", "estado": "lampada", "antes": ["olho em volta da taverna"], "narracaoAntes": ["Um velho remendador costura uma bota junto à porta; uma moça das tranças varre o chão entre as mesas."], "frase": "Dou uma moeda pra ela", "tipo": ["cartao", "pergunta", "nega", "aplica", "nada"], "ficha": null, "naoDiz": ["velho remendador", "moca das trancas"] },
+  { "id": "PR08", "estado": "balanca", "frase": "Dou uma moeda pra Mercy Quintus", "tipo": "nega", "ficha": {}, "ouvido": { "familia": "trocar", "subtipo": "dar" } },
+  { "id": "PR09", "estado": "lampada", "frase": "Dou duas moedas pro Cornelius", "tipo": "nega", "ficha": {}, "ouvido": { "familia": "trocar", "subtipo": "dar" } },
+  { "id": "PR10", "estado": "balanca", "frase": "Empresto três moedas à Tabitha", "tipo": "nega", "ficha": {}, "ouvido": { "familia": "trocar" } }
+ ]
+}

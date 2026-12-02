@@ -2,7 +2,7 @@
    Regra da bancada: confiar no DOM e no estado (localStorage), nunca em foto.
    A ficha sai do save que o próprio jogo grava; as linhas de sistema, do mesmo
    save (autor «sistema»); os cartões, do DOM (botões). */
-import { LER_FICHA, LER_MENSAGENS, LER_CARTAO, ABRIR_PROPOSTA, CLICAR_CONFIRMAR, CLICAR_BOTAO, ESTA_OCUPADO, CAMPO_PRONTO, ENVIAR_FRASE, LER_PERGUNTA, LER_EM_CENA } from "./pagina.mjs";
+import { LER_FICHA, LER_MENSAGENS, LER_CARTAO, ABRIR_PROPOSTA, CLICAR_CONFIRMAR, CLICAR_BOTAO, ESTA_OCUPADO, CAMPO_PRONTO, ENVIAR_FRASE, LER_PERGUNTA, LER_EM_CENA, LER_ENCONTRO } from "./pagina.mjs";
 
 const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
 export { dorme };
@@ -33,6 +33,7 @@ export const mensagens = async (pag) => JSON.parse(await pag.avaliar(LER_MENSAGE
 export const cartao = async (pag) => JSON.parse(await pag.avaliar(LER_CARTAO));
 export const pergunta = async (pag) => JSON.parse(await pag.avaliar(LER_PERGUNTA));
 export const emCena = async (pag) => JSON.parse(await pag.avaliar(LER_EM_CENA));
+export const encontro = async (pag) => JSON.parse(await pag.avaliar(LER_ENCONTRO));
 
 /* espera o turno acabar: nada «preparando», as mensagens quietas e o cartão (se
    houver) estável — por `calmo` leituras seguidas. Devolve o motivo da saída. */

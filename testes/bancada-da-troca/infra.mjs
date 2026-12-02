@@ -43,6 +43,10 @@ const fraseDoPedido = (j) => { const m = String((((j.messages || [])[0]) || {}).
    ({ narrativa, ... }); a tarefa «leve» (Juiz, cronista…) recebe um objeto vazio. */
 export function subirNarradorDeMentira(porta, { leitora = false } = {}) {
   const chamadas = [];
+  /* 01/12 (Lote P da 19.ª): a narração de uma frase de preparo (`narracaoAntes` no lote) — a prosa que o
+     Narrador de verdade teria escrito (o figurante que ele descreveu), servida uma vez, pela ordem; vazia,
+     a narração fixa de sempre */
+  const fila = [];
   const gravacoes = leitora ? asGravacoesDaLeitora() : null;
   const daLeitora = { pedidos: 0, gravadas: 0 };
   const servidor = http.createServer((req, res) => {
@@ -67,14 +71,14 @@ export function subirNarradorDeMentira(porta, { leitora = false } = {}) {
         if (g !== undefined) daLeitora.gravadas++;
         texto = !gravacoes ? NARRACAO_FIXA : g !== undefined ? g : "";
         chamadas[chamadas.length - 1].leitora = { frase: f, resposta: texto };
-      } else if (j.formato === "json") texto = j.tarefa && j.tarefa !== "narrador" ? "{}" : JSON.stringify({ narrativa: NARRACAO_FIXA, mudancas: {} });
+      } else if (j.formato === "json") texto = j.tarefa && j.tarefa !== "narrador" ? "{}" : JSON.stringify({ narrativa: fila.length ? fila.shift() : NARRACAO_FIXA, mudancas: {} });
       else texto = NARRACAO_FIXA;
       res.end(JSON.stringify({ texto, provedor: "bancada", uso: { entrada: 0, saida: 0, cache: 0 } }));
     });
   });
   return new Promise((ok, falha) => {
     servidor.once("error", falha);
-    servidor.listen(porta, "127.0.0.1", () => ok({ chamadas, daLeitora, parar: () => new Promise((r) => servidor.close(r)) }));
+    servidor.listen(porta, "127.0.0.1", () => ok({ chamadas, daLeitora, fila, parar: () => new Promise((r) => servidor.close(r)) }));
   });
 }
 

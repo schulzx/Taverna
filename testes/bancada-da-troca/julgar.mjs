@@ -214,8 +214,17 @@ export function comparar(f, r) {
   const sobramNaPauta = (Array.isArray(f.semPauta) ? f.semPauta : []).filter((s) => pautaLida.includes(norm(s)));
   for (const s of faltamNaPauta) motivos.push(`pauta: esperava «${s}» na pauta do Narrador`);
   for (const s of sobramNaPauta) motivos.push(`pauta: «${s}» não podia estar na pauta do Narrador`);
+  /* 01/12 (Lote P da 19.ª): `naoDiz` — o que NÃO pode aparecer em resposta nenhuma do sistema no turno medido
+     (as linhas, a pergunta, os cartões): o figurante da prosa como candidato. `encontro` — a escolha que o cartão
+     do encontro tem de ter marcada depois da frase (o ataque por frase vai ao mesmo lugar que o toque). Só o lote
+     que os declara os usa. */
+  const tudoDito = norm([...textos, r.pergunta || "", ...(r.cartoes || []).map((c) => c.texto || "")].join(" | "));
+  const ditosProibidos = (Array.isArray(f.naoDiz) ? f.naoDiz : []).filter((s) => tudoDito.includes(norm(s)));
+  for (const s of ditosProibidos) motivos.push(`naoDiz: «${s}» apareceu na resposta`);
+  const encontroErrado = f.encontro !== undefined && norm((r.encontro && r.encontro.marcada) || "") !== norm(f.encontro || "");
+  if (encontroErrado) motivos.push(`encontro: esperava a escolha «${f.encontro}» marcada, veio ${JSON.stringify(r.encontro)}`);
   return {
-    ok: tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
+    ok: tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
     deltaTexto: textoDoDelta(obs), motivos,
   };
 }

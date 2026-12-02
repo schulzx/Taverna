@@ -59,5 +59,10 @@ window.__FR=${JSON.stringify(frase)};
 const set=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value").set;set.call(ta,${JSON.stringify(frase)});ta.dispatchEvent(new Event("input",{bubbles:true}));
 const b=document.querySelector('button[aria-label="Agir"]');if(!b)return "sem botao";b.click();return "enviou"})()`;
 
+/* 01/12 (Lote P da 19.ª): o cartão do encontro na estrada (painel-encontro.jsx: um diálogo «Na estrada: …» com as
+   escolhas em role=radio) — aberto ou não, e a escolha marcada (o rótulo, a primeira parte do aria-label) */
+export const LER_ENCONTRO = R`(()=>{const d=document.querySelector('section[role="dialog"][aria-label^="Na estrada"]');if(!d)return JSON.stringify(null);
+const m=d.querySelector('[role="radio"][aria-checked="true"]');return JSON.stringify({aberto:true,marcada:m?String(m.getAttribute("aria-label")||"").split(",")[0].trim():null})})()`;
+
 /* quem o jogo diz estar «em cena» (a gaveta) */
 export const LER_EM_CENA = R`(()=>{const b=Array.from(document.querySelectorAll("button")).map(b=>b.getAttribute("aria-label")||"").find(x=>/^Em cena:/.test(x));return JSON.stringify(b||"")})()`;
