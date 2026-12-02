@@ -154,7 +154,12 @@ sec("§4 a fiação do App");
   const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
   t("a frase diante do cartão corre antes das portas, dentro de calou", /if \(!acao\.startsWith\("\/"\) && !combateRef\.current && aFraseNoCartaoAgora\(acao\)\) return;/.test(app) && app.includes("lote Q · o cartão no turno"));
   const i = app.indexOf("const aFraseNoCartaoAgora = (acao) => {");
-  t("…pelo que o ouvido leu (a família, o alvo) e a perícia do catálogo, e o toque de sempre", i > 0 && /aEscolhaDoCartaoPelaFrase\(ep, \{ familia: leitura \? leitura\.familia : "", alvo: leitura \? oAlvoDaLeitura\(leitura\) : null, pericia \}\)/.test(app.slice(i, i + 1400)) && /escolherNoEncontro\(id\)/.test(app.slice(i, i + 1400)));
+  /* MOVIDA (01/12, a junção dos lotes Q e P): a frase resolvia a escolha na hora
+     (`escolherNoEncontro(id)`), enquanto o ataque por frase, nascido no mesmo dia no lote P, só a
+     marcava no cartão. Uma ação, uma forma: a frase MARCA (`setEscolhaNoEncontro(id)`), com a linha
+     da tabela, e o botão do cartão resolve — o veredito antes do clique. A intenção da asserção (a
+     frase chega ao cartão pelo que o sistema leu) fica; muda o que ela faz ao chegar. */
+  t("…pelo que o ouvido leu (a família, o alvo) e a perícia do catálogo, e marca a escolha no cartão", i > 0 &&/aEscolhaDoCartaoPelaFrase\(ep, \{ familia: leitura \? leitura\.familia : "", alvo: leitura \? oAlvoDaLeitura\(leitura\) : null, pericia \}\)/.test(app.slice(i, i + 1400)) && /setEscolhaNoEncontro\(id\)/.test(app.slice(i, i + 1800)) && /A_FRASE_DIANTE_DO_CARTAO\.marcada/.test(app.slice(i, i + 1800)) && !/escolherNoEncontro\(id\)/.test(app.slice(i, i + 1800)));
   t("o cartão do confronto fora do covil fecha (recuo, nada escrito)", /if \(ep && oConfrontoForaDoCovil\(ep, ondeDoPasso\(\)\)\) \{ pousarOEncontro\(null\); return; \}/.test(app));
   t("a partida com o cartão por decidir diz quem está à frente", /texto: aLinhaDoEncontroAFrente\(encontroPendenteRef\.current\)/.test(app) && !app.includes(`texto: "Há alguma coisa na estrada à frente: primeiro, o que você faz?"`));
   t("o cômodo tem o tipo do prédio onde está (o chão da luta)", /\(l\.dentroDe \? locs\.find\(\(x\) => x && semNome\(x\.nome\) === semNome\(l\.dentroDe\)\) : null\)/.test(app));

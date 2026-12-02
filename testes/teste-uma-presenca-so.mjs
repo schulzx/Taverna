@@ -142,10 +142,14 @@ sec("§6 a fiação no App");
   const corpo = (ini, n = 4000) => { const i = APP.indexOf(ini); return i < 0 ? "" : APP.slice(i, i + n); };
   const ret = APP.slice(APP.indexOf("const retratoDoOuvido = () => {"), APP.indexOf("/* ---------------- UMA PORTA SÓ (23/11"));
   t("o retrato do ouvido leva o adversário do encontro aberto (fora da luta, em calou)", /adversarios = osAdversariosDoEncontro\(encontroPendenteRef\.current\)/.test(ret) && /ficha: f0, adversarios \}/.test(ret) && /calou\("o ouvido · o adversário do encontro"/.test(ret));
-  const ag = corpo("const agirInterno = (texto) => {", 20000);
+  /* MOVIDA (01/12, a junção com o lote Q): a janela era de 20 mil caracteres, e a jogada oferecida
+     do lote Q entrou antes do ouvido e empurrou as portas de troca para fora dela. Mede-se a mesma
+     ordem numa janela maior. */
+  const ag = corpo("const agirInterno = (texto) => {", 40000);
   const iOuvido = ag.indexOf("ouvido = ouvirAFrase(acao)");
   const iAtaque = ag.indexOf("aEscolhaDoAtaque(epA, ouvidoDoTurnoRef.current.leitura");
-  const iPortas = ag.indexOf("const portasDeTroca = !ouvido;");
+  /* o lote Q acrescentou uma condição à mesma linha (`!ouvido && !jogadaFeita`): acha-se pelo começo dela */
+  const iPortas = ag.indexOf("const portasDeTroca = !ouvido");
   t("o ataque por frase lê a leitura do ouvido e vem antes das portas de troca", iOuvido > 0 && iAtaque > iOuvido && iPortas > iAtaque, JSON.stringify({ iOuvido, iAtaque, iPortas }));
   const blocoA = ag.slice(iAtaque, iPortas);
   t("marca a escolha no cartão e o turno para (o veredito antes do clique)", /setEscolhaNoEncontro\(idA\);\s*return;/.test(blocoA) && /aLinhaDoAtaque\(epA\)/.test(blocoA) && /calou\("Lote P · o ataque ao adversário do encontro"/.test(blocoA));

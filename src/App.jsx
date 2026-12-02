@@ -491,7 +491,7 @@ import { empurrar, TABELA_DA_DISPUTA } from "./disputa.js";
 import { chaoDaLuta, vistasDaLuta, combateDoSave, entidadesDaLuta, feridasNaLuta, feridasDoChao, linhaDoChao, alturasNaMesa, objetosNaMesa, reacoesNaMesa, previsaoDoEmpurraoNaMesa } from "./motor/o-chao-na-mesa.js";
 import { letreiroDaReacao } from "./batalha-na-tela.js";
 import { CartaoDoEncontro, SinalNaFolha, EntradaNaMesa } from "./painel-encontro.jsx";
-import { oConfrontoAqui, oLivroDoEncontro, aChaveDoConfronto, aFichaDoEncontrado, aDerrotaNoConfronto, garantirAlertas, aEscolhaDoCartaoPelaFrase, oConfrontoForaDoCovil, aLinhaDoEncontroAFrente } from "./o-confronto-da-quest.js";
+import { oConfrontoAqui, oLivroDoEncontro, aChaveDoConfronto, aFichaDoEncontrado, aDerrotaNoConfronto, garantirAlertas, aEscolhaDoCartaoPelaFrase, oConfrontoForaDoCovil, aLinhaDoEncontroAFrente, A_FRASE_DIANTE_DO_CARTAO } from "./o-confronto-da-quest.js";
 /* lote Q (01/12): a oferta do quadro leva a própria intenção até ao dado */
 import { aJogadaDoCaminho, aJogadaNaVez, aJogadaNoTurno, aCartaDaJogada, aCartaDaJogadaEmJogo, aConversaComQuemSabe, oQuadroComOnde } from "./a-jogada-oferecida.js";
 /* S10b (13/10): a arma da classe na mão da ficha nova — só na criação */
@@ -19002,8 +19002,11 @@ export default function Taverna() {
       try { const vP = lerAcao(acao, ctxDesafio()); pericia = vP && vP.tipo === "teste" ? vP.pericia || "" : ""; } catch (er) { pericia = ""; }
       const id = aEscolhaDoCartaoPelaFrase(ep, { familia: leitura ? leitura.familia : "", alvo: leitura ? oAlvoDaLeitura(leitura) : null, pericia });
       if (!id) return false;
-      pushMsgs([{ autor: "jogador", texto: acao }]);
-      escolherNoEncontro(id);
+      /* 01/12 (a junção dos lotes Q e P): a frase marca a escolha, e o botão do cartão a resolve — a
+         mesma forma do toque e do ataque por frase. Antes a frase rolava o dado na hora, sem o clique. */
+      setEntrada(""); apagarORascunho();
+      pushMsgs([{ autor: "jogador", texto: acao }, { autor: "sistema", texto: A_FRASE_DIANTE_DO_CARTAO.marcada }]);
+      setEscolhaNoEncontro(id);
       return true;
     } catch (e) { calou("lote Q · a frase diante do cartão", e); return false; }
   };
