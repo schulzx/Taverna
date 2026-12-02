@@ -181,6 +181,18 @@ export function aEscolhaDoAtaque(estado, leitura, escolhas) {
     if (!adv) return null;
     const ehEle = alvo.id && adv.id ? alvo.id === adv.id : adv.ditos.some((d) => sem(d) === sem(alvo.nome));
     if (!ehEle && !eOAdversario(estado, alvo)) return null;
+    return aEscolhaDeAtacar(estado, escolhas);
+  } catch { return null; }
+}
+
+/* aEscolhaDeAtacar(estado, escolhas) → o id da escolha do cartão que um ataque
+   é: a de atacar sem ser visto, se o adversário ainda não viu o herói e o
+   cartão a oferece; senão «Lutar» (se disponível, ou sem lista); senão null.
+   01/12 (a 20.ª sessão): à parte, para o ataque reconhecido pelo que o herói
+   empunha (o-confronto-da-quest.js#oCartaoDianteDaFrase) ir ao MESMO lugar. */
+export function aEscolhaDeAtacar(estado, escolhas) {
+  try {
+    if (!obj(estado) || estado.fase !== "escolha") return null;
     const lista = arr(escolhas).filter(obj);
     const pode = (id) => lista.some((e) => e.id === id && e.disponivel !== false);
     if (estado.quemViu === "heroi" && pode(O_ATAQUE_AO_ENCONTRO.porVer)) return O_ATAQUE_AO_ENCONTRO.porVer;

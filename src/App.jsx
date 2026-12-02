@@ -480,7 +480,7 @@ import { chegadaDaViagem, perigoDoTrecho } from "./partida.js";
    a intenção do inimigo anunciada, a previsão do golpe e as peças do encontro */
 import { oEncontroNaEstrada, avistar, escolhasDoEncontro, resolverEscolha, pautaDoEncontro, ESCOLHAS_DO_ENCONTRO } from "./encontro-na-estrada.js";
 /* C2b (29/11): a luta é a cena — a surpresa que a frase desfaz e o desfecho na linha da essência */
-import { oEncontroDianteDoTurno, oAlvoDaLeitura, aLinhaDaEssencia, osAdversariosDoEncontro, aEscolhaDoAtaque, aLinhaDoAtaque } from "./a-luta-e-a-cena.js";
+import { oEncontroDianteDoTurno, oAlvoDaLeitura, aLinhaDaEssencia, osAdversariosDoEncontro } from "./a-luta-e-a-cena.js";
 import { intencoesDaRodada, balancoDasIntencoes } from "./intencao.js";
 import { previsaoDoHeroi } from "./previsao.js";
 /* CB lote 3 (10/11): a altura, o chão que reage, o cenário que se usa e o
@@ -491,7 +491,8 @@ import { empurrar, TABELA_DA_DISPUTA } from "./disputa.js";
 import { chaoDaLuta, vistasDaLuta, combateDoSave, entidadesDaLuta, feridasNaLuta, feridasDoChao, linhaDoChao, alturasNaMesa, objetosNaMesa, reacoesNaMesa, previsaoDoEmpurraoNaMesa } from "./motor/o-chao-na-mesa.js";
 import { letreiroDaReacao } from "./batalha-na-tela.js";
 import { CartaoDoEncontro, SinalNaFolha, EntradaNaMesa } from "./painel-encontro.jsx";
-import { oConfrontoAqui, oLivroDoEncontro, aChaveDoConfronto, aFichaDoEncontrado, aDerrotaNoConfronto, garantirAlertas, aEscolhaDoCartaoPelaFrase, oConfrontoForaDoCovil, aLinhaDoEncontroAFrente, A_FRASE_DIANTE_DO_CARTAO } from "./o-confronto-da-quest.js";
+import { oConfrontoAqui, oLivroDoEncontro, aChaveDoConfronto, aFichaDoEncontrado, aDerrotaNoConfronto, garantirAlertas, oCartaoDianteDaFrase, oConfrontoForaDoCovil, aLinhaDoEncontroAFrente } from "./o-confronto-da-quest.js";
+import { oArmamentoDaFicha } from "./o-que-o-heroi-empunha.js";
 /* lote Q (01/12): a oferta do quadro leva a própria intenção até ao dado */
 import { aJogadaDoCaminho, aJogadaNaVez, aJogadaNoTurno, aCartaDaJogada, aCartaDaJogadaEmJogo, aConversaComQuemSabe, oQuadroComOnde } from "./a-jogada-oferecida.js";
 /* S10b (13/10): a arma da classe na mão da ficha nova — só na criação */
@@ -14999,30 +15000,16 @@ export default function Taverna() {
         jogadaFeita = rj === "gesto";
       }
     } catch (e) { calou("lote Q · a jogada no turno", e); jogadaFeita = false; }
+    /* 01/12 (a 20.ª sessão): com o cartão do encontro na escolha, a frase ou é uma escolha dele, ou o
+       encontro espera — antes do ouvido e das portas, que resolveriam a frase como ficção */
+    try { if (!jogadaFeita && !acao.startsWith("/") && !acao.startsWith("[") && !combateRef.current && oCartaoDianteDaFraseAgora(acao)) return; } catch (e) { calou("o cartão espera · no turno", e); }
     let ouvido = null;
     if (mestreVivoLigado()) {
       try { if (!jogadaFeita) ouvido = ouvirAFrase(acao); } catch (e) { calou("Mestre vivo · o ouvido", e); ouvido = null; ouvidoDoTurnoRef.current = null; }
     }
     if (ouvido && ouvido.parou) return;
-    /* 01/12 (Lote P, 19.ª sessão, T35): O ATAQUE AO ADVERSÁRIO É A ESCOLHA DO CARTÃO. «Disparo um raio
-       nela» com o cartão do encontro aberto ia ao Narrador como ficção, sem dado nem luta, e a prosa
-       narrou o acerto. A frase que o ouvido leu como ataque ao adversário (a-luta-e-a-cena.js#
-       aEscolhaDoAtaque) marca no cartão a mesma escolha que o toque marcaria — a de atacar sem ser
-       visto, se ele ainda não viu o herói e o cartão a oferece; senão «Lutar» —, e o turno para aqui:
-       o veredito (o dado, o preço) vem antes do clique, e é o botão do cartão que resolve. */
-    try {
-      const epA = encontroPendenteRef.current;
-      if (epA && epA.fase === "escolha" && ouvido && ouvidoDoTurnoRef.current && !combateRef.current) {
-        const pA = fichaViva() || personagem || {};
-        const idA = aEscolhaDoAtaque(epA, ouvidoDoTurnoRef.current.leitura, escolhasDoEncontro(epA, { bonus: bonusDoEncontro(pA), moedas: pA.moedas || 0 }));
-        if (idA) {
-          setEntrada(""); apagarORascunho();
-          pushMsgs([{ autor: "jogador", texto: acao }, { autor: "sistema", texto: aLinhaDoAtaque(epA) }]);
-          setEscolhaNoEncontro(idA);
-          return;
-        }
-      }
-    } catch (e) { calou("Lote P · o ataque ao adversário do encontro", e); }
+    /* 01/12 (a 20.ª sessão): o ataque ao adversário do encontro por frase (Lote P) mora no portão do
+       cartão, acima do ouvido (oCartaoDianteDaFraseAgora) — com o cartão na escolha, a frase não chega aqui. */
     /* UMA PORTA SÓ (23/11): com a leitura do ouvido, nenhuma porta antiga de troca abre — a resposta já é uma */
     const portasDeTroca = !ouvido && !jogadaFeita;
     if (portasDeTroca) { try { registarABolsaDaFrase(acao); } catch (e) { calou("a bolsa da frase", e); } }
@@ -15293,9 +15280,8 @@ export default function Taverna() {
         if (mv && !mv.rola) { const pa = pautaDoMomento(mv); if (pa) porNaPautaDoTurno(pa); }
       } catch (e) { calou("Mestre vivo · o destino e a resposta", e); }
     }
-    /* lote Q (01/12, a 19.ª sessão): a frase diante do cartão do encontro, e a
-       jogada que o quadro ofereceu — antes das portas, que relêem a frase */
-    try { if (!acao.startsWith("/") && !combateRef.current && aFraseNoCartaoAgora(acao)) return; } catch (e) { calou("lote Q · o cartão no turno", e); }
+    /* lote Q (01/12, a 19.ª sessão): a conversa com quem sabe (a frase diante do cartão do encontro
+       mora agora no portão acima do ouvido) — antes das portas, que relêem a frase */
     try { if (!jogadaFeita && !acao.startsWith("/") && !combateRef.current && !encontroPendenteRef.current && !escolhaPendenteRef.current && aConversaComQuemSabeAgora(acao)) return; } catch (e) { calou("lote Q · a conversa no turno", e); }
     /* AS PEÇAS, FASE B (17/11, src/pecas/no-jogo.js): com a quest da prova
        aberta e o interruptor ligado, a frase encaixa na peça ANTES das portas.
@@ -18988,27 +18974,44 @@ export default function Taverna() {
       return !!ficha && resolverAJogada(acao, ficha, qs, onde) === "resolvido";
     } catch (e) { calou("lote Q · a conversa com quem sabe", e); return false; }
   };
-  /* lote Q (01/12): A FRASE DIANTE DO CARTÃO. Com o cartão do encontro aberto,
-     a frase que o sistema lê como uma das escolhas (a família do ouvido, a
-     perícia do catálogo; o alvo, se há, é quem está do outro lado) é essa
-     escolha — o cartão promete «ou escreva o que você faz». */
-  const aFraseNoCartaoAgora = (acao) => {
+  /* 01/12 (a 20.ª sessão): O CARTÃO ESPERA A ESCOLHA. Com o cartão do encontro
+     na fase da escolha, nenhuma frase chega ao Narrador como ação: ou ela é uma
+     escolha do cartão — o ataque que o ouvido leu (lote P), o ataque pelo que o
+     herói empunha (a arma, a munição, a habilidade de ataque da ficha), a
+     família e a perícia (lote Q) — e MARCA a escolha (é o botão do cartão que
+     lança, com o dado e o preço à vista), ou o sistema diz que o encontro
+     espera, sem chamada de IA e sem gastar o turno. Quem decide é
+     o-confronto-da-quest.js#oCartaoDianteDaFrase; aqui só se lê e se mostra.
+     A linha do ouvido vai ao console como na porta de sempre (os testadores a leem). */
+  const oCartaoEsperaAqui = (acao) => {
+    try {
+      const ep = encontroPendenteRef.current;
+      if (!ep || ep.fase !== "escolha") return false;
+      const f = jogadaOferecidaRef.current;
+      return !(f && aJogadaNaVez(f, acao));
+    } catch (e) { calou("o cartão espera · a vez", e); return false; }
+  };
+  const oCartaoDianteDaFraseAgora = (acao) => {
     try {
       const ep = encontroPendenteRef.current;
       if (!ep || ep.fase !== "escolha" || carregando) return false;
-      const ov = ouvidoDoTurnoRef.current;
-      const leitura = ov && ov.frase === acao ? ov.leitura : null;
+      let r = null;
+      try { r = aPortaDaFrase(acao); } catch (er) { calou("o cartão espera · a leitura", er); r = null; }
+      try { console.info(oRegistroDoOuvido(acao, r ? { leitura: r.leitura, resposta: r.resposta, caminho: r.caminho, intencao: r.intencao } : null)); } catch (er) { calou("o cartão espera · o registro", er); }
       let pericia = "";
       try { const vP = lerAcao(acao, ctxDesafio()); pericia = vP && vP.tipo === "teste" ? vP.pericia || "" : ""; } catch (er) { pericia = ""; }
-      const id = aEscolhaDoCartaoPelaFrase(ep, { familia: leitura ? leitura.familia : "", alvo: leitura ? oAlvoDaLeitura(leitura) : null, pericia });
-      if (!id) return false;
-      /* 01/12 (a junção dos lotes Q e P): a frase marca a escolha, e o botão do cartão a resolve — a
-         mesma forma do toque e do ataque por frase. Antes a frase rolava o dado na hora, sem o clique. */
+      const pA = fichaViva() || personagem || {};
+      let armamento = [];
+      try { armamento = oArmamentoDaFicha(pA); } catch (er) { calou("o cartão espera · o que o herói empunha", er); armamento = []; }
+      const d = oCartaoDianteDaFrase(ep, { frase: acao, leitura: r && r.leitura ? r.leitura : null, pericia, armamento, escolhas: escolhasDoEncontro(ep, { bonus: bonusDoEncontro(pA), moedas: pA.moedas || 0 }) });
+      if (!d) return false;
       setEntrada(""); apagarORascunho();
-      pushMsgs([{ autor: "jogador", texto: acao }, { autor: "sistema", texto: A_FRASE_DIANTE_DO_CARTAO.marcada }]);
-      setEscolhaNoEncontro(id);
+      pushMsgs([{ autor: "jogador", texto: acao }, { autor: "sistema", texto: d.marca ? d.linha : d.espera }]);
+      if (d.marca) setEscolhaNoEncontro(d.marca);
+      /* sem Narrador, nada mais guarda o turno: a frase e a linha ficam no save agora */
+      try { salvar(); } catch (er) { calou("o cartão espera · gravar", er); }
       return true;
-    } catch (e) { calou("lote Q · a frase diante do cartão", e); return false; }
+    } catch (e) { calou("o cartão espera a escolha", e); return false; }
   };
   const presentesAgora = () => {
     try {
@@ -19117,6 +19120,8 @@ export default function Taverna() {
      pede: a carta não vira (o que a proposta pagou fica pago, como sempre). */
   const aCartaDoGestoAgora = (acao, jaPagou = 0) => {
     try {
+      /* 01/12 (a 20.ª sessão): com o cartão do encontro na escolha, a frase escrita espera o cartão (só a jogada que o quadro ofereceu passa) */
+      if (oCartaoEsperaAqui(acao)) return false;
       const qs = quadrosAgora();
       if (!qs.length) return false;
       const frase = String(acao || "");
@@ -28682,6 +28687,9 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
   };
   /* devolve true quando a frase virou proposta (e o turno não parte) */
   const proporAFrase = (texto) => {
+    /* 01/12 (a 20.ª sessão): com o cartão do encontro na escolha, a frase não vira proposta (o cartão de
+       usar uma habilidade, de comprar…): vai ao turno, e o portão do cartão a lê como escolha ou espera */
+    if (oCartaoEsperaAqui(String(texto || "").trim())) return false;
     /* UMA PORTA SÓ (23/11, a décima sexta sessão): com o Mestre vivo, a frase é lida
        aqui primeiro, pela porta única. A frase de troca parte sem abrir a mão da
        frase nem o cartão (eles só existem como aplicação da leitura do ouvido); a
@@ -29028,7 +29036,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
        fora da lista: vale o ouvido sozinho, calado. Sem a chave, nada é chamado. */
     try {
       const e0 = String(entrada || "").trim();
-      if (mestreVivoLigado() && e0 && !e0.startsWith("/") && !e0.startsWith("[") && !perguntaDoOuvidoRef.current && !salaRef.current && !combateRef.current && !carregando && !rolagem) {
+      /* 01/12 (a 20.ª sessão): com o cartão do encontro na escolha, a frase não vira troca (o portão do cartão responde): nada a desempatar */
+      if (mestreVivoLigado() && e0 && !e0.startsWith("/") && !e0.startsWith("[") && !perguntaDoOuvidoRef.current && !salaRef.current && !combateRef.current && !carregando && !rolagem && !(encontroPendenteRef.current && encontroPendenteRef.current.fase === "escolha")) {
         const lr = leitoraRef.current;
         if (lr && lr.frase === e0 && lr.emVoo) return;
         if (!(lr && lr.frase === e0)) {

@@ -153,6 +153,9 @@ async function medir(pag, infra, f) {
   r.encontro = await M.encontro(pag);
   /* 27/11 (Lote A da 18.ª): a PAUTA que o Narrador de mentira recebeu no turno medido (o último pedido dele) */
   r.pauta = aPautaDoPedido(infra.narrador.chamadas.slice(nPedidos0).filter((x) => x.pedido).map((x) => x.pedido).pop() || "");
+  /* 01/12 (a 20.ª sessão): quantas chamadas de IA o turno medido fez (o Narrador e a leitora) — o cartão que espera não chama nenhuma */
+  r.chamadasIA = infra.narrador.chamadas.length - nPedidos0;
+  r.chamadasIAQuais = infra.narrador.chamadas.slice(nPedidos0).map((x) => (x.url || "") + (x.tarefa ? " · " + x.tarefa : ""));
   r.ms = Date.now() - tIni; r.msRestaurar = msRestaurar;
   r.fase2 = classificar({ linhas: r.linhas2, cartoes: [], pergunta: null, ouvido: r.ouvido, fichaAntes: fichaMeio, fichaDepois: r.fichaDepois });
   return r;

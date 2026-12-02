@@ -1,0 +1,15 @@
+{
+ "nota": "01/12 (a 20.ª sessão jogada; o-confronto-da-quest.js#oCartaoDianteDaFrase, o-que-o-heroi-empunha.js): frases NOVAS para a classe «com o cartão do encontro na escolha, nenhuma frase chega ao Narrador como ação», escritas para o estado «encontro» (dois Slimes que ainda não viram o herói; o herói é um Monge com a Espada Curta equipada e a Rajada de Golpes; a companheira Lavinia) e não copiadas da sessão. Duas frentes: (1) o ataque dito por outros verbos, reconhecido pelo que o herói empunha (a arma equipada pela cabeça do nome, a habilidade de ataque da ficha) — marca no cartão a escolha de atacar sem ser visto (Emboscar), sem IA; (2) o que não é escolha nenhuma (falar com a companheira, guardar a arma, comer, perguntar, dar uma moeda) — a linha de quem tem o encontro à frente, sem IA, sem gastar nada; e o esconder-se, que o cartão oferece (Esconder-se).",
+ "frases": [
+  { "id": "CA01", "estado": "encontro", "frase": "Enquanto o slime não me nota, enfio a espada curta nele", "tipo": "nada", "ficha": {}, "encontro": "Emboscar", "semIA": true },
+  { "id": "CA02", "estado": "encontro", "frase": "Uso a Rajada de Golpes contra a criatura", "tipo": "nada", "ficha": {}, "encontro": "Emboscar", "semIA": true },
+  { "id": "CA03", "estado": "encontro", "frase": "Desço a espada no slime mais perto", "tipo": "nada", "ficha": {}, "encontro": "Emboscar", "semIA": true },
+  { "id": "CA04", "estado": "encontro", "frase": "Meto a espada nele antes que perceba", "tipo": "nada", "ficha": {}, "encontro": "Emboscar", "semIA": true },
+  { "id": "CA05", "estado": "encontro", "frase": "Pergunto à Lavinia o que ela acha desses bichos", "tipo": "nada", "ficha": {}, "encontro": "", "semIA": true, "linhas": ["primeiro, o que você faz"] },
+  { "id": "CA06", "estado": "encontro", "frase": "Guardo a espada na bainha", "tipo": "nada", "ficha": {}, "encontro": "", "semIA": true, "linhas": ["primeiro, o que você faz"] },
+  { "id": "CA07", "estado": "encontro", "frase": "Como um pedaço de pão", "tipo": "nada", "ficha": {}, "encontro": "", "semIA": true, "linhas": ["primeiro, o que você faz"] },
+  { "id": "CA08", "estado": "encontro", "frase": "Quantos slimes são?", "tipo": "nada", "ficha": {}, "encontro": "", "semIA": true, "linhas": ["primeiro, o que você faz"] },
+  { "id": "CA09", "estado": "encontro", "frase": "Dou uma moeda para a Lavinia", "tipo": "nada", "ficha": {}, "encontro": "", "semIA": true, "linhas": ["primeiro, o que você faz"] },
+  { "id": "CA10", "estado": "encontro", "frase": "Me escondo no mato à beira da estrada", "tipo": "nada", "ficha": {}, "encontro": "Esconder-se", "semIA": true }
+ ]
+}

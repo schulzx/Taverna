@@ -223,8 +223,12 @@ export function comparar(f, r) {
   for (const s of ditosProibidos) motivos.push(`naoDiz: «${s}» apareceu na resposta`);
   const encontroErrado = f.encontro !== undefined && norm((r.encontro && r.encontro.marcada) || "") !== norm(f.encontro || "");
   if (encontroErrado) motivos.push(`encontro: esperava a escolha «${f.encontro}» marcada, veio ${JSON.stringify(r.encontro)}`);
+  /* 01/12 (a 20.ª sessão): `semIA` — o turno medido não chama IA nenhuma (o cartão do encontro que espera a
+     escolha responde pelo sistema). Só o lote que o declara o usa. */
+  const chamouIA = f.semIA === true && Number(r.chamadasIA) > 0;
+  if (chamouIA) motivos.push(`semIA: o turno fez ${r.chamadasIA} chamada(s) de IA`);
   return {
-    ok: tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
+    ok: tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !chamouIA, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
     deltaTexto: textoDoDelta(obs), motivos,
   };
 }

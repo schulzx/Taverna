@@ -147,13 +147,18 @@ sec("§6 a fiação no App");
      ordem numa janela maior. */
   const ag = corpo("const agirInterno = (texto) => {", 40000);
   const iOuvido = ag.indexOf("ouvido = ouvirAFrase(acao)");
-  const iAtaque = ag.indexOf("aEscolhaDoAtaque(epA, ouvidoDoTurnoRef.current.leitura");
-  /* o lote Q acrescentou uma condição à mesma linha (`!ouvido && !jogadaFeita`): acha-se pelo começo dela */
+  /* MOVIDA (01/12, a 20.ª sessão): o bloco do Lote P depois do ouvido saiu para o portão do cartão
+     (oCartaoDianteDaFraseAgora), que corre ANTES do ouvido e contém o ataque que o ouvido lê
+     (o-confronto-da-quest.js#oCartaoDianteDaFrase chama aEscolhaDoAtaque com a leitura da porta
+     única), o ataque pelo que o herói empunha e a espera. A intenção fica: o ataque por frase lê a
+     leitura, marca a escolha no cartão com a linha do ataque, as escolhas são as do cartão (com o
+     bônus e a bolsa), e o turno para antes das portas de troca. */
+  const iAtaque = ag.indexOf("oCartaoDianteDaFraseAgora(acao)) return;");
   const iPortas = ag.indexOf("const portasDeTroca = !ouvido");
-  t("o ataque por frase lê a leitura do ouvido e vem antes das portas de troca", iOuvido > 0 && iAtaque > iOuvido && iPortas > iAtaque, JSON.stringify({ iOuvido, iAtaque, iPortas }));
-  const blocoA = ag.slice(iAtaque, iPortas);
-  t("marca a escolha no cartão e o turno para (o veredito antes do clique)", /setEscolhaNoEncontro\(idA\);\s*return;/.test(blocoA) && /aLinhaDoAtaque\(epA\)/.test(blocoA) && /calou\("Lote P · o ataque ao adversário do encontro"/.test(blocoA));
-  t("as escolhas são as mesmas do cartão (escolhasDoEncontro com o bônus e a bolsa)", /escolhasDoEncontro\(epA, \{ bonus: bonusDoEncontro\(pA\), moedas: pA\.moedas \|\| 0 \}\)/.test(blocoA));
+  t("o ataque por frase vem antes do ouvido e das portas de troca", iOuvido > 0 && iAtaque > 0 && iAtaque < iOuvido && iPortas > iOuvido, JSON.stringify({ iOuvido, iAtaque, iPortas }));
+  const blocoA = corpo("const oCartaoDianteDaFraseAgora = (acao) => {", 2600);
+  t("marca a escolha no cartão e o turno para (o veredito antes do clique)", /if \(d\.marca\) setEscolhaNoEncontro\(d\.marca\);\s*return true;/.test(blocoA) && /d\.marca \? d\.linha : d\.espera/.test(blocoA) && /calou\("o cartão espera a escolha"/.test(blocoA));
+  t("as escolhas são as mesmas do cartão (escolhasDoEncontro com o bônus e a bolsa)", /escolhasDoEncontro\(ep, \{ bonus: bonusDoEncontro\(pA\), moedas: pA\.moedas \|\| 0 \}\)/.test(blocoA));
   t("a presença lê a tela sem o figurante da prosa", /const tela = \(\) => vale\("quem a tela põe em cena", \(\) => quemATelaPoeEmCena\(emCenaRef\.current\), \[\]\);/.test(APP));
   t("o crime lê as testemunhas da presença (o veredito e o crime em si)", /presentes: testemunhasAgora\(elenco\), grupo: p\.grupo \|\| \[\], hostis: \[\]/.test(corpo("const vereditoDoCrimeDe = (a, elenco, p) => {", 400)) && (APP.match(/presentes: testemunhasAgora\(elenco\)/g) || []).length === 2 && /return quemAgeAqui\(quemAgora\(\)\)/.test(APP));
   t("o cartão das fichas mostra as mesmas testemunhas", /quemAgeAqui\(quem\)/.test(corpo("const contextoDasFichas = () => {", 2500)));

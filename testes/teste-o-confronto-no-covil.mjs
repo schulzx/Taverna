@@ -152,14 +152,20 @@ sec(`§3 a varredura: ${confrontos.length} etapas de confronto em ${new Set(conf
 sec("§4 a fiação do App");
 {
   const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
-  t("a frase diante do cartão corre antes das portas, dentro de calou", /if \(!acao\.startsWith\("\/"\) && !combateRef\.current && aFraseNoCartaoAgora\(acao\)\) return;/.test(app) && app.includes("lote Q · o cartão no turno"));
-  const i = app.indexOf("const aFraseNoCartaoAgora = (acao) => {");
+  /* MOVIDA (01/12, a 20.ª sessão): a frase diante do cartão (lote Q) entrou no portão do cartão
+     (oCartaoDianteDaFraseAgora), que corre antes do ouvido e, sem escolha que sirva, responde com a
+     espera em vez de deixar a frase ir ao Narrador. A intenção fica: antes das portas, em calou, pelo
+     que o ouvido leu e pela perícia do catálogo, marcando a escolha no cartão com a linha da tabela
+     (a família e a perícia são lidas agora em o-confronto-da-quest.js#oCartaoDianteDaFrase). */
+  t("a frase diante do cartão corre antes das portas, dentro de calou", /&& !combateRef\.current && oCartaoDianteDaFraseAgora\(acao\)\) return;/.test(app) && app.includes("o cartão espera · no turno"));
+  const i = app.indexOf("const oCartaoDianteDaFraseAgora = (acao) => {");
   /* MOVIDA (01/12, a junção dos lotes Q e P): a frase resolvia a escolha na hora
      (`escolherNoEncontro(id)`), enquanto o ataque por frase, nascido no mesmo dia no lote P, só a
      marcava no cartão. Uma ação, uma forma: a frase MARCA (`setEscolhaNoEncontro(id)`), com a linha
      da tabela, e o botão do cartão resolve — o veredito antes do clique. A intenção da asserção (a
      frase chega ao cartão pelo que o sistema leu) fica; muda o que ela faz ao chegar. */
-  t("…pelo que o ouvido leu (a família, o alvo) e a perícia do catálogo, e marca a escolha no cartão", i > 0 &&/aEscolhaDoCartaoPelaFrase\(ep, \{ familia: leitura \? leitura\.familia : "", alvo: leitura \? oAlvoDaLeitura\(leitura\) : null, pericia \}\)/.test(app.slice(i, i + 1400)) && /setEscolhaNoEncontro\(id\)/.test(app.slice(i, i + 1800)) && /A_FRASE_DIANTE_DO_CARTAO\.marcada/.test(app.slice(i, i + 1800)) && !/escolherNoEncontro\(id\)/.test(app.slice(i, i + 1800)));
+  t("…pelo que o ouvido leu (a família, o alvo) e a perícia do catálogo, e marca a escolha no cartão", i > 0 && /oCartaoDianteDaFrase\(ep, \{ frase: acao, leitura: r && r\.leitura \? r\.leitura : null, pericia,/.test(app.slice(i, i + 2600)) && /setEscolhaNoEncontro\(d\.marca\)/.test(app.slice(i, i + 2600)) && !/escolherNoEncontro\(/.test(app.slice(i, i + 2600)));
+  t("…e a linha marcada é a da tabela (A_FRASE_DIANTE_DO_CARTAO.marcada), dita pela função pura", /linha: A_FRASE_DIANTE_DO_CARTAO\.marcada/.test(readFileSync(new URL("../src/o-confronto-da-quest.js", import.meta.url), "utf8")));
   t("o cartão do confronto fora do covil fecha (recuo, nada escrito)", /if \(ep && oConfrontoForaDoCovil\(ep, ondeDoPasso\(\)\)\) \{ pousarOEncontro\(null\); return; \}/.test(app));
   t("a partida com o cartão por decidir diz quem está à frente", /texto: aLinhaDoEncontroAFrente\(encontroPendenteRef\.current\)/.test(app) && !app.includes(`texto: "Há alguma coisa na estrada à frente: primeiro, o que você faz?"`));
   t("o cômodo tem o tipo do prédio onde está (o chão da luta)", /\(l\.dentroDe \? locs\.find\(\(x\) => x && semNome\(x\.nome\) === semNome\(l\.dentroDe\)\) : null\)/.test(app));

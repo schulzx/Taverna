@@ -45,6 +45,9 @@ import { noLugarDoPasso } from "./a-quest-manda.js";
 import { chefePorNome } from "./mundo-base.js";
 import { QUEM_FALA, ESCOLHAS_DO_CONFRONTO, escolhasDoEncontro } from "./encontro-na-estrada.js";
 import { anotarTurno, RESOLVER_NOME } from "./livro-de-factos.js";
+import { aEscolhaDoAtaque, aEscolhaDeAtacar, osAdversariosDoEncontro, aLinhaDoAtaque, oAlvoDaLeitura } from "./a-luta-e-a-cena.js";
+import { aFraseEmpunha, aFraseApontaPara, aFraseNomeia, semOArmamento } from "./o-que-o-heroi-empunha.js";
+import { O_OUVIDO } from "./o-ouvido.js";
 
 /* `ameacaSemFicha`: quem o mundo não acha pelo nome (um servo de uma
    campanha antiga) entra pela ameaça do meio dos tenentes (chefesDoMundo:
@@ -283,6 +286,80 @@ export function aLinhaDoEncontroAFrente(estado) {
   const A = A_FRASE_DIANTE_DO_CARTAO.aFrente;
   if (e && e.tabela === "confronto") return A.confronto.replace("{quem}", (limpo(e.criatura) || "a criatura").replace(/^./, (c) => c.toUpperCase()));
   return A.estrada;
+}
+
+/* ---------------- O CARTÃO ESPERA A ESCOLHA (01/12/2026, a 20.ª sessão) ----------------
+   Com o cartão «Frente a frente» aberto, «Antes que ela me veja, solto uma
+   flecha nela» foi lido pelo ouvido como ação comum, não marcou o cartão, e
+   o Narrador narrou a flecha desviada: a ficção resolveu o que só o cartão
+   resolve. Os lotes P e Q mapeavam algumas famílias do ouvido para escolhas
+   e deixavam o resto passar ao Narrador — e o resto é infinito.
+
+   A CLASSE: enquanto o encontro está na fase da escolha, nenhuma frase
+   chega ao Narrador como ação. Ou ela é uma escolha do cartão (e MARCA a
+   escolha: é o botão do cartão que lança, com o dado e o preço à vista),
+   ou o sistema responde com a linha de quem tem o encontro à frente, sem
+   chamada de IA e sem gastar o turno. A pergunta e o olhar seguem a mesma
+   régua: se há uma escolha do cartão para isso (a perícia que o catálogo
+   rolaria), é ela, e o veredito dela é a resposta; se não, a linha — o
+   cartão já mostra o que se sabe de quem está à frente.
+
+     oCartaoDianteDaFrase(estado, turno) → { marca, linha } | { espera } | null
+       `turno`: { frase, leitura (a do ouvido, ou null), pericia (a do
+       desafio que a frase rolaria), armamento (o-que-o-heroi-empunha.js#
+       oArmamentoDaFicha), escolhas (escolhasDoEncontro, com o bônus) }.
+       Pela ordem: o ataque que o ouvido leu (Lote P); o ataque pelo que o
+       herói empunha — a arma, a munição ou a habilidade de ataque da ficha
+       apontada para quem está do outro lado, seja qual for o verbo; a
+       escolha pela família e pela perícia (Lote Q); e, sem nenhuma, a espera.
+       Fora da fase da escolha, null (a frase segue o turno de sempre). */
+export const O_CARTAO_ESPERA = Object.freeze({
+  /* a leitura que não é um gesto do herói não marca nada (a negada, a condicional) */
+  naoMarca: Object.freeze(["negada", "condicional"]),
+  porque: "a 20.ª sessão: com o cartão do encontro aberto, a frase que não virava escolha ia ao Narrador, e a ficção resolvia o que só o cartão resolve",
+});
+
+/* o alvo da leitura, e a companheira também (o ouvido a dá à parte, em `companheiro`):
+   a frase com quem está do lado de cá nunca é uma escolha do cartão */
+const oAlvoDoTurno = (leitura) => oAlvoDaLeitura(leitura) || (leitura && limpo(leitura.companheiro) ? { nome: limpo(leitura.companheiro), id: "", estado: "aqui" } : null);
+
+function oAtaquePeloQueEmpunha(estado, T, leitura, escolhas) {
+  if (leitura && (leitura.negada || leitura.condicional || leitura.pergunta)) return null;
+  if (!aFraseEmpunha(T.frase, T.armamento)) return null;
+  if (!osAdversariosDoEncontro(estado).length) return null;
+  /* para onde a frase aponta, sem as palavras do que o herói empunha: «guardo a besta» não é a
+     Besta do outro lado, ainda que o ouvido leia a palavra comum como o adversário */
+  const resto = semOArmamento(T.frase, T.armamento);
+  /* quem está do outro lado: o rótulo da mesa inteiro (ou a cabeça dele) e os nomes de combate,
+     palavra a palavra — ou um pronome de alvo */
+  const nomes = arr(estado.inimigos).map((x) => limpo(obj(x) ? x.nome : x)).filter(Boolean);
+  const rotulo = limpo(estado.criatura);
+  /* e as palavras comuns que o ouvido já lê como o adversário de um encontro aberto («a fera», «o bicho») */
+  const nomeiaAdv = nomes.some((n) => aFraseNomeia(resto, n)) || (!!rotulo && aFraseApontaPara(resto, [rotulo])) || O_OUVIDO.adversario.genericos.some((g) => aFraseNomeia(resto, g));
+  const aponta = nomeiaAdv || aFraseApontaPara(resto, []);
+  /* o alvo que o ouvido resolveu noutra pessoa, e que a frase DIZ pelo nome: o gesto é com ela */
+  const alvo = oAlvoDoTurno(leitura);
+  if (alvo && !eDoOutroLado(estado, alvo) && aFraseNomeia(resto, alvo.nome) && !nomeiaAdv) return null;
+  if (!aponta) return null;
+  return aEscolhaDeAtacar(estado, escolhas);
+}
+
+export function oCartaoDianteDaFrase(estado, turno) {
+  const e = obj(estado);
+  if (!e || e.fase !== "escolha") return null;
+  try {
+    const T = obj(turno) || {};
+    const leitura = obj(T.leitura);
+    const escolhas = arr(T.escolhas).length ? T.escolhas : escolhasDoEncontro(e, {});
+    const idP = aEscolhaDoAtaque(e, leitura, escolhas);
+    if (idP) return { marca: idP, linha: aLinhaDoAtaque(e) };
+    const idA = oAtaquePeloQueEmpunha(e, T, leitura, escolhas);
+    if (idA) return { marca: idA, linha: aLinhaDoAtaque(e) };
+    const naoMarca = !!leitura && O_CARTAO_ESPERA.naoMarca.some((k) => leitura[k]);
+    const idQ = naoMarca ? null : aEscolhaDoCartaoPelaFrase(e, { familia: leitura ? leitura.familia : "", alvo: oAlvoDoTurno(leitura), pericia: T.pericia });
+    if (idQ) return { marca: idQ, linha: A_FRASE_DIANTE_DO_CARTAO.marcada };
+    return { espera: aLinhaDoEncontroAFrente(e) };
+  } catch { return { espera: aLinhaDoEncontroAFrente(e) }; }
 }
 
 /* as chaves guardadas no save (campo novo e aditivo): só texto, sem
