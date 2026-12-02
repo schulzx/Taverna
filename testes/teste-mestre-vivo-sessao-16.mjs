@@ -253,11 +253,14 @@ sec("§4 a fiação, lida no App.jsx");
   const pp = corpo("proporAFrase");
   const iU = pp.indexOf("aPortaDaFrase(acao0)"), iM = pp.indexOf("aMaoDaFrase(acao"), iP = pp.indexOf("aPropostaDaFrase(");
   t("com a chave, a porta única lê a frase antes da mão da frase e da proposta", iU > 0 && iM > iU && iP > iU);
-  t("…e a frase de troca parte sem abrir a mão da frase nem o cartão", /if \(rU && rU\.troca\) \{/.test(pp));
+  /* alargada (01/12, a 20.ª sessão): a frase que o SISTEMA escreveu sem oferecer troca (a porta da abertura, o rumo,
+     a planta — a-frase-do-sistema.js) não parte como troca; a intenção fica: a frase de troca do jogador parte sem
+     abrir a mão da frase nem o cartão */
+  t("…e a frase de troca parte sem abrir a mão da frase nem o cartão", /if \(rU && rU\.troca && !semTrocaDoSistema\) \{/.test(pp));
   t("…a mão da frase só sem a chave (a régua: as listas não somam troca ao ouvido)", /if \(!mestreVivoLigado\(\)\) \{\n\s*try \{\n\s*const nomeDe = /.test(pp));
   t("…o cartão das listas não cobra nem vende com a chave (só o da porta única)", /mestreVivoLigado\(\) \? \{ \.\.\.lf, pagar: null, venda: null, compras: null \} : lf/.test(pp));
   /* 23/11 (o veredito antes do clique): o preço do sistema vira o cartão de sempre, e o clique relê com a chave */
-  t("…o preço do sistema vira o cartão antes de a frase partir", /if \(rU && rU\.caminho === "cartao" && rU\.cartao\) return mostrarOCartaoDaPorta\(rU\);/.test(pp) && pp.indexOf("rU.caminho === \"cartao\"") < pp.indexOf("if (rU && rU.troca)"));
+  t("…o preço do sistema vira o cartão antes de a frase partir", /if \(rU && rU\.caminho === "cartao" && rU\.cartao\) return mostrarOCartaoDaPorta\(rU\);/.test(pp) && pp.indexOf("rU.caminho === \"cartao\"") < pp.indexOf("if (rU && rU.troca"));
   t("…o cartão é o da proposta da frase (nenhum cartão novo), com a marca da porta", /aPropostaDaFrase\(\{ frase: r\.frase, \.\.\.r\.cartao\.leitura \}/.test(corpo("mostrarOCartaoDaPorta")) && /porta: r\.cartao/.test(corpo("mostrarOCartaoDaPorta")));
   t("…o clique relê a frase com a chave confirmada, e o turno aplica o resultado", /confirmado: p\.porta/.test(corpo("confirmarOCartaoDaPorta")) && /portaUnicaRef\.current = r \? \{ entrada: p\.frase/.test(corpo("confirmarOCartaoDaPorta")) && /if \(p\.porta\) \{ confirmarOCartaoDaPorta\(p\); return; \}/.test(corpo("confirmarAProposta")));
   const oa = corpo("ouvirAFrase");
