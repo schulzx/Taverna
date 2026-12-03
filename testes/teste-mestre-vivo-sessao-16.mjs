@@ -84,7 +84,10 @@ const F1 = ficha(15, [SIMBOLO]);
 const F13 = ficha(13, [SIMBOLO]);
 const CASOS = [
   [4, "Mercy, se eu pagar uma caneca pra você, você me conta quem lê o livro à noite?", LAMPADA_1(F1, { jogador: "Mercy, me chamo Barnabas. Foi você que guardou o Livro dos Nomes?" }),
-    (r) => r.caminho === null && !r.troca && r.leitura.quem === "Mercy Quintus", "a conversa com a Mercy que ESTÁ (não a Ottoline, longe): nenhuma troca"],
+    /* 03/12 (Pacote F, lote da 21.ª): era `caminho === null`. A frase nomeia a caneca, que está à venda aqui, e
+       desde a 21.ª o preço do que está à venda é fato sempre que a frase o nomeia (oPrecoDaFrase): agora sai
+       «falar» com o preço da caneca. O que esta asserção guarda continua: nenhuma troca, e a Mercy que ESTÁ. */
+    (r) => (r.caminho === null || (r.caminho === "falar" && /Caneca custa ◉ 1/.test(r.fato))) && !r.troca && r.leitura.quem === "Mercy Quintus", "a conversa com a Mercy que ESTÁ (não a Ottoline, longe): nenhuma troca"],
   [5, "Eu fico com o troco da caneca", LAMPADA_1(F1),
     (r) => r.caminho === "nao" && /Não há troco/.test(r.veredito.linha), "sem pagamento que deixe troco, não há troco (a prosa não dá moeda)"],
   [7, "deixo duas moedas na mesa pra Mercy pelo trabalho e saio pra capela", LAMPADA_1(F1),

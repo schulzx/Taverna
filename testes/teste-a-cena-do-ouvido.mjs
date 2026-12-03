@@ -292,5 +292,25 @@ sec("§7 a fiação, lida no App.jsx");
   t("a regra do improviso é lida pela ponte (o módulo deixou a lista de espera)", aRespostaDoMestre(oOuvido("dou a gazua", CENA), CENA).veredito === ouve("dou a gazua").resposta.veredito &&!/"a-regra-do-improviso\.js":/.test(ler("./teste-ligacao.mjs")));
 }
 
+/* 03/12 (Pacote F do lote da 21.ª): a negada diz o que foi negado (a coisa), e o preço do que está à venda vai junto;
+   a porta única leva o preço como fato sempre que a frase nomeia algo à venda — pergunta, regateio ou pedido */
+{
+  const { aPortaUnica } = await import("../src/motor/uma-porta-so.js");
+  const sem = (extra) => ({ ...ctx(extra), bancas: [] });
+  const n = aTrocaDoOuvido((() => { const o = ouve("pago três pelo escudo redondo"); return { caminho: "aplicar", leitura: o.leitura, resposta: o.resposta }; })(), sem());
+  t("a compra que não cede: a negada nomeia a coisa (o conferente a corta da prosa, o livro a guarda)", n && n.estado === "negada" && n.coisa === "Escudo redondo", JSON.stringify(n));
+  t("e o fato dela traz o preço do sistema (a conversa não baixa)", n && /Escudo redondo custa ◉ 6/.test(n.fato), n && n.fato);
+  const ap = aTrocaDoOuvido((() => { const o = ouve("dou duas moedas pela corda de cânhamo"); return { caminho: "aplicar", leitura: o.leitura, resposta: o.resposta }; })(), sem());
+  t("PAR: a compra aplicada não ganha a linha do preço", ap && ap.estado === "aplicada" && !/conversa não baixa/.test(ap.fato || ""), ap && ap.fato);
+  const pr = aPortaUnica("faz o escudo redondo por quatro?", RETRATO, { aPosse: {}, turno: 2 });
+  t("a porta única: o regateio de conversa sai «falar» com o preço e o «não baixa»", pr.caminho === "falar" && /◉ 6/.test(pr.fato) && /não baixa/.test(pr.fato), pr.fato);
+  const pq = aPortaUnica("quanto custa o pão?", RETRATO, { aPosse: {}, turno: 2 });
+  t("a porta única: a pergunta do preço, sem a linha do regateio", pq.caminho === "falar" && /Pão custa ◉ 1/.test(pq.fato) && !/não baixa/.test(pq.fato), pq.fato);
+  const pd = aPortaUnica("pago três pelo escudo redondo", RETRATO, { aPosse: {}, turno: 2 });
+  t("a porta única: o regateio que vai ao dado leva o preço de partida", pd.caminho === "dado" && /Escudo redondo custa ◉ 6/.test(pd.fato || ""), pd.fato);
+  const pn = aPortaUnica("Marta, como vai o seu filho?", RETRATO, { aPosse: {}, turno: 2 });
+  t("PAR: a conversa sem nada à venda não leva preço", !pn.fato, pn.fato);
+}
+
 console.log("\n" + bons + " ok, " + maus + " XX");
 process.exit(maus ? 1 : 0);

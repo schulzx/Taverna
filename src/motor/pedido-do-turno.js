@@ -39,7 +39,7 @@ import { garantirAbertura } from "../abertura.js";
 import { resumoArredoresPrompt } from "../arredores.js";
 import { resumoRitoPrompt } from "../ascensao.js";
 import { AMANHECER, dataTxt, ehNoite, estacaoDe, horaTxt } from "../calendario.js";
-import { celulaDaCidade, celulaDaJornada, resumoCelulaPrompt } from "../celulas.js";
+import { celulaDaCidade, celulaDaJornada, resumoCelulaPrompt, oErmoAqui } from "../celulas.js";
 import { elencoDaCena, resumoCenaPrompt } from "../cena.js";
 import { quemEstaAqui, quemAgeAqui, rotulosDosHomonimos } from "../quem-esta-aqui.js";
 import { cenarioAtivo } from "../cenario.js";
@@ -595,7 +595,8 @@ export function oPedidoDoTurno(estado, entrada, portas) {
       const andados = Math.max(0, $ref.dia - (Number(j.desde) || $ref.dia));
       return celulaDaJornada(sementeMundo(), j, $ref.mapa, moldeMundo(), andados / dias);
     }
-    if ($ref.cidadeAtual && !$ref.lugar) return null;
+    /* 03/12 (Pacote F, A-T31): o sítio dentro dos muros (a taverna) não é ermo — só o lugar marcado fora deles */
+    if ($ref.cidadeAtual && !oErmoAqui({ cidadeAtual: $ref.cidadeAtual, lugar: $ref.lugar })) return null;
     const cid = ($ref.mapa.cidades || []).find((c) => semA(c.nome) === semA($ref.cidadeAtual));
     return cid ? celulaDaCidade(sementeMundo(), cid, { mapa: $ref.mapa, molde: moldeMundo() }) : null;
   };

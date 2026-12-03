@@ -1,0 +1,298 @@
+/* ============================================================
+   A TROCA QUE A PROSA NÃO ENTREGA, E A VOZ (03/12/2026)
+   Pacote F do lote da 21.ª sessão — testes/teste-a-troca-e-a-voz.mjs
+
+   As classes (nenhum caso da sessão aqui: as frases são outras, e cada
+   uma tem o par que separa):
+   §1 o preço é fato sempre que a frase nomeia algo à venda aqui —
+      pergunta, regateio, oferta embutida, pedido ao balcão — e o regateio
+      não baixa nada (uma-porta-so.js#oPrecoDaFrase, #oFatoDoPreco);
+   §2 o que foi negado não é entregue pela prosa, e não volta como memória
+      (o-conferente-da-prosa.js; a-coisa-negada.js);
+   §3 o que é servido é cobrado, ou não é servido;
+   §4 a linha de reposição nunca abre a resposta, nunca fica sozinha,
+      nunca se repete na sessão (semReposicaoSolta, jaRepostas);
+   §5 o fato do ambiente diz-se uma vez por trecho, e o sítio dentro dos
+      muros não é ermo (celulas.js);
+   §6 o gênero: a palavra sobre a pessoa sai do par (m/f) — e a catraca
+      varre os bancos de sobrenome, os povos, as classes e as subclasses;
+   §7 a soleira não mostra a mesma porta duas vezes.
+   ============================================================ */
+import { aPortaUnica, oPrecoDaFrase, oFatoDoPreco, UMA_PORTA_SO } from "../src/motor/uma-porta-so.js";
+import { aCenaDoOuvido } from "../src/motor/a-cena-do-ouvido.js";
+import { conferirAProsa, conferirOBalanco, semReposicaoSolta, O_CONFERENTE } from "../src/motor/o-conferente-da-prosa.js";
+import { aCoisaNegadaNoLivro, oQueAindaNaoEMeu, A_COISA_NEGADA } from "../src/motor/a-coisa-negada.js";
+import { aLinhaDaCelulaNova, oErmoAqui, linhaDaCelula } from "../src/celulas.js";
+import { epitetoNoGenero, povoNoGenero, classeNoGenero, nomePessoa, ligarOEpitetoNoGenero, EPITETO_NO_GENERO, CLASSE_NO_GENERO, pessoaDiversa } from "../src/nomes.js";
+import { semPortaRepetida } from "../src/propostas-da-abertura.js";
+import { CLASSES } from "../src/classes.js";
+import { DADOS_DO_CENARIO_PADRAO as CENARIO_PADRAO } from "../src/cenario-padrao.js";
+import { rngDe } from "../src/geografia.js";
+import { readFileSync } from "node:fs";
+
+let ok = 0, xx = 0;
+const t = (nome, cond, extra) => {
+  if (cond) { ok++; console.log("  ok  " + nome); }
+  else { xx++; console.log("  XX  " + nome + (extra !== undefined ? "  →  " + (typeof extra === "string" ? extra : JSON.stringify(extra)) : "")); }
+};
+const sec = (s) => console.log("\n" + s);
+
+/* ---------- as cenas (nenhuma é a da sessão) ---------- */
+const FORJA = {
+  lugar: { nome: "Forja do Malho", tipo: "ferreiro" }, pessoas: [{ nome: "Bertolo", papel: "ferreiro" }], grupo: [{ nome: "Ianto" }],
+  bancas: [{ nome: "Bancada da forja", estoque: [{ nome: "Machado de Lenhador", preco: 18 }, { nome: "Escudo de Carvalho", preco: 25 }, { nome: "Cota de Malha", preco: 90 }] }],
+  ficha: { moedas: 40, inventario: ["Faca de Esfolar"], suprimentos: { racoes: 4 } },
+};
+const ERVANARIA = {
+  lugar: { nome: "Ervanária da Velha Tansy", tipo: "mercado" }, pessoas: [{ nome: "Tansy", papel: "ervanária" }], grupo: [],
+  bancas: [{ nome: "Prateleira de ervas", estoque: [{ nome: "Unguento de Arnica", preco: 6 }, { nome: "Elixir de Vigília", preco: 35 }, { nome: "Raiz de Mandrágora", preco: 12 }] }],
+  ficha: { moedas: 20, inventario: ["Corda de Cânhamo"], suprimentos: { racoes: 2 } },
+};
+const MERCADO = {
+  lugar: { nome: "Feira do Cais", tipo: "mercado" }, pessoas: [{ nome: "Odalric", papel: "mercador" }], grupo: [],
+  bancas: [{ nome: "Tenda de Odalric", estoque: [{ nome: "Lanterna de Latão", preco: 9 }, { nome: "Luneta", preco: 60 }, { nome: "Mapa da Costa", preco: 14 }] }],
+  ficha: { moedas: 30, inventario: ["Lanterna de Latão velha"], suprimentos: { racoes: 3 } },
+};
+const porta = (f, ret) => aPortaUnica(f, ret, { aPosse: {}, turno: 4 });
+const preco = (f, ret) => oPrecoDaFrase(f, aCenaDoOuvido(ret));
+
+sec("§1 o preço é fato sempre que a frase nomeia algo à venda aqui");
+/* [frase, cena, coisa, preço, oferta?] — pergunta, regateio, oferta embutida, pedido ao balcão, olhar a peça */
+const DISPARA = [
+  ["Quanto sai esse machado de lenhador?", FORJA, "Machado de Lenhador", 18, false],
+  ["Bertolo, o escudo de carvalho, quanto?", FORJA, "Escudo de Carvalho", 25, false],
+  ["Dou doze pelo machado de lenhador e não se fala mais nisso.", FORJA, "Machado de Lenhador", 18, true],
+  ["A cota de malha está cara demais, faz por sessenta?", FORJA, "Cota de Malha", 90, true],
+  ["Me vê aquele escudo de carvalho ali na parede.", FORJA, "Escudo de Carvalho", 25, false],
+  ["Passo a mão na cota de malha e olho os elos de perto.", FORJA, "Cota de Malha", 90, false],
+  ["Tansy, me dá um unguento de arnica, por favor.", ERVANARIA, "Unguento de Arnica", 6, false],
+  ["Esse elixir de vigília funciona mesmo? Quanto é?", ERVANARIA, "Elixir de Vigília", 35, false],
+  ["Te pago vinte pelo elixir de vigília, é o que eu tenho.", ERVANARIA, "Elixir de Vigília", 35, true],
+  ["A raiz de mandrágora por oito, fechado?", ERVANARIA, "Raiz de Mandrágora", 12, true],
+  ["Cheiro a raiz de mandrágora e pergunto de onde vem.", ERVANARIA, "Raiz de Mandrágora", 12, false],
+  ["Odalric, quanto pela luneta?", MERCADO, "Luneta", 60, false],
+  ["Ofereço trinta moedas pela luneta, nem uma a mais.", MERCADO, "Luneta", 60, true],
+  ["Quero o mapa da costa. Embrulha pra mim?", MERCADO, "Mapa da Costa", 14, false],
+  ["O mapa da costa por dez, e eu ainda falo bem da sua tenda.", MERCADO, "Mapa da Costa", 14, true],
+  ["Abro o mapa da costa em cima da tenda e procuro o farol.", MERCADO, "Mapa da Costa", 14, false],
+  ["Bertolo, se eu levar o machado de lenhador, você afia de graça?", FORJA, "Machado de Lenhador", 18, false],
+  ["Essa luneta enxerga até a ilha? Me deixa testar.", MERCADO, "Luneta", 60, false],
+  ["Eu levaria o escudo de carvalho se fosse por vinte.", FORJA, "Escudo de Carvalho", 25, true],
+  ["Um unguento de arnica, e me diz como se passa.", ERVANARIA, "Unguento de Arnica", 6, false],
+  ["Pechincho: quinze no mapa da costa.", MERCADO, "Mapa da Costa", 14, true],
+  ["Me mostra a cota de malha que está pendurada.", FORJA, "Cota de Malha", 90, false],
+];
+for (const [f, ret, coisa, p, oferta] of DISPARA) {
+  const pf = preco(f, ret);
+  t(`«${f}» → ${coisa} ◉ ${p}${oferta ? " (e a conversa não baixa)" : ""}`,
+    !!pf && pf.coisa === coisa && pf.preco === p && (!oferta || !!pf.oferta), pf);
+}
+t(`${DISPARA.length} casos novos de preço (≥ 20)`, DISPARA.length >= 20);
+
+/* a porta: o preço vai ao Narrador como o fato do turno (o canal que já existe), nunca uma secção nova */
+{
+  const NB = UMA_PORTA_SO.precoNaFrase.naoBaixa.trim();
+  const r = porta("A cota de malha está cara demais, faz por sessenta?", FORJA);
+  t("o regateio de conversa: o preço vai como fato (falar), e a conversa não baixa", r && r.caminho === "falar" && /Cota de Malha/.test(r.fato) && /◉ 90/.test(r.fato) && r.fato.includes(NB), r && { caminho: r.caminho, fato: r.fato });
+  const r1 = porta("Dou doze pelo machado de lenhador e não se fala mais nisso.", FORJA);
+  t("o regateio que vai ao dado leva o preço de partida — sem «não baixa» (quem decide é o dado)", r1 && r1.caminho === "dado" && /◉ 18/.test(r1.fato || "") && !String(r1.fato).includes(NB), r1 && { caminho: r1.caminho, fato: r1.fato });
+  const r2 = porta("Bertolo, se eu levar o machado de lenhador, você afia de graça?", FORJA);
+  t("a oferta embutida numa conversa: o preço vai, sem a linha do regateio", r2 && r2.caminho === "falar" && /◉ 18/.test(r2.fato) && !r2.fato.includes(NB), r2 && { caminho: r2.caminho, fato: r2.fato });
+  const r3 = porta("Pergunto a Bertolo se ele conhece a estrada do norte.", FORJA);
+  t("par: a conversa sem nada à venda não ganha fato de preço", !r3 || !r3.fato, r3 && r3.fato);
+  t("o fato do preço cabe numa linha curta (o canal tem pouco ar)", oFatoDoPreco({ coisa: "Cota de Malha", preco: 90, dono: "Bancada da forja", oferta: 60 }).length <= 160);
+  t("sem preço, sem fato", oFatoDoPreco(null) === "" || oFatoDoPreco(null) == null);
+}
+
+/* os pares que separam: o mesmo nome, e nada à venda nesta frase */
+const NAO_DISPARA = [
+  ["Minha faca de esfolar precisa de fio.", FORJA, "a coisa é minha"],
+  ["Lembro do machado de lenhador que meu pai tinha.", FORJA, "a lembrança não está à venda"],
+  ["Ontem eu vi um escudo de carvalho num templo.", FORJA, "o passado"],
+  ["Pergunto a Bertolo se ele conhece a estrada do norte.", FORJA, "nada à venda nomeado"],
+  ["Amarro minha corda de cânhamo na viga.", ERVANARIA, "a coisa é minha"],
+  ["Conto a Tansy que sonhei com mandrágoras.", ERVANARIA, "o sonho não é a mercadoria"],
+  ["Acendo minha lanterna de latão velha.", MERCADO, "a minha, não a da tenda"],
+  ["Odalric, de onde vêm os navios?", MERCADO, "pergunta sem coisa à venda"],
+];
+for (const [f, ret, porque] of NAO_DISPARA) {
+  const pf = preco(f, ret);
+  t(`par: «${f}» → sem preço (${porque})`, !pf, pf);
+}
+
+sec("§2 o negado não é entregue, e não volta como memória");
+{
+  const base = { cena: { pessoas: [{ nome: "Ianto", estados: ["do_grupo"] }] }, posses: ["Faca de Esfolar"], heroi: "Wren", turno: 6, mundoFechado: true, pagou: false, entrou: { sabe: true, ganhou: false, entrou: [] } };
+  const neg = { tipo: "ouvido", estado: "negada", mudou: [], motivo: "dado", linha: "🤝 Ninguém aqui cede isso: nada muda de mão.", coisa: "Elixir de Vigília" };
+  const nar = "Tansy pesa as moedas com o olhar e empurra o frasco sobre o balcão. Você guarda o elixir no cinto. Lá fora, a chuva engrossa.";
+  const r = conferirAProsa(nar, { ...base, frase: "Fechado: vinte pelo elixir.", troca: neg, doSistema: [neg.linha] });
+  t("a compra negada: a prosa que entrega o elixir perde a entrega", !/guarda o elixir/.test(r.narrativa) && /chuva/.test(r.narrativa), r.narrativa);
+  const nar2 = "Bertolo ri e estende a lâmina por cima da bigorna; o machado pesa bem na sua mão. Ianto assobia.";
+  const neg2 = { ...neg, coisa: "Machado de Lenhador" };
+  const r2 = conferirAProsa(nar2, { ...base, frase: "Doze e é meu.", troca: neg2, doSistema: [neg2.linha] });
+  t("o sinônimo e o verbo que não é de mão («estende a lâmina») também caem", !/machado pesa bem na sua m/.test(r2.narrativa), r2.narrativa);
+  /* par: a compra aplicada não corta */
+  const apl = { tipo: "ouvido", estado: "aplicada", mudou: ["moedas"], coisa: "Elixir de Vigília", linha: "🤝 Elixir de Vigília: ◉ 35." };
+  const r3 = conferirAProsa(nar, { ...base, pagou: true, frase: "Pago os trinta e cinco pelo elixir.", troca: apl, entrou: { sabe: true, ganhou: true, entrou: ["Elixir de Vigília"] }, posses: ["Faca de Esfolar", "Elixir de Vigília"] });
+  t("par: a compra aplicada fica inteira", /guarda o elixir/.test(r3.narrativa), r3.narrativa);
+  /* a memória: nos turnos seguintes, o negado continua sem folga */
+  const nar4 = "A estrada sobe. O elixir pesa no bolso como uma promessa. Ianto conta os passos.";
+  const r4 = conferirAProsa(nar4, { ...base, frase: "sigo pela estrada", negados: ["Elixir de Vigília"] });
+  t("a memória do negado («pesa no bolso», sem possessivo) cai no turno seguinte", !/pesa no bolso/.test(r4.narrativa), r4.narrativa);
+  const nar5 = "A estrada sobe. O elixir dele pesa no bolso do mercador. Ianto conta os passos.";
+  const r5 = conferirAProsa(nar5, { ...base, frase: "sigo pela estrada", negados: ["Elixir de Vigília"] });
+  t("par: no bolso DELE fica", /bolso do mercador/.test(r5.narrativa), r5.narrativa);
+}
+{
+  const neg = { estado: "negada", motivo: "dado", coisa: "Luneta" };
+  let L = aCoisaNegadaNoLivro([], neg, 10);
+  t("o livro guarda a coisa que a troca negou", L.length === 1 && L[0].coisa === "Luneta" && L[0].ate === 10 + A_COISA_NEGADA.vida);
+  t("no mesmo turno, nada ainda (o turno da negação já tem o seu fato)", oQueAindaNaoEMeu(L, 10, []).naoPode.length === 0);
+  const v = oQueAindaNaoEMeu(L, 11, ["Corda"]);
+  t("no turno seguinte: o veto em NÃO PODE, com o nome da coisa", v.naoPode.length === 1 && v.naoPode[0].includes("Luneta") && v.coisas[0] === "Luneta", v);
+  t("a ficha que tem a coisa derruba o veto (comprou de verdade)", oQueAindaNaoEMeu(L, 11, [{ nome: "Luneta" }]).naoPode.length === 0);
+  t("a vida acaba", oQueAindaNaoEMeu(L, 10 + A_COISA_NEGADA.vida + 1, []).naoPode.length === 0);
+  t("a negada sem coisa («você não tem isso») não entra", aCoisaNegadaNoLivro([], { estado: "negada", motivo: "nao_tem", coisa: "Luneta" }, 3).length === 0);
+  t("a aplicada não entra", aCoisaNegadaNoLivro([], { estado: "aplicada", coisa: "Luneta" }, 3).length === 0);
+  L = aCoisaNegadaNoLivro(L, { ...neg, coisa: "luneta" }, 12);
+  t("a mesma coisa renova, não duplica", L.length === 1 && L[0].turno === 12);
+  for (let i = 0; i < 9; i++) L = aCoisaNegadaNoLivro(L, { ...neg, coisa: "Coisa " + i }, 13 + i);
+  t("o livro é curto", L.length === A_COISA_NEGADA.guardados);
+  t("lixo dá o vazio", aCoisaNegadaNoLivro(null, null, null).length === 0 && oQueAindaNaoEMeu("x", "y", 3).naoPode.length === 0);
+  const pior = A_COISA_NEGADA.veto.replace("{Coisa}", "x".repeat(A_COISA_NEGADA.nome));
+  t("a linha de NÃO PODE tem teto (pior caso ≤ 110)", pior.length <= 110, pior.length);
+}
+
+sec("§3 o servido é cobrado, ou não é servido");
+{
+  const base = { posses: [], heroi: "Wren", turno: 8, mundoFechado: true, pagou: false, entrou: { sabe: true, ganhou: false, entrou: [] } };
+  const cena = { pessoas: [{ nome: "Mabel", papel: "estalajadeira" }] };
+  const nar = "Mabel põe à sua frente uma tigela de sopa de nabo e um pão escuro. Você come devagar. O fogo estala.";
+  const r = conferirAProsa(nar, { ...base, cena, frase: "Peço uma sopa e um pão à Mabel" });
+  t("servido sem cobrança: a prosa não serve", !/tigela de sopa/.test(r.narrativa) && /fogo/.test(r.narrativa), r.narrativa);
+  const nar2 = "Mabel enche um caneco de sidra e o desliza até você. Você bebe um trago. Alguém canta.";
+  const r2 = conferirAProsa(nar2, { ...base, cena, frase: "Uma sidra, Mabel" });
+  t("a bebida também («um trago»)", !/bebe um trago/.test(r2.narrativa), r2.narrativa);
+  const r3 = conferirAProsa(nar, { ...base, cena, pagou: true, frase: "Pago a sopa e o pão à Mabel" });
+  t("par: pago, servido", /tigela de sopa/.test(r3.narrativa), r3.narrativa);
+  const nar4 = "Mabel serve sopa a um viajante na mesa do canto. O fogo estala.";
+  const r4 = conferirAProsa(nar4, { ...base, cena, frase: "Olho a sala" });
+  t("par: servir a outro não é servir a mim", /viajante/.test(r4.narrativa), r4.narrativa);
+}
+
+sec("§4 a reposição só tapa buraco no meio do gesto");
+{
+  const L = "Por ora, nada passa para você.";
+  t("sozinha num parágrafo: sai", semReposicaoSolta(`A sala ri.\n\n${L}\n\nO fogo estala.`, [L]) === "A sala ri.\n\nO fogo estala.");
+  t("abrindo a resposta: sai", !semReposicaoSolta(`${L} A sala ri alto.`, [L]).startsWith(L));
+  t("no meio: fica", semReposicaoSolta(`A sala ri. ${L} O fogo estala.`, [L]).includes(L));
+  t("se só sobrasse o vazio, fica o que era", semReposicaoSolta(L, [L]) === L);
+  t("sem linhas: o texto inteiro", semReposicaoSolta("abc", []) === "abc");
+  t("a sessão guarda as já ditas (teto da tabela)", O_CONFERENTE.reposicaoSolta.guarda >= 4);
+  /* o conferente não repete a reposição já dita */
+  const base = { cena: { pessoas: [{ nome: "Ianto", estados: ["do_grupo"] }] }, posses: [], heroi: "Wren", turno: 9, mundoFechado: true, entrou: { sabe: true, ganhou: false, entrou: [] } };
+  const nar = "A ponte range. O cajado de prata pesa no seu bolso, frio. Ianto pragueja baixinho e segue.";
+  const r1 = conferirAProsa(nar, { ...base, frase: "atravesso a ponte", negados: ["Cajado de Prata"] });
+  const r2 = conferirAProsa(nar, { ...base, frase: "atravesso a ponte", negados: ["Cajado de Prata"], jaRepostas: r1.repostas });
+  t("a reposição dita uma vez não volta no turno seguinte", !(r1.repostas || []).length || (r2.repostas || []).every((l) => !(r1.repostas || []).includes(l)), { r1: r1.repostas, r2: r2.repostas });
+  t("e nunca abre a resposta", !(r1.repostas || []).some((l) => r1.narrativa.startsWith(l)), r1.narrativa);
+  /* o balanço: com prosa que basta, a reposição não entra */
+  const cb = conferirOBalanco("O vento sopra forte sobre os telhados da vila, e você ajeita a capa.", { podas: [] }, { outros: [], heroi: "Wren" });
+  t("o balanço sem corte devolve a prosa como era", cb && typeof cb.narrativa === "string" && !cb.podadas.length);
+}
+
+sec("§5 o ambiente diz-se uma vez por trecho");
+{
+  const cel = { id: "c|3|4", feicao: { nome: "um bando de aves pousado no mesmo trecho", tipo: "fauna" }, terreno: "campo", distancia: 2 };
+  let dita = "";
+  const a = aLinhaDaCelulaNova(cel, dita);
+  t("o trecho novo diz a linha", !!a && a.id === "c|3|4" && typeof a.linha === "string" && a.linha.length > 0, a);
+  dita = a ? a.id : dita;
+  t("o mesmo trecho não repete", aLinhaDaCelulaNova(cel, dita) === null);
+  t("o trecho seguinte diz a dele", !!aLinhaDaCelulaNova({ ...cel, id: "c|3|5" }, dita));
+  t("sem feição, nada", aLinhaDaCelulaNova({ id: "c|9|9" }, "") === null && aLinhaDaCelulaNova(null, "") === null);
+  t("a linha é a de sempre (linhaDaCelula)", !a || a.linha === linhaDaCelula(cel));
+  t("dentro dos muros (a taverna) não é ermo", oErmoAqui({ cidadeAtual: "Vau Cinzento", lugar: { nome: "A Caneca Torta", tipo: "taverna" } }) === false);
+  t("a praça sem lugar também não", oErmoAqui({ cidadeAtual: "Vau Cinzento", lugar: null }) === false);
+  t("o lugar marcado fora dos muros é ermo", oErmoAqui({ cidadeAtual: "Vau Cinzento", lugar: { nome: "o moinho velho", distancia: "perto" } }) === true);
+  t("o lugar marcado «dentro» não", oErmoAqui({ cidadeAtual: "Vau Cinzento", lugar: { nome: "o mercado", distancia: "dentro" } }) === false);
+  t("sem cidade, a estrada é ermo", oErmoAqui({ cidadeAtual: "" }) === true && oErmoAqui(null) === true);
+  /* a fiação: o App diz a feição só quando o trecho muda, e o sítio dentro dos muros não puxa o trecho */
+  const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
+  t("a fiação: o avanço diz o trecho por aLinhaDaCelulaNova (uma vez por trecho)", /aLinhaDaCelulaNova\(cel, celulaDitaRef\.current\)/.test(app));
+  t("a fiação: o celulaAqui do App lê oErmoAqui", /oErmoAqui\(\{ cidadeAtual: cidadeAtualRef\.current, lugar: lugarRef\.current \}\)/.test(app));
+  /* o pedido do turno (src/motor/pedido-do-turno.js) lê a mesma oErmoAqui: o texto do motor não se lê aqui
+     (teste-assercoes-de-texto), e o recorte dourado do pedido o prova byte a byte */
+}
+
+sec("§6 o gênero: a palavra sobre a pessoa sai do par (m/f)");
+{
+  t("«o Manco» → «a Manca»", epitetoNoGenero("o Manco", "fem") === "a Manca");
+  t("«Filho da Névoa» → «Filha da Névoa»", epitetoNoGenero("Filho da Névoa", "fem") === "Filha da Névoa");
+  t("«o Exilado» → «a Exilada»; «o Silencioso» → «a Silenciosa»", epitetoNoGenero("o Exilado", "mulher") === "a Exilada" && epitetoNoGenero("o Silencioso", "fem") === "a Silenciosa");
+  t("par: o homem fica como está", epitetoNoGenero("o Manco", "masc") === "o Manco" && epitetoNoGenero("Filho da Névoa", "homem") === "Filho da Névoa");
+  t("o composto de hífen e o lugar não concordam", epitetoNoGenero("Mata-Lobos", "fem") === "Mata-Lobos" && epitetoNoGenero("da Foz", "fem") === "da Foz");
+  t("já no feminino, não muda (idempotente)", epitetoNoGenero("a Manca", "fem") === "a Manca");
+  t("povo: «humano» para ela é «humana»; «anã» para ele é «anão»", povoNoGenero("humano", "mulher") === "humana" && povoNoGenero("anã", "homem") === "anão" && povoNoGenero("elfa", "masc") === "elfo");
+  t("povo sem par fica («halfling», «tiefling», «druida»)", povoNoGenero("halfling", "mulher") === "halfling" && povoNoGenero("tiefling", "homem") === "tiefling" && povoNoGenero("druida", "homem") === "druida");
+  t("classe: «Guerreiro» para ela é «Guerreira», «Monge» é «Monja»", classeNoGenero("Guerreiro", "mulher") === "Guerreira" && classeNoGenero("Monge", "mulher") === "Monja");
+  t("classe: «Caçador» → «Caçadora»; «Sacerdote» → «Sacerdotisa»", classeNoGenero("Caçador", "mulher") === "Caçadora" && classeNoGenero("Sacerdote", "fem") === "Sacerdotisa");
+  t("subclasse que é coisa não concorda («Punho de Ferro», «Pacto Infernal»)", classeNoGenero("Punho de Ferro", "mulher") === "Punho de Ferro" && classeNoGenero("Pacto Infernal", "mulher") === "Pacto Infernal");
+  t("par: para ele e sem gênero, a classe é a de sempre", classeNoGenero("Guerreiro", "homem") === "Guerreiro" && classeNoGenero("Guerreiro", "") === "Guerreiro");
+
+  /* A CATRACA: toda forma feminina que o sistema escreve sobre uma pessoa termina sem a marca masculina */
+  const MASC = /(^|\s)(o|Filho|Irmão|Pai|Senhor)(\s|$)/;
+  const FIM_MASC = /(o|or|ão)$/;
+  const bancos = Object.entries((CENARIO_PADRAO && CENARIO_PADRAO.gente && CENARIO_PADRAO.gente.bancos) || {});
+  t("a catraca acha os bancos do cenário", bancos.length >= 3, bancos.length);
+  const sobrenomesRuins = [], povosRuins = [];
+  for (const [g, b] of bancos) {
+    for (const s of (b && b.sobrenome) || []) { const f = epitetoNoGenero(s, "fem"); if (MASC.test(f) || f.split(" ").some((w, i, a) => a[i - 1] === "a" && FIM_MASC.test(w))) sobrenomesRuins.push(`${g}: ${s} → ${f}`); }
+    for (const p of (b && b.povos) || []) { const f = povoNoGenero(p, "mulher"); if (FIM_MASC.test(f) && !/(^|[^a-z])(halfling|orc)/i.test(f)) povosRuins.push(`${g}: ${p} → ${f}`); }
+  }
+  t("catraca: nenhum sobrenome dito de uma mulher sai com marca masculina", sobrenomesRuins.length === 0, sobrenomesRuins.slice(0, 6));
+  t("catraca: nenhum povo dito de uma mulher sai no masculino", povosRuins.length === 0, povosRuins.slice(0, 6));
+  const nomesDeClasse = CLASSES.flatMap((c) => [c.nome, ...((c.subclasses || []).map((s) => s.nome))]);
+  const classesRuins = nomesDeClasse.filter((n) => { const f = classeNoGenero(n, "mulher").split(" ")[0]; return FIM_MASC.test(f) && !CLASSE_NO_GENERO.invariante.includes(f); });
+  t(`catraca: nenhuma das ${nomesDeClasse.length} classes e subclasses dita de uma mulher fica no masculino`, nomesDeClasse.length >= 12 && classesRuins.length === 0, classesRuins);
+
+  /* o mundo: só o que nasce com o campo flexiona; o save de antes não muda */
+  const sorte = (s) => rngDe(s);
+  const antes = Array.from({ length: 60 }, (_, i) => nomePessoa("Fantasia medieval", "fem", sorte("f" + i)));
+  ligarOEpitetoNoGenero(() => true);
+  const depois = Array.from({ length: 60 }, (_, i) => nomePessoa("Fantasia medieval", "fem", sorte("f" + i)));
+  const pd = pessoaDiversa("Fantasia medieval", sorte("pd-3"));
+  ligarOEpitetoNoGenero(null);
+  const deNovo = Array.from({ length: 60 }, (_, i) => nomePessoa("Fantasia medieval", "fem", sorte("f" + i)));
+  t("no mundo novo: nenhuma mulher sai com epíteto masculino", depois.every((n) => !MASC.test(n.split(" ").slice(1).join(" "))), depois.filter((n) => MASC.test(n.split(" ").slice(1).join(" "))));
+  t("o mundo novo muda só o epíteto: o primeiro nome e a sorte são os mesmos", depois.every((n, i) => n.split(" ")[0] === antes[i].split(" ")[0]));
+  t("o mundo antigo (sem o campo): os nomes de sempre, caractere por caractere", deNovo.every((n, i) => n === antes[i]));
+  t("houve o que mudar (a catraca não é vazia)", antes.some((n, i) => n !== depois[i]));
+  t("o povo de quem nasce concorda (mundo novo)", pd.genero_pessoa !== "mulher" || !FIM_MASC.test(pd.raca) || /halfling|orc/.test(pd.raca), pd);
+  t("o campo do mundo é aditivo e tem versão", Number.isInteger(EPITETO_NO_GENERO.versao) && EPITETO_NO_GENERO.versao >= 1);
+  const reg = readFileSync(new URL("../src/regiao.js", import.meta.url), "utf8");
+  t("o mundo que nasce traz o campo (regiao.epiteto)", /epiteto: EPITETO_NO_GENERO\.versao/.test(reg));
+  const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
+  t("a fiação: o App registra o mundo em curso pelo campo", /ligarOEpitetoNoGenero\(\(\) =>/.test(app) && /Number\(rg\.epiteto\) >= EPITETO_NO_GENERO\.versao/.test(app));
+  t("a fiação: a classe da ficha sai no gênero", /classeNoGenero\(personagem\.classe, personagem\.genero\)/.test(app));
+  t("a fiação: o nome sorteado na criação concorda com o sexo escolhido", /setSobrenome\(epitetoNoGenero\(/.test(app));
+  const grupo = readFileSync(new URL("../src/painel-grupo.jsx", import.meta.url), "utf8");
+  const bolsa = readFileSync(new URL("../src/painel-bolsa.jsx", import.meta.url), "utf8");
+  t("os painéis (grupo, bolsa) dizem a classe no gênero", /classeNoGenero\(c\.classe, c\.genero\)/.test(grupo) && /classeNoGenero\(p\.classe, p\.genero\)/.test(bolsa));
+}
+
+sec("§7 a soleira não mostra a mesma porta duas vezes; o fecho da quest acorda o save");
+{
+  const o = semPortaRepetida([{ id: "a", verbo: "Falar com Guarda de Elmo" }, { id: "b", verbo: "Explorar a cripta" }, { id: "c", verbo: "falar com guarda de elmo" }, { id: "d", verbo: "" }]);
+  t("o mesmo rótulo (com o mesmo alvo) aparece uma vez, e a primeira fica", o.length === 3 && o[0].id === "a" && !o.some((x) => x.id === "c"), o.map((x) => x.id));
+  const p = semPortaRepetida([{ id: "a", verbo: "Falar com Bertolo" }, { id: "b", verbo: "Falar com Tansy" }]);
+  t("par: o mesmo verbo com outro alvo fica", p.length === 2);
+  t("lixo dá o vazio", semPortaRepetida(null).length === 0);
+  const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
+  t("a fiação: a soleira passa por semPortaRepetida", /const vivas = semPortaRepetida\(ofertasDaSoleira\(\)/.test(app));
+  t("a fiação: a quest que fecha chama o save (o formato é o de sempre)", /questsFechadasRef/.test(app) && /n > antes && faseRef\.current === "jogo" && salvarRef2\.current\) salvarRef2\.current\(\)/.test(app));
+  t("a fiação: o livro da coisa negada vai à pauta em NÃO PODE e ao conferente", /oQueAindaNaoEMeu\(coisasNegadasRef\.current/.test(app) && /aCoisaNegadaNoLivro\(coisasNegadasRef\.current/.test(app) && /jaRepostas: repostasDaSessaoRef\.current/.test(app));
+}
+
+console.log(`\na troca e a voz: ${ok} ok, ${xx} XX`);
+if (xx) process.exit(1);

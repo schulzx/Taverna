@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from "react";
-import { nomeCidade, nomePessoa, nomeTaverna, sortear } from "./nomes.js";
+import { nomeCidade, nomePessoa, nomeTaverna, sortear, epitetoNoGenero, classeNoGenero, ligarOEpitetoNoGenero, EPITETO_NO_GENERO } from "./nomes.js";
 import { elencoDoMundo, garantirElencoDoSave, promoverNoDia, agirForaDeCena, boatoDoForaDeCena } from "./elenco.js";
 import { falaDoLexico, envelopeDaAdaptacao, cidadesDo, tavernasDo, racaNaFicha, profissaoNaFicha, generoProprio, nomeDaMoeda, soOVocabulario } from "./lexico.js";
 import { CLASSES, PROFISSOES, racasDoGenero, classePorNome, racaPorNome, habilidadesDisponiveis, habilidadesIniciais, podePegarHabilidade, ranksDoPersonagem, pontosDisponiveis, custoRespec, classeDaHabilidade, custoJaGasto, custoEmPontos, pontosNoNivel, pontosTotais, podeEscolherSubclasse, subclasseEscolhida, habilidadesDaSubclasse, fichaDaHabilidade, podeEscolherEspecializacao, especializacaoEscolhida, DEGRAUS_ESPECIALIZACAO } from "./classes.js";
@@ -195,7 +195,7 @@ import { resolverPresenca, presencaDoHeroiEmCombate, PRESENCA_PROMPT } from "./p
 import { arredoresDaCidade } from "./arredores.js";
 import { nomeDeLugar, abrirViagem, andar, progressoDaViagem, comTrechos, minutosPorAvanco, tempoDoAvanco, aNoiteDaEstrada, linhaDaViagem, minutosDaRota, MINUTOS_ESTRADA_POR_TURNO, MINUTOS_RELOGIO_POR_TURNO, ESTADOS as ESTADOS_VIAGEM, VIAGEM_PROMPT, pausarViagem, retomarViagem, recuarViagem } from "./viagem.js";
 import { partidaNaRegiao } from "./marcha.js";
-import { celulaEm, celulaDaJornada, celulaDaCidade, celulasNaRota, linhaDaCelula } from "./celulas.js";
+import { celulaEm, celulaDaJornada, celulaDaCidade, celulasNaRota, linhaDaCelula, aLinhaDaCelulaNova, oErmoAqui } from "./celulas.js";
 /* v9.165: a LEI DA FORMA — o porteiro do molde. A trava antes da partida,
    a chave na morte do guardião, a cena criada pelo sistema quando abre. */
 import { garantirForma, travaDaPartida, chaveDaMorte, envelopeDaPassagem, envelopeDaTrava, falaDaTrava } from "./lei-da-forma.js";
@@ -235,7 +235,8 @@ import { ehProcura, procuraDeGente, nomeProcurado, papelProcurado, procurarPesso
 import { leituraDaPessoa, envelopeDaLeitura } from "./leitura-de-pessoa.js";
 import { compraNaFrase, compraNaBanca, falaDaCompra, envelopeDaCompra, vetoDaCompra, balcaoParaPauta, dadivaNaFrase, falaDaDadiva, envelopeDaDadiva, vetoDaDadiva, mochilaDepoisDaDadiva, MARCA_DA_DADIVA, compraSemQuemVenda, falaDaCompraSemQuemVenda, vetoDaCompraSemQuemVenda } from "./bolsa-da-frase.js";
 import { fichaDaCenaNaPauta, quemNaoEstaNaCena, falaDeQuemNaoEsta, oRegateioNaBanca, balcaoComPechincha, procuraNaCoisaDeAlguem, O_REGATEIO_NA_BANCA, aCoisaDaFrase, nomesDoAchado, pautaDosAusentesDaHistoria, osPrecosDaPergunta, oBalcaoComoBanca } from "./a-ficha-da-cena.js";
-import { conferirAProsa, conferirOBalanco, quemFicaCalado, aBolsaAgora, oQueEntrou } from "./motor/o-conferente-da-prosa.js";
+import { conferirAProsa, conferirOBalanco, quemFicaCalado, aBolsaAgora, oQueEntrou, O_CONFERENTE } from "./motor/o-conferente-da-prosa.js";
+import { aCoisaNegadaNoLivro, oQueAindaNaoEMeu } from "./motor/a-coisa-negada.js";
 import { aCoisaAoToqueDaFrase, oQueOAchadoDa, telaDoAchadoNaCoisa, envelopeDoAchadoNaCoisa } from "./o-que-ha-nas-coisas.js";
 import { coisasQueAFraseNomeia } from "./cena-do-momento.js";
 import { oNomeChamado } from "./motor/a-regua-do-momento.js";
@@ -315,7 +316,7 @@ import { aEsperaDaFrase } from "./motor/a-espera-da-frase.js";
 import { oPagamentoDaFrase, aQuantiaDita } from "./motor/o-pagamento-da-frase.js";
 import { aVendaDaBolsa } from "./a-venda-da-bolsa.js";
 import { PropostaDaFrase, momentoDaProposta } from "./painel-proposta.jsx";
-import { asPropostasDaAbertura, oRumoDaBusca } from "./propostas-da-abertura.js";
+import { asPropostasDaAbertura, oRumoDaBusca, semPortaRepetida } from "./propostas-da-abertura.js";
 import { aMaoDaFrase } from "./motor/a-mao-da-frase.js";
 /* 21/11 (a oitava sessão do Mestre vivo): a troca sai decidida antes do Narrador */
 import { oVereditoDaTroca, aIntencaoDaTroca, aVendaDoUso, nomeiaOItem, O_TEXTO_DA_VENDA_DE_USO, oSubornoDaFrase, aBuscaSemAchado, oFiadoDaFrase, O_VEREDITO_DA_TROCA, oItemDaFrase, oFatoDaTroca, oDadoDaTrocaSemRolar, oCompradorDaFrase, aVendaSemComprador, oCompradorDito, oFatoDaTrocaFeita, oMundoFechadoDoTurno, aPortaFinalDaTroca, aIntencaoDoDadoDaTroca, quemDaFrase } from "./o-veredito-da-troca.js";
@@ -988,7 +989,7 @@ function ModalNivel({ nivel, personagem, escolher, lex = null }) {
         <div className="flex flex-col gap-1 items-center text-center w-full">
           <div className="tv-display text-xl leading-[1.25]" style={{ color: T.ink }}>{personagem.nome}</div>
           <div className="tv-mono text-[9px] tracking-[0.9px] uppercase" style={{ color: T.inkDim }}>
-            {personagem.classe} · Nível {nivel}
+            {classeNoGenero(personagem.classe, personagem.genero)} · Nível {nivel}
           </div>
         </div>
         <div className="w-full" style={{ height: 1, background: T.line }} />
@@ -4331,7 +4332,7 @@ function TelaPersonagem({ mundo, concluir, lendoMundo = false, mundoLido = false
             {/* o dado respeita o sexo escolhido: sortear "Aldric" para quem
                 acabou de marcar mulher seria o botão desmentindo o formulário */}
             <button type="button" title="Sortear um nome deste mundo"
-              onClick={() => { const p = String(nomePessoa(mundo.genero, sexo === "mulher" ? "fem" : sexo === "homem" ? "masc" : undefined, sorteDaCasa, mundo.lexico) || "").split(" "); setNome(p[0] || ""); setSobrenome(p.slice(1).join(" ")); }}
+              onClick={() => { const p = String(nomePessoa(mundo.genero, sexo === "mulher" ? "fem" : sexo === "homem" ? "masc" : undefined, sorteDaCasa, mundo.lexico) || "").split(" "); setNome(p[0] || ""); setSobrenome(epitetoNoGenero(p.slice(1).join(" "), sexo === "mulher" ? "fem" : "")); }}
               className="shrink-0 w-20 h-20 rounded-full flex items-center justify-center"
               style={{ background: T.panel, border: `1.5px solid ${T.amber}`, boxShadow: "0 0 6px rgba(232,163,61,0.15)" }}>
               <IconeDado tamanho={28} />
@@ -5976,6 +5977,12 @@ export default function Taverna() {
      Só o Mestre vivo escreve; nada disto vai ao save (memória de sessão). */
   const conferenteDoTurnoRef = useRef(null);
   const falasDoConferenteRef = useRef({});
+  /* 03/12 (Pacote F do lote da 21.ª), só de sessão — nunca vão ao save: o livro do que a troca negou
+     (a-coisa-negada.js), as linhas de reposição já ditas (o conferente não as repete) e a última feição
+     de trecho dita na tela (o fato do ambiente diz-se uma vez por trecho) */
+  const coisasNegadasRef = useRef([]);
+  const repostasDaSessaoRef = useRef([]);
+  const celulaDitaRef = useRef("");
   const moedasDaUltimaProsaRef = useRef(null);
   /* v9.135: o Interprete lido deste turno, e as falas que os atores
      devolveram. Os dois vivem entre `enviar` e a montagem da Pauta. */
@@ -8528,7 +8535,8 @@ export default function Taverna() {
       const andados = Math.max(0, diaRef.current - (Number(j.desde) || diaRef.current));
       return celulaDaJornada(sementeMundo(), j, mapaRef.current, moldeMundo(), andados / dias);
     }
-    if (cidadeAtualRef.current && !lugarRef.current) return null;
+    /* 03/12 (Pacote F, A-T31): o sítio dentro dos muros (a taverna) não é ermo — só o lugar marcado fora deles */
+    if (cidadeAtualRef.current && !oErmoAqui({ cidadeAtual: cidadeAtualRef.current, lugar: lugarRef.current })) return null;
     const cid = (mapaRef.current.cidades || []).find((c) => semA(c.nome) === semA(cidadeAtualRef.current));
     return cid ? celulaDaCidade(sementeMundo(), cid, { mapa: mapaRef.current, molde: moldeMundo() }) : null;
   };
@@ -9646,6 +9654,23 @@ export default function Taverna() {
      sistema derruba o Safari por memória), o save acontece ANTES. Assim, mesmo
      num crash, o prejuízo máximo é o turno em andamento — nunca 90% da saga. */
   useEffect(() => { salvarRef2.current = salvar; }, [salvar]);
+  /* 03/12 (Pacote F): o epíteto no gênero da pessoa só no mundo que nasceu com `regiao.epiteto` (nomes.js) —
+     o nome de quem já existe num save antigo não muda */
+  useEffect(() => {
+    try { ligarOEpitetoNoGenero(() => { const rg = mapaRef.current && mapaRef.current.regiao; return !!(rg && Number(rg.epiteto) >= EPITETO_NO_GENERO.versao); }); } catch (e) { calou("o epíteto no gênero", e); }
+    return () => { try { ligarOEpitetoNoGenero(null); } catch { /* nada */ } };
+  }, []);
+  /* 03/12 (Pacote F): a quest que fecha acorda o save — o fecho não esperava pelo turno seguinte para ficar guardado.
+     O formato é o de sempre: é só mais uma chamada a salvar(). */
+  const questsFechadasRef = useRef(null);
+  useEffect(() => {
+    try {
+      const n = (missoes || []).filter((m) => m && m.status === "concluida").length + (quests || []).filter((q) => q && q.desfecho).length;
+      const antes = questsFechadasRef.current;
+      questsFechadasRef.current = n;
+      if (antes != null && n > antes && faseRef.current === "jogo" && salvarRef2.current) salvarRef2.current();
+    } catch (e) { calou("o save no fecho da quest", e); }
+  }, [missoes, quests]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { faseRef.current = fase; }, [fase]);
   /* 01/12 (a 20.ª sessão, a-habilidade-armada.js): A HABILIDADE ARMADA MORRE COM A LUTA. «✓ Tiro
      Preciso» ficou marcado depois da luta e a fala seguinte saiu «Tiro Preciso — …», com 2 PM cobrados
@@ -11523,7 +11548,7 @@ export default function Taverna() {
     escadaRef.current = garantirEscada(null);
     escutaRef.current = garantirEscuta(null);
     adiadosEscutaRef.current = [];
-    encontroPendenteRef.current = null; setEncontroPendente(null); prometidoRef.current = garantirPrometido(null); fechoRef.current = ""; ultimoTemaRef.current = ""; leituraDoCronistaRef.current = garantirLeitura(null); fidelidadeRef.current = null; juizDoTurnoRef.current = null; vetosDoJuizRef.current = []; vetosDoBalancoRef.current = []; balancoAntesRef.current = null; balancoDoTurnoRef.current = null;
+    encontroPendenteRef.current = null; setEncontroPendente(null); prometidoRef.current = garantirPrometido(null); fechoRef.current = ""; ultimoTemaRef.current = ""; leituraDoCronistaRef.current = garantirLeitura(null); fidelidadeRef.current = null; juizDoTurnoRef.current = null; vetosDoJuizRef.current = []; vetosDoBalancoRef.current = []; balancoAntesRef.current = null; balancoDoTurnoRef.current = null; coisasNegadasRef.current = []; repostasDaSessaoRef.current = []; celulaDitaRef.current = "";
     gestosRef.current = [];
     fatosDoPesoRef.current = {};
     episodioRef.current = null;
@@ -11652,6 +11677,14 @@ export default function Taverna() {
           if (bl.vetos && bl.vetos.length) vetosDoBalancoRef.current = andarOsVetos(vetosDoBalancoRef.current, bl.vetos, { turno: turnoDeRegistroRef.current });
         }
       } catch (e) { calou("Mestre vivo · o balanço do turno", e); balancoDoTurnoRef.current = null; }
+      /* 03/12 (Pacote F do lote da 21.ª): A COISA NEGADA (a-coisa-negada.js). A 21.ª viu o tônico que a troca
+         negou citado pela prosa por mais quatro turnos («pesa no bolso»): o que o sistema negou continua a não
+         ser meu enquanto a ficha não o tiver, e vai em NÃO PODE (uma linha por coisa, só nos turnos da vida). */
+      try {
+        const pN = fichaViva() || persAtual || personagem || {};
+        const nm = oQueAindaNaoEMeu(coisasNegadasRef.current, turnoDeRegistroRef.current + 1, [...(Array.isArray(pN.inventario) ? pN.inventario : []), ...Object.values(pN.equipados || {})]);
+        if (nm.naoPode.length) porNaPautaDoTurno({ naoPode: [...nm.naoPode] });
+      } catch (e) { calou("Mestre vivo · a coisa negada", e); }
     }
     /* a sessão como arquivo: o que este turno vai gravar, juntado aqui */
     let turnoDaSessao = null;
@@ -11818,7 +11851,10 @@ export default function Taverna() {
               mundoFechado: true, /* E1 (a décima terceira sessão): o mundo fechado na rede */
               /* 21/11 (a nona sessão, T47): com quem o herói falava no turno anterior não fala «fora da vez» */
               fraseAnterior: typeof fraseAnteriorRef.current === "string" ? fraseAnteriorRef.current : "",
-              negados: semFolgaDoTurnoRef.current || [], teste: testeDoTurnoRef.current,
+              negados: [...(semFolgaDoTurnoRef.current || []), ...(() => { try { return oQueAindaNaoEMeu(coisasNegadasRef.current, turnoDeRegistroRef.current + 1, [...(Array.isArray(pC.inventario) ? pC.inventario : []), ...Object.values(pC.equipados || {})]).coisas; } catch (e) { calou("Mestre vivo · a coisa negada no conferente", e); return []; } })()],
+              teste: testeDoTurnoRef.current,
+              /* 03/12 (Pacote F): a reposição já dita na sessão não volta (a 21.ª ouviu «Por ora, nada passa para você.» quatro vezes) */
+              jaRepostas: repostasDaSessaoRef.current || [],
               posses: [...(Array.isArray(pC.inventario) ? pC.inventario : []), ...Object.values(pC.equipados || {})],
               estado: { ...retratoDoLivro(), personagem: pC, missoes: missoesRef.current, quests: questsRef.current, abertura: aberturaMundoRef.current, nucleo: (nucleoCacheRef.current || {}).nucleo, baseMundo: baseMundoRef.current },
               lugarDoTurno: (lugarRef.current && lugarRef.current.nome) || "", mundo: mundoDoLivro(),
@@ -11829,6 +11865,11 @@ export default function Taverna() {
               troca: (() => { try { const tr = trocaDoTurnoRef.current; return tr && tr.veredito && String(tr.frase || "").trim() === String(cf.frase || "").trim() ? tr.veredito : null; } catch (e) { calou("Mestre vivo · a troca para o conferente", e); return null; } })(),
             });
             falasDoConferenteRef.current = cfr.falas;
+            try {
+              repostasDaSessaoRef.current = [...(repostasDaSessaoRef.current || []), ...(cfr.repostas || []).map((x) => (x && typeof x === "object" ? x.linha : x)).filter((x) => typeof x === "string" && x)].slice(-O_CONFERENTE.reposicaoSolta.guarda);
+              const trN = trocaDoTurnoRef.current;
+              if (trN && trN.veredito && String(trN.frase || "").trim() === String(cf.frase || "").trim()) coisasNegadasRef.current = aCoisaNegadaNoLivro(coisasNegadasRef.current, trN.veredito, turnoDeRegistroRef.current + 1);
+            } catch (e) { calou("Mestre vivo · o livro da coisa negada", e); }
             if (cfr.narrativa !== resp.narrativa) resp = { ...resp, narrativa: cfr.narrativa };
             if (cfr.podadas.length || cfr.frente) { try { /* 21/11 (sessão 7): por corte, o motivo e o começo da frase que saiu — só no console, para a próxima sessão jogada conferir */ console.info("[conferente] " + JSON.stringify({ podadas: cfr.podadas.map((x) => x.motivo), cortes: cfr.podadas.map((x) => ({ motivo: x.motivo, frase: String(x.frase || "") })), troca: !!cfr.troca, frente: !!cfr.frente, repostas: (cfr.repostas || []).length })); } catch (e) { calou("Mestre vivo · a medida do conferente", e); } }
           }
@@ -12589,7 +12630,7 @@ export default function Taverna() {
         antecedente: (pers && pers.antecedente) || "",
         dia: diaRef.current,
       });
-      encontroPendenteRef.current = null; setEncontroPendente(null); prometidoRef.current = garantirPrometido(null); fechoRef.current = ""; ultimoTemaRef.current = ""; leituraDoCronistaRef.current = garantirLeitura(null); fidelidadeRef.current = null; juizDoTurnoRef.current = null; vetosDoJuizRef.current = []; vetosDoBalancoRef.current = []; balancoAntesRef.current = null; balancoDoTurnoRef.current = null;
+      encontroPendenteRef.current = null; setEncontroPendente(null); prometidoRef.current = garantirPrometido(null); fechoRef.current = ""; ultimoTemaRef.current = ""; leituraDoCronistaRef.current = garantirLeitura(null); fidelidadeRef.current = null; juizDoTurnoRef.current = null; vetosDoJuizRef.current = []; vetosDoBalancoRef.current = []; balancoAntesRef.current = null; balancoDoTurnoRef.current = null; coisasNegadasRef.current = []; repostasDaSessaoRef.current = []; celulaDitaRef.current = "";
       /* MM17 C1: A HISTÓRIA MORA NOS LUGARES. Só num mapa de região (campanha
          nova de Uma Vida): cada ato do meio e o do fim descem ao SEU lugar, e
          o confronto final é no clímax (espinhaNaRegiao, regiao.js). Sem
@@ -13007,7 +13048,7 @@ export default function Taverna() {
       custoRef.atual = sv.custo && typeof sv.custo === "object" && typeof sv.custo.chamadas === "number" ? sv.custo : CUSTO_ZERO();
       /* e o que o Juiz mediu, pela mesma razão (T1-A, 5.ª fatia) */
       fidelidadeRef.current = sv.fidelidade && typeof sv.fidelidade === "object" && !Array.isArray(sv.fidelidade) ? sv.fidelidade : null;
-      juizDoTurnoRef.current = null; vetosDoJuizRef.current = []; vetosDoBalancoRef.current = []; balancoAntesRef.current = null; balancoDoTurnoRef.current = null;
+      juizDoTurnoRef.current = null; vetosDoJuizRef.current = []; vetosDoBalancoRef.current = []; balancoAntesRef.current = null; balancoDoTurnoRef.current = null; coisasNegadasRef.current = []; repostasDaSessaoRef.current = []; celulaDitaRef.current = "";
       /* SAVE ANTIGO ABRE TUDO. Quem já jogava tinha as dez sub-abas na tela;
          escondê-las agora seria tirar do jogador o que ele já usava — e
          "sumiu a minha guilda" é o relato que isso geraria. A porta é para
@@ -20033,7 +20074,8 @@ export default function Taverna() {
       return { ...ov, fechou: true };
     }
     /* não é troca, mas o sistema sabe o preço: vai como fato do turno (a prosa não inventa outro) */
-    if (r.caminho === "falar" && r.fato) { try { porNaPautaDoTurno({ fato: [r.fato] }); } catch (e) { calou("o ouvido · o preço", e); } }
+    /* 03/12 (Pacote F): e o regateio que vai ao dado leva o mesmo preço (oPrecoDaFrase) — o número de partida é do sistema */
+    if ((r.caminho === "falar" || r.caminho === "dado") && r.fato) { try { porNaPautaDoTurno({ fato: [r.fato] }); } catch (e) { calou("o ouvido · o preço", e); } }
     /* o dado com caminho de hoje: a porta do veredito lê a intenção (o furto, o pedido, o tomar) */
     if (r.caminho === "dado" && r.intencao) ouvidoDoTurnoRef.current = { ...ov, caminho: "aplicar", intencao: r.intencao };
     if (r.caminho === "dado") executarASeguinte(r);
@@ -27053,8 +27095,12 @@ export default function Taverna() {
        é a mesma na volta: é a diferença entre um mundo e um gerador de
        frases. */
     {
-      const cel = celulaAqui();
-      if (cel) pushMsgs([{ autor: "sistema", texto: `🏞 ${linhaDaCelula(cel)}` }]);
+      /* 03/12 (Pacote F, A-T31): «as aves» a cada avanço no mesmo trecho — o fato do ambiente diz-se uma vez por trecho */
+      try {
+        const cel = celulaAqui();
+        const nova = aLinhaDaCelulaNova(cel, celulaDitaRef.current);
+        if (nova) { celulaDitaRef.current = nova.id; pushMsgs([{ autor: "sistema", texto: `🏞 ${nova.linha}` }]); }
+      } catch (e) { calou("o trecho na tela", e); }
     }
     /* ---- RITMO E MARCHA FORÇADA (v9.14) ----
        `marchaForcada` estava em ermos.js sem nenhum chamador, e o ritmo de
@@ -30547,7 +30593,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
         if (m && m.qual) momentos[m.qual] = m.momento;
       } else {
         try { doCoracao = cartaoDoCoracao(); } catch (e) { calou("o pedido do núcleo, por cima do campo", e); }
-        const vivas = ofertasDaSoleira() || [];
+        /* 03/12 (Pacote F): o mesmo rótulo é a mesma porta («Falar com Guarda de elmo» em dobro no T0 da 21.ª) */
+        const vivas = semPortaRepetida(ofertasDaSoleira() || []);
         if (vivas.length) {
           const jaTinha = soleiraAntesRef.current;
           const o = vivas[0];

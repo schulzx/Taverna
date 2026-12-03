@@ -109,6 +109,21 @@ export const UMA_PORTA_SO = Object.freeze({
   mesmaAcao: Object.freeze({ primeira: Object.freeze(["comprar", "pedir"]), segunda: "pagar" }),
   /* quantas ações encadeadas a porta lê numa frase */
   maxAcoes: 3,
+  /* 03/12 (Pacote F do lote da 21.ª, A-T3): O PREÇO É FATO SEMPRE QUE A FRASE NOMEIA O QUE ESTÁ À VENDA
+     AQUI. Só a pergunta direta («Skarn, quanto custa a pena?») levava o preço ao Narrador; a oferta
+     embutida («pergunto quanto ele quer pelo tônico. Ofereço quatro moedas») saiu como «agir», sem
+     coisa, e a prosa disse «dez» para o que o mercado vende a 70. A coisa marcada como DELE pelo
+     ouvido (ligarACena: a gente que vende, as bancas, a casa) basta, seja qual for a família da
+     frase. Não dispara: a coisa que é minha (há leitura «minha», ou o possessivo antes dela), e a
+     frase que lembra ou conta o que já passou (`moldura`, `passado`: o tempo da frase, não o verbo do
+     agora). `naoBaixa` vai à mesma linha quando a frase regateia ou oferece uma quantia que não é o
+     preço: o regateio só mexe no preço pelo dado (a-ficha-da-cena.js#oRegateioNaBanca). */
+  precoNaFrase: Object.freeze({
+    possessivo: Object.freeze(["meu", "minha", "meus", "minhas", "nosso", "nossa"]),
+    moldura: Object.freeze(["lembro", "lembrei", "lembrar", "recordo", "recordar", "imagino", "sonhei", "sonho", "ontem"]),
+    passado: Object.freeze(["comprei", "compramos", "comprado", "comprada", "comprou", "paguei", "pagamos", "pagou", "vendi", "vendeu", "ganhei", "trouxe"]),
+    naoBaixa: " A conversa não baixa o preço.",
+  }),
 });
 
 const str = (x) => (x == null ? "" : String(x));
@@ -168,6 +183,41 @@ export function oFocoDaConversa(anteriores, cena) {
     }
     return null;
   } catch { return null; }
+}
+
+/* ============================================================
+   oPrecoDaFrase(frase, cena) → { coisa, preco, dono, oferta } | null
+   A primeira coisa que a frase nomeia e que alguém AQUI vende (a marca
+   COISA do ouvido com leitura «dele» e preço), fora o que é meu e o tempo
+   que não é o agora. `cena`: a de aCenaDoOuvido. `oferta`: a frase põe uma
+   quantia diferente do preço (o regateio, a oferta embutida).
+   ============================================================ */
+export function oPrecoDaFrase(frase, cena) {
+  try {
+    const P = UMA_PORTA_SO.precoNaFrase;
+    const f = str(frase).trim();
+    if (!f || !obj(cena)) return null;
+    const L = ligarACena(f, cena);
+    const toks = arr(L.toks).map((t) => str(t && t.s));
+    if (toks.some((w) => P.moldura.includes(w) || P.passado.includes(w))) return null;
+    for (const m of arr(L.marcas)) {
+      if (!m || m.tipo !== "COISA") continue;
+      const ls = arr(m.leituras);
+      if (ls.some((x) => x && x.tipo === "minha")) continue;
+      if (P.possessivo.includes(toks[m.i - 1]) || (["o", "a", "os", "as"].includes(toks[m.i - 1]) && P.possessivo.includes(toks[m.i - 2]))) continue;
+      const d = ls.find((x) => x && x.tipo === "dele" && Number(x.preco) > 0 && str(x.dono).trim());
+      if (!d) continue;
+      const preco = Math.floor(Number(d.preco));
+      const oferta = arr(L.marcas).some((x) => x && x.tipo === "N" && Number(x.valor) > 0 && Number(x.valor) !== preco);
+      return Object.freeze({ coisa: str(d.nome), preco, dono: semAposto(d.dono), oferta });
+    }
+    return null;
+  } catch { return null; }
+}
+/* a linha do fato do preço (o canal da porta única: uma linha, a mesma de sempre, com o «não baixa» quando a frase regateia) */
+export function oFatoDoPreco(p) {
+  if (!obj(p) || !(Number(p.preco) > 0)) return "";
+  return tpl(UMA_PORTA_SO.fato.preco, { Coisa: maiuscula(p.coisa), Preco: Number(p.preco), Quem: semAposto(p.dono) || A_CENA_DO_OUVIDO.alguem }) + (p.oferta ? UMA_PORTA_SO.precoNaFrase.naoBaixa : "");
 }
 
 /* a pergunta com as opções fechadas e válidas: { texto, linha, opcoes, pendente } | null (um só: sem pergunta) */
@@ -426,7 +476,12 @@ function aPortaDeUmaAcao(frase, retrato, ctx) {
         const lo = oDoOuvido.leitura;
         return Object.freeze({ ...base, troca: false, leitura: lo, resposta: oDoOuvido.resposta, caminho: null, pelaLeitora: null });
       }
-      return Object.freeze({ ...base, ...x, ...(pelaLeitora && obj(x.cartao) ? { cartao: Object.freeze({ ...x.cartao, leitora: daLeitora }) } : {}) });
+      /* 03/12 (Pacote F): o regateio que vai ao dado também leva o preço do que está à venda (o Narrador
+         não inventa o número de partida; o dado é a única mecânica do regateio) */
+      let doPreco = null;
+      /* sem a linha «a conversa não baixa»: aqui quem decide se baixa é o dado, e o resultado dele vem depois */
+      if (x && x.caminho === "dado" && !x.fato) { try { const pf = oPrecoDaFrase(f, cena); if (pf) doPreco = oFatoDoPreco({ ...pf, oferta: null }); } catch { doPreco = null; } }
+      return Object.freeze({ ...base, ...x, ...(doPreco ? { fato: doPreco } : {}), ...(pelaLeitora && obj(x.cartao) ? { cartao: Object.freeze({ ...x.cartao, leitora: daLeitora }) } : {}) });
     };
     if (naoPelaLeitora) return sai({ caminho: null, troca: false, leitura: Object.freeze({ ...l, familia: naoPelaLeitora, subtipo: null }) });
 
@@ -443,6 +498,9 @@ function aPortaDeUmaAcao(frase, retrato, ctx) {
       if (l.familia === "falar" && l.coisaTipo === "dele" && Number(l.preco) > 0) {
         return sai({ caminho: "falar", fato: tpl(R.fato.preco, { Coisa: maiuscula(l.coisa), Preco: Number(l.preco), Quem: semAposto(l.dono) || A_CENA_DO_OUVIDO.alguem }) });
       }
+      /* 03/12 (Pacote F, A-T3): a frase de qualquer família que nomeia o que está à venda aqui leva o preço */
+      const pf = oPrecoDaFrase(f, cena);
+      if (pf) return sai({ caminho: "falar", fato: oFatoDoPreco(pf) });
       return sai({ caminho: null, troca: false });
     }
 

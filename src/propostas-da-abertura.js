@@ -266,3 +266,22 @@ export function oRumoDaBusca(entrada) {
     return null;
   } catch { return null; }
 }
+
+/* semPortaRepetida(ofertas) → as mesmas ofertas, sem a segunda com o mesmo
+   rótulo (03/12, Pacote F do lote da 21.ª: «Falar com Guarda de elmo» em
+   dobro na soleira do T0). O rótulo já traz o alvo («Falar com {nome}»): o
+   mesmo rótulo é a mesma porta, venha de que fila vier, e a primeira fica
+   (a ordem da soleira é a prioridade dela). Sem rótulo, a oferta passa. */
+export function semPortaRepetida(ofertas) {
+  try {
+    const vistos = new Set();
+    return (Array.isArray(ofertas) ? ofertas : []).filter((o) => {
+      if (!o) return false;
+      const k = chave(o.verbo);
+      if (!k) return true;
+      if (vistos.has(k)) return false;
+      vistos.add(k);
+      return true;
+    });
+  } catch { return Array.isArray(ofertas) ? ofertas : []; }
+}

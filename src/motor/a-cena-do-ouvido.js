@@ -145,6 +145,9 @@ export const A_CENA_DO_OUVIDO = Object.freeze({
     /* o fiado recusado: o motivo é fato, e ninguém o oferece na prosa */
     fiado: "Quis levar fiado, para pagar depois; {Nome} não vende fiado: nada mudou de mão, e não fiquei devendo nada.",
     fiadoSemQuem: "Quis levar fiado, para pagar depois; aqui não se vende fiado: nada mudou de mão, e não fiquei devendo nada.",
+    /* 03/12 (Pacote F do lote da 21.ª, A-T4): a compra que não cedeu diz o preço da coisa — o regateio sem dado
+       não mexe nele (o dado do regateio é o da banca, a-ficha-da-cena.js#oRegateioNaBanca) */
+    precoDaCoisa: " {Coisa} custa ◉ {Preco}; a conversa não baixa o preço.",
   }),
   veto: Object.freeze({
     /* 27/11 (Lote A da 18.ª, T15: a prosa ofereceu o fiado que o sistema recusou) */
@@ -392,6 +395,8 @@ function aNegativa(l, r, cena) {
   return Object.freeze({
     tipo: "ouvido", estado: "negada", ficha: null, mudou: Object.freeze([]), motivo,
     linha: tpl(R.tela.nao[chave], o), fato: tpl(R.fato.nao[chave], o), veto: Object.freeze([R.veto.nada]),
+    /* 03/12 (Pacote F, A-T4): a negativa leva a coisa que a frase quis — o conferente lê o que foi negado */
+    ...(l.coisaTipo !== "moeda" && str(l.coisa) ? { coisa: str(l.coisa) } : {}),
   });
 }
 
@@ -533,7 +538,10 @@ export function aTrocaDoOuvido(o, ctx) {
     const Quem = comp || quemDoOutro;
     const NomeCurto = primeiro(Quem) || R.alguem;
     const aplicada = (tipo, nova, mudou, linha, fato, extra) => Object.freeze({ tipo, estado: "aplicada", ficha: nova, mudou: Object.freeze(mudou), linha, fato, veto: Object.freeze([R.veto.feita]), ...(extra || {}) });
-    const negada = (tipo, motivo, linha, fato) => Object.freeze({ tipo, estado: "negada", ficha: null, mudou: Object.freeze([]), motivo, linha, fato, veto: Object.freeze([R.veto.nada]) });
+    /* 03/12 (Pacote F, A-T4): a negada leva a coisa que a frase quis (campo novo do veredito do turno, nunca do save):
+       a A-T4 negou a compra e a prosa entregou o vidro, porque a negada vinha sem coisa e o conferente não sabia o que cortar */
+    const coisaDaNegada = l.coisaTipo !== "moeda" && str(l.coisa) ? { coisa: str(l.coisa) } : {};
+    const negada = (tipo, motivo, linha, fato) => Object.freeze({ tipo, estado: "negada", ficha: null, mudou: Object.freeze([]), motivo, linha, fato, veto: Object.freeze([R.veto.nada]), ...coisaDaNegada });
 
     /* o dado: o caminho de hoje rola o furto, o pedido, o tomar e o suborno; o resto não muda de mão sem o teste */
     if (v === "dado") {
@@ -548,7 +556,8 @@ export function aTrocaDoOuvido(o, ctx) {
       if (c.porta === "rola" && R.dadoDeHoje.includes(s)) return null;
       const o2 = { Nome: Quem || R.alguem, gesto: oGesto(l) };
       if (c.porta === "rola") return negada("ouvido", "dado", "", tpl(F.dadoPendente, o2));
-      return negada("ouvido", "dado", tpl(Quem ? T.dadoSemDado : T.dadoSemDadoSemQuem, o2), tpl(F.dadoSemDado, o2));
+      const precoD = l.coisaTipo === "dele" && Number(l.preco) > 0 && str(l.coisa) ? tpl(F.precoDaCoisa, { Coisa: maiuscula(str(l.coisa)), Preco: Math.floor(Number(l.preco)) }) : "";
+      return negada("ouvido", "dado", tpl(Quem ? T.dadoSemDado : T.dadoSemDadoSemQuem, o2), tpl(F.dadoSemDado, o2) + precoD);
     }
     if (v !== "sim" && v !== "sim_com_preco") return null;
 

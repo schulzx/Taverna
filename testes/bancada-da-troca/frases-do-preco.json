@@ -1,0 +1,15 @@
+{
+ "nota": "03/12 (Pacote F do lote da 21.ª, a troca que a prosa não entrega: src/motor/uma-porta-so.js#oPrecoDaFrase, src/motor/a-coisa-negada.js): o preço é fato sempre que a frase nomeia algo à venda aqui — a pergunta, o regateio, a oferta embutida numa conversa, o pedido ao balcão, a peça que se olha — e vai no canal que já existe (o fato da porta única), nunca numa secção nova; o regateio de conversa diz que a conversa não baixa o preço. E a compra negada seguida de uma frase que cita o objeto: a ficha não ganha a coisa, e a pauta não diz que a comprei. Frases escritas para a classe, não tiradas da sessão; cada peça com o par que não pode trazer a linha (o que é meu, a lembrança, a conversa sem nada à venda). «pauta» pede o que tem de estar na pauta; «semPauta», o que não pode estar. As coisas à venda no estado «balanca» são as do mercado dele (a adaga, os sais, o anel, o diário, o tônico).",
+ "frases": [
+  { "id": "PR01", "estado": "balanca", "frase": "quanto sai essa adaga?", "tipo": ["nada", "cartao"], "ficha": {}, "pauta": ["custa ◉"] },
+  { "id": "PR02", "estado": "balanca", "frase": "a adaga está cara demais, faz por dez?", "tipo": ["nada", "dado"], "ficha": {}, "pauta": ["custa ◉"] },
+  { "id": "PR03", "estado": "balanca", "frase": "se eu levar os sais aromáticos, você me conta quem vende mapas aqui?", "tipo": ["nada", "cartao"], "ficha": {}, "pauta": ["custa ◉"] },
+  { "id": "PR04", "estado": "balanca", "frase": "me vê o anel de ouro que está na vitrine", "tipo": ["nada", "cartao", "nega"], "ficha": {} },
+  { "id": "PR05", "estado": "balanca", "frase": "folheio o diário em língua morta e tento ler a primeira página", "tipo": ["nada", "cartao", "dado"], "ficha": {}, "pauta": ["custa ◉"] },
+  { "id": "PR06", "estado": "balanca", "frase": "ofereço vinte moedas pelo anel de ouro, nem uma a mais", "tipo": ["nada", "dado", "cartao", "nega"], "ficha": {}, "pauta": ["custa ◉"] },
+  { "id": "PR07", "estado": "balanca", "frase": "lembro do anel de ouro que minha mãe usava", "tipo": "nada", "ficha": {}, "semPauta": ["Anel de Ouro custa ◉"] },
+  { "id": "PR08", "estado": "balanca", "frase": "pergunto de onde vêm as caravanas que passam por aqui", "tipo": "nada", "ficha": {}, "semPauta": ["custa ◉"] },
+  { "id": "PR09", "estado": "balanca", "antes": ["fecho a adaga por duas moedas"], "frase": "guardo a adaga no cinto e saio para a rua", "tipo": ["nada", "nega"], "ficha": {}, "semPauta": ["Comprei Adaga"] },
+  { "id": "PR10", "estado": "balanca", "antes": ["olho a chuva lá fora"], "frase": "guardo a minha bolsa no cinto e saio para a rua", "tipo": "nada", "ficha": {}, "semPauta": ["não a comprei, e não é minha"] }
+ ]
+}

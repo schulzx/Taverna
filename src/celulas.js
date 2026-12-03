@@ -224,6 +224,32 @@ export function linhaDaCelula(cel) {
   return `${cel.feicao.icone} ${cel.feicao.nome} — ${cel.feicao.desc}.`;
 }
 
+/* ---------------- O FATO DE AMBIENTE É DITO UMA VEZ (03/12/2026) ----------------
+   A 21.ª sessão (A-T25, A-T31): «🐦 o bando parado — aves demais pousadas… e
+   caladas» saiu IGUAL nos quatro avanços da estrada (o trecho era o mesmo: a
+   célula anda por dia, e cada «Seguir» repunha a linha), o Narrador repetiu as
+   aves em sete falas, e dentro da taverna o envelope ainda trazia «O ERMO AQUI…
+   o bando parado» (a célula da cidade valia com qualquer lugar posto, até um
+   sítio dentro dos muros). Duas regras, uma por causa:
+     · `aLinhaDaCelulaNova(cel, jaDita)`: a feição do trecho vai à tela só
+       quando o trecho é outro (o id da célula muda); o mesmo trecho não se
+       repete — a feição é permanente, e quem já a leu sabe dela;
+     · `oErmoAqui({ cidadeAtual, lugar })`: o ermo só vale fora dos muros — sem
+       cidade, ou num lugar marcado fora dela (`distancia` que não é «dentro»,
+       a mesma convenção de pauta-do-turno.js e de mapa-vivo.js). Um sítio da
+       cidade (a taverna, a praça) não é ermo, e o envelope não o recebe. */
+export function aLinhaDaCelulaNova(cel, jaDita) {
+  if (!cel || !cel.feicao || !cel.id) return null;
+  if (String(jaDita || "") === String(cel.id)) return null;
+  return { linha: linhaDaCelula(cel), id: String(cel.id) };
+}
+export function oErmoAqui(onde) {
+  const o = onde && typeof onde === "object" ? onde : {};
+  if (!String(o.cidadeAtual || "").trim()) return true;
+  const l = o.lugar && typeof o.lugar === "object" ? o.lugar : null;
+  return !!(l && typeof l.distancia === "string" && l.distancia && l.distancia !== "dentro");
+}
+
 export const CELULAS_PROMPT = `O ESPAÇO ENTRE OS LUGARES (v9.54):
 - O caminho entre dois assentamentos não é vazio: o sistema conhece cada trecho dele — que terreno é, quão longe da gente está e o que há nele de notável. Você recebe o trecho ATUAL pronto e o narra.
 - A feição de um trecho é PERMANENTE. Se o herói voltar por aqui, encontra a mesma coisa no mesmo lugar. Nunca a mude, nunca a substitua por outra e nunca a trate como cenário descartável.

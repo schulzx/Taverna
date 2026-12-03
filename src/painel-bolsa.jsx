@@ -23,6 +23,7 @@ import { RostoNaMoldura, caDoHeroi } from "./painel-equipamento.jsx";
 import { compararItem, encaixeDoItem, rotuloDoEquipar, fraseDaTroca, fraseDaPenalidade } from "./comparar-item.js";
 import { discosDaFicha } from "./subida-de-nivel.js";
 import { contasAcesas } from "./mesa-do-mestre.js";
+import { classeNoGenero } from "./nomes.js";
 
 const arr = (x) => (Array.isArray(x) ? x : []);
 /* o glifo de cada encaixe vazio (a casa tracejada mostra o que mora ali) */
@@ -216,7 +217,7 @@ export function PainelBolsa({ personagem, linhas = [], aoEquipar = null, aoDeseq
         <CartaDoHeroi p={p} largura={telefone ? 120 : 240} lex={lex} />
         <div className="flex flex-col min-w-0" style={{ gap: 4, alignItems: telefone ? "flex-start" : "center", textAlign: telefone ? "left" : "center" }}>
           <span style={{ color: T.ink, ...letraDaMesa("nome") }}>{p.nome || "Você"}</span>
-          <span style={{ color: T.inkMeio, ...letraDaMesa("servico"), fontWeight: 400 }}>{[p.classe, p.subclasse, p.raca, `nível ${p.nivel || 1}`].filter(Boolean).join(" · ")}</span>
+          <span style={{ color: T.inkMeio, ...letraDaMesa("servico"), fontWeight: 400 }}>{[classeNoGenero(p.classe, p.genero), classeNoGenero(p.subclasse, p.genero), p.raca, `nível ${p.nivel || 1}`].filter(Boolean).join(" · ")}</span>
           {ca != null ? <span style={{ color: T.ink, ...letraDaMesa("nome") }}>CA {ca}</span> : null}
         </div>
       </div>

@@ -2332,7 +2332,7 @@
      "le": false
     }
    },
-   "refs": "fd2d7a7d2f160ef9",
+   "refs": "e6f8322cefa81c32",
    "portas": "67f04b89a24f470a",
    "nPortas": 1,
    "erro": null,
@@ -2365,7 +2365,7 @@
   },
   {
    "saida": "9a0693c3d0d72216",
-   "refs": "c923b48aed56a241",
+   "refs": "33ac56c471508c7b",
    "portas": "c64b528664c368c4",
    "nPortas": 1,
    "erro": null,
@@ -2381,7 +2381,7 @@
   },
   {
    "saida": "f689c3df92ed8bb1",
-   "refs": "cce44e1f2c4ec930",
+   "refs": "94207b7ce6b0f336",
    "portas": "3fb75e1d3456e74a",
    "nPortas": 1,
    "erro": null,
@@ -2397,7 +2397,7 @@
   },
   {
    "saida": "3d90c50af7dbfdd2",
-   "refs": "1e6e341d062db642",
+   "refs": "c772dcf525cbab39",
    "portas": "c6c4b2f070ec7524",
    "nPortas": 1,
    "erro": null,
@@ -2413,7 +2413,7 @@
   },
   {
    "saida": "b630f03177923eca",
-   "refs": "06dca2f31bbe62b2",
+   "refs": "96cd594e4e303f87",
    "portas": "f9e95184ad867cbb",
    "nPortas": 2,
    "erro": null,
@@ -2429,7 +2429,7 @@
   },
   {
    "saida": "16474c4372e9c6cb",
-   "refs": "c463aa35fbc09f01",
+   "refs": "daee059d04c1102d",
    "portas": "84cc0b56297ee94a",
    "nPortas": 1,
    "erro": null,
@@ -2445,7 +2445,7 @@
   },
   {
    "saida": "f051dd80a12d76c8",
-   "refs": "b147f1aacffbdbaa",
+   "refs": "49929044a301ebcf",
    "portas": "40f397cd2d046370",
    "nPortas": 1,
    "erro": null,
@@ -2461,7 +2461,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "8a07868679924be0",
+   "refs": "cae982b89320d942",
    "portas": "3add7bd03cb421ce",
    "nPortas": 1,
    "erro": null,
@@ -2477,7 +2477,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "084e4c6c98df76b1",
+   "refs": "69f3abad8e36c710",
    "portas": "af27db557de92a6f",
    "nPortas": 1,
    "erro": null,
@@ -2493,7 +2493,7 @@
   },
   {
    "saida": "f83235b0f5a3d201",
-   "refs": "291af63ed096fe9e",
+   "refs": "2df017c74df3fb7e",
    "portas": "2ff7c064ffe390f1",
    "nPortas": 1,
    "erro": null,
@@ -2509,7 +2509,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "7179cbc45ba5f7ca",
+   "refs": "3faf7c716af37a20",
    "portas": "53138da77e30fa30",
    "nPortas": 1,
    "erro": null,
@@ -2525,7 +2525,7 @@
   },
   {
    "saida": "7de19f706ffb97cf",
-   "refs": "e9ef3153f035b1f1",
+   "refs": "50bd91495425f6e4",
    "portas": "3eefc7c54091f3e1",
    "nPortas": 1,
    "erro": null,
@@ -2541,7 +2541,7 @@
   },
   {
    "saida": "4011cefc7fd5fe43",
-   "refs": "3a9df79c1f119a60",
+   "refs": "19440e97a3d047a4",
    "portas": "f36da467a20667fa",
    "nPortas": 1,
    "erro": null,
@@ -2557,8 +2557,8 @@
   },
   {
    "saida": "385fe2256198472b",
-   "refs": "f39e39811675471a",
-   "portas": "bea9dcce3a32605e",
+   "refs": "75c49a5e885408de",
+   "portas": "d997a59e8236af24",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -2573,7 +2573,7 @@
   },
   {
    "saida": "cf9931794352a29b",
-   "refs": "74a4c5c77069b14e",
+   "refs": "464fba4cc9ae4fad",
    "portas": "0cf4663c54b21b0c",
    "nPortas": 1,
    "erro": null,
@@ -2589,7 +2589,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "73bebf171be067eb",
+   "refs": "04542f347afc399c",
    "portas": "925c042268828666",
    "nPortas": 1,
    "erro": null,
@@ -2605,7 +2605,7 @@
   },
   {
    "saida": "2dc5f9c5a0c5a896",
-   "refs": "d39b9031d596b4ff",
+   "refs": "085a06504801d49c",
    "portas": "9995e3e094f5a835",
    "nPortas": 1,
    "erro": null,
@@ -2621,7 +2621,7 @@
   },
   {
    "saida": "28869ccb4a6c0493",
-   "refs": "ef1635874a8eec9d",
+   "refs": "5cec3f7284437401",
    "portas": "db5976628cb4d320",
    "nPortas": 1,
    "erro": null,
@@ -2637,7 +2637,7 @@
   },
   {
    "saida": "76960e747b246a09",
-   "refs": "c25314899905381c",
+   "refs": "de4643541f887bd1",
    "portas": "241c956cf36a00ec",
    "nPortas": 1,
    "erro": null,
@@ -2653,8 +2653,8 @@
   },
   {
    "saida": "4616019512e92b91",
-   "refs": "0af0e992bd7327ca",
-   "portas": "581b3ea678ec2f3b",
+   "refs": "3fb712ef1b30ec3d",
+   "portas": "5605f1127e13b15f",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -2669,7 +2669,7 @@
   },
   {
    "saida": "631cc463333e7ca4",
-   "refs": "d6a92b0685a222b4",
+   "refs": "4483cef99b869d93",
    "portas": "8e80802bb44263f5",
    "nPortas": 1,
    "erro": null,
@@ -2685,7 +2685,7 @@
   },
   {
    "saida": "f8087afef571e3b2",
-   "refs": "3ea549f6dd8cd77e",
+   "refs": "e7243b8a70810e07",
    "portas": "7ae9c577064ce234",
    "nPortas": 1,
    "erro": null,
@@ -2701,7 +2701,7 @@
   },
   {
    "saida": "04b2318ceaa85d77",
-   "refs": "6b66c5850aaf19fc",
+   "refs": "cca240a9f3c40f5f",
    "portas": "4d9044987e4dcbb6",
    "nPortas": 1,
    "erro": null,
@@ -2717,8 +2717,8 @@
   },
   {
    "saida": "27d21eca2a3112c7",
-   "refs": "6661b285ae2b0071",
-   "portas": "1acf19b0291b9200",
+   "refs": "bbc26420e9eea4c7",
+   "portas": "02048a0b023c6964",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -2733,7 +2733,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "7d0425a76a218b43",
+   "refs": "842a82a5d494edef",
    "portas": "0659d8299eedbaf1",
    "nPortas": 1,
    "erro": null,
@@ -2749,8 +2749,8 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "8462d19d8d4261a7",
-   "portas": "08696fa757b4992e",
+   "refs": "be97a1422740b50b",
+   "portas": "d432f63c0d5a6409",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -2765,8 +2765,8 @@
   },
   {
    "saida": "12ab2c6a8d9eb65a",
-   "refs": "37e4dd82c62e416f",
-   "portas": "559f1a078e75cd60",
+   "refs": "c75248d84efad271",
+   "portas": "b29a8350d156cde3",
    "nPortas": 13,
    "erro": null,
    "faltas": []
@@ -2781,8 +2781,8 @@
   },
   {
    "saida": "39063993b2fa27ed",
-   "refs": "957e7d25fe33c216",
-   "portas": "f00d6c8f54166e9c",
+   "refs": "3f2dccb9c5174fad",
+   "portas": "750e481bd568dedc",
    "nPortas": 8,
    "erro": null,
    "faltas": []
@@ -2797,7 +2797,7 @@
   },
   {
    "saida": "8b68828383e3b057",
-   "refs": "71282f19fea297ac",
+   "refs": "10abf6fd58c408f3",
    "portas": "6ce5b1428ef010a6",
    "nPortas": 1,
    "erro": null,
@@ -2813,7 +2813,7 @@
   },
   {
    "saida": "c50b1008205b002f",
-   "refs": "700568f371f33d4d",
+   "refs": "dbcc65c68c6008cc",
    "portas": "21e59a73c1b184a0",
    "nPortas": 1,
    "erro": null,
@@ -2829,7 +2829,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "06448dd2ffa50a51",
+   "refs": "12ba689b05d4eaad",
    "portas": "186c1e0b5c13b70a",
    "nPortas": 1,
    "erro": null,
@@ -2845,7 +2845,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "9b3c326c2140014e",
+   "refs": "f76f9a260ee327c1",
    "portas": "dd0bf55e0652be34",
    "nPortas": 1,
    "erro": null,
@@ -2861,7 +2861,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "cd9281bfa4635ca7",
+   "refs": "366fc6ff1cbc1992",
    "portas": "6573dbd462d044b7",
    "nPortas": 1,
    "erro": null,
@@ -2877,7 +2877,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "806771493f38e65b",
+   "refs": "8be2a167d350946d",
    "portas": "ee375f7593370737",
    "nPortas": 1,
    "erro": null,
@@ -2893,8 +2893,8 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "36f1f7df017fa72e",
-   "portas": "09067bb7684dd727",
+   "refs": "c81dcc92f6943ac1",
+   "portas": "46d539dc5a8d6435",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -2909,7 +2909,7 @@
   },
   {
    "saida": "a130f09bc0af25ac",
-   "refs": "6d1dd017d5a4d66f",
+   "refs": "d0954db7075992e7",
    "portas": "66f5469d8dbe9f27",
    "nPortas": 1,
    "erro": null,
@@ -2925,7 +2925,7 @@
   },
   {
    "saida": "550921531240262a",
-   "refs": "e522d4ca5953c7f7",
+   "refs": "0518ad160c83cf9f",
    "portas": "31b30f2df6d2f006",
    "nPortas": 1,
    "erro": null,
@@ -2941,8 +2941,8 @@
   },
   {
    "saida": "36d73bf90a16de03",
-   "refs": "df5b1087f39ec25f",
-   "portas": "2307dfea6ca4f2af",
+   "refs": "1504f68a809485bd",
+   "portas": "e199eb314a998c86",
    "nPortas": 13,
    "erro": null,
    "faltas": []
@@ -2957,7 +2957,7 @@
   },
   {
    "saida": "1dbba54cacec19ad",
-   "refs": "16adc8503cef8d23",
+   "refs": "aa658bf7d20da661",
    "portas": "c909d94d8992bdd2",
    "nPortas": 1,
    "erro": null,
@@ -2973,7 +2973,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "e95f364f3bcc5ad1",
+   "refs": "8b540be585d65514",
    "portas": "3fd6646bfa0010ad",
    "nPortas": 1,
    "erro": null,
@@ -2989,7 +2989,7 @@
   },
   {
    "saida": "ab637793337397c3",
-   "refs": "d71c6bfb47ce2b17",
+   "refs": "8679c01f067fb688",
    "portas": "ac90181b1121ffbc",
    "nPortas": 1,
    "erro": null,
@@ -3005,7 +3005,7 @@
   },
   {
    "saida": "2cbfa6fc7612952a",
-   "refs": "ec6edd08fb955873",
+   "refs": "57b91b0bf39a05e0",
    "portas": "6400217cd439d093",
    "nPortas": 1,
    "erro": null,
@@ -3021,7 +3021,7 @@
   },
   {
    "saida": "16474c4372e9c6cb",
-   "refs": "f2e81e75938c1e89",
+   "refs": "a0907d8ac1af3080",
    "portas": "1e7a5e9a04657a7e",
    "nPortas": 1,
    "erro": null,
@@ -3037,7 +3037,7 @@
   },
   {
    "saida": "311de88e9334fdc9",
-   "refs": "4f51d0c3826cffad",
+   "refs": "191b5dce36c6d686",
    "portas": "1d86ac5ebf1703d1",
    "nPortas": 1,
    "erro": null,
@@ -3053,7 +3053,7 @@
   },
   {
    "saida": "4150d728fc6dc5a9",
-   "refs": "d4bd28d5da300550",
+   "refs": "f5183b76c34ce276",
    "portas": "501e052055d279dc",
    "nPortas": 1,
    "erro": null,
@@ -3069,7 +3069,7 @@
   },
   {
    "saida": "c52d75b5ca10e59d",
-   "refs": "70ad1d8f6135e8ad",
+   "refs": "757ee40361bc5dc4",
    "portas": "f92d6d320a0312cb",
    "nPortas": 2,
    "erro": null,
@@ -3085,8 +3085,8 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "1add1a15e23d3fe5",
-   "portas": "7718b2b519d42dce",
+   "refs": "79957dd9a22c9813",
+   "portas": "1f01f9991e0de2f4",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -3101,8 +3101,8 @@
   },
   {
    "saida": "51a8de659489bfda",
-   "refs": "6e395afc2e31e2ee",
-   "portas": "4fccd74eb011223e",
+   "refs": "c3dfe162cb9f9480",
+   "portas": "a44c706c7d4e7dab",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -3117,7 +3117,7 @@
   },
   {
    "saida": "18051046487105b2",
-   "refs": "e8efeca31c8e8a0e",
+   "refs": "d901e0f06d06df30",
    "portas": "68f17cf942f831fd",
    "nPortas": 1,
    "erro": null,
@@ -3133,7 +3133,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "6c10a248b712ece4",
+   "refs": "517f550fc47215d6",
    "portas": "695526da97026856",
    "nPortas": 1,
    "erro": null,
@@ -3149,7 +3149,7 @@
   },
   {
    "saida": "38816966c8d83f71",
-   "refs": "a5ade6d36a0c7c68",
+   "refs": "3124af33eb373ef2",
    "portas": "1635d1d1c0588e43",
    "nPortas": 1,
    "erro": null,
@@ -3165,7 +3165,7 @@
   },
   {
    "saida": "4bf8399c85c80c71",
-   "refs": "6a717f3b16ac49f7",
+   "refs": "b104a361930674df",
    "portas": "cb8c95b059e0a57c",
    "nPortas": 1,
    "erro": null,
@@ -3181,7 +3181,7 @@
   },
   {
    "saida": "2bb52888b061945d",
-   "refs": "cc04727be0617f8c",
+   "refs": "edefb116885b2661",
    "portas": "a0b3e14339ba9ee4",
    "nPortas": 1,
    "erro": null,
@@ -3197,7 +3197,7 @@
   },
   {
    "saida": "00901d308ec25c51",
-   "refs": "401768c368413cae",
+   "refs": "71378a74bcbecb2f",
    "portas": "2e3e9d7b75cae4c8",
    "nPortas": 1,
    "erro": null,
@@ -3213,7 +3213,7 @@
   },
   {
    "saida": "632d271232b054f3",
-   "refs": "9d236a7950c18060",
+   "refs": "4857a27868b2d5ce",
    "portas": "e9cc4226dfcd09c2",
    "nPortas": 1,
    "erro": null,
@@ -3229,7 +3229,7 @@
   },
   {
    "saida": "1435aef115480960",
-   "refs": "9edde1137117a41e",
+   "refs": "c0e81395557f7f35",
    "portas": "b0ba0f081837857e",
    "nPortas": 1,
    "erro": null,
@@ -3245,7 +3245,7 @@
   },
   {
    "saida": "365fc86ac982e1fe",
-   "refs": "437017ed96845b1d",
+   "refs": "1033285c3008ee32",
    "portas": "8125626a863abb6e",
    "nPortas": 1,
    "erro": null,
@@ -3261,7 +3261,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "35e735a8336d3faf",
+   "refs": "9b3983cc53384361",
    "portas": "c781e78c426715ca",
    "nPortas": 1,
    "erro": null,
@@ -3277,8 +3277,8 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "ab9b8f086d43e5c4",
-   "portas": "d39fde5b73e4e853",
+   "refs": "7ac5e8af90e78281",
+   "portas": "3f0be766384d1be8",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -3293,7 +3293,7 @@
   },
   {
    "saida": "4fc2dfa243f92dbe",
-   "refs": "2a9a16c36f4c1280",
+   "refs": "170d934106c2eae6",
    "portas": "3f0d3476af6446ca",
    "nPortas": 1,
    "erro": null,
@@ -3309,7 +3309,7 @@
   },
   {
    "saida": "5140bcb4aa5b5912",
-   "refs": "a5c42178834fa958",
+   "refs": "ff76fcc65b8d7058",
    "portas": "1cbcef54d4bcc9e7",
    "nPortas": 1,
    "erro": null,
@@ -3325,7 +3325,7 @@
   },
   {
    "saida": "ecbe37e8af48e351",
-   "refs": "ec1c87dbe531847c",
+   "refs": "f5e43acddd90a10e",
    "portas": "c64b528664c368c4",
    "nPortas": 1,
    "erro": null,
@@ -3341,7 +3341,7 @@
   },
   {
    "saida": "2b5f83dace0eef01",
-   "refs": "c5b12adea6dd0753",
+   "refs": "3f66723fb2f98705",
    "portas": "3fb75e1d3456e74a",
    "nPortas": 1,
    "erro": null,
@@ -3357,7 +3357,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "62e095e05309ba01",
+   "refs": "a9ff2dac12d8c154",
    "portas": "c6c4b2f070ec7524",
    "nPortas": 1,
    "erro": null,
@@ -3373,7 +3373,7 @@
   },
   {
    "saida": "0fb2b02566259802",
-   "refs": "b440ae10e2d73863",
+   "refs": "c5a86f1477c3c6ac",
    "portas": "5485796285729a35",
    "nPortas": 1,
    "erro": null,
@@ -3389,7 +3389,7 @@
   },
   {
    "saida": "6e49af3b3af97008",
-   "refs": "6ca2149c78d99cc0",
+   "refs": "ff84c348aedf59c3",
    "portas": "84cc0b56297ee94a",
    "nPortas": 1,
    "erro": null,
@@ -3405,7 +3405,7 @@
   },
   {
    "saida": "9e63313cca588a56",
-   "refs": "1b66c74054368a24",
+   "refs": "616f79e7c3d51637",
    "portas": "9e255168e52b6209",
    "nPortas": 1,
    "erro": null,
@@ -3421,7 +3421,7 @@
   },
   {
    "saida": "7be0a16ac01571be",
-   "refs": "ef9966353330eb91",
+   "refs": "c32b85c9bff1d002",
    "portas": "3add7bd03cb421ce",
    "nPortas": 1,
    "erro": null,
@@ -3437,8 +3437,8 @@
   },
   {
    "saida": "84af15d7d5c0d471",
-   "refs": "9c9c7bd37c2d9be2",
-   "portas": "4ed8035c50a46b41",
+   "refs": "017feda982a84883",
+   "portas": "2482224aca16e111",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -3453,7 +3453,7 @@
   },
   {
    "saida": "3e9fd47b4adc0d68",
-   "refs": "975d11380aa54e54",
+   "refs": "d236b9e13fae0c7d",
    "portas": "da43f9224bb9157f",
    "nPortas": 1,
    "erro": null,
@@ -3469,7 +3469,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "df9068fb3cea7904",
+   "refs": "6d524727d57ec23a",
    "portas": "53138da77e30fa30",
    "nPortas": 1,
    "erro": null,
@@ -3485,7 +3485,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "16b8efb50fc89fef",
+   "refs": "7ac0caa544018edf",
    "portas": "3eefc7c54091f3e1",
    "nPortas": 1,
    "erro": null,
@@ -3501,7 +3501,7 @@
   },
   {
    "saida": "a71acf34ea708cd8",
-   "refs": "e55d20e9714eeb96",
+   "refs": "817dd821964bb245",
    "portas": "f36da467a20667fa",
    "nPortas": 1,
    "erro": null,
@@ -3517,7 +3517,7 @@
   },
   {
    "saida": "6f91e6e0e91b7d10",
-   "refs": "b87ecb3661ab0c48",
+   "refs": "a51b6c66308ed870",
    "portas": "4afde63998d01c90",
    "nPortas": 1,
    "erro": null,
@@ -3533,7 +3533,7 @@
   },
   {
    "saida": "ee38bf2884a09721",
-   "refs": "812f423ca5a12a80",
+   "refs": "4abbc7c2b276b413",
    "portas": "0cf4663c54b21b0c",
    "nPortas": 1,
    "erro": null,
@@ -3549,7 +3549,7 @@
   },
   {
    "saida": "4cee770788418ef0",
-   "refs": "feec9e1684c31002",
+   "refs": "d2d03e541cb855d6",
    "portas": "8bc9183eb5b494e4",
    "nPortas": 1,
    "erro": null,
@@ -3565,7 +3565,7 @@
   },
   {
    "saida": "97903771bf005ebd",
-   "refs": "58838d0eefe257f3",
+   "refs": "cef893f45a3210e5",
    "portas": "9995e3e094f5a835",
    "nPortas": 1,
    "erro": null,
@@ -3581,7 +3581,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "8a224a2b7d90b07b",
+   "refs": "4833de270a1d12b0",
    "portas": "db5976628cb4d320",
    "nPortas": 1,
    "erro": null,
@@ -3597,7 +3597,7 @@
   },
   {
    "saida": "79310a859c1eb31b",
-   "refs": "767e48e695797e30",
+   "refs": "15f947bb270ba0e1",
    "portas": "af54a04557898dee",
    "nPortas": 1,
    "erro": null,
@@ -3613,7 +3613,7 @@
   },
   {
    "saida": "16474c4372e9c6cb",
-   "refs": "5bd6c8ef0f14ba92",
+   "refs": "1278fd575ce9931f",
    "portas": "c070ffefcbbcb2df",
    "nPortas": 1,
    "erro": null,
@@ -3629,7 +3629,7 @@
   },
   {
    "saida": "b70080fafb1051b4",
-   "refs": "99df23928fc22553",
+   "refs": "594c92e605857cb1",
    "portas": "8e80802bb44263f5",
    "nPortas": 1,
    "erro": null,
@@ -3645,7 +3645,7 @@
   },
   {
    "saida": "20f3967149a558d2",
-   "refs": "5843d59c85e417a4",
+   "refs": "4f56fa9d2b278c3f",
    "portas": "7ae9c577064ce234",
    "nPortas": 1,
    "erro": null,
@@ -3661,7 +3661,7 @@
   },
   {
    "saida": "f8343dc10024a2b3",
-   "refs": "396c5adb8e85cf15",
+   "refs": "5158765ac8e16919",
    "portas": "4d9044987e4dcbb6",
    "nPortas": 1,
    "erro": null,
@@ -3677,8 +3677,8 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "7416bfb86aca7398",
-   "portas": "bfee749a81a4467e",
+   "refs": "63c6435ff96ff818",
+   "portas": "bc0783668c6f5443",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -3693,7 +3693,7 @@
   },
   {
    "saida": "6f91e6e0e91b7d10",
-   "refs": "da88cafd75031ac8",
+   "refs": "d87e8831c8cd0269",
    "portas": "59e8940c7ffd7559",
    "nPortas": 1,
    "erro": null,
@@ -3709,7 +3709,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "46ca86fd9dc53146",
+   "refs": "bdff4a924ffcc861",
    "portas": "f8875ebf28fa4367",
    "nPortas": 1,
    "erro": null,
@@ -3725,7 +3725,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "d9957d4327482a8f",
+   "refs": "dcabe52b709daf72",
    "portas": "f5b527bd1422ce3c",
    "nPortas": 2,
    "erro": null,
@@ -3741,7 +3741,7 @@
   },
   {
    "saida": "4382bbbc206a2124",
-   "refs": "f427de6e910bf41a",
+   "refs": "d8d066ae9a779b2b",
    "portas": "89edd67f3b3588e8",
    "nPortas": 1,
    "erro": null,
@@ -3757,8 +3757,8 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "5f9c5a1030a3be5c",
-   "portas": "b75c7aa7078ce01c",
+   "refs": "ec6d51a4f182eb35",
+   "portas": "135f97b3ed2c4652",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -3773,7 +3773,7 @@
   },
   {
    "saida": "04952d20ea9271eb",
-   "refs": "d2772402d9d4ca51",
+   "refs": "c36f0a1a2e463ab6",
    "portas": "21e59a73c1b184a0",
    "nPortas": 1,
    "erro": null,
@@ -3789,7 +3789,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "f6c5c74e4b141710",
+   "refs": "9f86e19571c391eb",
    "portas": "186c1e0b5c13b70a",
    "nPortas": 1,
    "erro": null,
@@ -3805,7 +3805,7 @@
   },
   {
    "saida": "255037b1cbafb139",
-   "refs": "73d0430c88ed6601",
+   "refs": "53d4618e469609ac",
    "portas": "dd0bf55e0652be34",
    "nPortas": 1,
    "erro": null,
@@ -3821,7 +3821,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "2dd43c86a2ec9313",
+   "refs": "4dc4a5833196fd25",
    "portas": "6573dbd462d044b7",
    "nPortas": 1,
    "erro": null,
@@ -3837,7 +3837,7 @@
   },
   {
    "saida": "892245497b931afd",
-   "refs": "767616aaa8469c4e",
+   "refs": "5ca71b26adeb3d6a",
    "portas": "7a27e137ed80ff8a",
    "nPortas": 1,
    "erro": null,
@@ -3853,7 +3853,7 @@
   },
   {
    "saida": "34064e4a72c63032",
-   "refs": "18758c7ede7df309",
+   "refs": "174cfcf5b1177d5c",
    "portas": "8733c0f3b8c583bc",
    "nPortas": 1,
    "erro": null,
@@ -3869,7 +3869,7 @@
   },
   {
    "saida": "387996fd4a142398",
-   "refs": "d25d92e37194aed1",
+   "refs": "22f9b0ca45f63648",
    "portas": "66f5469d8dbe9f27",
    "nPortas": 1,
    "erro": null,
@@ -3885,7 +3885,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "973d3d7cdadeee34",
+   "refs": "cbebaf686b8d862c",
    "portas": "44e2a55f815c1c58",
    "nPortas": 1,
    "erro": null,
@@ -3901,8 +3901,8 @@
   },
   {
    "saida": "98fb9d724fbad8ab",
-   "refs": "0f52666fe65fa9cf",
-   "portas": "70c3ef717dd07087",
+   "refs": "26fd0e27a1eeab04",
+   "portas": "6eb9fa5f89ab0add",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -3917,7 +3917,7 @@
   },
   {
    "saida": "c85213a971aaeb2b",
-   "refs": "3aba155594928a47",
+   "refs": "4512caa9bd0dee0b",
    "portas": "c909d94d8992bdd2",
    "nPortas": 1,
    "erro": null,
@@ -3933,7 +3933,7 @@
   },
   {
    "saida": "bb5bb082914d2081",
-   "refs": "399f2b07ce1950f7",
+   "refs": "064f5fb327da435e",
    "portas": "3fd6646bfa0010ad",
    "nPortas": 1,
    "erro": null,
@@ -3949,7 +3949,7 @@
   },
   {
    "saida": "6af7c2d97e10a3ae",
-   "refs": "75abf0ea94841bbd",
+   "refs": "341c738f175b35c3",
    "portas": "ac90181b1121ffbc",
    "nPortas": 1,
    "erro": null,
@@ -3965,7 +3965,7 @@
   },
   {
    "saida": "626ec818c815aa0c",
-   "refs": "d8413ddd6e11da40",
+   "refs": "8cb99eb1c9118901",
    "portas": "6400217cd439d093",
    "nPortas": 1,
    "erro": null,
@@ -3981,7 +3981,7 @@
   },
   {
    "saida": "b31144a19f25a855",
-   "refs": "80ebe9ae0bf399b8",
+   "refs": "9ad378db7122bd0a",
    "portas": "d30999aee1fe3794",
    "nPortas": 1,
    "erro": null,
@@ -3997,8 +3997,8 @@
   },
   {
    "saida": "50186eb889232bbe",
-   "refs": "33f94fcd78b9adda",
-   "portas": "a0e693e98a36c39d",
+   "refs": "81f279e29005ec2a",
+   "portas": "836eaf8d235ac72d",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -4013,7 +4013,7 @@
   },
   {
    "saida": "55fc4ae4953829cd",
-   "refs": "26a16d7c329b3ba0",
+   "refs": "811397f5c84a5828",
    "portas": "501e052055d279dc",
    "nPortas": 1,
    "erro": null,
@@ -4029,7 +4029,7 @@
   },
   {
    "saida": "98fb9d724fbad8ab",
-   "refs": "3daed8c6987e0167",
+   "refs": "78234e64564befc5",
    "portas": "9d9e5d875f3811e2",
    "nPortas": 1,
    "erro": null,
@@ -4045,8 +4045,8 @@
   },
   {
    "saida": "c85213a971aaeb2b",
-   "refs": "c3619e3d7bdec7ae",
-   "portas": "b84c8aa0e4307a9f",
+   "refs": "695fe0e97a97fcf3",
+   "portas": "746cb936a2d9821f",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -4061,8 +4061,8 @@
   },
   {
    "saida": "bb5bb082914d2081",
-   "refs": "31db589477db4ae8",
-   "portas": "e38faeaf0b1f7013",
+   "refs": "a3fa692ac9ad8c02",
+   "portas": "709220211beeeaef",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -4077,7 +4077,7 @@
   },
   {
    "saida": "6af7c2d97e10a3ae",
-   "refs": "9abb4cc8bc29e05f",
+   "refs": "c80e30388c7d2665",
    "portas": "68f17cf942f831fd",
    "nPortas": 1,
    "erro": null,
@@ -4093,8 +4093,8 @@
   },
   {
    "saida": "626ec818c815aa0c",
-   "refs": "b9cb09dacd2ec814",
-   "portas": "69fa89aec9ce7421",
+   "refs": "6d0d6cb8bab76d67",
+   "portas": "c73cc8a3301cd975",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -4109,8 +4109,8 @@
   },
   {
    "saida": "b31144a19f25a855",
-   "refs": "7bd92a80832cf151",
-   "portas": "6127cbf33ecaabe4",
+   "refs": "5e76ddd115713a78",
+   "portas": "9618c8d82589f7f2",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -4125,7 +4125,7 @@
   },
   {
    "saida": "50186eb889232bbe",
-   "refs": "d2f3c0f79449962b",
+   "refs": "f1cbe391ee898c66",
    "portas": "9813ae9246aa2b33",
    "nPortas": 1,
    "erro": null,
@@ -4141,7 +4141,7 @@
   },
   {
    "saida": "55fc4ae4953829cd",
-   "refs": "dcbae36126a44399",
+   "refs": "2aa2c4871003369e",
    "portas": "a0b3e14339ba9ee4",
    "nPortas": 1,
    "erro": null,
@@ -4157,7 +4157,7 @@
   },
   {
    "saida": "98fb9d724fbad8ab",
-   "refs": "8f1dd92b51e8db9a",
+   "refs": "f48fa8bf3ebd681f",
    "portas": "2e3e9d7b75cae4c8",
    "nPortas": 1,
    "erro": null,
@@ -4173,7 +4173,7 @@
   },
   {
    "saida": "c85213a971aaeb2b",
-   "refs": "0bc79b673d3ceb88",
+   "refs": "dadfa800ce5dac75",
    "portas": "4481216ffea7bb06",
    "nPortas": 1,
    "erro": null,
@@ -4189,7 +4189,7 @@
   },
   {
    "saida": "bb5bb082914d2081",
-   "refs": "5623ead8b200ba23",
+   "refs": "28a2ec1763d312fb",
    "portas": "b0ba0f081837857e",
    "nPortas": 1,
    "erro": null,
@@ -4205,7 +4205,7 @@
   },
   {
    "saida": "16474c4372e9c6cb",
-   "refs": "d699e28d85ee307f",
+   "refs": "63608fed1b1bebb5",
    "portas": "8125626a863abb6e",
    "nPortas": 1,
    "erro": null,
@@ -4221,7 +4221,7 @@
   },
   {
    "saida": "626ec818c815aa0c",
-   "refs": "a78029b1ebc7069b",
+   "refs": "f7ae67f1dfb3b940",
    "portas": "c781e78c426715ca",
    "nPortas": 1,
    "erro": null,
@@ -4237,8 +4237,8 @@
   },
   {
    "saida": "b31144a19f25a855",
-   "refs": "49e3b3a3b49597e0",
-   "portas": "e431a7a128dd8164",
+   "refs": "c962ad884f7018ea",
+   "portas": "3d05b634e1eb957a",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -4253,7 +4253,7 @@
   },
   {
    "saida": "50186eb889232bbe",
-   "refs": "b897be44dee0e5f7",
+   "refs": "5b8102474083922d",
    "portas": "3f0d3476af6446ca",
    "nPortas": 1,
    "erro": null,
@@ -4269,7 +4269,7 @@
   },
   {
    "saida": "55fc4ae4953829cd",
-   "refs": "1dddd830dc572bf9",
+   "refs": "c594caa4bc0be6cb",
    "portas": "67f04b89a24f470a",
    "nPortas": 1,
    "erro": null,
@@ -4285,7 +4285,7 @@
   },
   {
    "saida": "98fb9d724fbad8ab",
-   "refs": "e67de1fbb36adbcb",
+   "refs": "c39f8e6c1258b47e",
    "portas": "c64b528664c368c4",
    "nPortas": 1,
    "erro": null,
@@ -4301,7 +4301,7 @@
   },
   {
    "saida": "c85213a971aaeb2b",
-   "refs": "8fc52cb2b49a9183",
+   "refs": "8fba9077e92b2d47",
    "portas": "3fb75e1d3456e74a",
    "nPortas": 1,
    "erro": null,
@@ -4317,7 +4317,7 @@
   },
   {
    "saida": "bb5bb082914d2081",
-   "refs": "741e13520672f05f",
+   "refs": "e8a67f34c8ff45f5",
    "portas": "bb7874e9b5c22439",
    "nPortas": 1,
    "erro": null,
@@ -4333,8 +4333,8 @@
   },
   {
    "saida": "6af7c2d97e10a3ae",
-   "refs": "2f31c1509be52089",
-   "portas": "79c7d995e70065e4",
+   "refs": "ad0486de6bd2decb",
+   "portas": "0112951a1e48d459",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -4349,8 +4349,8 @@
   },
   {
    "saida": "626ec818c815aa0c",
-   "refs": "9f36a1c84b3b60b1",
-   "portas": "f3c8c6c6c2a9fb43",
+   "refs": "71438517b9023ef1",
+   "portas": "82d587d45d42433f",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -4365,7 +4365,7 @@
   },
   {
    "saida": "b31144a19f25a855",
-   "refs": "a29591bac57676cf",
+   "refs": "d20b260aefd90265",
    "portas": "9e255168e52b6209",
    "nPortas": 1,
    "erro": null,
@@ -4381,7 +4381,7 @@
   },
   {
    "saida": "50186eb889232bbe",
-   "refs": "dc3a1c07461ba9e6",
+   "refs": "49e3fb44e2e968d0",
    "portas": "93cb24ace698abfd",
    "nPortas": 1,
    "erro": null,
@@ -4397,7 +4397,7 @@
   },
   {
    "saida": "55fc4ae4953829cd",
-   "refs": "6b8a861763fe7dda",
+   "refs": "5dbdd3a7b208a868",
    "portas": "af27db557de92a6f",
    "nPortas": 1,
    "erro": null,
@@ -4413,7 +4413,7 @@
   },
   {
    "saida": "98fb9d724fbad8ab",
-   "refs": "1cb9b5b2cfba0750",
+   "refs": "f4775af82439b914",
    "portas": "2ff7c064ffe390f1",
    "nPortas": 1,
    "erro": null,
@@ -4429,8 +4429,8 @@
   },
   {
    "saida": "c85213a971aaeb2b",
-   "refs": "c69c27caed2de300",
-   "portas": "15bb91687c5ed4a1",
+   "refs": "376c662678ff17f5",
+   "portas": "e704f6736d92bc3b",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -4445,8 +4445,8 @@
   },
   {
    "saida": "bb5bb082914d2081",
-   "refs": "b849cfb407458158",
-   "portas": "39bcce72249ee11d",
+   "refs": "513e18558e1463d6",
+   "portas": "fbd92a95e5910aed",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -4461,7 +4461,7 @@
   },
   {
    "saida": "6af7c2d97e10a3ae",
-   "refs": "e932681805c40fe3",
+   "refs": "a56fa03d3388b9a4",
    "portas": "01668bce0893cba6",
    "nPortas": 1,
    "erro": null,
@@ -4477,7 +4477,7 @@
   },
   {
    "saida": "626ec818c815aa0c",
-   "refs": "01eb19d85658a2d1",
+   "refs": "ca835a9baf7e2b63",
    "portas": "4afde63998d01c90",
    "nPortas": 1,
    "erro": null,
@@ -4493,7 +4493,7 @@
   },
   {
    "saida": "b31144a19f25a855",
-   "refs": "0def8f132790b5c1",
+   "refs": "22f245bed82c9921",
    "portas": "0cf4663c54b21b0c",
    "nPortas": 1,
    "erro": null,
@@ -4509,7 +4509,7 @@
   },
   {
    "saida": "50186eb889232bbe",
-   "refs": "b8f28d4b5f7c783e",
+   "refs": "f2ab9b6356f58649",
    "portas": "8bc9183eb5b494e4",
    "nPortas": 1,
    "erro": null,
@@ -4541,7 +4541,7 @@
   },
   {
    "saida": "72e9af674ba3dd8f",
-   "refs": "c923b48aed56a241",
+   "refs": "33ac56c471508c7b",
    "portas": "c64b528664c368c4",
    "nPortas": 1,
    "erro": null,
@@ -4549,8 +4549,8 @@
   },
   {
    "saida": "d45c22ea5f4d6a44",
-   "refs": "63acbe62d67eb9a1",
-   "portas": "c4036c43d4a02975",
+   "refs": "4b6cc18c9db0d7b1",
+   "portas": "b046b2550026adcf",
    "nPortas": 13,
    "erro": null,
    "faltas": []
@@ -4573,7 +4573,7 @@
   },
   {
    "saida": "bad476914660d3d8",
-   "refs": "6bb8dbcedc789f32",
+   "refs": "e2c031497d065d9f",
    "portas": "241c956cf36a00ec",
    "nPortas": 1,
    "erro": null,
@@ -4581,7 +4581,7 @@
   },
   {
    "saida": "a4ef881918201840",
-   "refs": "4f51d0c3826cffad",
+   "refs": "191b5dce36c6d686",
    "portas": "1d86ac5ebf1703d1",
    "nPortas": 1,
    "erro": null,
@@ -4589,8 +4589,8 @@
   },
   {
    "saida": "cf9b218a79d6af4e",
-   "refs": "5662e5e5c0f6faae",
-   "portas": "7e9b99c1be8f5dbe",
+   "refs": "ed3c2294c6e59cef",
+   "portas": "335cc7b6de4a7ce7",
    "nPortas": 3,
    "erro": null,
    "faltas": []
@@ -4605,7 +4605,7 @@
   },
   {
    "saida": "8b68828383e3b057",
-   "refs": "a1f3dfd244bb1ce0",
+   "refs": "8c6ae03bd0657e92",
    "portas": "6ce5b1428ef010a6",
    "nPortas": 1,
    "erro": null,
@@ -4621,8 +4621,8 @@
   },
   {
    "saida": "6ac5bf0afd2472b4",
-   "refs": "21d0b8e53723b3b6",
-   "portas": "3e6500d7c8dfbe6f",
+   "refs": "fd2da176e94143fe",
+   "portas": "868567938c1f6744",
    "nPortas": 3,
    "erro": null,
    "faltas": []
@@ -4637,7 +4637,7 @@
   },
   {
    "saida": "3d90c50af7dbfdd2",
-   "refs": "f803739afb771629",
+   "refs": "a2b37e9df3d96f42",
    "portas": "c6c4b2f070ec7524",
    "nPortas": 1,
    "erro": null,
@@ -4653,8 +4653,8 @@
   },
   {
    "saida": "5811b4c051efd768",
-   "refs": "ecd1299aec4bc81d",
-   "portas": "909090f1a89a96f4",
+   "refs": "0c153293c1f7b403",
+   "portas": "e52baf58b08f8878",
    "nPortas": 3,
    "erro": null,
    "faltas": []
@@ -4669,8 +4669,8 @@
   },
   {
    "saida": "fef81643cac999d7",
-   "refs": "e69db6342f6c18c1",
-   "portas": "18d515da324945fd",
+   "refs": "7c43da6c3b271632",
+   "portas": "2c02100dbf59f9a9",
    "nPortas": 3,
    "erro": null,
    "faltas": []
@@ -4685,7 +4685,7 @@
   },
   {
    "saida": "43b88c459b844e12",
-   "refs": "4b1df5fabce7499a",
+   "refs": "8b176733cdf884a9",
    "portas": "3fb75e1d3456e74a",
    "nPortas": 1,
    "erro": null,
@@ -4701,7 +4701,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "8a1851891db5bbe8",
+   "refs": "322509c36bbcc265",
    "portas": "ee375f7593370737",
    "nPortas": 1,
    "erro": null,
@@ -4717,7 +4717,7 @@
   },
   {
    "saida": "0fb2b02566259802",
-   "refs": "e1cccdf32705e089",
+   "refs": "6ecb7d276e6a0553",
    "portas": "5485796285729a35",
    "nPortas": 1,
    "erro": null,
@@ -4741,8 +4741,8 @@
   },
   {
    "saida": "55d3fcfe37b7de68",
-   "refs": "1ea6d91732f2a651",
-   "portas": "bc0f221828212b8d",
+   "refs": "9cbf19e4cbe3e555",
+   "portas": "57a685a7cccdcc43",
    "nPortas": 8,
    "erro": null,
    "faltas": []
@@ -4757,8 +4757,8 @@
   },
   {
    "saida": "8ef9be028d6de914",
-   "refs": "b5cd3d7deddd09e6",
-   "portas": "78f17723bcf959ef",
+   "refs": "4166891326e20ed2",
+   "portas": "b817fcdd339e59aa",
    "nPortas": 8,
    "erro": null,
    "faltas": []
@@ -4773,7 +4773,7 @@
   },
   {
    "saida": "fa853b3765f23613",
-   "refs": "f1f227fc7ac3a650",
+   "refs": "93b4a9ef03e2a5fc",
    "portas": "af27db557de92a6f",
    "nPortas": 1,
    "erro": null,
@@ -4781,7 +4781,7 @@
   },
   {
    "saida": "44136fa355b3678a",
-   "refs": "21ce1ac2941027a3",
+   "refs": "8364b5177e8179c6",
    "portas": "846a932413ffd943",
    "nPortas": 2,
    "erro": "(pers.grupo || []).map is not a function",
@@ -4805,16 +4805,16 @@
   },
   {
    "saida": "5c2100c89cee6d69",
-   "refs": "873a959612222a62",
-   "portas": "37d092aa0cf6f9a6",
+   "refs": "186e77945cf755fc",
+   "portas": "330810b71173ff95",
    "nPortas": 3,
    "erro": null,
    "faltas": []
   },
   {
    "saida": "0551a65f99ce4e3e",
-   "refs": "bf61ea46423b1b5f",
-   "portas": "479fc095106c6b03",
+   "refs": "4766b93aa7463e05",
+   "portas": "ac3d40203e434522",
    "nPortas": 3,
    "erro": null,
    "faltas": []
@@ -4837,8 +4837,8 @@
   },
   {
    "saida": "cee628e6d862ec9e",
-   "refs": "bfe2e963308c57f8",
-   "portas": "0cefb4c1ec951595",
+   "refs": "4afb57ec17c31efb",
+   "portas": "10e34011e85d3590",
    "nPortas": 7,
    "erro": null,
    "faltas": []
@@ -4853,8 +4853,8 @@
   },
   {
    "saida": "13bfd79c42c2c1f6",
-   "refs": "eac20f9d9e1df8c1",
-   "portas": "b6829c1242e64ee4",
+   "refs": "c4333345ef708bb9",
+   "portas": "1dec3a467ab25271",
    "nPortas": 8,
    "erro": null,
    "faltas": []
@@ -4869,8 +4869,8 @@
   },
   {
    "saida": "c3ee265688ccf335",
-   "refs": "4efa0b3d7947d42e",
-   "portas": "57a5819a9f61c95d",
+   "refs": "0b9cb13a0069e63b",
+   "portas": "6b42b95474530362",
    "nPortas": 8,
    "erro": null,
    "faltas": []
@@ -4885,8 +4885,8 @@
   },
   {
    "saida": "fbc8f24aec7a8901",
-   "refs": "88276d6cc9cb8b03",
-   "portas": "ba1a23d79602e74e",
+   "refs": "9a2d42e41ea69fe0",
+   "portas": "3690c1eca474b08c",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -4901,8 +4901,8 @@
   },
   {
    "saida": "ceeb349723c57f5d",
-   "refs": "409d5d3b4151e75f",
-   "portas": "4e977034ab4b9a91",
+   "refs": "0d46435e119d13fc",
+   "portas": "0277b678f2e7d64b",
    "nPortas": 6,
    "erro": null,
    "faltas": []
@@ -4917,7 +4917,7 @@
   },
   {
    "saida": "bbf697f107fa04a2",
-   "refs": "2418ebf3a435dac8",
+   "refs": "fbb8fdcf7f1016e3",
    "portas": "3be65dd548bfd6a5",
    "nPortas": 1,
    "erro": null,
@@ -4933,7 +4933,7 @@
   },
   {
    "saida": "2e0724a8ea67c178",
-   "refs": "9c777dd9bffd20a8",
+   "refs": "e0c0333d61258425",
    "portas": "2c484ab8032d5ba7",
    "nPortas": 1,
    "erro": null,
@@ -4949,7 +4949,7 @@
   },
   {
    "saida": "2e0724a8ea67c178",
-   "refs": "276e42f29f037d9b",
+   "refs": "5a3ebea17b686365",
    "portas": "02b8b0fd6997825e",
    "nPortas": 1,
    "erro": null,
@@ -4957,64 +4957,64 @@
   },
   {
    "saida": "243fcfbeced3ff23",
-   "refs": "d7534cd111ddde7a",
-   "portas": "42a0bcd8d68839e6",
+   "refs": "c5e7770e7216390d",
+   "portas": "beedaffa85db5ed5",
    "nPortas": 14,
    "erro": null,
    "faltas": []
   },
   {
    "saida": "243fcfbeced3ff23",
-   "refs": "fb3bfa0a68949cd0",
-   "portas": "6d2d392c8e896ddd",
+   "refs": "ea06a91b663a57c2",
+   "portas": "67315533c7c60ade",
    "nPortas": 15,
    "erro": null,
    "faltas": []
   },
   {
    "saida": "243fcfbeced3ff23",
-   "refs": "0c5c057cfe76778b",
-   "portas": "9b0ff7ddc9bbaab5",
+   "refs": "92779bf19cb17298",
+   "portas": "b72d7cb6688fa384",
    "nPortas": 14,
    "erro": null,
    "faltas": []
   },
   {
    "saida": "243fcfbeced3ff23",
-   "refs": "1b5f5e801e1aff4d",
-   "portas": "23bdbac1b0393e0a",
+   "refs": "2368fb80ad1017a5",
+   "portas": "91ece2608fc2bbc8",
    "nPortas": 15,
    "erro": null,
    "faltas": []
   },
   {
    "saida": "243fcfbeced3ff23",
-   "refs": "6a702a1c9e2bd2a8",
-   "portas": "d08954f0a9dc9b80",
+   "refs": "f5d1940e67202060",
+   "portas": "09104aec3582e3d3",
    "nPortas": 15,
    "erro": null,
    "faltas": []
   },
   {
    "saida": "243fcfbeced3ff23",
-   "refs": "74e376c33e3ae7b8",
-   "portas": "90500451ac76b554",
+   "refs": "33d513b3f1bf497e",
+   "portas": "89f45565782ba025",
    "nPortas": 15,
    "erro": null,
    "faltas": []
   },
   {
    "saida": "243fcfbeced3ff23",
-   "refs": "80ffab6eb0c3e9cc",
-   "portas": "64cd5c4041c26af0",
+   "refs": "90b0610cf47ff8bc",
+   "portas": "3a791b6b9e7f27bf",
    "nPortas": 15,
    "erro": null,
    "faltas": []
   },
   {
    "saida": "243fcfbeced3ff23",
-   "refs": "8a9830ba913d052f",
-   "portas": "fcfee30b1e8e24d5",
+   "refs": "134c42844b19bfa4",
+   "portas": "6ec453825eea98a1",
    "nPortas": 16,
    "erro": null,
    "faltas": []
@@ -5037,8 +5037,8 @@
   },
   {
    "saida": "243fcfbeced3ff23",
-   "refs": "bf16de14c70de553",
-   "portas": "beaf53de439642b0",
+   "refs": "2e1de7f99654ead2",
+   "portas": "4af832929f45cd56",
    "nPortas": 8,
    "erro": null,
    "faltas": []
@@ -5085,8 +5085,8 @@
   },
   {
    "saida": "243fcfbeced3ff23",
-   "refs": "ad3bd11e249b9a0b",
-   "portas": "e2f9a2712ed8878c",
+   "refs": "e367c77b5c9bff20",
+   "portas": "7faee627b431bd11",
    "nPortas": 8,
    "erro": null,
    "faltas": []
@@ -5101,8 +5101,8 @@
   },
   {
    "saida": "243fcfbeced3ff23",
-   "refs": "ee237a7e43298723",
-   "portas": "68db51d27941787a",
+   "refs": "ec52fd9fac284412",
+   "portas": "6266a13b4dfc4793",
    "nPortas": 8,
    "erro": null,
    "faltas": []

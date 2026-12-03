@@ -62,6 +62,7 @@ import { moldePorId } from "./moldes.js";
 import { HORAS_MARCHA_POR_DIA } from "./viagem.js";
 import { kmEntre, rumoEntre } from "./coordenadas.js";
 import { rotaAteAMasmorra, horasPeloChao, IDA_NA_REGIAO } from "./boca.js";
+import { EPITETO_NO_GENERO } from "./nomes.js";
 import { criaturasDaRegiao, locaisDaCidade, genteDoLocal, chefesDoMundo, TIPOS_MASMORRA, EPITETOS, RUMORES, NOMES_DO_MUNDO } from "./mundo-base.js";
 import { estruturaPorId, custoDaEtapa, pesoDe } from "./historia.js";
 import { garantirEspinha, feitioDe } from "./saga.js";
@@ -443,6 +444,9 @@ export function gerarRegiao(opcoes) {
          (`NOMES_DO_MUNDO`, mundo-base.js) — campo novo, e só um mundo que
          nasce com ele as usa; o save de antes vê os chefes de sempre */
       nomes: NOMES_DO_MUNDO.versao,
+      /* 03/12 (Pacote F): o epíteto e o povo no gênero da pessoa (`EPITETO_NO_GENERO`, nomes.js) — campo novo;
+         o mundo de antes, que não o tem, segue com os nomes que já tinha */
+      epiteto: EPITETO_NO_GENERO.versao,
       nome: coracao.nome,
       base: { nome: base.nome, ato: "inicio" },
       povoados,

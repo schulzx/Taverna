@@ -40,6 +40,7 @@ import { magiaPorNome } from "./grimorio.js";
 import { CLASSES, PROFISSOES, racasDoGenero, classePorNome } from "./classes.js";
 import { racaNaFicha, profissaoNaFicha, generoProprio } from "./lexico.js";
 import { cenarioAtivo } from "./cenario.js";
+import { classeNoGenero } from "./nomes.js";
 
 const C = CARTA_DO_COMPANHEIRO;
 const OURO = MOLDURA_POR_DEGRAU.ouro;
@@ -198,7 +199,8 @@ export function CartaDoCompanheiro({ c, telefone = false, aoAbrirBolsa = null, a
   /* `confirmarInicial` abre a carta com o veredito de tirar à vista: a porta da suíte */
   const [confirmar, setConfirmar] = React.useState(!!confirmarInicial);
   const pad = telefone ? C.enchimento.telefone : C.enchimento.mesa;
-  const classe = [c.classe, c.subclasse].filter(Boolean).join(" · ");
+  /* 03/12 (Pacote F): a classe no gênero de quem a tem («Guerreira», não «Guerreiro» para ela) */
+  const classe = [classeNoGenero(c.classe, c.genero), classeNoGenero(c.subclasse, c.genero)].filter(Boolean).join(" · ");
   const naBolsa = (c.inventario || []).length;
   const barras = (
     <div className="flex flex-col" style={{ gap: C.barra / 2 }}>

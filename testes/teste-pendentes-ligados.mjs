@@ -59,7 +59,10 @@ sec("2 · a janela baixa: fichas e ofertas numa linha");
      as mesmas <Oferta> (com as mesmas props) atrás do «+N»; e se as fichas
      estouram, o que o mundo oferece não some (cada uma cala-se no seu limite). */
   const MOMENTO = (CODIGO_APP.match(/const momentoPorCimaDoCampo = \(\) => \{[\s\S]*?calou\("o momento por cima do campo", e\); return null; \}\s*\};/) || [""])[0];
-  t("as fichas moram na barra, as ofertas por cima do campo (nunca na mesma linha)", /emCena=\{fogueiraNaPagina \? null : \(\s*<LimiteDasFichas key=\{"em-cena\|"/.test(CODIGO_APP) && /const vivas = ofertasDaSoleira\(\) \|\| \[\];/.test(MOMENTO) && !/<FileiraAVista /.test(CODIGO_APP));
+  /* MOVIDA em 03/12 (Pacote F do lote da 21.ª): a leitura das ofertas passou a ir por `semPortaRepetida`
+     (propostas-da-abertura.js) — «Falar com Guarda de elmo» saiu em dobro na 21.ª. A intenção fica: as
+     ofertas lêem-se uma vez, num lugar, por cima do campo. */
+  t("as fichas moram na barra, as ofertas por cima do campo (nunca na mesma linha)", /emCena=\{fogueiraNaPagina \? null : \(\s*<LimiteDasFichas key=\{"em-cena\|"/.test(CODIGO_APP) && /const vivas = semPortaRepetida\(ofertasDaSoleira\(\) \|\| \[\]\);/.test(MOMENTO) && !/<FileiraAVista /.test(CODIGO_APP));
   t("a primeira oferta é o momento, com o verbo, o preço e o prazo", /const o = vivas\[0\];/.test(MOMENTO) && /momentos\.proposta = \{\s*verbo: o\.verbo,/.test(MOMENTO) && /preco: \[o\.preco, prazo\]\.filter\(Boolean\)\.join\(" · "\),/.test(MOMENTO));
   /* S5 (15/11): o «+N» passou a calar-se para as três portas da abertura
      (`!daAbertura`) — elas ficam todas à vista sem toque, porque a régua do

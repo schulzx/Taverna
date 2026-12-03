@@ -143,7 +143,9 @@ export const O_CONFERENTE = Object.freeze({
     Object.freeze(["moeda", "moedas", "cobre", "trocado"]),
     Object.freeze(["mapa", "carta", "bilhete"]),
     /* 21/11 (sessão 7, turnos 29 e 59): o frasco pedido que virou «um vidro», e a tocha */
-    Object.freeze(["frasco", "vidro", "vidrinho", "garrafa", "ampola"]),
+    /* 03/12 (Pacote F do lote da 21.ª, A-T4): o tônico comprado e negado virou «o vidro escuro» na prosa — a
+       poção, o tônico e o elixir são a coisa que vem no frasco */
+    Object.freeze(["frasco", "vidro", "vidrinho", "garrafa", "ampola", "tonico", "pocao", "elixir", "unguento"]),
     Object.freeze(["tocha", "archote"]),
   ]),
   heroi: Object.freeze(["voce", "tu"]),
@@ -166,6 +168,9 @@ export const O_CONFERENTE = Object.freeze({
     procurar: Object.freeze(["procur", "revir", "vascul", "busc", "encontr", "acha", "nada", "vazio", "fundo"]),
     esgueirar: Object.freeze(["escond", "sombra", "esgueir", "vist", "repar", "silenc", "passo"]),
     saber: Object.freeze(["lembr", "sabe", "memori", "recorda"]),
+    /* 03/12 (Pacote F, A-T19): achar o rumo não é lembrar — «procuro um abrigo» rolou Sobrevivência (orientar)
+       e a frente disse «Você se lembra.» */
+    orientar: Object.freeze(["rum", "camin", "trilh", "direc", "estrad", "orient", "abrig", "norte", "passag"]),
   }),
   /* A LINHA DO RESULTADO: o que aconteceu, em fala de mesa. {alvo} só nas
      linhas com nome; sem nome, a forma impessoal. Nenhuma fala de dado,
@@ -177,6 +182,7 @@ export const O_CONFERENTE = Object.freeze({
     procurar: Object.freeze({ ok: "Você procura com cuidado.", falha: "Você procura, e não acha nada." }),
     esgueirar: Object.freeze({ ok: "Ninguém repara em você.", falha: "Alguém repara em você." }),
     saber: Object.freeze({ ok: "Você se lembra.", falha: "Nada lhe vem à memória." }),
+    orientar: Object.freeze({ ok: "Você acha o rumo.", falha: "Você perde o rumo." }),
     convencer: Object.freeze({ ok: "{alvo} se deixa convencer.", falha: "{alvo} não se deixa convencer.", okSem: "Se deixam convencer.", falhaSem: "Não se deixam convencer." }),
     intimidar: Object.freeze({ ok: "{alvo} recua diante de você.", falha: "{alvo} não se intimida.", okSem: "Recuam diante de você.", falhaSem: "Não se intimidam." }),
     enganar: Object.freeze({ ok: "{alvo} acredita em você.", falha: "{alvo} não acredita em você.", okSem: "Acreditam em você.", falhaSem: "Não acreditam em você." }),
@@ -200,6 +206,7 @@ export const O_CONFERENTE = Object.freeze({
     companheiro: "Ninguém paga nem entrega por você.",
     entrega: "Nada passa para a sua mão.",
     recusa: "A coisa passa para a sua mão.",
+    servido: "A casa espera a conta antes de servir.",
   }),
   /* 21/11 (sessão 6 do Mestre vivo): CORTOU, REPÕE. O conferente disparou dez
      vezes e só cortou: a venda, a entrega e o pagamento sumiam e nada dizia o
@@ -212,6 +219,8 @@ export const O_CONFERENTE = Object.freeze({
     meio: Object.freeze(["Você não tem isso com você.", "Sua mão procura e não acha a ferramenta.", "Isso não está com você."]),
     /* 21/11 (sessão 7): o companheiro não paga nem entrega por você — {nome} é o primeiro nome dele */
     companheiro: Object.freeze(["{nome} leva a mão à bolsa e para; a decisão é sua.", "{nome} não mexe na bolsa.", "{nome} hesita, e a bolsa fica fechada."]),
+    /* 03/12 (Pacote F): a casa não serve antes da conta */
+    servido: Object.freeze(["A casa espera a conta antes de servir.", "Ninguém serve nada antes de você pagar."]),
   }),
   /* 22/11 (a décima sessão, T10): A TROCA QUE O SISTEMA FEZ PELO CARTÃO. «vendo
      duas rações ao elfo» foi vendida pelo cartão «Vender» antes de o turno
@@ -225,7 +234,7 @@ export const O_CONFERENTE = Object.freeze({
   linhaDeTroca: /^(?:🛒 Vendido:|🛒 .+ — ◉ \d+ \(restam ◉|◉ \d+ moedas? mudaram de mão|◉ −\d+ moedas?$|🤲 Da bolsa|🤲 Você recolhe|🎁 .+ lhe dá:|🤝 .+ passa a você:|🤝 .+ agora é de|✋ Você arranca)/u,
   moedaDaTroca: Object.freeze(["moeda", "moedas", "coroa", "coroas", "cobre", "cobres", "prata", "pratas", "ouro", "ouros", "tostao", "tostoes", "peca", "pecas", "dinheiro"]),
   /* as razões cuja linha de reposição nega que algo mudou de mão: nunca com a troca aplicada */
-  negamATroca: Object.freeze(["objeto", "pagamento", "entrega", "desfaz"]),
+  negamATroca: Object.freeze(["objeto", "pagamento", "entrega", "desfaz", "servido"]),
   /* 22/11 (a décima primeira sessão, T33 e T52): A PROSA QUE DESFAZ A TROCA FEITA.
      A compra e a venda já estavam aplicadas (a ficha mudou, a linha estava na
      tela), e a prosa escreveu «Ele não aceita… O armazém é do outro lado da
@@ -300,6 +309,33 @@ export const O_CONFERENTE = Object.freeze({
   ficaComAMoeda: /\b(moedas?|cobres?|pratas?|dinheiro)\b[^.!?]*\b(guard\w*|embols\w*|enfi\w*|aceit\w*)\b|\b(guard\w*|embols\w*|fech\w* os dedos|aceit\w*|recolh\w*|pega\w*)\b[^.!?]*\b(moedas?|cobres?|pratas?|dinheiro)\b/,
   /* a nona sessão (T21, T17): o gesto que fecha a troca negada — solta a vela no balcão, tira o escudo das costas, estende */
   fechaACoisa: /\b(solt(a|ou)|empurr(a|ou)|tir(a|ou)|estend(e|eu)|entreg(a|ou)|devolv(e|eu)|sac(a|ou)|ofere(ce|ceu)|pass(a|ou)) (a|o|as|os|um|uma|seu|sua)\b/,
+  /* 03/12 (Pacote F do lote da 21.ª, A-T4): O QUE FOI NEGADO NÃO É ENTREGUE. «Pago os dez pelo tônico» foi
+     negado («nada muda de mão») e a prosa fez o mercador contar as moedas na sua palma e alcançar «o vidro
+     escuro». Com a troca negada que tem coisa, a frase em que a coisa (ou a família dela) é movida — tirada
+     da carroça, alcançada, segura, embrulhada — sai, como sai a que a põe na mochila. */
+  moveACoisa: /\b(alcanc\w*|alcanca\w*|peg(a|ou|am)|apanh\w*|segur(a|ou|am)|sopes\w*|embrulh\w*|enrol\w*|ergu\w*|levant(a|ou)|tir(a|ou|am)|pous(a|ou)|entreg\w*|estend\w*|deposit\w*)\b|\b(na|em) sua (mao|palma)\b|\bnas suas maos\b/,
+  /* e com a compra negada, o outro que conta ou recolhe as moedas (a mesma régua do furto que não rendeu) */
+  compraNegada: Object.freeze(["compra", "ouvido", "pagar"]),
+  /* 03/12 (Pacote F, A-T29 e a 19.ª): O QUE SE SERVE SE COBRA, OU NÃO SE SERVE. «peço duas canecas e um prato
+     quente» e a prosa serviu a cerveja e o prato com a bolsa intacta. Sabendo que nada mudou de mão neste
+     turno, a frase que serve ou dá de comer e beber ao herói (o prato, a caneca, o que a casa vende) sai.
+     Falar da comida, cheirar o ensopado do vizinho, a caneca que ele já tinha — ficam (o gesto de servir
+     ou o herói a consumir é que decide). */
+  servido: Object.freeze({
+    coisas: /\b(canecas?|cervejas?|vinhos?|hidromel|aguardente|pratos?|tigelas?|sopas?|ensopados?|caldos?|guisados?|cozidos?|assados?|refeic\w*|paes|pao|copos?|tacas?|jarras?|calices?|bebidas?|comida|racoes|racao|queijo|carne|goles?|tragos?|bocados?|colheradas?)\b/,
+    serve: /\b(serv\w*|traz|trouxe|trazem|poe|pos|poem|pous\w*|deix\w*|ench\w*|empurr\w*|desliz\w*|coloc\w*|bate\w* (a|o) (caneca|prato|copo)|chega\w*|surg\w*|aparec\w*)\b/,
+    consome: /\bvoce\s+(?:\w+\s+){0,2}(bebe|bebeu|come|comeu|prova|provou|engole|engoliu|sorve|sorveu|toma|tomou|mastiga|mastigou)\b/,
+    paraVoce: /\b(a sua frente|na sua frente|diante de voce|para voce|pra voce|a voce|sua caneca|seu prato|sua tigela|seu copo|-lhe|lhe)\b/,
+  }),
+  /* 03/12 (Pacote F, A-T5, A-T19, B-T7): A REPOSIÇÃO NÃO FICA SOLTA. «Por ora, nada passa para você.» abriu a
+     fala da A-T5, «A coisa não chega à sua mão.» ficou sozinha na B-T7. A linha que repõe só entra num
+     BURACO NO MEIO DE UM GESTO: a frase cortada tem prosa que fica antes dela e depois dela, no mesmo
+     parágrafo. Nunca abre a resposta, nunca é um parágrafo sozinho entre outros, e a mesma linha não se
+     repete na sessão (`jaRepostas`). Vale também para a do balanço (conferirOBalanco): só quando a prosa
+     inteira saiu, e aí ela é a resposta inteira, não uma linha solta. */
+  reposicaoSolta: Object.freeze({ guarda: 12 }),
+  /* a fronteira da oração para a mão fechada (a negação vale só na oração dela) */
+  oracoes: /[;:]|,\s+e\s+/,
   /* e o furto que não rendeu: a prosa que guarda ou conta moedas na mão */
   guardaMoeda: /\b(moedas?|cobres?|pratas?|dinheiro)\b[^.!?]*\b(guarda\w*|embolsa\w*|palma|bolso|mao|maos|conta\w*|leva\w*)\b|\b(guarda\w*|embolsa\w*|leva\w*|conta\w*|mao|maos|palma)\b[^.!?]*\b(moedas?|cobres?|pratas?|dinheiro)\b|\b(guarda\w*|embolsa\w*)\b[^.!?]*\b(palma|bolso|algibeira)\b/,
   /* 21/11 (sessão 7, turno 51: «Sable sobe a escada devagar…» com a linha de
@@ -339,7 +375,7 @@ export const O_CONFERENTE = Object.freeze({
     comVoce: /\b(?:esta|estao|fica|ficam|ficou|ficaram)\s+(?:agora\s+|ja\s+)?com voce\b/,
     paraASuaMao: /\b(?:desliz\w*|escorreg\w*|cai|caiu|caem|pous\w*|vem|veio|chega\w*|volta\w*)\s+(?:direto\s+|de volta\s+)?(?:para|pra|na|no|ate)\s+(?:a\s+|o\s+)?(?:sua|seu)\s+(?:palma|mao|maos|bolsa|bolso|mochila|algibeira)\b/,
     poeNaSuaMao: /\b(?:poe|pos|coloca\w*|deposit\w*|enfi\w*|apert\w*|deixa\w*|larg\w*|empurr\w*)\b[^.!?]{0,40}\b(?:na|no|nas|nos)\s+(?:sua|seu|suas|seus)\s+(?:mao|maos|palma|bolsa|bolso|mochila)\b/,
-    noSeuBolso: /\b(?:pesa\w*|esta|estava|guardad[oa]s?|escondid[oa]s?)\s+(?:no|na)\s+(?:seu|sua)\s+(?:bolso|bolsa|mochila|algibeira|alforje)\b/,
+    noSeuBolso: /\b(?:pesa\w*|esta|estava|guardad[oa]s?|escondid[oa]s?)\s+(?:no|na)\s+(?:seu|sua)\s+(?:bolso|bolsa|mochila|algibeira|alforje)\b|\bpesa\w*\s+(?:no|na)\s+(?:bolso|bolsa|mochila|algibeira|alforje)\b(?!\s+(?:dele|dela|deles|delas|do|da|dos|das)\b)/,
     vocePega: /\bvoce\s+(?:ja\s+|entao\s+|agora\s+)?(?:pega|pegou|recebe|recebeu|guarda|guardou|embolsa|embolsou|apanha|apanhou|aceita|aceitou)\s+(?:(?:o|a|os|as|um|uma|uns|umas|meio|meia)\s+)?([a-z-]+)/,
     daAVoce: /\b(?:entrega|entregou|da|deu|devolve|devolveu)-(?:lhe|lha|lho|te|to|ta)\b|\b(?:lhe|te)\s+(?:entrega|entregou|da|deu|devolve|devolveu)\b|\b(?:entrega|entregou|deu|devolve|devolveu)\b[^.!?]{0,30}\b(?:a|para)\s+voce\b/,
     aDevolve: /(?:^|\be\s+|,\s*)(?:a|o|as|os)\s+(?:devolve|devolveu|entrega|entregou)\b/,
@@ -357,7 +393,7 @@ export const O_CONFERENTE = Object.freeze({
   familiaDoDesafio: Object.freeze({
     buscar: "procurar", investigar: "procurar", escutar: "procurar", desarmar: "procurar",
     furtar_se: "esgueirar", seguir_alguem: "esgueirar", mentira: "ler_pessoa",
-    lembrar: "saber", fraqueza: "saber", heraldica: "saber", orientar: "saber", arcano: "arcano",
+    lembrar: "saber", fraqueza: "saber", heraldica: "saber", orientar: "orientar", arcano: "arcano",
     tranca: "forcar", forcar: "forcar", arrebentar: "forcar",
     escalar: "travessia", nadar: "travessia", saltar: "travessia", equilibrio: "travessia", escapar: "travessia", cavalgar: "travessia",
     rastrear: "rastrear", estancar: "socorrer", diagnosticar: "socorrer", aguentar: "socorrer",
@@ -676,6 +712,15 @@ function daACoisa(nar) {
   return w.some((x, i) => C.dar.test(x) && !COMP_MAO.has(w[i + 1]) && !(["a", "o", "as", "os"].includes(w[i + 1]) && COMP_MAO.has(w[i + 2])));
 }
 
+/* 03/12 (Pacote F): a frase narrada que serve comida ou bebida ao herói, ou o põe a consumi-la */
+function servidoSemPagar(nar) {
+  const S = C.servido;
+  const t = sem(nar);
+  if (!S.coisas.test(t) || negadoNa(ws(nar))) return false;
+  if (S.consome.test(t)) return true;
+  return S.serve.test(t) && S.paraVoce.test(t);
+}
+
 /* a fala de um pedaço (o que está entre o travessão ou as aspas), ou "" */
 function falaDoPedaco(p) {
   const t = String(p.texto).trim();
@@ -752,6 +797,10 @@ const MF = C.maoFechada;
 const MF_TRAVA = new Set(MF.trava), MF_NAO = new Set(MF.naoECoisa), MF_COISAS = new Set(MF.coisas);
 export function aMaoQueMudaNaProsa(nar, ctx) {
   try {
+    /* 03/12 (Pacote F, A-T7): a negação vale na oração dela — «a estrada não avança, e o tônico recém-comprado
+       pesa no bolso» não é uma frase negada. Com «;», «:» ou «, e» a frase lê-se oração a oração. */
+    const oracoes = String(nar || "").split(C.oracoes).filter((x) => x && x.trim());
+    if (oracoes.length > 1) { for (const o of oracoes) { const r = aMaoQueMudaNaProsa(o, ctx); if (r) return r; } return ""; }
     const c = obj(ctx) || {};
     const s = sem(nar);
     const w = ws(nar);
@@ -821,6 +870,29 @@ export function quemFicaCalado(falas, turno, ctx) {
   } catch {
     return [];
   }
+}
+
+/* ============================================================
+   semReposicaoSolta(prosa, linhas) → prosa
+   A linha de reposição que abre a prosa (com mais prosa depois) ou que é
+   um parágrafo sozinho entre outros sai. Se a prosa for só ela, fica: a
+   resposta não pode ficar vazia (o App guarda a prosa que veio).
+   ============================================================ */
+export function semReposicaoSolta(prosa, linhas) {
+  try {
+    const p = typeof prosa === "string" ? prosa : "";
+    const ls = arr(linhas).map(txt).filter(Boolean);
+    if (!p.trim() || !ls.length) return p;
+    const pars = p.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean);
+    const soLinha = (x) => ls.includes(x.trim());
+    let fora = pars.filter((x) => !soLinha(x));
+    if (!fora.length) return p;
+    let t = fora.join("\n\n");
+    for (const l of ls) {
+      if (t.startsWith(l) && t.slice(l.length).trim()) t = t.slice(l.length).replace(/^\s+/, "");
+    }
+    return t.trim() ? t : p;
+  } catch { return typeof prosa === "string" ? prosa : ""; }
 }
 
 /* ============================================================
@@ -894,7 +966,11 @@ export function conferirAProsa(narrativa, ctx) {
     const doSistema = new Set([...ws(arr(c.doSistema).join(" ")), ...ws(arr(bolsa && bolsa.entrou).join(" ")), ...ws(daTroca.join(" ")), ...moedaDaTroca].filter((x) => x.length >= 4).map(raiz));
     /* a coisa que a troca negada quis guardar, e o furto que não rendeu: a frase que a põe na mochila ou no bolso */
     /* 21/11 (a nona sessão, T21 a vela, T17 o escudo): toda negada que tem coisa (o de graça, o companheiro, o tomar), não só o pegar */
-    const coisaNegada = trocaNegada && txt(tv.coisa) ? palavras(txt(tv.coisa)).filter((x) => x.length >= 4 && !VAZIAS.has(x)).map(raiz) : [];
+    /* 03/12 (Pacote F, A-T4): a negada que vinha sem coisa (a do dado sem dado) usa a coisa da frase; e a coisa
+       leva a família dela (o tônico é o vidro, C.doPedido) — a prosa raramente repete o nome da tabela */
+    const coisaDaNeg = trocaNegada ? txt(tv.coisa) || txt(c.coisa) : "";
+    const coisaNegada = coisaDaNeg ? [...new Set(palavras(coisaDaNeg).filter((x) => x.length >= 4 && !VAZIAS.has(x)).flatMap((x) => [raiz(x), ...(C.doPedido.find((f) => f.includes(x) || f.includes(raiz(x))) || []).map(raiz)]))] : [];
+    const compraNegada = trocaNegada && C.compraNegada.includes(txt(tv.tipo)) && C.fraseComercial.test(sem(frase));
     const furtoNegado = trocaNegada && tv.tipo === "furto";
     const subornoDaFrase = (() => { try { return oSubornoDaFrase(frase); } catch { return false; } })();
     /* a. as afirmações: o objeto, o pagamento, o meio */
@@ -1002,6 +1078,12 @@ export function conferirAProsa(narrativa, ctx) {
       if (!motivo && semTroca && !trocaAplicada && C.daAoHeroi.test(sem(p.nar)) && daACoisa(p.nar) && !negadoNa(ws(p.nar)) && ws(p.nar).some((x) => x.length >= 4 && ehCoisa(x) && !temNaPosse(x, c.posses))) motivo = "objeto";
       /* 21/11 (a oitava sessão, T33): o furto que não rendeu e a prosa que guarda moedas */
       if (!motivo && furtoNegado && C.guardaMoeda.test(sem(p.nar)) && !negadoNa(ws(p.nar))) motivo = "objeto";
+      /* 03/12 (Pacote F, A-T4): a coisa negada movida na prosa (alcançada, segura, tirada da carroça) */
+      if (!motivo && coisaNegada.length && !negadoNa(ws(p.nar)) && C.moveACoisa.test(sem(p.nar)) && ws(p.nar).some((x) => coisaNegada.includes(raiz(x)))) motivo = "objeto";
+      /* e a compra negada em que o outro conta ou recolhe as moedas da sua mão */
+      if (!motivo && compraNegada && c.pagou !== true && C.guardaMoeda.test(sem(p.nar)) && !negadoNa(ws(p.nar))) motivo = "pagamento";
+      /* 03/12 (Pacote F, A-T29): o que se serve se cobra — sem nada ter mudado de mão, a casa não serve */
+      if (!motivo && semTroca && servidoSemPagar(p.nar)) motivo = "servido";
       /* E1 (a décima terceira sessão): o mundo fechado — o que o sistema não mudou de mão, a prosa não muda */
       /* a coisa que a troca NEGOU não fica protegida por estar na linha do sistema («🤝 As tochas do grupo estão na sua mochila…», T24) */
       if (!motivo && c.mundoFechado === true) motivo = aMaoQueMudaNaProsa(p.nar, { posses: c.posses, doSistema: coisaNegada.length ? new Set([...doSistema].filter((x) => !coisaNegada.includes(x))) : doSistema, frase, pessoas: pessoas.map((x) => x.nome), moedaDaTroca: moedaDaTroca.length > 0 || c.pagou === true || !!(bolsa && bolsa.ganhou) });
@@ -1016,6 +1098,9 @@ export function conferirAProsa(narrativa, ctx) {
     const repoe = new Map();
     const repostas = [];
     const chave = `${frase}|${turno == null ? "" : turno}`;
+    const jaRepostas = new Set(arr(c.jaRepostas).map(txt).filter(Boolean));
+    /* 03/12 (Pacote F): o buraco no meio de um gesto — prosa que fica antes e depois da cortada, no mesmo parágrafo */
+    const noMeio = (p) => { const li = pedacos.filter((x) => x.li === p.li); const k = li.indexOf(p); return li.slice(0, k).some((x) => !fora.has(x)) && li.slice(k + 1).some((x) => !fora.has(x)); };
     for (const p of pedacos) {
       const m = razao.get(p);
       if (!m) continue;
@@ -1031,6 +1116,8 @@ export function conferirAProsa(narrativa, ctx) {
         : m === "companheiro" ? linhaDeReposicao(m, chave).replace("{nome}", String(quemPagou.get(p) || "").split(/\s+/)[0])
         : linhaDeReposicao(m, chave);
       if (!linha || repostas.includes(linha)) continue;
+      /* 03/12 (Pacote F): a linha de reposição (não a do resultado na falha) só no buraco do meio, e uma vez por sessão */
+      if (m !== "exito" && (!noMeio(p) || jaRepostas.has(linha))) continue;
       repoe.set(p, linha);
       repostas.push(linha);
     }
@@ -1136,6 +1223,8 @@ export function conferirAProsa(narrativa, ctx) {
       const trata = !!prosa && (prosa.includes(linhaRes) || temAlguma(prosa, chaves) || (raizes.length > 0 && comecaCom(prosa, raizes)));
       if (!trata) frente = linhaRes;
     }
+    /* 03/12 (Pacote F): a reposição que as órfãs deixaram na beira (abrindo a prosa, ou sozinha num parágrafo) sai */
+    if (prosa && repostas.length) prosa = semReposicaoSolta(prosa, repostas.filter((l) => l !== linhaRes));
     const final = [frente, troca, prosa].filter((x) => x && x.trim()).join("\n\n");
 
     /* a memória: quem tomou a palavra na prosa que vai à tela */
@@ -1219,7 +1308,10 @@ export function conferirOBalanco(narrativa, conferir, ctx) {
       for (const f of o.orfas) podadas.push({ motivo: "orfa", frase: f });
       prosa = o.texto;
     }
+    /* 03/12 (Pacote F): a reposição do balanço só entra quando a prosa inteira saiu — e então ela é a resposta,
+       não uma linha solta; o que sobrou de prosa nunca ganha a reposição à frente */
     if (prosa.replace(/\s+/g, " ").trim().length < C.minLetras) prosa = txt(cf.reposicao);
+    else if (txt(cf.reposicao)) prosa = semReposicaoSolta(prosa, [txt(cf.reposicao)]);
     return { narrativa: prosa, podadas };
   } catch {
     return nada;

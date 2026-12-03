@@ -243,7 +243,10 @@ sec("12. a fiação no App (atrás da chave)");
      bolsa antes/depois e as linhas do sistema do turno entraram entre a chave e a chamada, e a
      chave ficou mais longe. A intenção é a mesma: o conferente só corre atrás da chave. */
   const bloco = app.slice(Math.max(0, i - 2600), i);
-  t("só com o Mestre vivo, fora da luta, em calou", /if \(mestreVivoLigado\(\) && conferenteDoTurnoRef\.current/.test(bloco) && /calou\("Mestre vivo · o conferente da prosa"/.test(app.slice(i, i + 3000)));
+  /* MOVIDA em 03/12 (Pacote F do lote da 21.ª): a janela depois da chamada era de 3000 letras; a
+     reposição já dita (jaRepostas) e o livro da coisa negada entraram no bloco, e o calou que o fecha
+     ficou mais longe. A intenção é a mesma: o conferente inteiro corre dentro do calou dele. */
+  t("só com o Mestre vivo, fora da luta, em calou", /if \(mestreVivoLigado\(\) && conferenteDoTurnoRef\.current/.test(bloco) && /calou\("Mestre vivo · o conferente da prosa"/.test(app.slice(i, i + 4500)));
   t("o conferente do turno só nasce na ficha da cena (que só corre com a chave)", (app.match(/conferenteDoTurnoRef\.current = \{/g) || []).length === 1
     && app.indexOf("conferenteDoTurnoRef.current = {") > app.indexOf("const fichaDaCenaNoTurno = (acao, m) => {"));
   t("e os calados vão à ficha pela memória do conferente", /calados = quemFicaCalado\(falasDoConferenteRef\.current/.test(app) && /fichaDaCenaNaPauta\(\{ frase: acao, momento: m, bancas, ausente: qn, calados \}\)/.test(app));
@@ -260,11 +263,23 @@ sec("13. cortou, repõe (sessão 6: dez disparos, nenhuma linha no lugar)");
   const prosa = "O mercador alisa a barba e olha a sua bolsa.\nVocê conta as moedas sobre o balcão. Ele lhe entrega a espada curta, embrulhada num pano.\nO cheiro de peixe sobe do cais.";
   const r = conferirAProsa(prosa, base({ frase, pagou: false }));
   const lp = linhaDeReposicao("pagamento", frase + "|30"), lo = linhaDeReposicao("objeto", frase + "|30");
-  t("a venda cortada dá lugar à linha do pagamento e à do objeto, no lugar dela", r.repostas.includes(lp) && r.repostas.includes(lo) && r.narrativa.indexOf(lp) > r.narrativa.indexOf("alisa a barba") && r.narrativa.indexOf(lo) < r.narrativa.indexOf("cheiro de peixe"), r.narrativa);
+  /* MOVIDA em 03/12: era «a venda cortada dá lugar à linha do pagamento e à do objeto, no lugar dela».
+     A régua mudou no Pacote F do lote da 21.ª (03/12): a 21.ª ouviu «Por ora, nada passa para você.» abrir
+     a resposta, ficar sozinha num parágrafo e voltar quatro vezes na sessão — a fala de mesa virou o tique do
+     Narrador. Agora a reposição só tapa buraco NO MEIO do gesto (o que ficou antes e o que ficou depois, na
+     mesma linha); a que abriria ou ficaria sozinha não entra. A intenção de antes — o corte não deixa um
+     buraco que quebra a frase — continua: o que sobra lê-se inteiro. */
+  t("a venda cortada (a linha inteira) sai sem deixar a reposição sozinha no parágrafo", !r.narrativa.includes("conta as moedas") && !r.narrativa.includes(lp) && !r.narrativa.includes(lo) && r.narrativa.startsWith("O mercador alisa a barba") && r.narrativa.endsWith("cheiro de peixe sobe do cais."), r.narrativa);
   t("as linhas saem da tabela", O_CONFERENTE.reposicao.pagamento.includes(lp) && O_CONFERENTE.reposicao.objeto.includes(lo));
   t("mesma frase e mesmo turno, mesma linha (semente)", linhaDeReposicao("meio", "x|3") === linhaDeReposicao("meio", "x|3") && conferirAProsa(prosa, base({ frase, pagou: false })).narrativa === r.narrativa);
   const g = conferirAProsa("Você enfia a gazua na fechadura e gira com cuidado. O aço range. O cadeado não cede.", base({ frase: "Arrombo o cadeado de um caixote com a minha gazua" }));
-  t("a gazua cortada dá lugar à linha do meio", O_CONFERENTE.reposicao.meio.some((x) => g.narrativa.startsWith(x)) && g.narrativa.endsWith("O cadeado não cede."), g.narrativa);
+  /* MOVIDA em 03/12: era «a gazua cortada dá lugar à linha do meio» (a linha abria a resposta).
+     A régua mudou no Pacote F do lote da 21.ª (03/12): a 21.ª ouviu «Por ora, nada passa para você.» abrir
+     a resposta, ficar sozinha num parágrafo e voltar quatro vezes na sessão — a fala de mesa virou o tique do
+     Narrador. Agora a reposição só tapa buraco NO MEIO do gesto (o que ficou antes e o que ficou depois, na
+     mesma linha); a que abriria ou ficaria sozinha não entra. A intenção de antes — o corte não deixa um
+     buraco que quebra a frase — continua: o que sobra lê-se inteiro. */
+  t("a gazua cortada sai, e a reposição não abre a resposta", !O_CONFERENTE.reposicao.meio.some((x) => g.narrativa.startsWith(x)) && g.narrativa.startsWith("O aço range.") && g.narrativa.endsWith("O cadeado não cede."), g.narrativa);
   const ok = conferirAProsa(prosa, base({ frase, pagou: true, posses: ["Espada Curta"], estado: { personagem: { nome: "Quilla", inventario: [{ nome: "Espada Curta" }], equipado: {} } } }));
   t("PAR: a troca que o sistema deu não ganha linha nenhuma", ok.narrativa === prosa && ok.repostas.length === 0);
   const opina = conferirAProsa("Torvald torce o nariz. — Cinquenta moedas por isso? Roubo.", base({ frase: "pergunto a Torvald o que acha da espada", pagou: false }));
@@ -344,16 +359,36 @@ sec("17. a bolsa antes e depois (o conferente só diz «não deu» quando sabe)"
 sec("18. o companheiro que paga ou entrega por você (turnos 7, 59; sessão 6)");
 {
   const r7 = conferirAProsa("Brigid se adianta, joga duas moedas no balcão e acena para Hakon. A cerveja desce diante de você.", b7({ frase: "peço a Brigid que pague uma caneca de cerveja para mim" }));
-  t("a companheira que joga as moedas no balcão sai, e a linha dela entra no lugar", !r7.narrativa.includes("duas moedas") && r7.podadas.some((p) => p.motivo === "companheiro")
-    && O_CONFERENTE.reposicao.companheiro.some((l) => r7.narrativa.startsWith(l.replace("{nome}", "Brigid"))) && r7.narrativa.endsWith("diante de você."), r7.narrativa);
+  /* MOVIDA em 03/12: era «… sai, e a linha dela entra no lugar» (a linha abria a resposta).
+     A régua mudou no Pacote F do lote da 21.ª (03/12): a 21.ª ouviu «Por ora, nada passa para você.» abrir
+     a resposta, ficar sozinha num parágrafo e voltar quatro vezes na sessão — a fala de mesa virou o tique do
+     Narrador. Agora a reposição só tapa buraco NO MEIO do gesto (o que ficou antes e o que ficou depois, na
+     mesma linha); a que abriria ou ficaria sozinha não entra. A intenção de antes — o corte não deixa um
+     buraco que quebra a frase — continua: o que sobra lê-se inteiro. */
+  t("a companheira que joga as moedas no balcão sai, e nenhuma linha abre a resposta no lugar dela", !r7.narrativa.includes("duas moedas") && r7.podadas.some((p) => p.motivo === "companheiro")
+    && !O_CONFERENTE.reposicao.companheiro.some((l) => r7.narrativa.startsWith(l.replace("{nome}", "Brigid"))) && r7.narrativa.endsWith("diante de você."), r7.narrativa);
   const r59 = conferirAProsa("Brigid não hesita. Puxa uma tocha do cinturão e a estende. — Leva.\nO fogo da lareira estala.", b7({ frase: "peço a Brigid que me entregue uma das tochas dela" }));
   t("a tocha que ela puxa e estende sai (o sujeito vem da frase de antes), e o «— Leva.» junto", !r59.narrativa.includes("tocha") && !r59.narrativa.includes("Leva") && r59.narrativa.startsWith("Brigid não hesita.") && r59.narrativa.endsWith("lareira estala."), r59.narrativa);
-  t("e a fala que só entregava não repõe uma segunda linha", r59.repostas.length === 1, JSON.stringify(r59.repostas));
+  /* MOVIDA em 03/12: era `repostas.length === 1`. O corte fecha a linha (nada fica depois dele na mesma
+     linha), logo não é buraco no meio do gesto, e nenhuma linha entra. A intenção — nunca uma segunda — fica.
+     A régua mudou no Pacote F do lote da 21.ª (03/12): a 21.ª ouviu «Por ora, nada passa para você.» abrir
+     a resposta, ficar sozinha num parágrafo e voltar quatro vezes na sessão — a fala de mesa virou o tique do
+     Narrador. Agora a reposição só tapa buraco NO MEIO do gesto (o que ficou antes e o que ficou depois, na
+     mesma linha); a que abriria ou ficaria sozinha não entra. A intenção de antes — o corte não deixa um
+     buraco que quebra a frase — continua: o que sobra lê-se inteiro. */
+  t("e a fala que só entregava não repõe uma segunda linha", r59.repostas.length <= 1, JSON.stringify(r59.repostas));
   const d = { pessoas: [{ nome: "Dagny", estados: ["do_grupo"] }, { nome: "Orsk", papel: "mercador", estados: [] }] };
   const s6 = conferirAProsa("Dagny estende a moeda sem olhar. Orsk sorri.", b7({ frase: "peço a Dagny uma moeda", cena: d }));
   const s6b = conferirAProsa("Dagny suspira. Enfia duas moedas na sua mão. A praça ferve.", b7({ frase: "pago o mercador", cena: d }));
   t("«Dagny estende a moeda» e «enfia duas moedas na sua mão» (sessão 6) saem", !s6.narrativa.includes("estende a moeda") && !s6b.narrativa.includes("Enfia duas") && s6b.narrativa.endsWith("A praça ferve."), `${s6.narrativa} | ${s6b.narrativa}`);
-  t("a linha que repõe usa o primeiro nome dela, e sai da tabela", /^Dagny /.test(s6.narrativa) && O_CONFERENTE.reposicao.companheiro.some((l) => s6.narrativa.startsWith(l.replace("{nome}", "Dagny"))));
+  /* MOVIDA em 03/12: era «a linha que repõe usa o primeiro nome dela» no começo da resposta.
+     A régua mudou no Pacote F do lote da 21.ª (03/12): a 21.ª ouviu «Por ora, nada passa para você.» abrir
+     a resposta, ficar sozinha num parágrafo e voltar quatro vezes na sessão — a fala de mesa virou o tique do
+     Narrador. Agora a reposição só tapa buraco NO MEIO do gesto (o que ficou antes e o que ficou depois, na
+     mesma linha); a que abriria ou ficaria sozinha não entra. A intenção de antes — o corte não deixa um
+     buraco que quebra a frase — continua: o que sobra lê-se inteiro. */
+  /* aqui o corte leva a prosa inteira, e fica a linha de troca (a que diz o que de fato ficou), nunca a reposição com o nome */
+  t("o corte do começo não ganha a linha com o nome a abrir a resposta", !O_CONFERENTE.reposicao.companheiro.some((l) => s6.narrativa.startsWith(l.replace("{nome}", "Dagny"))) && (s6.narrativa.includes("Orsk sorri.") || Object.values(O_CONFERENTE.troca).includes(s6.narrativa.trim())), s6.narrativa);
   const fr = "peço a Brigid que pague uma caneca de cerveja para mim";
   t("PAR: a recusa fica", conferirAProsa("Brigid cruza os braços. — Paga você. Hakon espera.", b7({ frase: fr })).podadas.length === 0);
   t("PAR: oferecer-se fica («posso pagar, se você quiser»)", conferirAProsa("Brigid ergue a sobrancelha. — Posso pagar, se você quiser.", b7({ frase: fr })).podadas.length === 0);
@@ -381,7 +416,15 @@ sec("19. o figurante que entrega o que o sistema não deu (turnos 26, 29)");
 sec("20. o achado fantasma (turnos 25, 35, 36)");
 {
   const r36 = conferirAProsa("Você enfia a carta na mochila, entre a bússola e a capa.", b7({ frase: "pego a carta amarrada e guardo na mochila" }));
-  t("«enfia a carta na mochila» sem nada ter entrado sai, e a linha repõe", !r36.narrativa.includes("enfia a carta") && O_CONFERENTE.reposicao.objeto.includes(r36.narrativa), r36.narrativa);
+  /* MOVIDA em 03/12: era «… e a linha repõe» com a linha da família do objeto. Quando o corte leva a prosa
+     INTEIRA, a única exceção à régua nova vale: a resposta vazia é pior que a linha sozinha (semReposicaoSolta
+     devolve o que era quando só sobraria o vazio). A linha continua a sair das tabelas da reposição.
+     A régua mudou no Pacote F do lote da 21.ª (03/12): a 21.ª ouviu «Por ora, nada passa para você.» abrir
+     a resposta, ficar sozinha num parágrafo e voltar quatro vezes na sessão — a fala de mesa virou o tique do
+     Narrador. Agora a reposição só tapa buraco NO MEIO do gesto (o que ficou antes e o que ficou depois, na
+     mesma linha); a que abriria ou ficaria sozinha não entra. A intenção de antes — o corte não deixa um
+     buraco que quebra a frase — continua: o que sobra lê-se inteiro. */
+  t("«enfia a carta na mochila» sem nada ter entrado sai; com a prosa inteira cortada, fica a linha de troca da tabela", !r36.narrativa.includes("enfia a carta") && Object.values(O_CONFERENTE.troca).includes(r36.narrativa.trim()), r36.narrativa);
   t("PAR: ler a carta no lugar fica", conferirAProsa("Você desamarra a carta e lê as primeiras linhas, úmidas.", b7({ frase: "pego a carta amarrada e leio" })).podadas.length === 0);
   t("PAR: a carta que entrou na bolsa fica", conferirAProsa("Você enfia a carta na mochila.", b7({ frase: "pego a carta e guardo na mochila", entrou: { sabe: true, ganhou: false, entrou: ["Carta amarrada"] } })).podadas.length === 0);
   t("PAR: a chave pendurada no gancho é vista, não levada (menção não é presença)", conferirAProsa("E logo atrás, pendurada num gancho, uma chave de ferro com a alça quebrada.", b7({ frase: "reviro os cestos de peixe" })).podadas.length === 0);
@@ -470,6 +513,28 @@ sec("o balanço na prosa (02/12, Pacote B do lote da 21.ª): a prosa não execut
   t("lixo e nada a conferir dão a prosa como veio", conferirOBalanco("x y z", null, null).narrativa === "x y z" && conferirOBalanco(null, conf, ctx).narrativa === "");
   const h = conferirOBalanco("Você chega a Pedra Alta.", conf, { outros: null, heroi: null });
   t("`null` explícito no ctx não derruba", typeof h.narrativa === "string");
+}
+
+sec("24. Pacote F (lote da 21.ª): o negado, o servido, e a reposição que só tapa buraco");
+{
+  const bF = { cena: { pessoas: [{ nome: "Ianto", estados: ["do_grupo"] }] }, posses: [], heroi: "Wren", turno: 12, mundoFechado: true, pagou: false, entrou: { sabe: true, ganhou: false, entrou: [] } };
+  const neg = { tipo: "ouvido", estado: "negada", mudou: [], motivo: "dado", linha: "🤝 Ninguém aqui cede isso: nada muda de mão.", coisa: "Bússola de Bronze" };
+  const a = conferirAProsa("O velho sopra o pó da bússola e a deposita na sua palma. A agulha treme. Ianto se aproxima.", { ...bF, frase: "Fecho por oito a bússola.", troca: neg, doSistema: [neg.linha] });
+  t("a compra negada: «deposita na sua palma» sai", !/na sua palma/.test(a.narrativa) && /Ianto se aproxima/.test(a.narrativa), a.narrativa);
+  const b = conferirAProsa("O velho balança a cabeça, e a bússola fica na vitrine. Ianto se aproxima.", { ...bF, frase: "Fecho por oito a bússola.", troca: neg, doSistema: [neg.linha] });
+  t("PAR: a bússola que fica na vitrine dele fica", /vitrine/.test(b.narrativa), b.narrativa);
+  const c = conferirAProsa("A trilha desce. A bússola pesa no bolso, fria. Ianto assobia.", { ...bF, frase: "desço a trilha", negados: ["Bússola de Bronze"] });
+  t("o negado que volta como memória («pesa no bolso», sem possessivo) sai", !/pesa no bolso/.test(c.narrativa), c.narrativa);
+  const d = conferirAProsa("A taverneira põe diante de você uma caneca de hidromel. Você bebe um gole. O bardo afina o alaúde.", { ...bF, cena: { pessoas: [{ nome: "Greta", papel: "taverneira" }] }, frase: "peço um hidromel" });
+  t("o servido sem cobrança sai (a caneca e o gole)", !/caneca de hidromel/.test(d.narrativa) && !/bebe um gole/.test(d.narrativa) && /alaúde/.test(d.narrativa), d.narrativa);
+  const e = conferirAProsa("A taverneira põe diante de você uma caneca de hidromel. O bardo afina o alaúde.", { ...bF, pagou: true, cena: { pessoas: [{ nome: "Greta", papel: "taverneira" }] }, frase: "pago um hidromel" });
+  t("PAR: pago, servido", /caneca de hidromel/.test(e.narrativa), e.narrativa);
+  const f = conferirAProsa("O vento corta. Você guarda a bússola no gibão e aperta o passo. Ianto ri.", { ...bF, frase: "sigo", negados: ["Bússola de Bronze"] });
+  t("a reposição nunca abre a resposta", !(f.repostas || []).some((l) => f.narrativa.startsWith(l)), f.narrativa);
+  const g = conferirAProsa("O vento corta. Você guarda a bússola no gibão e aperta o passo. Ianto ri.", { ...bF, frase: "sigo", negados: ["Bússola de Bronze"], jaRepostas: f.repostas || [] });
+  t("a reposição dita não volta na sessão", (g.repostas || []).every((l) => !(f.repostas || []).includes(l)), JSON.stringify({ f: f.repostas, g: g.repostas }));
+  const app = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..", "src", "App.jsx"), "utf8");
+  t("a fiação: o conferente recebe as reposições já ditas e o livro do negado", /jaRepostas: repostasDaSessaoRef\.current/.test(app) && /oQueAindaNaoEMeu\(coisasNegadasRef\.current/.test(app));
 }
 
 console.log(falhas ? `\n${falhas} falha(s)` : "\ntudo verde");

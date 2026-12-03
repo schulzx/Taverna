@@ -46,6 +46,92 @@ export function oficioNoGenero(papel, generoPessoa) {
   return r ? [primeira.slice(0, -r[0].length) + r[1], ...resto].join(" ") : p;
 }
 
+/* A PALAVRA SOBRE A PESSOA NO GÊNERO DELA (03/12, Pacote F do lote da 21.ª).
+   A 21.ª sessão viu «Orla Filho da Névoa» e a heroína lida como «Guerreiro»:
+   o banco de sobrenomes guarda epítetos no masculino («o Manco», «Filho da
+   Névoa», «o Exilado»), e a classe é um nome masculino. A CLASSE: toda
+   palavra flexionada que o sistema escreve sobre uma pessoa sai do par
+   (m/f) lido pelo gênero dela — e uma catraca varre os bancos
+   (testes/teste-a-troca-e-a-voz.mjs).
+
+   O epíteto só flexiona nos mundos nascidos com o campo `regiao.epiteto`
+   (o nome é regerado da semente a cada carga: mudar a regra num mundo
+   antigo reescreveria o nome de quem já existe no save, e isso é dado de
+   jogador). O App diz qual é o mundo em curso por `ligarOEpitetoNoGenero`;
+   sem ninguém dizer (Node, os dourados), nada muda. */
+export const EPITETO_NO_GENERO = Object.freeze({
+  /* o mundo nascido com `regiao.epiteto >= versao` flexiona o epíteto */
+  versao: 1,
+  /* o artigo que faz da palavra seguinte um adjetivo sobre a pessoa */
+  artigo: Object.freeze([["o", "a"]]),
+  /* as palavras que são parentesco: trocam inteiras */
+  pares: Object.freeze([["Filho", "Filha"], ["Irmão", "Irmã"], ["Pai", "Mãe"], ["Senhor", "Senhora"]]),
+  /* o povo no gênero da pessoa (o banco tem os dois: «humano», «humana»), e o inverso para o homem */
+  povoHomem: Object.freeze([["ã", "ão"], ["a", "o"]]),
+  /* o povo que termina em «a» e não é feminino (não volta a «o» para o homem) */
+  povoInvariavel: Object.freeze(["druida"]),
+});
+/* a classe no feminino: a regra do fim (a do ofício), mais as exceções e as que não mudam */
+export const CLASSE_NO_GENERO = Object.freeze({
+  excecao: Object.freeze({ Monge: "Monja", "Ladrão": "Ladra", Sacerdote: "Sacerdotisa", Mestre: "Mestra", Rei: "Rainha", "Barão": "Baronesa", Duque: "Duquesa" }),
+  /* o nome da subclasse que é coisa, e não a pessoa («Punho de Ferro», «Pacto Infernal»): não concorda */
+  invariante: Object.freeze(["Punho", "Pacto"]),
+});
+
+let oMundoFlexionaOEpiteto = () => false;
+/* o App registra quem lê o mundo em curso; `null` desliga (volta ao de antes) */
+export function ligarOEpitetoNoGenero(fn) {
+  oMundoFlexionaOEpiteto = typeof fn === "function" ? fn : () => false;
+}
+const flexiona = () => { try { return !!oMundoFlexionaOEpiteto(); } catch { return false; } };
+const fem1 = (w) => {
+  const r = OFICIO_NO_GENERO.fimFeminino.find(([de]) => w.endsWith(de));
+  return r ? w.slice(0, -r[0].length) + r[1] : w;
+};
+
+/* epitetoNoGenero(sobrenome, sexo) → o sobrenome dito da pessoa. Só a
+   mulher muda («o Manco» → «a Manca», «Filho da Névoa» → «Filha da Névoa»);
+   o composto de hífen («Mata-Lobos») e o lugar («da Foz») não concordam. */
+export function epitetoNoGenero(sobrenome, sexo) {
+  const s = String(sobrenome == null ? "" : sobrenome);
+  if (!s || (sexo !== "fem" && sexo !== "mulher")) return s;
+  const ws = s.split(" ");
+  const fora = [];
+  for (let i = 0; i < ws.length; i++) {
+    const w = ws[i];
+    const art = EPITETO_NO_GENERO.artigo.find(([m]) => w === m || w === m.toUpperCase());
+    const par = EPITETO_NO_GENERO.pares.find(([m]) => w === m);
+    if (par) { fora.push(par[1]); continue; }
+    if (art && i + 1 < ws.length && !ws[i + 1].includes("-")) { fora.push(w === art[0] ? art[1] : art[1].toUpperCase(), fem1(ws[i + 1])); i++; continue; }
+    fora.push(w);
+  }
+  return fora.join(" ");
+}
+
+/* povoNoGenero(povo, genero) → «humano»/«humana» pelo gênero da pessoa */
+export function povoNoGenero(povo, genero) {
+  const p = String(povo == null ? "" : povo);
+  const g = genero === "fem" ? "mulher" : genero === "masc" ? "homem" : String(genero || "");
+  if (!p) return p;
+  if (g === "mulher") return /(ão|o|or)$/.test(p) ? fem1(p) : p;
+  if (g === "homem" && !EPITETO_NO_GENERO.povoInvariavel.includes(p.toLowerCase())) {
+    const r = EPITETO_NO_GENERO.povoHomem.find(([de]) => p.endsWith(de));
+    return r ? p.slice(0, -r[0].length) + r[1] : p;
+  }
+  return p;
+}
+
+/* classeNoGenero(classe, genero) → «Guerreira» para a mulher; o homem e o sem gênero ficam como estão */
+export function classeNoGenero(classe, genero) {
+  const c = String(classe == null ? "" : classe);
+  const g = genero === "fem" ? "mulher" : String(genero || "");
+  if (!c || g !== "mulher") return c;
+  const [primeira, ...resto] = c.split(" ");
+  const ex = CLASSE_NO_GENERO.excecao[primeira];
+  if (!ex && CLASSE_NO_GENERO.invariante.includes(primeira)) return c;
+  return [ex || (/(ão|o|or)$/.test(primeira) ? fem1(primeira) : primeira), ...resto].join(" ");
+}
+
 /* utilitário de sorteio determinístico opcional ou aleatório */
 /* `rnd` opcional (v9.8): passando um gerador semeado, o mesmo mundo produz
    sempre os mesmos nomes. Sem ele, continua aleatório como antes. */
@@ -110,9 +196,13 @@ const TOM_DAS_TAVERNAS = {
    ele é vendedor de equipamento de caçada. */
 export function nomePessoa(genero, sexo, rnd = sorteDaCasa, lex = null) {
   const b = nomesDo(lex) || bancoDe(genero);
-  const primeiro = sexo === "fem" ? sortear(b.fem, rnd) : sexo === "masc" ? sortear(b.masc, rnd) : sortear(rnd() < 0.5 ? b.masc : b.fem, rnd);
+  /* 03/12: o sexo sorteado fica guardado (a mesma ordem de sorteio de antes) para o epíteto concordar */
+  const fem = sexo === "fem" ? true : sexo === "masc" ? false : !(rnd() < 0.5);
+  const primeiro = sortear(fem ? b.fem : b.masc, rnd);
   const comSobrenome = rnd() < 0.6;
-  return comSobrenome ? `${primeiro} ${sortear(b.sobrenome, rnd)}` : primeiro;
+  if (!comSobrenome) return primeiro;
+  const sob = sortear(b.sobrenome, rnd);
+  return `${primeiro} ${fem && flexiona() ? epitetoNoGenero(sob, "fem") : sob}`;
 }
 export function generosDisponiveis() { return Object.keys(BANCO); }
 
@@ -169,7 +259,8 @@ export function pessoaDiversa(genero, rnd = sorteDaCasa, lex = null) {
        linha da ficha: "Aldric, caçador desperto, corretor de essência". */
     nome: nomePessoa(g, sexo, rnd, lex),
     genero_pessoa: sexo === "masc" ? "homem" : "mulher",
-    raca: sortear(racas, rnd),
+    /* 03/12: o povo no gênero de quem nasce («Orla, humano» era o banco sorteado sem ele) — só no mundo novo */
+    raca: ((r) => (flexiona() ? povoNoGenero(r, sexo) : r))(sortear(racas, rnd)),
     ocupacao: sortear(ocupacoes, rnd),
     traco: sortear(TRACOS_PESSOA, rnd),
   };
@@ -192,6 +283,7 @@ export function elencoDiverso(genero, n = 6, lex = null) {
        sabia dela. */
     if (i % 2 === 0) { p.genero_pessoa = "mulher"; p.nome = nomePessoa(g, "fem", sorteDaCasa, lex); }
     else { p.genero_pessoa = "homem"; p.nome = nomePessoa(g, "masc", sorteDaCasa, lex); }
+    if (flexiona()) p.raca = povoNoGenero(p.raca, p.genero_pessoa);
     out.push(p);
   }
   return out;
