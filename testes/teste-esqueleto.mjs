@@ -102,6 +102,12 @@ function papelExiste(w, k, decl, p, vilao) {
   if (de === "lugar") return !!cidadeDe(w, p.cidade) && X.locais.get(norm(p.cidade)).has(norm(p.nome)) && typeof p.chave === "string" && p.chave.includes("|");
   /* (o «querido do herói» — o refém do confronto — sai do núcleo, que é gente
      do elenco e pode não ser da base daquela cidade) */
+  /* 03/12 (a 21.ª sessão jogada, IDADES_DO_PAPEL): a asserção mudou de lado de
+     propósito — o papel que pede uma CRIANÇA não sai da gente da base (toda
+     adulta): o esqueleto cria-a. Ela existe quando a cidade existe, o nome não
+     é o primeiro nome de ninguém da base daquela cidade e o género vem dito */
+  if (de === "elenco" && decl.idade === "crianca") return !!p.nome && !!cidadeDe(w, p.cidade) && !X.gente.get(norm(p.cidade)).has(norm(p.nome))
+    && ![...X.gente.get(norm(p.cidade))].some((n) => n.split(/\s+/)[0] === norm(p.nome).split(/\s+/)[0]) && /^(homem|mulher)$/.test(String(p.genero || ""));
   if (de === "elenco") return !!p.nome && ((!!cidadeDe(w, p.cidade) && X.gente.get(norm(p.cidade)).has(norm(p.nome))) || (Array.isArray(decl.exige) && decl.exige.includes("querido_do_heroi") && w.nucleo.pessoas.some((x) => x.nome === p.nome)));
   if (de === "fio") return !!p.nome && (vilao.tenentes.some((x) => x.nome === p.nome) || norm(w.espinha.fio.antagonista).startsWith(norm(p.nome)));
   if (de === "grupo") return !!p.nome && w.nucleo.pessoas.some((x) => x.nome === p.nome && (ESQUELETO.grupo.includes(x.papel) || (x.papel === "porta" && vilao.ponte && vilao.ponte.com === "porta")));

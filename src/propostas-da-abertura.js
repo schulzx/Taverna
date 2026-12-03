@@ -69,8 +69,10 @@ export const PROPOSTAS_DA_ABERTURA = Object.freeze({
      guarda este andar», leiParaPauta) */
   guardiao: Object.freeze({ verbo: "Enfrentar {nome}", frase: "Vou enfrentar {nome}, que guarda a passagem deste andar." }),
   /* os predicados de quem o rumo vai buscar à casa dela (os de
-     A_PESSOA_DO_PASSO.daQuest que não são levar) */
-  irTer: Object.freeze(["conversou", "consultou", "conheceu"]),
+     A_PESSOA_DO_PASSO.daQuest que não são levar). `esta_com` (03/12, a 21.ª:
+     a escolta fecha na entrega) — «Levar X de volta a Y», com X já ao lado, é
+     ir até à casa de Y */
+  irTer: Object.freeze(["conversou", "consultou", "conheceu", "esta_com"]),
   teto: 40,
 });
 

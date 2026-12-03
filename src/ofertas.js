@@ -513,6 +513,38 @@ export function ofertasDaqui({ semente, mapa, cidade, base, genero = cenarioAtiv
   return todas.slice(0, quantas);
 }
 
+/* ---------------- A OFERTA DE ALGUÉM SÓ ONDE ESSE ALGUÉM ESTÁ (03/12, a 21.ª, A-T24) ----------------
+   Na estrada, longe de quem pedira, a soleira ofereceu «Aceitar: ajudar a
+   erguer uma parede» — o pedido de uma pessoa feito NAQUELE DIA, noutro
+   sítio. O toque foi aceito, e a prosa trouxe a pessoa à estrada para ser
+   ajudada: presença quebrada. O quadro da quest já tinha a régua («Isso se
+   faz frente a frente com X», a-jogada-oferecida.js#ondeSeFaz); as ofertas
+   que nascem de uma pessoa não tinham nenhuma — o pedido do coração valia
+   «em cena OU no dia em que pediu», e a missão proposta cara a cara valia em
+   qualquer lugar do mundo.
+
+   A régua, uma só para toda oferta presa a alguém ou a um lugar: `quem`
+   (quem pede ou propõe) tem de estar à frente do herói (`presentes`, a
+   presença do sistema), e `cidade` (onde a oferta se faz) tem de ser a de
+   agora. Sem `quem` nem `cidade`, a oferta não é de ninguém e vale onde
+   estiver. A soleira é a casa a oferecer: o que não se faz aqui NÃO
+   APARECE (a régua de R17: a casa não oferece o que não pode cumprir), e
+   volta sozinho quando a pessoa estiver de novo à frente. Puro: lixo e null
+   dão «não está» para quem tem dono, e «vale» para quem não tem. */
+export const A_OFERTA_DE_ALGUEM = Object.freeze({
+  porque: "a 21.ª sessão (A-T24): a soleira ofereceu o pedido de alguém que não estava em cena, e a prosa o trouxe",
+});
+export function aOfertaEstaAqui(oferta, cena) {
+  const of = oferta && typeof oferta === "object" ? oferta : {};
+  const c = cena && typeof cena === "object" ? cena : {};
+  const quem = typeof of.quem === "string" ? of.quem.trim() : "";
+  const cidade = typeof of.cidade === "string" ? of.cidade.trim() : "";
+  if (cidade && norm(cidade) !== norm(c.cidadeAtual)) return false;
+  if (!quem) return true;
+  const presentes = (Array.isArray(c.presentes) ? c.presentes : []).map((x) => (typeof x === "string" ? x : x && typeof x === "object" ? x.nome : "")).filter((x) => typeof x === "string" && x.trim());
+  return presentes.some((n) => mesmaPessoa(n, quem));
+}
+
 /* ---------------- O QUE O MESTRE RECEBE ----------------
    O envelope é a fronteira entre as duas competências. Tudo que é
    número, alvo e etapa já está decidido e é dito como fato; tudo que

@@ -126,6 +126,7 @@ import { oficioNoGenero } from "../nomes.js";
 import { osPassosDasQuests } from "../a-quest-manda.js";
 import { MISSAO_DA_QUEST } from "../biblioteca-de-quests.js";
 import { idsDaGente } from "../quem-e-quem.js";
+import { osQueAcompanham } from "../o-acompanhante.js";
 
 const ehObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -195,8 +196,10 @@ export const A_PESSOA_DO_PASSO = Object.freeze({
      pede a pessoa em cena. Fora daqui, ela só aparecia se a rotina a pusesse
      no posto à hora certa (a prova jogada de 17/11: «Ylva está aqui», e Ylva
      fora do EM CENA e sem botão). Quem já anda com o herói não entra: o
-     grupo sai antes (aPessoaDoPasso). */
-  daQuest: Object.freeze(["conversou", "consultou", "conheceu", "acompanha"]),
+     grupo sai antes (aPessoaDoPasso).
+     E O ESTAR COM (03/12, a 21.ª): a entrega da escolta pede o herói onde
+     a pessoa que recebe está — ela está em casa, à espera. */
+  daQuest: Object.freeze(["conversou", "consultou", "conheceu", "acompanha", "esta_com"]),
   /* os predicados cujo encontro é no lugar do passo (a décima segunda sessão) */
   noLugarDoPasso: Object.freeze(["conheceu"]),
 });
@@ -445,7 +448,10 @@ export function aPessoaDoPasso(estado) {
   const npcs = ehObj(e.npcs) ? e.npcs : {};
   const pers = ehObj(e.personagem) ? e.personagem : ehObj(e.render) && ehObj(e.render.personagem) ? e.render.personagem : {};
   const H = limpo(pers.nome) || "o herói";
+  /* 03/12 (a 21.ª jogada, a escolta): quem ACOMPANHA o herói (o escoltado,
+     o-acompanhante.js) anda com ele como o grupo — não fica em casa à espera */
   const grupo = arr(pers.grupo).filter((g) => ehObj(g) && g.nome);
+  const comigo = [...grupo, ...osQueAcompanham(pers).map((nome) => ({ nome }))];
   const W = oMundo(e);
   /* a gente da base desta cidade, só se for preciso (é a conta mais cara) */
   let base = null, locais = [];
@@ -510,7 +516,7 @@ export function aPessoaDoPasso(estado) {
         if (!nome) continue;
       } else nome = limpo(et.alvo);
       const idEt = !ehGuarda ? limpo(et.alvoId) : "";
-      if (grupo.some((g) => mesmo(g.nome, nome)) || mesmo(nome, H) || out.some((x) => (idEt && x.id ? x.id === idEt : mesmo(x.nome, nome)))) continue;
+      if (comigo.some((g) => mesmo(g.nome, nome)) || mesmo(nome, H) || out.some((x) => (idEt && x.id ? x.id === idEt : mesmo(x.nome, nome)))) continue;
       const ehPista = !ehGuarda && daAbertura && mesmo(nome, a.pista.nome);
       const ehAlvo = !ehGuarda && !a.legado && mesmo(nome, a.alvo.quem);
       const ehDador = !ehGuarda && limpo(m.dador) && mesmo(nome, m.dador) && m.tipo !== "principal";

@@ -56,7 +56,9 @@ const O_PAO_QUE_SAI_DE_NOITE = quest({
   afim: ["arquipelago", "misterio"],
   papeis: {
     mae: { de: "elenco", rotulo: "quem conta os pães da casa" },
-    crianca: { de: "elenco", proximo: "mae", rotulo: "{crianca:o pequeno que sai de noite|a pequena que sai de noite}" },
+    /* 03/12 (a 21.ª sessão jogada): a criança nasce para o papel (IDADES_DO_PAPEL),
+       nunca sai da gente adulta da cidade — a Astrid da guilda não é o menino */
+    crianca: { de: "elenco", proximo: "mae", idade: "crianca", rotulo: "{crianca:o pequeno que sai de noite|a pequena que sai de noite}" },
     covil: { de: "lugar", e: "um lugar da cidade do ato", tipos: ["cemitério", "docas", "arena"] },
     fera: { de: "fio", papel: "tenente", aceita: ["fera"], alcunha: "o que come da mão de uma criança", rotulo: "o que come da mão de uma criança" },
   },
@@ -75,8 +77,12 @@ const O_PAO_QUE_SAI_DE_NOITE = quest({
        criança — o jogador convidava-a, ninguém vinha, e o passo fechava (ou
        não) por uma conversa com a mãe. Agora levar é levar: a criança no grupo
        (o convite, que aceita quem o passo pede ao lado) e a conversa com a mãe */
+    /* 03/12 (a 21.ª sessão jogada, B-T16): o passo fechou NA GUILDA, ao recrutar
+       o menino — `conversou mae 2` já contava as duas conversas de antes, e «sair
+       do covil» era qualquer sítio. Levar fecha NA ENTREGA: a criança ao lado
+       (acompanha, sem ser recruta) e o herói onde {mae} está (esta_com) */
     { id: "manha", texto: "Levar {crianca} de volta a {mae}",
-      conclui: ["todos", ["acompanha", "papel:crianca"], ["conversou", "papel:mae", 2], ["nenhum", ["esta_em", "lugar:covil"]]] },
+      conclui: ["todos", ["acompanha", "papel:crianca"], ["esta_com", "papel:mae"]] },
   ],
   escolhas: {
     pao: { etapa: "decisao", opcoes: {
@@ -97,12 +103,19 @@ const O_PAO_QUE_SAI_DE_NOITE = quest({
   solucoes: {
     decisao: {
       lamina: [
+        /* 03/12 (a 21.ª sessão jogada, B-T8): toda solução deixa {crianca} ao lado
+           do herói em {covil} — e o passo seguinte, levá-la para casa, começa com
+           ela já ali (o efeito «acompanha»), e não manda ir buscá-la */
         { id: "poupou", quando: ["poupou", "papel:fera"],
-          texto: "{fera} cai de lado e não se volta a erguer, mas respira. {crianca} se põe entre você e o bicho, de braços abertos, e não sai dali até amanhecer." },
-        { id: "matou", texto: "{fera} fica onde caiu, em {covil}. {crianca} não grita: se senta ao lado e acaba de lhe dar o pão, devagar, como se ainda servisse de alguma coisa." },
+          texto: "{fera} cai de lado e não se volta a erguer, mas respira. {crianca} se põe entre você e o bicho, de braços abertos, e não sai dali até amanhecer.",
+          efeitos: [{ tipo: "acompanha", papel: "crianca" }] },
+        { id: "matou", texto: "{fera} fica onde caiu, em {covil}. {crianca} não grita: se senta ao lado e acaba de lhe dar o pão, devagar, como se ainda servisse de alguma coisa.",
+          efeitos: [{ tipo: "acompanha", papel: "crianca" }] },
       ],
-      afastar: [{ texto: "Você pega {crianca} no colo e leva para longe, esperneando. Atrás de você, em {covil}, se ouve um som comprido, que não é bem um uivo, e que a vila inteira ouve até de manhã." }],
-      isca: [{ texto: "Na noite seguinte {crianca} leva o pão como sempre, e a rede cai quando o bicho baixa a cabeça para comer. O bicho se debate pouco. Olha para {crianca} o tempo todo." }],
+      afastar: [{ texto: "Você pega {crianca} no colo e leva para longe, esperneando. Atrás de você, em {covil}, se ouve um som comprido, que não é bem um uivo, e que a vila inteira ouve até de manhã.",
+        efeitos: [{ tipo: "acompanha", papel: "crianca" }] }],
+      isca: [{ texto: "Na noite seguinte {crianca} leva o pão como sempre, e a rede cai quando o bicho baixa a cabeça para comer. O bicho se debate pouco. Olha para {crianca} o tempo todo.",
+        efeitos: [{ tipo: "acompanha", papel: "crianca" }] }],
     },
   },
   reviravoltas: [
@@ -230,9 +243,10 @@ const AS_CHAVES_DA_GUARDA = quest({
   mao: { tipo: "tenente", contra: [1, 2], papel: "servo" },
   temperatura: "brasa",
   estabelece: [["camada", "mao"]],
-  gancho: "{capitao}, capitão da guarda de {quartel} há vinte anos, pôs as chaves na sua mão diante do conselho — ninguém da terra as quis, e era você quem estava na sala — e disse que a guarda era sua até haver outro. Esta noite tem a carroça carregada à porta. Doze de guarda, e metade olha você de lado. A ronda já não passa pela rua do mercado, e ninguém sabe dizer quem mandou que não passasse.",
+  gancho: "{capitao}, capitão da guarda de {quartel} há vinte anos, pôs as chaves na sua mão diante do conselho — ninguém da terra as quis, e era você quem estava na sala — e disse que a guarda era sua até haver outro. Tem a carroça carregada à porta, e não sai sem dizer o que sabe. Doze de guarda, e metade olha você de lado. A ronda já não passa pela rua do mercado, e ninguém sabe dizer quem mandou que não passasse.",
   etapas: [
-    { id: "chaves", texto: "Ouvir {capitao} antes que parta", conclui: ["conversou", "papel:capitao"] },
+    /* 03/12 (a 21.ª jogada, A-T28): «antes que parta» prometia um prazo que o motor não tem — o capitão nunca parte (é consultado de novo no passo «servo»), e três dias depois o passo ainda o dizia. O texto deixa de prometer o que não acontece. */
+    { id: "chaves", texto: "Ouvir {capitao}, que deixou as chaves com você", conclui: ["conversou", "papel:capitao"] },
     { id: "ronda", texto: "Saber quem da guarda come da mão de {servo}",
       conclui: ["pelo_menos", 2, ["conversou", "papel:sargento"], ["consultou", "papel:sargento"], ["descobriu", "lugar:quartel"], ["conversou", "papel:servo"]] },
     { id: "servo", texto: "Tirar {servo} de dentro de {quartel}",

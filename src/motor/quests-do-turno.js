@@ -170,6 +170,7 @@ import { consumivelPorId } from "../pocoes.js";
 import { aplicarNivel } from "../regras-jogo.js";
 import { xpDoFeito, grauValido } from "../juiz.js";
 import { cenaDoChao } from "./antes-do-mestre.js";
+import { comOAcompanhante, semOsAcompanhantesDe } from "../o-acompanhante.js";
 
 /* ---------------- OS ESPÓLIOS NO TURNO (09/11/2026, Fase TE · TE9) ----------------
    A TE6 deu a conta (espolios.js: a paga do fecho, os achados da etapa, o
@@ -270,7 +271,7 @@ export const PORTAO_DA_ABERTURA = Object.freeze({ garante: "abertura", esperaMax
    `arco`: o que o arco cita da quest que o fez virar. */
 export const QUESTS_DO_TURNO = Object.freeze({
   v: 1,
-  aplica: Object.freeze(["moedas", "avisa_vilao", "relogio_do_fio", "laco", "rompe_laco", "aliado", "inimigo", "favor", "quem_e", "sai_da_bolsa"]),
+  aplica: Object.freeze(["moedas", "avisa_vilao", "relogio_do_fio", "laco", "rompe_laco", "aliado", "inimigo", "favor", "quem_e", "sai_da_bolsa", "acompanha"]),
   /* 14/11 (Fase QQ, Q2b): dos que o motor aplica, os que não precisam do
      registo de uma quest (papel nenhum, ficha nenhuma) — os que outra porta
      pode pedir pela mesma régua: o preço do quadro da quest
@@ -660,6 +661,9 @@ function correr(E0, opcoes, antes) {
     if (t === "avisa_vilao") { saber = avisarOVilao(saber, E0, dia); return; }
     if (t === "relogio_do_fio") { if (Number.isInteger(ef.n)) adianta += ef.n; return; }
     if (t === "sai_da_bolsa") { if (alvo && alvo.nome) personagem = semACoisa(personagem, alvo.nome); return; }
+    /* 03/12 (a 21.ª sessão jogada, B-T8): quem a solução deixa ao lado do herói
+       passa a acompanhá-lo (o-acompanhante.js) — sem ficha de luta */
+    if (t === "acompanha") { if (alvo && alvo.nome) personagem = comOAcompanhante(personagem, { nome: alvo.nome, id: alvo.id, quest: R.id, papel: ef.papel, dia }); return; }
     /* 09/11: o favor e o QUEM É vão ao livro de factos, pelo id do papel —
        o que se resolveu quando a quest abriu, ou, se então a pessoa ainda
        não era conhecida, o que a mesma régua dá agora (resolverPapeis, o
@@ -723,6 +727,9 @@ function correr(E0, opcoes, antes) {
     }
   };
   escreverNoLivro(favores, quemE);
+  /* 03/12: quem acompanhava o herói por uma quest que fechou (a entrega feita,
+     a quest perdida) fica onde a quest o deixou */
+  try { personagem = semOsAcompanhantesDe(personagem, registos.filter((R) => R.estado !== "aberta").map((R) => R.id)); } catch { /* nunca custa o turno */ }
 
   /* 4. O ARCO: a quest do tipo 1 do ato de agora fechou → o ato vira
      (PESO_DA_QUEST, historia.js). A de um ato que já passou só se marca. */

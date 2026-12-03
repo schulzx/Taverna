@@ -199,7 +199,8 @@ export const MOLDE_DO_FATO = Object.freeze({
 });
 
 /* esta_em é «estar lá agora»: o caminho até lá é o mesmo do esteve */
-export const MOLDE_IGUAL = Object.freeze({ esta_em: "esteve", poupou: "derrotou" });
+/* esta_com (03/12, a 21.ª: a entrega da escolta) é «estar onde a pessoa está»: o caminho até ela é o de a achar */
+export const MOLDE_IGUAL = Object.freeze({ esta_em: "esteve", poupou: "derrotou", esta_com: "conheceu" });
 
 /* o molde de um predicado, com os aliases; null se não há */
 export function moldeDe(predicado) {

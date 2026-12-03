@@ -101,7 +101,7 @@ export const PRECO_DO_RELOGIO = Object.freeze({
   derrotou: "alerta", encontrou: "alerta", poupou: "alerta",
   descobriu: "alerta",
   conversou: "tempo", consultou: "tempo", conheceu: "tempo", afeicao: "tempo", acompanha: "tempo",
-  esteve: "tempo", esta_em: "tempo", tem: "tempo", escolheu: "tempo",
+  esteve: "tempo", esta_em: "tempo", esta_com: "tempo", tem: "tempo", escolheu: "tempo",
 });
 
 /* o que o mundo faz quando cobra: o evento (dado para o Narrador — ele
@@ -118,6 +118,7 @@ export const EVENTO_DO_RELOGIO = Object.freeze({
   acompanha: "{nome} parte sem você",
   esteve: "o caminho até {nome} se fecha com a noite",
   esta_em: "o caminho até {nome} se fecha com a noite",
+  esta_com: "{nome} cansa de esperar à porta e sai à procura",
   tem: "{nome} muda de mãos",
   escolheu: "a decisão adiada pesa a quem espera",
 });

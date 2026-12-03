@@ -123,7 +123,8 @@ const NPCS = {
 const PAPEIS = {
   tenente: { tipo: "pessoa", nome: "Brás" },
   protegido: { tipo: "pessoa", nome: "Lia" },
-  informante: { tipo: "pessoa", nome: "Teodoro" },
+  /* 03/12: a casa dele (esta_com) — o sítio onde se entrega quem se leva */
+  informante: { tipo: "pessoa", nome: "Teodoro", local: "Trilho do Vau", cidade: CIDADE },
   sumida: { tipo: "pessoa", nome: "Delfina" },
   origem: { tipo: "lugar", cidade: CIDADE },
   desvio: { tipo: "lugar", nome: "Trilho do Vau", cidade: CIDADE },
@@ -174,6 +175,8 @@ const VERDADE = {
   acompanha: ["acompanha", "papel:protegido"],
   esteve: ["esteve", "lugar:desvio"],
   esta_em: ["esta_em", "lugar:desvio"],
+  /* 03/12 (a 21.ª sessão jogada): a entrega — o herói no sítio de quem recebe */
+  esta_com: ["esta_com", "papel:informante"],
   descobriu: ["descobriu", "lugar:covil"],
   concluiu: ["concluiu", "lugar:covil"],
   deve_favor: ["deve_favor", "lugar:desvio"],
@@ -221,6 +224,9 @@ sec("§2 cada predicado ativo fecha com o mundo que o produz — e só com ele")
   t("tem: a coisa pelas palavras inteiras — «a carta selada» na «Carta selada de Brás», e não na «Cartaz»",
     avaliarCondicao(["tem", "item:carta"], { estado: C2, papeis: PAPEIS }) && !avaliarCondicao(["tem", "item:carta"], { estado: { ...C2, personagem: { ...C2.personagem, inventario: ["Cartaz selado"] } }, papeis: PAPEIS }));
   t("tem: o equipado também conta", avaliarCondicao(["tem", "item:carta"], { estado: { ...C2, personagem: { ...C2.personagem, inventario: [], equipados: { mao: { nome: "carta selada" } } } }, papeis: PAPEIS }));
+  t("esta_com: na cidade dele, fora do sítio dele, não conta (a entrega é na casa)", !avaliarCondicao(["esta_com", "papel:informante"], { estado: { ...C2, lugar: { nome: "Covil de Espinhos", cidade: CIDADE } }, papeis: PAPEIS }));
+  t("esta_com: sem casa sabida, não fecha (o sistema não adivinha onde alguém está)", !avaliarCondicao(["esta_com", "papel:protegido"], { estado: C2, papeis: PAPEIS }));
+  t("acompanha: quem a quest manda levar e acompanha (o-acompanhante.js) conta, pelo id do papel", avaliarCondicao(["acompanha", "papel:tenente"], { estado: { ...C2, personagem: { ...C2.personagem, acompanham: [{ nome: "Brás", id: "npc|Brás", quest: "x" }] } }, papeis: PAPEIS }));
   t("acompanha: a invocação não é companhia", !avaliarCondicao(["acompanha", "papel:protegido"], { estado: { ...C2, personagem: { ...C2.personagem, grupo: [{ nome: "Lia", invocada: true }] } }, papeis: PAPEIS }));
 }
 

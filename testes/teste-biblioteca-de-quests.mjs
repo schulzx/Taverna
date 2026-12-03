@@ -1547,7 +1547,8 @@ sec("§12 o acervo, lote 5 (BQ8) — cada quest por cada ramo, e a cobertura con
   const POSTO5 = { nome: "Posto da Fronteira", cidade: FOZ }, SALA5 = { nome: "Sala de Armas", cidade: FOZ };
   const CAD5 = { nome: "Praça da Forca", cidade: FOZ }, CADEIA5 = { nome: "Cadeia do Castelo", cidade: FOZ };
   Object.assign(PAPEIS2, {
-    o_pao_que_sai_de_noite: { mae: { nome: "Ludovina" }, crianca: { nome: "Tito" }, covil: COVA5, fera: { nome: "Javali Negro" } },
+    /* 03/12: a mãe tem casa (a Praça) — é lá que «levar de volta» se entrega (esta_com) */
+    o_pao_que_sai_de_noite: { mae: { nome: "Ludovina", local: "Praça", cidade: CIDADE }, crianca: { nome: "Tito" }, covil: COVA5, fera: { nome: "Javali Negro" } },
     a_barca_a_meio_do_rio: { cais: CAIS5, servo: { nome: "Ascenso" }, procurado: { nome: "Belmiro" }, parente: { nome: "Zulmira" } },
     as_chaves_da_guarda: { quartel: QUARTEL5, capitao: { nome: "Valdemar" }, sargento: { nome: "Isolina" }, servo: { nome: "Crispim" } },
     a_torre_do_sino: { torre: TORRE5, servo: { nome: "Gervásio" }, sineira: { nome: "Felismina" }, voluntario: { nome: "Albano" } },
@@ -1595,7 +1596,11 @@ sec("§12 o acervo, lote 5 (BQ8) — cada quest por cada ramo, e a cobertura con
      longe do covil; «Levar {crianca} de volta a {mae}» passou a pedir a criança
      ao lado (acompanha), porque o texto diz levar e o jogador a convidava sem
      efeito. Voltar é agora levar o Tito junto e falar com a Ludovina. */
-  const voltarAMae = (e) => falar(em(juntar(e, { nome: "Tito" }), PRACA), "Ludovina");
+  /* MUDADA outra vez (03/12, a 21.ª sessão jogada, B-T16): o passo fechou na
+     Guilda, longe da mãe — `conversou mae 2` contava conversas de antes. Levar
+     fecha agora NA ENTREGA: o Tito ao lado e o herói na casa da Ludovina (a
+     Praça, esta_com). A conversa deixa de ser o que fecha; o lugar é. */
+  const voltarAMae = (e) => em(juntar(e, { nome: "Tito" }), PRACA);
   const a51 = g5(PAO, "lâmina poupando", [ouvirMae, seguir, (e) => lutar(e, { nome: "Javali Negro", rendido: true }), voltarAMae]);
   t("o Pão: ouvir quem conta os pães, seguir até ao bicho (visto, sem lhe falar), vencê-lo e poupá-lo, voltar — concluída",
     a51.R.estado === "concluida" && a51.R.feitas.decisao?.ramo === "lamina" && a51.R.feitas.decisao?.variante === "poupou", J(a51.R.feitas));

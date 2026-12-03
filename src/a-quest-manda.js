@@ -96,10 +96,11 @@ export const PISTA_DO_PASSO = Object.freeze({
     guarda: "{g} está aqui: é {emAqui} que se guarda, escondido de quem não sabe onde procurar",
   }),
   prioridade: Object.freeze(["lugar", "pessoa", "item"]),
-  /* os predicados de cada alvo da pista (condicoes-da-quest.js) */
+  /* os predicados de cada alvo da pista (condicoes-da-quest.js). `esta_com`
+     (03/12, a 21.ª): a entrega da escolta aponta a casa de quem recebe */
   alvos: Object.freeze({
     lugar: Object.freeze(["esteve", "descobriu", "esta_em", "concluiu"]),
-    pessoa: Object.freeze(["conversou", "consultou", "conheceu", "acompanha", "afeicao"]),
+    pessoa: Object.freeze(["conversou", "consultou", "conheceu", "acompanha", "afeicao", "esta_com"]),
     item: Object.freeze(["tem"]),
   }),
   teto: 200,

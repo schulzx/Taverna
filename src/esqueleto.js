@@ -92,7 +92,8 @@
    entra por argumento e nunca é mutado; o `null` e o lixo dão `null`.
    ============================================================ */
 import { dadoDo } from "./semente.js";
-import { BIBLIOTECA_DE_QUESTS, validarQuest, PAPEIS_DA_QUEST, QUANDO_DA_QUEST, MAOS_DO_VILAO, LIMITES_DA_QUEST, NATUREZAS_DO_FIO, TEMPERATURAS, PRESSUPOSTOS } from "./biblioteca-de-quests.js";
+import { BIBLIOTECA_DE_QUESTS, validarQuest, PAPEIS_DA_QUEST, QUANDO_DA_QUEST, MAOS_DO_VILAO, LIMITES_DA_QUEST, NATUREZAS_DO_FIO, TEMPERATURAS, PRESSUPOSTOS, IDADES_DO_PAPEL, ESCALA_DA_FERA } from "./biblioteca-de-quests.js";
+import { nomePessoa, sexoDoNome } from "./nomes.js";
 import { nascerOVilao, garantirRegistroDoVilao, PLANOS_DO_ARQUETIPO, PLANO_DE_RECUO, FRAQUEZAS } from "./plano-do-vilao.js";
 import { FASES } from "./vilao.js";
 import { chefesDoMundo, locaisDaCidade, genteDoLocal, idDoLocal } from "./mundo-base.js";
@@ -239,6 +240,9 @@ export const ESQUELETO = Object.freeze({
      estelar 65%, o sobremundo 48%). Prova: testes/teste-abertura-alcancavel.mjs.
      -1 desliga (volta à cidade dos marcos). */
   atoDaCasa: 0,
+  /* 03/12: quantos nomes a criança do papel tenta até achar um que nenhuma
+     pessoa adulta da cidade use (aCriancaDoPapel) */
+  tentativasDaCrianca: 12,
 });
 
 /* O SÍTIO QUE O PAPEL É (13/11, a 21.ª sessão, defeito 2). O `tipos` de um
@@ -417,6 +421,27 @@ function mundoDe(o, espinha, mapa) {
    quests anteriores deixaram, os tenentes já postos). Só lê; quem regista
    o que ficou é quem aceita a quest.
    ============================================================ */
+/* A CRIANÇA DO PAPEL (03/12, IDADES_DO_PAPEL): um primeiro nome do banco do
+   mundo, com o género que vai com ele, que nenhuma pessoa da base da cidade
+   usa como primeiro nome (o menino da quest e a Astrid adulta da guilda eram
+   «a mesma pessoa» por terem o mesmo nome) e que o esqueleto ainda não deu.
+   A sorte é a da semente pelo papel — nenhum sorteio que já existia muda.
+   `casa`: a de quem o papel diz estar perto; sem ela, a casa sai de casaDe. */
+function aCriancaDoPapel(S, cidade, chaveDoPapel, ocupada, casa) {
+  if (!cidade) return null;
+  const r = dadoDo(S.W.semente, "crianca", chaveDoPapel);
+  const daCidade = new Set(S.W.genteDe(cidade).map((g) => primeiroNome(g.nome)));
+  for (let k = 0; k < ESQUELETO.tentativasDaCrianca; k++) {
+    const sexo = r() < 0.5 ? "masc" : "fem";
+    const nome = String(nomePessoa(S.generoDoMundo || undefined, sexo, r, S.lexDoMundo || null) || "").split(/\s+/)[0];
+    if (!nome || daCidade.has(primeiroNome(nome)) || ocupada(nome)) continue;
+    const s = sexoDoNome(nome);
+    if (s && s !== sexo) continue;
+    return { nome, cidade: cidade.nome, genero: sexo === "fem" ? "mulher" : "homem", ...(casa ? { local: casa } : {}) };
+  }
+  return null;
+}
+
 function refsDe(p) {
   return [p.vizinho, p.do, p.proximo, p.nasce, ...arr(p.entre)].filter((r) => typeof r === "string");
 }
@@ -545,9 +570,29 @@ function preencher(q, ato, S, extra) {
   const umTenente = (p) => {
     const aceita = arr(p && p.aceita).length ? p.aceita : PAPEIS_DA_QUEST.fio.aceita;
     const antesDoRosto = S.atoDoRosto >= 0 && ato < S.atoDoRosto;
-    const ts = S.vilao.tenentes.filter((t) => !tenentesAqui.includes(t.papel)
+    /* a fera na escala da quest (ESCALA_DA_FERA, biblioteca-de-quests.js): quem
+       não diz a ameaça (um chefe de fora do mundo) passa, como sempre passou */
+    /* só o papel ESCRITO para um bicho (o `aceita` sem gente: o que se alimenta,
+       se caça, se prende numa rede) tem tamanho no texto; o servo genérico, que
+       aceita as duas naturezas, não */
+    const escala = arr(p && p.aceita).length && !arr(p.aceita).includes("gente") ? arr(ESCALA_DA_FERA[q.temperatura]) : [];
+    const cabe = (t) => {
+      if ((S.natureza.get(norm(t.nome)) || "gente") !== "fera" || !escala.length) return true;
+      const a = S.ameaca ? S.ameaca.get(norm(t.nome)) : "";
+      return !a || escala.includes(a);
+    };
+    const livres = S.vilao.tenentes.filter((t) => !tenentesAqui.includes(t.papel)
       && aceita.includes(S.natureza.get(norm(t.nome)) || "gente")
       && !(antesDoRosto && S.mesmoTitulo.has(norm(t.nome))));
+    /* sem nenhuma fera na escala entre os servos do vilão, a MAIS PEQUENA que
+       ele tem (a ordem de ESCALA_DA_FERA.incendio, da menor à maior): a quest
+       não cai do ato por isso — medido em teste-abertura-alcancavel, cair
+       tirava a quest do ato 0 a 57 de 520 campanhas — e a fera fica tão perto
+       do tamanho da quest quanto o mundo deixa */
+    const ordem = arr(ESCALA_DA_FERA.incendio);
+    const grau = (t) => { const i = ordem.indexOf(S.ameaca ? S.ameaca.get(norm(t.nome)) || "" : ""); return i < 0 ? 0 : i; };
+    let ts = livres.filter(cabe);
+    if (!ts.length && livres.length && escala.length) { const menor = Math.min(...livres.map(grau)); ts = livres.filter((t) => grau(t) === menor); }
     if (!ts.length) return null;
     const passo = S.forma.passo[ato];
     const serve = ts.filter((t) => t.passo === passo && !S.tenenteDoPasso.has(t.papel));
@@ -615,6 +660,13 @@ function preencher(q, ato, S, extra) {
           const doNucleo = ESQUELETO.querido.map((pp) => S.nucleoPessoas.find((g) => g.papel === pp && !pessoasAqui.has(norm(g.nome)) && !S.proibidos.has(norm(g.nome))
             && !S.primeirosProibidos.has(primeiroNome(g.nome)) && !primeirosAqui().has(primeiroNome(g.nome)))).filter(Boolean);
           pessoa = doNucleo[0] ? { nome: doNucleo[0].nome, cidade: doNucleo[0].cidade || cAto.nome } : alguem([cAto, ...W.perto(cAto).slice(0, ESQUELETO.vizinhas)], null);
+        } else if (IDADES_DO_PAPEL[p.idade]) {
+          /* 03/12 (IDADES_DO_PAPEL): a criança nasce para o papel — nunca sai da
+             gente adulta da cidade. Fica na cidade e na casa de quem o papel diz
+             estar perto (`proximo`) */
+          const base = typeof p.proximo === "string" && cidadeDe[p.proximo] ? cidadeDe[p.proximo] : cAto;
+          const casaPerto = typeof p.proximo === "string" && obj(out[p.proximo]) && typeof out[p.proximo].local === "string" ? out[p.proximo].local : "";
+          pessoa = aCriancaDoPapel(S, base, `${q.id}|${nome}|${ato}`, ocupada, casaPerto);
         } else {
           const sitio = typeof p.do === "string" && localDe[p.do] ? { c: cidadeDe[p.do], l: W.locaisDe(cidadeDe[p.do]).find((l) => l.nome === localDe[p.do]) } : null;
           const base = typeof p.proximo === "string" && cidadeDe[p.proximo] ? cidadeDe[p.proximo] : (sitio ? sitio.c : cAto);
@@ -622,7 +674,7 @@ function preencher(q, ato, S, extra) {
         }
         if (pessoa) {
           const casa = casaDe(pessoa);
-          r = { nome: pessoa.nome, cidade: pessoa.cidade, ...(casa ? { local: casa } : {}) };
+          r = { nome: pessoa.nome, cidade: pessoa.cidade, ...(casa ? { local: casa } : {}), ...(typeof pessoa.genero === "string" && pessoa.genero ? { genero: pessoa.genero } : {}) };
           cidadeDe[nome] = W.porNome.get(norm(pessoa.cidade)) || cAto; pessoasAqui.add(norm(pessoa.nome));
         }
       } else if (p.de === "fio") {
@@ -721,11 +773,14 @@ export function esqueletoDaCampanha(entrada) {
   /* a natureza de cada chefe, e os servos com o título do vilão */
   const tituloDoVilao = norm(texto(fio.titulo, ESQUELETO.nome) || tituloDe({ nome: fio.antagonista }));
   const natureza = new Map(chefes.filter(obj).map((c) => [norm(c.nome), naturezaDe(c)]));
+  /* 03/12 (ESCALA_DA_FERA): o tamanho de cada chefe, para a fera caber na quest */
+  const ameaca = new Map(chefes.filter(obj).map((c) => [norm(c.nome), typeof c.ameaca === "string" ? c.ameaca : ""]));
   const mesmoTitulo = new Set(chefes.filter((c) => obj(c) && c.linha !== "principal" && tituloDoVilao && norm(tituloDe(c)) === tituloDoVilao).map((c) => norm(c.nome)));
   const fr = vilao.fraqueza ? FRAQUEZAS[vilao.fraqueza.familia].find((e) => e.id === vilao.fraqueza.id) || null : null;
 
   const S = {
-    W, rnd, forma, vilao, natureza, mesmoTitulo,
+    W, rnd, forma, vilao, natureza, ameaca, mesmoTitulo,
+    generoDoMundo: typeof o.genero === "string" ? o.genero : "", lexDoMundo: obj(o.lex) || null,
     atoDoRosto: forma.comp.findIndex((c) => arr(c).includes("rosto")),
     /* o nome próprio, antes da vírgula — a régua de `nomeDoFio` (BQ5), para
        que o papel `vilao` de uma quest e o da ficha dele deem o mesmo id */
@@ -951,7 +1006,9 @@ export function esqueletoDaCampanha(entrada) {
     const partilhaveis = pa && pa.quest && pa._f
       ? Object.entries(pa.papeis).filter(([k]) => {
         const q = catalogo.find((x) => x.id === pa.quest);
-        return q && q.papeis[k] && q.papeis[k].de === "elenco" && k !== q.mao.papel;
+        /* a criança que nasceu para um papel (IDADES_DO_PAPEL) não carrega outra
+           história: ela é do papel dela, e a do coração pede um adulto */
+        return q && q.papeis[k] && q.papeis[k].de === "elenco" && k !== q.mao.papel && !IDADES_DO_PAPEL[q.papeis[k].idade];
       }).map(([, p]) => ({ nome: p.nome, cidade: p.cidade, ...(p.local ? { local: p.local } : {}) }))
       : [];
     const extra = {
@@ -1063,7 +1120,8 @@ const papeisGuardados = (x) => {
     if (!RX_ID.test(k) || !q) continue;
     const r = {};
     /* `local` (13/11): a casa de quem é do elenco — campo novo e aditivo */
-    for (const c of ["nome", "cidade", "chave", "local"]) { const v = texto(q[c], ESQUELETO.texto); if (v) r[c] = v; }
+    /* `genero` (03/12): o da criança que o esqueleto criou — campo novo e aditivo */
+    for (const c of ["nome", "cidade", "chave", "local", "genero"]) { const v = texto(q[c], ESQUELETO.texto); if (v) r[c] = v; }
     if (Object.keys(r).length) out[k] = r;
   }
   return out;

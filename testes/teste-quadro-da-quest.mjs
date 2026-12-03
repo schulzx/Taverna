@@ -157,7 +157,14 @@ sec(`§2 o catálogo: ${BIBLIOTECA_DE_QUESTS.length} quests, ${registos.length} 
   t("o tipo 2 (o coração) não tem extra", quadros.filter((x) => x.F.tipo === 2 && x.q).every((x) => x.q.cartas.every((c) => c.tipo !== "extra")));
   t("o confronto não tem extra (já é o fim)", quadros.filter((x) => x.F.mao && QUADRO_DA_QUEST.semExtras.includes(x.F.mao.tipo) && x.q).every((x) => x.q.cartas.every((c) => c.tipo !== "extra")));
   t("as extra nunca passam do número do arco", quadros.every((x) => !x.q || x.q.cartas.filter((c) => c.tipo === "extra").length <= (QUADRO_POR_ARCO[x.arco] || QUADRO_POR_ARCO.padrao).extras));
-  t("todo tipo 1 com vilão em jogo tem a sua extra", quadros.filter((x) => x.q && x.F.tipo === 1 && !(x.F.mao && QUADRO_DA_QUEST.semExtras.includes(x.F.mao.tipo))).every((x) => x.q.cartas.some((c) => c.tipo === "extra")));
+  /* 03/12 (a 21.ª jogada, B-T11/T12, Pacote C): A ASSERÇÃO MUDOU DE ALCANCE. Ela
+     dizia «em toda etapa»; a 21.ª mostrou a extra do vilão (a fraqueza) oferecida
+     no passo da ENTREGA, depois da decisão — uma pista que não é daquele passo, e
+     cujo sucesso a prosa nem contava. A extra é do caminho até à decisão
+     (EXTRAS_FORA_DO_PASSO): a asserção vale até a etapa da decisão, inclusive, e
+     a suíte da gente da quest (§4) prova que depois dela nenhuma extra aparece. */
+  const ateADecisao = (x) => { const iD = x.F.etapas.findIndex((e) => Array.isArray(e.ramos)); return iD < 0 || x.F.etapas.findIndex((e) => e.id === x.etapa.id) <= iD; };
+  t("todo tipo 1 com vilão em jogo tem a sua extra, até a decisão", quadros.filter((x) => x.q && x.F.tipo === 1 && !(x.F.mao && QUADRO_DA_QUEST.semExtras.includes(x.F.mao.tipo)) && ateADecisao(x)).every((x) => x.q.cartas.some((c) => c.tipo === "extra")));
   t("uma carta, uma chave, em cada quadro", quadros.every((x) => !x.q || new Set(x.q.cartas.map((c) => c.chave)).size === x.q.cartas.length));
   t("de costas, nenhuma carta mostra a face", quadros.every((x) => !x.q || x.q.cartas.filter((c) => c.estado === "costas").every((c) => c.face === "" && c.de === "")));
   t("a pergunta do caso existe em todo quadro", quadros.every((x) => !x.q || (typeof x.q.pergunta === "string" && x.q.pergunta.length > 0)));

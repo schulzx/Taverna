@@ -619,7 +619,39 @@ export const SECOES_QUE_CEDEM = {
    revelação é um acontecimento de uma vez; fica pela mesma porta do coração
    (a cauda do ONDE dá-lhe lugar, e se a resposta não coubesse com ela, cede
    como antes). A marca é o fim do fecho do boato (boatos.js#BOATO.fecho). */
-export const FICA_NA_PERGUNTA = { marcas: { coracao: "é fato: entra nesta resposta", boato: "ninguém o anuncia" }, daLugar: "onde" };
+/* E O PASSO DA QUEST FICA NA PERGUNTA (03/12, a 21.ª sessão jogada, A-T30/31).
+   O MOMENTO cede numa pergunta, e com ele ia «O PASSO» — a etapa de agora da
+   quest da biblioteca, que não chega ao envelope por outro caminho (MISSÕES
+   não a projeta). «O que eu faço agora?», «para onde eu vou?», «o que falta?»
+   — a pergunta que não nomeia ninguém — saía sem a única linha que a
+   respondia, e o Narrador respondia da imaginação. O passo é a verdade do
+   que o herói tem a fazer: fica pela mesma porta do coração (a cauda do ONDE
+   dá-lhe lugar, e se a resposta não coubesse com ele, cede como antes). A
+   marca é o COMEÇO da linha (`motor/quests-do-turno.js#QUESTS_DO_TURNO.passo.
+   cabeca`), não um pedaço dela: «O PASSO:» aparece no meio de outras frases
+   da espinha. E não se repete: quando a pergunta nomeia a pessoa do passo, o
+   balanço do turno já põe o passo colado ao paradeiro (DE FATO); se uma
+   linha de outra secção já traz o começo da etapa (`repete` letras, sem
+   acento nem caixa), o passo cede. */
+export const FICA_NA_PERGUNTA = { marcas: { coracao: "é fato: entra nesta resposta", boato: "ninguém o anuncia" }, inicio: { momento: "O PASSO: " }, repete: 30, daLugar: "onde" };
+
+const _semAcento = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+/* a etapa da linha do passo: depois da cabeça, até o « — falta» ou o «; e, no coração» */
+function _etapaDoPasso(linha, cabeca) {
+  return _semAcento(linha.slice(cabeca.length).split(" — ")[0].split("; ")[0]).trim().slice(0, FICA_NA_PERGUNTA.repete);
+}
+function _ficaNaPergunta(id, linhas, p) {
+  const marca = FICA_NA_PERGUNTA.marcas[id] || "";
+  const cabeca = FICA_NA_PERGUNTA.inicio[id] || "";
+  return linhas.filter((l) => {
+    if (typeof l !== "string") return false;
+    if (marca && l.includes(marca)) return true;
+    if (!cabeca || !l.startsWith(cabeca)) return false;
+    const etapa = _etapaDoPasso(l, cabeca);
+    if (etapa.length < 8) return true;
+    return !Object.entries(p).some(([outra, ls]) => outra !== id && Array.isArray(ls) && ls.some((x) => typeof x === "string" && _semAcento(x).includes(etapa)));
+  });
+}
 
 /* A porta: devolve uma pauta NOVA sem as seções que cedem na cena dada.
    `cena` é `{ luta, masmorra, arredores }` (verdadeiros soltos); lixo ou
@@ -638,8 +670,7 @@ export function cederNaCena(pauta, cena) {
   const ficaram = [];
   for (const [id, linhas] of Object.entries(p)) {
     if (!saem.has(id)) { out[id] = linhas; continue; }
-    const marca = porOutra.has(id) ? "" : FICA_NA_PERGUNTA.marcas[id] || "";
-    const ficam = marca ? linhas.filter((l) => l.includes(marca)) : [];
+    const ficam = porOutra.has(id) ? [] : _ficaNaPergunta(id, linhas, p);
     if (ficam.length) { out[id] = ficam; ficaram.push(id); }
   }
   if (!ficaram.length) return out;

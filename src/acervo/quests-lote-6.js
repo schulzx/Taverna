@@ -1411,7 +1411,7 @@ const O_MORTO_QUE_VOLTOU_A_CASA = quest({
     quem: { de: "grupo", ou: "elo", rotulo: "quem anda com você" },
     esposo: { de: "elenco", cidade: "uma cidade dos atos 2 ou 3", rotulo: "quem {quem} deixou em casa" },
     novo: { de: "elenco", proximo: "esposo", rotulo: "quem ocupa agora o lugar de {quem}" },
-    filho: { de: "elenco", proximo: "esposo", rotulo: "{filho:o rapaz que tinha três anos|a menina que tinha três anos}" },
+    filho: { de: "elenco", proximo: "esposo", rotulo: "{filho:o rapaz que tinha três anos|a moça que tinha três anos}" }, /* 03/12 (a 21.ª, Pacote C): «menina» dizia criança, e quem tinha três anos quando o pai partiu é hoje adulto da base (IDADES_DO_PAPEL) */
     aldeia: { de: "lugar", vizinho: "esposo", tipos: ["taverna", "mercado", "templo", "forja"] },
   },
   mao: null,

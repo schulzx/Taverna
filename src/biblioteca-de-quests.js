@@ -69,6 +69,7 @@ import { TIPOS_DE_LACO } from "./npcs.js";
 import { SITUACOES } from "./mundo-base.js";
 import { ESTRUTURAS } from "./historia.js";
 import { contrair, comEm } from "./lugar.js";
+import { RESOLVER_NOME } from "./quem-e-quem.js";
 /* o acervo, do lote 4 em diante: um ficheiro por lote (src/acervo/) */
 import { QUESTS_LOTE_4 } from "./acervo/quests-lote-4.js";
 import { QUESTS_LOTE_5 } from "./acervo/quests-lote-5.js";
@@ -184,6 +185,48 @@ export const NATUREZAS_DO_FIO = Object.freeze({
   fera: Object.freeze({ diz: "um bicho do servo dele: se caça, se doma, não se suborna" }),
 });
 
+/* A IDADE DE QUEM OCUPA UM PAPEL DO ELENCO (03/12, a 21.ª sessão jogada,
+   B-T15). «O pequeno que sai de noite» foi vestido por Astrid Sem-Medo, uma
+   pessoa adulta da cidade — selo da guilda, voz de adulto, ofício de
+   aventureiro —, e o menino da quest e ela eram «a mesma pessoa». A gente da
+   base de uma cidade é toda adulta (gente-por-dentro.js: ofício, posto,
+   rotina); o papel que pede uma criança não se tira dela. `crianca`: o
+   esqueleto CRIA a pessoa (esqueleto.js, aCriancaDoPapel) — um nome que
+   nenhuma pessoa da base daquela cidade tem, o género que vai com o nome, e a
+   casa de quem o papel diz estar perto (`proximo`). `marcas`: as palavras do
+   rótulo que dizem que o papel é de uma criança — a catraca da suíte
+   (teste-a-gente-da-quest.mjs) recusa o papel com uma destas marcas e sem a
+   idade declarada. */
+export const IDADES_DO_PAPEL = Object.freeze({
+  crianca: Object.freeze({ diz: "uma criança: a pessoa nasce para o papel, nunca sai da gente adulta da cidade", marcas: Object.freeze(["pequeno", "pequena", "crianca", "menino", "menina", "miudo", "miuda", "garoto", "garota", "filho pequeno", "filha pequena"]) }),
+});
+
+/* A ESCALA DO BICHO PELA DA QUEST (03/12, a 21.ª sessão jogada, B-T6/T8). O
+   «que come da mão de uma criança» — um bicho preso a uma parede, que uma
+   criança alimenta de pão e que uma rede segura — saiu «Dragão Ancião o Lobo
+   do Vau»: o esqueleto escolhia o tenente pela natureza (fera) e nunca pelo
+   tamanho, e a quest mais doméstica do acervo recebeu um lendário. A
+   temperatura diz o que a quest põe em jogo (TEMPERATURAS); a ameaça do
+   tenente (chefesDoMundo: competente, elite, lendário) diz o tamanho dele.
+   Um papel do fio que aceita a fera só a recebe na ameaça que a temperatura
+   da quest aceita; sem nenhuma, o papel fica vazio e o ato procura outra
+   quest. A gente (o servo que fala) não passa por aqui: um capitão lendário
+   cabe numa história pequena; um dragão ancião não cabe numa rede. */
+/* A ESCOLTA (03/12, a 21.ª jogada, B-T16): os verbos de um passo que manda
+   levar alguém, e o que a entrega pede de cada papel que o texto nomeia — um
+   lugar, o herói nele; uma pessoa, o herói onde ela está (validarQuest). */
+export const ESCOLTA_DA_QUEST = Object.freeze({
+  verbos: Object.freeze(["levar", "entregar", "devolver", "trazer", "conduzir", "escoltar"]),
+  entrega: Object.freeze({ lugar: Object.freeze(["esta_em", "lugar"]), pessoa: Object.freeze(["esta_com", "papel"]) }),
+});
+
+export const ESCALA_DA_FERA = Object.freeze({
+  brasa: Object.freeze(["competente"]),
+  chama: Object.freeze(["competente", "elite"]),
+  fogueira: Object.freeze(["competente", "elite", "lendario"]),
+  incendio: Object.freeze(["competente", "elite", "lendario"]),
+});
+
 /* ---------------- A MÃO DO VILÃO (§11.3) ----------------
    Onde ele está numa quest do tipo 1. O esqueleto (BQ6) escolhe por este
    campo, e o relógio do plano (BQ5, plano-do-vilao.js) lê-o: `mao.tipo`
@@ -252,6 +295,11 @@ export const EFEITOS_DA_QUEST = Object.freeze({
      que ele mudava de mão, e a ficha não sabia. O que a escolha entrega ou
      destrói sai da bolsa do herói (se lá estiver; senão, nada) */
   sai_da_bolsa: Object.freeze({ campos: Object.freeze({ papel: "item" }), diz: "a coisa sai da bolsa do herói: entregue, devolvida ou destruída" }),
+  /* 03/12 (a 21.ª sessão jogada, B-T8): a carta «Levar Astrid para longe» narrou
+     o herói a levar o menino no colo, e o passo seguinte mandava ir buscá-lo. O
+     que a solução põe ao lado do herói passa a acompanhá-lo (o-acompanhante.js):
+     sem ficha de luta, até a quest fechar */
+  acompanha: Object.freeze({ campos: Object.freeze({ papel: "pessoa" }), diz: "alguém passa a andar com o herói, sem ser do grupo, até a quest fechar" }),
 });
 
 /* As reviravoltas mudam a própria quest (§2): `troca_papel` (quem ocupa
@@ -2305,6 +2353,7 @@ export function validarQuest(ficha) {
     /* lote 4 (09/11): o vilão também diz que natureza aceita (o rosto que é
        demonstração, a mesa que pede palavra) — o campo passa a ser de todo o fio */
     if (p.aceita !== undefined && !(p.de === "fio" && Array.isArray(p.aceita) && p.aceita.length && p.aceita.every((x) => NATUREZAS_DO_FIO[x]))) err(`o «aceita» de «${nome}» é de um papel do fio, e das NATUREZAS_DO_FIO`);
+    if (p.idade !== undefined && !(p.de === "elenco" && IDADES_DO_PAPEL[p.idade])) err(`a «idade» de «${nome}» é de um papel do elenco, e das IDADES_DO_PAPEL`);
   }
   if (!Object.keys(decl).length) err("sem papéis");
 
@@ -2363,6 +2412,23 @@ export function validarQuest(ficha) {
     }
     /* A MORTE NUNCA É PASSO (a pessoa, 08/11): nenhum `morto` afirmado */
     if (atomos(e.conclui).some((a) => a.positivo && a.cond[0] === "morto")) err(`${onde}: a morte de alguém não pode ser passo de uma quest`);
+    /* A ESCOLTA FECHA NA ENTREGA (03/12, a 21.ª jogada, B-T16): o passo que
+       manda LEVAR alguém (ESCOLTA_DA_QUEST.verbos) a um lugar ou a uma pessoa
+       só fecha com o herói lá — com quem é levado ao lado E onde a entrega se
+       faz. «Levar {crianca} de volta a {mae}» fechava só com o menino no grupo,
+       na toca, longe da mãe. */
+    if (ESCOLTA_DA_QUEST.verbos.includes(String(e.texto || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim().split(/\s+/)[0])) {
+      const afirmados = atomos(e.conclui).filter((a) => a.positivo).map((a) => a.cond);
+      const levados = afirmados.filter((c) => c[0] === "acompanha").map((c) => String(c[1]).replace(/^papel:/, "")).filter((p) => papeis[p] && papeis[p].de !== "grupo");
+      if (levados.length) {
+        for (const m of String(e.texto).matchAll(/\{(\w+)/g)) {
+          const y = m[1];
+          if (levados.includes(y) || !decl[y]) continue;
+          const [pred, pre] = ESCOLTA_DA_QUEST.entrega[decl[y].tipo] || [];
+          if (pred && !afirmados.some((c) => c[0] === pred && c[1] === `${pre}:${y}`)) err(`${onde}: a escolta não fecha na entrega — falta «${pred}» de {${y}} (ESCOLTA_DA_QUEST)`);
+        }
+      }
+    }
   });
 
   /* as escolhas: cada uma numa etapa, cada opção com os dois lados */
@@ -2831,8 +2897,19 @@ export function abrirQuest(ficha, contexto) {
     const fora = {};
     /* `local` (13/11, a 20.ª sessão): a casa de quem é do elenco (esqueleto.js,
        casaDe) — é por ela que a pessoa do passo entra em cena */
-    for (const c of ["nome", "cidade", "chave", "id", "local"]) if (typeof p[c] === "string") fora[c] = p[c];
+    /* `genero` (03/12, a 21.ª: «Astrid… descalço… ele»): o género de quem o
+       esqueleto criou para o papel — a concordância dos textos lê-o primeiro
+       (generoDe), antes do registo de um homônimo da cidade */
+    for (const c of ["nome", "cidade", "chave", "id", "local", "genero"]) if (typeof p[c] === "string") fora[c] = p[c];
     papeis[nome] = { ...fora, ...(r.papeis[nome] || {}), tipo: p.tipo };
+    /* a criança que nasceu para o papel (IDADES_DO_PAPEL) não está na gente da
+       base nem no registo: o id dela é o que o registo lhe vai dar quando ela
+       entrar (`npc|Nome`, RESOLVER_NOME) — sem isso, «ter X ao seu lado» e
+       «falar com X» nunca se julgavam (sem id, o átomo não conta) */
+    const d = obj(F.papeis[nome]) || {};
+    if (IDADES_DO_PAPEL[d.idade] && !papeis[nome].id && typeof papeis[nome].nome === "string" && papeis[nome].nome.trim()) {
+      papeis[nome] = { ...papeis[nome], id: RESOLVER_NOME.prefixoDoRegisto + papeis[nome].nome.trim() };
+    }
   }
   const R = {
     v: LIMITES_DA_QUEST.versao, id: F.id, tipo: F.tipo, inicio: dia, ultimoAvanco: dia,
@@ -3279,7 +3356,12 @@ export const MISSAO_DA_QUEST = Object.freeze({
      esqueleto.js#casaDe), como a pista da abertura sempre disse. Só falar e
      consultar: quem se ENCONTRA (conheceu) aparece onde a quest o põe, e
      dizer-lhe a casa estragaria a espera. */
-  casa: Object.freeze({ predicados: Object.freeze(["conversou", "consultou"]), molde: "{falta}, {em}" }),
+  /* 03/12 (a 21.ª sessão jogada, B-T8 a B-T14): «Levar Astrid de volta a
+     Morgane» não dizia onde o menino estava nem onde a entrega se fazia — seis
+     turnos perdidos. Quem se leva (`acompanha`) e a quem se entrega
+     (`esta_com`) dizem a casa também: «ter Astrid ao seu lado, em A Lua
+     Última; chegar onde Morgane está, na Rua do Mercado» */
+  casa: Object.freeze({ predicados: Object.freeze(["conversou", "consultou", "acompanha", "esta_com"]), molde: "{falta}, {em}" }),
 });
 /* o «o que falta» de um átomo, com a casa da pessoa quando a etapa não tem
    lugar (MISSAO_DA_QUEST.casa) */

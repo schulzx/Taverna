@@ -235,10 +235,26 @@ export const CONDICOES = Object.freeze({
     args: [A.pessoa, A.vezes], le: ["ficha"], volta: false,
     portas: [P("src/npcs.js", "registrarConsulta", "a informação arrancada a alguém")],
     texto: "arrancar o que {0} sabe", nao: "nunca perguntar a {0}" }),
+  /* 03/12 (a 21.ª sessão jogada, B-T16): quem a quest manda LEVAR não é recruta.
+     O menino da quest entrou no grupo como «Engenheiro · nível 1» com poder de
+     combate. Quem é levado ACOMPANHA (estado.personagem.acompanham, o-acompanhante.js):
+     anda com o herói, sem ficha de luta. Os dois contam para «ter ao seu lado». */
   acompanha: Object.freeze({
     args: [A.pessoa], le: ["ficha"], volta: true,
-    portas: [P("src/companheiro-inicial.js", "juntarCompanheiroInicial", "quem entra no grupo")],
+    portas: [
+      P("src/companheiro-inicial.js", "juntarCompanheiroInicial", "quem entra no grupo"),
+      P("src/o-acompanhante.js", "comOAcompanhante", "quem a quest manda levar, e passa a andar com o herói sem ser do grupo"),
+    ],
     texto: "ter {0} ao seu lado", nao: "seguir sem {0}" }),
+  /* 03/12 (a 21.ª sessão jogada, B-T16): A ENTREGA. «Levar X de volta a Y» fechava
+     por `conversou Y 2` — a conta de conversas que já tinham acontecido —, e o
+     passo fechou NA GUILDA, ao recrutar o menino, longe da mãe. Entregar é estar
+     onde a pessoa está: o sítio dela (a casa que o papel traz, `local`, ou o do
+     registo da gente) é um dos sítios onde o herói está agora. */
+  esta_com: Object.freeze({
+    args: [A.pessoa], le: ["ficha"], volta: true,
+    portas: [P("src/motor/meio-do-turno.js", "registrarOLugar", "onde o herói está agora, contra o lugar onde a pessoa está")],
+    texto: "chegar onde {0} está", nao: "ficar longe de {0}" }),
   esteve: Object.freeze({
     args: [A.lugar], le: ["livro"], facto: "esteve", volta: false,
     portas: [PORTA_DA_CENA],
@@ -547,6 +563,30 @@ function idsDeAqui(c) {
   if (cid && !E.jornada) ids.push(idDoLugar({ cidade: cid }));
   return ids.filter(Boolean);
 }
+/* ONDE A PESSOA ESTÁ (esta_com, 03/12): o id do sítio dela, pela régua de
+   idsDeAqui — a casa que o papel traz (`local`, esqueleto.js#casaDe, na cidade
+   do papel) e, sem ela, o sítio do registo da gente (`local`, que o registo
+   carimba «X, em Cidade»). Sem sítio sabido, "" — e a entrega não fecha: o
+   sistema não adivinha onde alguém está. */
+function ondeEstaAPessoa(c, p) {
+  const id = ondeEstaAPessoa0(c, p);
+  /* a cidade inteira não é sítio de ninguém (a régua de a-pessoa-do-passo.js:
+     numa cidade de milhares, a pessoa não está em cada taverna) */
+  return id && !id.startsWith("cidade|") ? id : "";
+}
+function ondeEstaAPessoa0(c, p) {
+  const crus = obj(c.locais) || {};
+  const doPapel = obj(crus[p.id]) || obj(crus[`#${semAc(p.nome).trim()}`]);
+  const ctx = { cidade: c.el.cidade, chaveDoLugar: c.el.chaveDoLugar };
+  if (doPapel && typeof doPapel.local === "string" && doPapel.local.trim()) {
+    return idDoLugar({ nome: doPapel.local.trim(), cidade: typeof doPapel.cidade === "string" ? doPapel.cidade : "" }, ctx);
+  }
+  const f = fichaDe(c, p);
+  const l = f && typeof f.local === "string" ? f.local.trim() : "";
+  if (!l) return "";
+  const m = /^(.+?),\s*(?:em|no|na)\s+(.+)$/.exec(l);
+  return m ? idDoLugar({ nome: m[1], cidade: m[2] }, ctx) : idDoLugar({ nome: l }, ctx);
+}
 function nosPertences(c) {
   const p = obj(c.E.personagem) || {};
   const equipados = obj(p.equipados) ? Object.values(p.equipados) : [];
@@ -581,7 +621,14 @@ const LEITURAS = {
     const tem = f ? Math.max(0, inteiro(Number(f.consultas)) || 0) : 0;
     return { v: tem >= n, tem, precisa: n };
   },
-  acompanha: (c, [p]) => ({ v: c.grupo.some((x) => obj(x) && !x.invocada && typeof x.nome === "string" && idDaPessoa(x.nome, c.el).id === p.id) }),
+  acompanha: (c, [p]) => ({ v: c.grupo.some((x) => obj(x) && !x.invocada && typeof x.nome === "string" && idDaPessoa(x.nome, c.el).id === p.id)
+    /* quem acompanha guarda o id do papel que a quest lhe deu (a criança que
+       nasceu para o papel ainda não está no registo, e o nome não se resolve) */
+    || c.acompanham.some((x) => obj(x) && typeof x.nome === "string" && ((typeof x.id === "string" && x.id === p.id) || idDaPessoa(x.nome, c.el).id === p.id)) }),
+  esta_com: (c, [p]) => {
+    const onde = ondeEstaAPessoa(c, p);
+    return { v: !!onde && idsDeAqui(c).includes(onde) };
+  },
   esteve: (c, [l]) => ({ v: esteve(c.factos, l.id) }),
   esta_em: (c, [l]) => ({ v: idsDeAqui(c).includes(l.id) }),
   descobriu: (c, [l]) => ({ v: descobriu(c.factos, l.id) }),
@@ -642,12 +689,25 @@ function montar(contexto) {
     }
     return aliases.get(id);
   };
+  /* a casa de cada pessoa da quest (esta_com): o papel cru traz `local` e
+     `cidade`; resolverPapeis devolve só { tipo, nome, id } */
+  const locais = {};
+  for (const [nome, p0] of Object.entries(obj(k.papeis) || {})) {
+    const p = obj(p0), rp = obj(r.papeis[nome]);
+    if (p && rp && rp.id && rp.tipo === "pessoa" && typeof p.local === "string") {
+      const casa = { local: p.local, cidade: typeof p.cidade === "string" ? p.cidade : "" };
+      locais[rp.id] = casa;
+      /* o apelido (peloApelido) troca o id: a casa acha-se também pelo nome */
+      if (rp.nome) locais[`#${semAc(rp.nome).trim()}`] = casa;
+    }
+  }
   return {
-    E, el, papeis: r.papeis, alias,
+    E, el, papeis: r.papeis, alias, locais,
     factos: obj(E.factos) || {},
     base: obj(E.baseMundo) || {},
     npcs: obj(E.npcs) || {},
     grupo: arr((obj(E.personagem) || {}).grupo),
+    acompanham: arr((obj(E.personagem) || {}).acompanham),
     quest: obj(k.quest),
   };
 }

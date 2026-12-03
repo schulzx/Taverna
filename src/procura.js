@@ -353,7 +353,7 @@ function procurarPeloNome(nome, ctx = {}) {
   if (noElenco) {
     const aqui = casa(noElenco.local) || norm(noElenco.local) === norm(cidadeAtual) || norm(noElenco.local) === norm(lugarAtual);
     if (aqui || !noElenco.local) {
-      return { nome: noElenco.nome, onde: noElenco.local || cidadeAtual, papel: noElenco.papel || "", situacao: sit, desfecho: escondida(sit) ? "aqui_escondida" : "aqui" };
+      return { nome: noElenco.nome, onde: noElenco.local || cidadeAtual, papel: noElenco.papel || "", situacao: sit, desfecho: escondida(sit) ? "aqui_escondida" : "aqui", ...noutroSitio(noElenco.local, lugarAtual, cidadeAtual) };
     }
     return { nome: noElenco.nome, onde: noElenco.local, papel: noElenco.papel || "", situacao: sit, desfecho: "noutro_lugar", ...rumoPara(mapa, noElenco.local, origem) };
   }
@@ -364,7 +364,7 @@ function procurarPeloNome(nome, ctx = {}) {
     /* a situacao manda mesmo aqui: a sonda achou uma CATIVA "sem
        dificuldade", porque este degrau devolvia `aqui` sem olhar o estado.
        Quem esta presa nao e encontrada por quem entra e olha em volta. */
-    return { nome: daBase.nome, onde: daBase.local || cidadeAtual, papel: daBase.papel || "", situacao: sit, desfecho: escondida(sit) ? "aqui_escondida" : "aqui" };
+    return { nome: daBase.nome, onde: daBase.local || cidadeAtual, papel: daBase.papel || "", situacao: sit, desfecho: escondida(sit) ? "aqui_escondida" : "aqui", ...noutroSitio(daBase.local, lugarAtual, cidadeAtual) };
   }
 
   /* 6 — prometida pela espinha: existe no mundo, em outro canto */
@@ -381,6 +381,21 @@ function procurarPeloNome(nome, ctx = {}) {
 
   /* 7 — ninguém. E isto é resposta, não fracasso. */
   return { nome, onde: "", situacao: sit, desfecho: "ninguem" };
+}
+
+/* NOUTRO SÍTIO DESTA CIDADE (03/12, a 21.ª jogada, A-T30 e as notas da 12.ª):
+   «🔎 Morgane está aqui — Casa do Calafate» com o herói no Pátio das Trocas.
+   A gente da base mora num sítio da cidade, e o degrau devolvia «aqui» com o
+   sítio dela ao lado — a linha dizia duas coisas, e o Narrador punha a pessoa
+   à frente do herói. Quem mora noutro sítio desta cidade está NESTA CIDADE, e
+   a linha diz onde: o sítio é a resposta, não um enfeite. */
+export const PROCURA_NOUTRO_SITIO = Object.freeze({
+  linha: "🔎 {nome} está em {onde}, aqui na cidade.",
+  envelope: "Procurei {nome}{papel}: está nesta cidade, em {onde} — não neste lugar onde estou. Quem responde diz onde; ninguém traz essa pessoa até aqui.",
+});
+function noutroSitio(local, lugarAtual, cidadeAtual) {
+  const l = norm(local);
+  return l && l !== norm(lugarAtual) && l !== norm(cidadeAtual) ? { outroSitio: true } : {};
 }
 
 /* nexo (11/10): o nome INTEIRO primeiro. Por pedaço, "Vex" achava "Vex
@@ -442,7 +457,8 @@ export function envelopeDaProcura(r) {
   const fim = " Narre a descoberta em 1-2 frases, pelo que o herói vê e ouve. NÃO invente outro paradeiro, não faça aparecer quem não está aqui, e não transforme isto em achado de tesouro.";
   switch (r.desfecho) {
     case "no_grupo": return `${cabeca} ${r.nome} anda comigo — está aqui do meu lado.${fim}`;
-    case "aqui": return `${cabeca} Procurei ${r.nome}, e ESTÁ AQUI${onde}${r.papel ? `, ${r.papel}` : ""}. Encontrei sem dificuldade.${fim}`;
+    case "aqui": if (r.outroSitio) return `${cabeca} ${PROCURA_NOUTRO_SITIO.envelope.replace(/{nome}/g, r.nome).replace("{onde}", r.onde).replace("{papel}", r.papel ? `, ${r.papel}` : "")}${fim}`;
+      return `${cabeca} Procurei ${r.nome}, e ESTÁ AQUI${onde}${r.papel ? `, ${r.papel}` : ""}. Encontrei sem dificuldade.${fim}`;
     case "aqui_escondida": return `${cabeca} ${r.nome} está aqui${onde}, mas ${r.situacao === SITUACOES.cativa ? "não está livre para aparecer" : "não quer aparecer"}. Chegar até lá exige o teste que o sistema já pediu — narre a procura, não o encontro.${fim}`;
     case "noutro_lugar": return `${cabeca} ${r.nome} NÃO está aqui. O que se apura é que está em ${r.onde}${rumo}. Diga isso pela boca de quem responderia — ninguém aqui sabe mais do que isso.${fim}`;
     case "morta": return `${cabeca} ${r.nome} MORREU${onde}, e isso já é fato do mundo. Não traga de volta com vida por engano nem sugira que possa estar enganado.${fim}`;
@@ -464,7 +480,8 @@ export function linhaDaProcura(r0) {
   const r = r0.porPapel ? { ...r0, nome: encherPapel(PROCURA_PELO_PAPEL.linha, r0) } : r0;
   switch (r.desfecho) {
     case "no_grupo": return `👥 ${r.nome} anda com você.`;
-    case "aqui": return `🔎 ${r.nome} está aqui${r.onde ? ` — ${r.onde}` : ""}.`;
+    case "aqui": if (r.outroSitio && r.onde) return PROCURA_NOUTRO_SITIO.linha.replace("{nome}", r.nome).replace("{onde}", r.onde);
+      return `🔎 ${r.nome} está aqui${r.onde ? ` — ${r.onde}` : ""}.`;
     case "aqui_escondida": return `🔎 ${r.nome} está por aqui, mas não à vista.`;
     case "noutro_lugar": return `🧭 ${r.nome} está em ${r.onde}${r.rumo ? ` — ${r.distancia} ${r.rumo}${r.tempo ? `, ${r.tempo}` : ""}` : ""}.`;
     case "morta": return `☠ ${r.nome} morreu${r.onde ? ` — ${r.onde}` : ""}.`;

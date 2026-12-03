@@ -99,7 +99,14 @@ sec("§1 a quest nasce com a gente e os lugares dos passos, e a ponte diz quem m
             pessoas++;
             const naBase = !!base && base.gente.some((g) => g.nome === p.nome);
             const casaOk = !p.local || (!!base && base.locais.some((l) => l.nome === p.local));
-            if (!(naBase || doNucleo.has(norm(p.nome))) || !casaOk) faltas.push(`${semente} ${q.id}.${k} ${J(p)}`);
+            /* 03/12 (a 21.ª jogada, B-T13, Pacote C): o papel com IDADE (a criança) não
+               sai da gente adulta da base — a base não tem crianças, e vestia o
+               menino com um adulto da cidade. O esqueleto CRIA a pessoa (esqueleto.js,
+               aCriancaDoPapel) com casa num sítio que existe; o que esta asserção
+               guarda — que a pessoa do passo tem onde estar — vale para ela pela casa,
+               e não pela base. */
+            const criada = !!d.idade && !naBase && !!p.local;
+            if (!(naBase || criada || doNucleo.has(norm(p.nome))) || !casaOk) faltas.push(`${semente} ${q.id}.${k} ${J(p)}`);
           }
           if (d.de === "lugar") {
             lugares++;

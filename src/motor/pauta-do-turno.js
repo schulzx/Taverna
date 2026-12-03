@@ -102,6 +102,8 @@ import { osPassosDasQuests } from "../a-quest-manda.js";
 import { garantirQuadro, osQuadrosDoEstado, oQuadroNaPauta } from "../quadro-da-quest.js";
 import { aPessoaDoPasso } from "./a-pessoa-do-passo.js";
 import { aPonteDoPasso, quemSabeDoCaso } from "./a-ponte-do-passo.js";
+import { osQueAcompanham } from "../o-acompanhante.js";
+import { vetosDoMesmoNome } from "../o-mesmo-nome.js";
 import { oCativeiroNaPauta } from "../cativeiro.js";
 import { oSocorroNaPauta } from "../socorro.js";
 import { oEnvelopeDaGente, oEnvelopeDoFio } from "./envelopes-do-turno.js";
@@ -1407,7 +1409,11 @@ export function aPautaDoTurno(estado, entrada, portas) {
            o anúncio cheio deixava de chegar em 3 de 40 pautas; ela volta no seguinte */
         const comEspolio = !!(mesaDasQuests && Array.isArray(mesaDasQuests.espolio) && mesaDasQuests.espolio.length);
         if (!comEspolio) try {
-          const grupoP = ((fichaViva() || {}).grupo) || [];
+          /* 03/12 (a 21.ª, a escolta): quem acompanha conta como quem anda com o herói — o mesmo que a tela passa ao rumo */
+          /* a ficha torta (grupo que não é lista) passa como sempre passou: só se soma a uma lista */
+          const grupo0 = ((fichaViva() || {}).grupo) || [];
+          const comigo = osQueAcompanham(fichaViva());
+          const grupoP = Array.isArray(grupo0) && comigo.length ? [...grupo0, ...comigo] : grupo0;
           let sabem = [];
           try { sabem = quemSabeDoCaso(osQuadrosDoEstado({ ...estadoDosPassos, quadro: $ref.quadro }, { mundo: mundoDaBase() })); } catch (e3) { calou("quem sabe do caso", e3); sabem = []; }
           ponte = aPonteDoPasso({ passos: passosDoRumo, aqui: ($ref.lugar && $ref.lugar.nome) || "", cidade: $ref.cidadeAtual || "", grupo: grupoP, emLuta: !!$ref.combate, naEstrada: !!$ref.jornada,
@@ -1439,6 +1445,16 @@ export function aPautaDoTurno(estado, entrada, portas) {
         /* as peças, fase B: com a cena fechada, o rumo (a ponte para o próximo
            passo) sai — o caminho é do sistema, não da prosa */
         if (rumo && !aCenaDaPeca) p = porNaPauta(p, "rumo", rumo);
+        /* 03/12 (a 21.ª jogada, A-T30): O MESMO NOME NÃO É LAÇO — quem está aqui e
+           partilha o sobrenome (ou o nome) com a gente do passo não é parente dela
+           (o-mesmo-nome.js); o veto vai ao NÃO PODE só no turno em que os dois
+           nomes se cruzam */
+        try {
+          const lista = (x) => (Array.isArray(x) ? x : []);
+          const daQuest = lista(passosDoRumo).flatMap((ps) => [...lista(ps && ps.quem), ...lista(ps && ps.candidatos && ps.candidatos.pessoa)]);
+          const vm = vetosDoMesmoNome((aqui || []).filter(Boolean), daQuest);
+          if (vm.length) p = porNaPauta(p, "naoPode", vm);
+        } catch (e3) { calou("o mesmo nome", e3); }
       }
     } catch (e) { calou("o rumo na pauta", e); }
     /* A CAMPANHA QUE PRENDE (item 1): O QUE VOLTA — a promessa que a narração

@@ -24,7 +24,8 @@ import { PainelFogueira } from "./painel-fogueira.jsx";
 import { VINCULO_INICIAL, VINCULO_MAX, MARCOS_VINCULO, marcoDe, proximoMarco, ganharVinculo, linhaDoVinculo } from "./vinculos.js";
 import { RARIDADES_FORJAVEIS, RARIDADE_ROTULO, CUSTO_FORJA, gerarEspolioItem, gerarLoot, essenciaDe, essenciaDeEspolio, valorDe } from "./loot.js";
 import { gerarMasmorra, aSaidaDaMasmorra, chefeDesgastado, desgasteDoChefe, acenderTochas, ROTULO_SALA, ICONE_SALA, saidasDe, saidasDeRecuo, entrarNaSala, marcarResolvida, progressoMasmorra, noEscuro, RITMOS, ritmoPorId, percepcaoPassiva, checarPassiva, resultadoBusca, armadilhaDispara, custoBusca, enigmaDaSala, dificuldadeDoEnigma, tentarEnigma, falaDoEnigma, envelopeDoEnigma, MINUTOS_POR_TENTATIVA, viradaAoCruzar, aplicarVirada, falaDaViradaDoChefe, envelopeDaViradaDoChefe, fasesDoChefe, voltarASalaLimpa, abreLuta, linhaDaLuta as linhaDaLutaDaSala, envelopeDaLuta, desfechoDaLuta, notarArmadilha, opcoesDaArmadilha, fecharArmadilha, armadilhaNoCaminho, ARMADILHA_DA_SALA, grupoNaArmadilha } from "./masmorras.js";
-import { ofertasDaqui, propostaDaOferta, envelopeDoCartaz, ICONE_OFERTA, genteDaHistoria, cartazVencido, objetoDoCartaz } from "./ofertas.js";
+import { ofertasDaqui, propostaDaOferta, envelopeDoCartaz, ICONE_OFERTA, genteDaHistoria, cartazVencido, objetoDoCartaz, aOfertaEstaAqui } from "./ofertas.js";
+import { O_ACOMPANHANTE, comOAcompanhante, quemOPassoMandaLevar, osQueAcompanham, aLinhaDoAcompanhante } from "./o-acompanhante.js";
 import { vereditoDoCartaz, etapaDoDador } from "./veredito-do-cartaz.js";
 import { TIPOS_DECRETO, tipoDecreto, recompensaJusta, criarDecreto, tentarAceite, resolverDecreto, ROTULO_DESFECHO, ditosDoBando } from "./decretos.js";
 import { fatorMedioReino, fatorFelicidade, processarDiaReino } from "./reino.js";
@@ -24673,7 +24674,10 @@ export default function Taverna() {
     for (const inst of ctx.subtramas) {
       const a = C.arcos[inst.nome];
       if (!a || a.pedido == null || a.resposta || a.crise != null) continue;
-      if (!ctx.emCena.includes(inst.nome) && a.pedido !== ctx.dia) continue;
+      /* 03/12 (a 21.ª, A-T24): só de quem está à frente — «no dia em que pediu» oferecia o pedido na estrada, longe dela (ofertas.js#aOfertaEstaAqui) */
+      let aqui = ctx.emCena.includes(inst.nome);
+      try { aqui = aOfertaEstaAqui({ quem: inst.nome }, { presentes: [...ctx.emCena, ...presentesAgora()] }); } catch (e) { calou("o pedido: quem está aqui", e); }
+      if (!aqui) continue;
       for (const o of opcoesDoPedido(inst)) {
         if (o.id === "porque" && a.porque) continue;
         /* 13.ª sessão: o verbo é o do motor, COM o objeto («Aceitar: meio dia de desvio a uma campa»); sem objeto, não há cartão; a fala vai ao envelope */
@@ -25623,9 +25627,31 @@ export default function Taverna() {
      (conviteNaFrase, no agirInterno) não empurra a linha «Convido…»: a frase
      dele já está na tela. O resto é o caminho do botão. (Sem destructuring:
      o `= {}` não cobre o `null` de quem chamar com ele.) */
+  /* 03/12 (a 21.ª jogada, B-T16): QUEM A QUEST MANDA LEVAR ACOMPANHA. O menino
+     que se leva de volta à mãe virava companheiro com classe, nível e poder;
+     agora entra em «acompanham» (o-acompanhante.js, campo novo da ficha) e
+     não na luta. O sim é da história: não passa pela balança do convite. */
+  const levarOAcompanhante = (nome, daFrase) => {
+    try {
+      const passos = (() => { try { return passosDasQuestsAgora(); } catch (e) { calou("o acompanhante: os passos", e); return []; } })();
+      const quem = quemOPassoMandaLevar(passos, nome, (q, p) => { const Fq = questPorId(q); return Fq && Fq.papeis ? Fq.papeis[p] : null; });
+      if (!quem) return false;
+      const p0 = personagemRef.current || personagem;
+      const np = comOAcompanhante(p0, { ...quem, dia: diaRef.current });
+      if (np === p0) return false;
+      setAba(null);
+      if (!daFrase) pushMsgs([{ autor: "jogador", texto: O_ACOMPANHANTE.chamado.replace("{nome}", quem.nome) }]);
+      personagemRef.current = np; setPersonagem(np);
+      pushMsgs([{ autor: "sistema", texto: aLinhaDoAcompanhante(quem.nome) }]);
+      salvar({ personagem: np });
+      enviar(envelopeDoConvite(quem.nome, { resposta: "aceita", porques: [O_ACOMPANHANTE.porque.replace(/\{nome\}/g, quem.nome)] }), np);
+      return true;
+    } catch (e) { calou("o acompanhante", e); return false; }
+  };
   const convidarNpc = (nome, opcoes) => {
     const daFrase = !!(opcoes && opcoes.daFrase);
     if (bloqueado) return;
+    if (levarOAcompanhante(nome, daFrase)) return;
     const v = vereditoDoConvite(nome);
     setAba(null);
     if (!daFrase) pushMsgs([{ autor: "jogador", texto: `Convido ${nome} para se juntar ao meu grupo.` }]);
@@ -27937,7 +27963,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
          Some ao chegar. */
       try {
         const jogou = (mensagens || []).some((m) => m && m.autor === "jogador");
-        const rumo = jogou ? oRumoDaBusca({ passos: passosDasQuestsAgora(), aqui: (lugarRef.current && lugarRef.current.nome) || "", cidade: cidadeAtualRef.current || "", grupo: (personagemRef.current || personagem || {}).grupo || [], emLuta: !!combate, naEstrada: !!jornada, presentes: presentesDaTela(), partida: aPartidaAgora() }) : null;
+        const rumo = jogou ? oRumoDaBusca({ passos: passosDasQuestsAgora(), aqui: (lugarRef.current && lugarRef.current.nome) || "", cidade: cidadeAtualRef.current || "", grupo: [...[].concat((personagemRef.current || personagem || {}).grupo || []), ...osQueAcompanham(personagemRef.current || personagem)], emLuta: !!combate, naEstrada: !!jornada, presentes: presentesDaTela(), partida: aPartidaAgora() }) : null;
         if (rumo) {
           lista.push({
             id: rumo.id, verbo: rumo.verbo, tom: "convite", precisaDoNarrador: true,
@@ -28161,8 +28187,12 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
 
       /* 1 · A MISSÃO QUE PEDE RESPOSTA. Alguém propôs cara a cara e está à
          espera: é a oferta mais perecível que o jogo tem. */
+      let presentesDaSoleira = [];
+      try { presentesDaSoleira = presentesAgora(); } catch (e) { calou("a soleira: quem está aqui", e); }
       for (const m of (missoes || [])) {
         if (!m || m.status !== "oferecida") continue;
+        /* 03/12 (a 21.ª, A-T24): a proposta de alguém só se aceita frente a frente (ofertas.js#aOfertaEstaAqui) */
+        if (m.dador && !aOfertaEstaAqui({ quem: m.dador }, { presentes: presentesDaSoleira })) continue;
         lista.push({
           id: `missao|${m.id}`,
           verbo: `Aceitar: ${m.titulo}`,

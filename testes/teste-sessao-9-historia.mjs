@@ -87,7 +87,11 @@ sec("1a. o elo pelo papel que o herói sabe (M47)");
   const r = PR.procurarPessoa(pp ? pp.nome : "", { npcs: R9.npcs, grupo: R9.personagem.grupo, genteDaqui: genteBN, espinha: R9.espinha, base: R9.baseMundo, cidadeAtual: "Buraco Norte", mapa: R9.mapa, porPapel: pp });
   t("em Buraco Norte: ESTÁ AQUI, e a resposta sabe que foi procurado pelo papel", !!r && r.desfecho === "aqui" && r.nome === "Oren Trançado" && r.porPapel === oren.eraDoHeroi, JSON.stringify(r));
   const env = PR.envelopeDaProcura(r);
-  t("o envelope diz o nome, como fato, ao lado do papel", env.includes("chama-se Oren Trançado") && env.includes("o mestre de recados da guilda") && env.includes("ESTÁ AQUI"), env);
+  /* 03/12 (a 21.ª jogada, A-T30, Pacote C): «ESTÁ AQUI» virou «está nesta cidade, em <sítio>»
+     quando o Oren mora noutro sítio da cidade (procura.js#PROCURA_NOUTRO_SITIO) — o «aqui» com o
+     sítio dele ao lado fazia o Narrador pô-lo à frente do herói. O que a asserção guarda (o nome
+     como fato, ao lado do papel, e que ele está nesta cidade) continua. */
+  t("o envelope diz o nome, como fato, ao lado do papel", env.includes("chama-se Oren Trançado") && env.includes("o mestre de recados da guilda") && (env.includes("ESTÁ AQUI") || env.includes("está nesta cidade")), env);
   t("e a linha que o jogador lê liga os dois", PR.linhaDaProcura(r).includes("Oren Trançado (o mestre de recados da guilda)"), PR.linhaDaProcura(r));
   /* de Rio do Rio: noutro lugar, com o rumo — o núcleo sabe onde ele vive */
   const genteRR = MB.oQueExisteAqui(semente, R9.mapa, "Rio do Rio", R9.baseMundo, C.genero, molde, C.lexico).gente;

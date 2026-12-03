@@ -217,6 +217,12 @@ export const EXTRAS_DO_QUADRO = Object.freeze({
 export const FRAQUEZA_NO_QUADRO = Object.freeze({
   desdeACamada: "mao",
 });
+/* 03/12 (a 21.ª sessão jogada): as extra não se oferecem depois da etapa de
+   decisão da quest (a primeira com ramos) — ver oQuadroDaQuest */
+export const EXTRAS_FORA_DO_PASSO = Object.freeze({
+  depoisDaDecisao: true,
+  porque: "a extra é do caminho até à decisão; depois dela, o passo é a consequência, e a pista do vilão não é dele",
+});
 const ordemDaCamada = (id) => { const f = FASES_DO_VILAO.find((x) => x.id === id); return f ? f.ordem : 0; };
 
 /* Os caminhos de uma extra: investigar, nunca ir direto à coisa (não se
@@ -713,9 +719,19 @@ export function oQuadroDaQuest(quest, estado, opcoes) {
       }
       const ordem = dadoDe(semente, F.id, "extras");
       const sorteadas = possiveis.map((x) => ({ x, r: ordem() })).sort((a, b) => a.r - b.r).slice(0, arco.extras).map((y) => y.x);
+      /* 03/12 (a 21.ª sessão jogada, B-T11/T12): A PISTA DO PASSO É DA QUEST. Com
+         o passo «Levar Astrid de volta a Morgane» — a entrega, depois da decisão —,
+         o quadro oferecia «o que pode derrubar quem manda nisto», e a jogada
+         virou a fraqueza do vilão no meio de uma história de pão. As extra servem
+         o caminho ATÉ à decisão da quest (a etapa com ramos, EXTRAS_FORA_DO_PASSO);
+         depois dela a mão do vilão nesta quest já se jogou, e o que ainda não
+         virou não se oferece. A que já virou continua à vista. */
+      const iDecisao = EXTRAS_FORA_DO_PASSO.depoisDaDecisao ? lista.findIndex((e) => Array.isArray(e.ramos)) : -1;
+      const passouADecisao = iDecisao >= 0 && iAtual > iDecisao;
       for (const x of sorteadas) {
         const X = EXTRAS_DO_QUADRO[x.tipo];
         const m = mem[x.id];
+        if (passouADecisao && !(m && m.como === "limpa")) continue;
         const todos = CAMINHOS_DA_EXTRA;
         const queimados = arr(m && m.queimados);
         const abertos = todos.filter((c) => !queimados.includes(c.id));

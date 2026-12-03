@@ -297,10 +297,11 @@ function cena(i, luta) {
 }
 const N = 500;
 for (const luta of [false, true]) {
-  const c = { entra: 0, veto: 0, cheio: 0, desfecho: 0, rumo: 0, fecho: 0, masmorra: 0, coracao: 0, teto: 0, vetoDoCaso: 0 };
+  const c = { entra: 0, comLinha: 0, veto: 0, cheio: 0, desfecho: 0, rumo: 0, fecho: 0, masmorra: 0, coracao: 0, teto: 0, vetoDoCaso: 0 };
   for (let i = 0; i < N; i++) {
     const { sem, com, qp } = cena(i, luta);
     const ts = textoDaPauta(sem, { turno: i + 1 }), tc = textoDaPauta(com, { turno: i + 1 });
+    if (qp.linha) c.comLinha++;
     if (qp.linha && tc.includes(qp.linha)) c.entra++;
     if (qp.naoPode.every((v) => tc.includes(v))) c.vetoDoCaso++;
     if (tc.length <= TETO_DA_PAUTA) c.teto++;
@@ -316,7 +317,14 @@ for (const luta of [false, true]) {
   t(`${onde}: tira o QUEM CARREGA em no máximo 1 cena em 20 (${c.coracao}/${N})`, c.coracao <= N / 20);
   t(`${onde}: o teto nunca passa (${c.teto}/${N})`, c.teto === N);
   if (luta) t(`na luta, a linha do caso cede sempre (${c.entra}/${N})`, c.entra === 0);
-  else t(`fora da luta, a linha do caso entra na maioria das cenas (${c.entra}/${N})`, c.entra >= N / 2);
+  /* 03/12 (Pacote C, a 21.ª sessão): a asserção media sobre as N cenas, e
+     contava como «não entrou» a cena cujo quadro não tem linha nenhuma. Desde
+     EXTRAS_FORA_DO_PASSO (quadro-da-quest.js) as etapas depois da decisão não
+     oferecem extra, e o quadro delas fica muitas vezes sem nada a dizer — 78 de
+     188 quadros do catálogo, contra 48 de 189 antes. Linha vazia não é linha
+     que o teto cortou: a régua passa a ser «entra na maioria das cenas em que
+     há linha», que é o que ela sempre quis dizer. */
+  else t(`fora da luta, a linha do caso entra na maioria das cenas que a têm (${c.entra}/${c.comLinha})`, c.comLinha > 0 && c.entra >= c.comLinha / 2);
 }
 
 sec("§10 as cartas no Diário (f211d9f): o App passa os quadros e a porta para a gaveta");
