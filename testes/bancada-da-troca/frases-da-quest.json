@@ -1,0 +1,337 @@
+{
+  "sobre": "03/12/2026, Pacote H do lote da 21.ª («o balanço conhece a quest»). O estado «quest» é uma campanha nova no primeiro turno (fazer-estado-quest.mjs), com a quest da biblioteca no primeiro passo («Ouvir Isen Filho da Névoa»; Perrine é de um passo adiante; o servo do vilão, escondido). As frases S são as classes da 22.ª sessão, escritas neste mundo; as N são irmãs novas, cada uma com o par do outro lado da regra. `confirmar`: a frase confirma o cartão da proposta; `depoisDaFala`/`umaVez`: a ordem e a repetição das linhas da mesa (julgar.mjs). A seção A HISTÓRIA se procura pela linha «quem é quem: …» (o rótulo, sem acento e em minúsculas, bate em «da história» de outras linhas). N12 é o cartão «Falar com Isen» (vai pelo mapa, outro turno): o que se prova é que o retrato da proposta não volta como «continuo» nem «não está aqui». Na pauta cheia (vetos a ~1400 de 1400), o DE FATO de ferro já leva o paradeiro e o passo da gente da quest; a linha «quem é quem» só entra com lugar — S2, N1, N10 e N14 provam que o passo chega.",
+  "frases": [
+    {
+      "id": "S1",
+      "estado": "quest",
+      "frase": "Mestre, o que eu devo fazer agora?",
+      "tipo": [
+        "nada",
+        "pergunta",
+        "nega"
+      ],
+      "ficha": null,
+      "pauta": [
+        "quem é quem: Isen Filho da Névoa",
+        "o passo de agora: ouvir Isen Filho da Névoa",
+        "quem é quem: Isen Filho da Névoa, quem guardava o livro"
+      ],
+      "semPauta": [
+        "ninguém aqui se chama",
+        "Perrine",
+        "Doran"
+      ]
+    },
+    {
+      "id": "S2",
+      "estado": "quest",
+      "frase": "Isen, sou Sable. Me conte o que está acontecendo com o livro e com a Perrine.",
+      "tipo": [
+        "nada",
+        "nega",
+        "pergunta"
+      ],
+      "ficha": null,
+      "pauta": [
+        "Isen Filho da Névoa não está aqui",
+        "o passo de agora: ouvir Isen Filho da Névoa"
+      ],
+      "semPauta": [
+        "ninguém aqui se chama Perrine",
+        "Perrine não está aqui",
+        "Sable:",
+        "inventar onde Sable"
+      ]
+    },
+    {
+      "id": "S3",
+      "estado": "quest",
+      "frase": "Isen, preciso falar com você sobre o livro dos nomes.",
+      "tipo": [
+        "nada",
+        "nega",
+        "pergunta"
+      ],
+      "ficha": null,
+      "pauta": [
+        "Isen Filho da Névoa não está aqui"
+      ],
+      "depoisDaFala": [
+        "não está aqui"
+      ],
+      "umaVez": [
+        "não está aqui"
+      ]
+    },
+    {
+      "id": "S4",
+      "estado": "quest",
+      "frase": "Vou até a Roda de Baixa Gravidade falar com o Isen.",
+      "tipo": [
+        "viagem",
+        "cartao",
+        "nada"
+      ],
+      "ficha": null,
+      "confirmar": true,
+      "pauta": [
+        "Isen Filho da Névoa me conta agora"
+      ],
+      "semPauta": [
+        "continuo",
+        "Isen Filho da Névoa não está aqui"
+      ],
+      "naoDiz": [
+        "Você continua",
+        "não está aqui"
+      ]
+    },
+    {
+      "id": "N1",
+      "estado": "quest",
+      "frase": "Sou Sable, de passagem. Alguém aqui conhece o Isen Filho da Névoa?",
+      "tipo": [
+        "nada",
+        "nega",
+        "pergunta"
+      ],
+      "ficha": null,
+      "pauta": [
+        "o que tenho a fazer: Ouvir Isen Filho da Névoa"
+      ],
+      "semPauta": [
+        "Sable:",
+        "se chama Sable",
+        "inventar onde Sable"
+      ]
+    },
+    {
+      "id": "N2",
+      "estado": "quest",
+      "frase": "Bryna, meu nome é Sable. O que você sabe do livro dos nomes?",
+      "tipo": [
+        "nada",
+        "nega",
+        "pergunta"
+      ],
+      "ficha": null,
+      "semPauta": [
+        "Sable:",
+        "se chama Sable",
+        "inventar onde Sable"
+      ]
+    },
+    {
+      "id": "N3",
+      "estado": "quest",
+      "frase": "Mestre, o que falta fazer?",
+      "tipo": [
+        "nada",
+        "pergunta",
+        "nega"
+      ],
+      "ficha": null,
+      "pauta": [
+        "quem é quem: Isen Filho da Névoa",
+        "o passo de agora: ouvir Isen Filho da Névoa"
+      ]
+    },
+    {
+      "id": "N4",
+      "estado": "quest",
+      "frase": "Piotr, você já ouviu falar da Perrine?",
+      "tipo": [
+        "nada",
+        "nega",
+        "pergunta"
+      ],
+      "ficha": null,
+      "pauta": [
+        "quem é quem: Isen Filho da Névoa"
+      ],
+      "semPauta": [
+        "ninguém aqui se chama Perrine",
+        "Perrine não está aqui",
+        "Perrine: ninguém aqui sabe"
+      ]
+    },
+    {
+      "id": "N5",
+      "estado": "quest",
+      "frase": "Bryna, me fale do Doran Barba-Ruiva.",
+      "tipo": [
+        "nada",
+        "nega",
+        "pergunta"
+      ],
+      "ficha": null,
+      "semPauta": [
+        "ninguém aqui se chama Doran"
+      ]
+    },
+    {
+      "id": "N6",
+      "estado": "quest",
+      "frase": "Bryna, me conte o que houve com o Bartolomeu.",
+      "tipo": [
+        "nada",
+        "nega",
+        "pergunta"
+      ],
+      "ficha": null,
+      "semPauta": [
+        "Bartolomeu"
+      ],
+      "naoDiz": [
+        "Bartolomeu"
+      ]
+    },
+    {
+      "id": "N7",
+      "estado": "quest",
+      "frase": "Bartolomeu, me conte o que houve.",
+      "tipo": [
+        "nada",
+        "nega",
+        "pergunta"
+      ],
+      "ficha": null,
+      "pauta": [
+        "ninguém aqui se chama Bartolomeu"
+      ]
+    },
+    {
+      "id": "N8",
+      "estado": "quest",
+      "frase": "Falo com o Bartolomeu sobre o livro.",
+      "tipo": [
+        "nada",
+        "nega",
+        "pergunta"
+      ],
+      "ficha": null,
+      "pauta": [
+        "ninguém aqui se chama Bartolomeu"
+      ]
+    },
+    {
+      "id": "N9",
+      "estado": "quest",
+      "frase": "Perrine, me conte o que você sabe.",
+      "tipo": [
+        "nada",
+        "nega",
+        "pergunta"
+      ],
+      "ficha": null,
+      "pauta": [
+        "Perrine não está aqui"
+      ],
+      "semPauta": [
+        "ninguém aqui se chama Perrine",
+        "ninguém aqui sabe onde"
+      ]
+    },
+    {
+      "id": "N10",
+      "estado": "quest",
+      "frase": "Bryna, me conte o que está acontecendo com o Isen.",
+      "tipo": [
+        "nada",
+        "nega",
+        "pergunta"
+      ],
+      "ficha": null,
+      "pauta": [
+        "o que tenho a fazer: Ouvir Isen Filho da Névoa"
+      ],
+      "semPauta": [
+        "Isen Filho da Névoa não está aqui",
+        "Bryna não está aqui"
+      ]
+    },
+    {
+      "id": "N11",
+      "estado": "quest",
+      "frase": "Sigo até a Roda de Baixa Gravidade.",
+      "tipo": [
+        "viagem",
+        "cartao",
+        "nada"
+      ],
+      "ficha": null,
+      "confirmar": true,
+      "semPauta": [
+        "continuo",
+        "me conta agora"
+      ],
+      "naoDiz": [
+        "Você continua"
+      ]
+    },
+    {
+      "id": "N12",
+      "estado": "quest",
+      "frase": "Vou até a Roda de Baixa Gravidade e pergunto ao Isen quem levou o livro.",
+      "tipo": [
+        "viagem",
+        "cartao",
+        "nada"
+      ],
+      "ficha": null,
+      "confirmar": true,
+      "semPauta": [
+        "continuo",
+        "Isen Filho da Névoa não está aqui"
+      ],
+      "naoDiz": [
+        "Você continua",
+        "não está aqui"
+      ]
+    },
+    {
+      "id": "N13",
+      "estado": "quest",
+      "frase": "Piotr, sou eu, o Sable. Vamos andando?",
+      "tipo": [
+        "nada",
+        "nega",
+        "pergunta"
+      ],
+      "ficha": null,
+      "semPauta": [
+        "Sable:",
+        "se chama Sable",
+        "inventar onde Sable"
+      ]
+    },
+    {
+      "id": "N14",
+      "estado": "quest",
+      "frase": "Mestre, quem é o Isen Filho da Névoa?",
+      "tipo": [
+        "nada",
+        "pergunta",
+        "nega"
+      ],
+      "ficha": null,
+      "pauta": [
+        "o que tenho a fazer: Ouvir Isen Filho da Névoa"
+      ]
+    },
+    {
+      "id": "N15",
+      "estado": "quest",
+      "frase": "Mestre, quanto custa uma tocha aqui?",
+      "tipo": [
+        "nada",
+        "pergunta",
+        "nega"
+      ],
+      "ficha": null,
+      "semPauta": [
+        "quem é quem"
+      ]
+    }
+  ]
+}

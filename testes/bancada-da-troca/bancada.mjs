@@ -135,10 +135,12 @@ async function medir(pag, infra, f) {
   /* o cartão da troca: abre (como o jogador), lê o veredito, e confirma se o esperado é confirmar */
   const doCartao = cartoes.find((c) => c.momento === "proposta" && c.cede);
   r.cartaoAberto = null; r.confirmou = null; r.linhas2 = [];
-  if (doCartao && c1.tipo === "cartao") {
+  /* 03/12 (Pacote H do lote da 21.ª): `confirmar: true` — a frase confirma o cartão da proposta qualquer que seja
+     o tipo dele (o «Ir até… · 5 min» é «viagem» para o classificador, e sem isto nunca se confirmava) */
+  if (doCartao && (c1.tipo === "cartao" || f.confirmar === true)) {
     r.cartaoAberto = await M.abrirProposta(pag);
     const esperados = Array.isArray(f.tipo) ? f.tipo : [f.tipo];
-    const deveConfirmar = esperados[0] === "cartao" || !!(f.fichaPorTipo && f.fichaPorTipo.cartao);
+    const deveConfirmar = f.confirmar === true || esperados[0] === "cartao" || !!(f.fichaPorTipo && f.fichaPorTipo.cartao);
     if (deveConfirmar) {
       const n1 = (await M.mensagens(pag)).length;
       r.confirmou = await M.confirmarProposta(pag);
@@ -149,6 +151,9 @@ async function medir(pag, infra, f) {
   /* com cartão, o turno só corre ao confirmar: a linha do ouvido nasce depois do clique */
   if (!r.ouvido) { const oo = ouvidosDoConsole(pag); r.ouvido = oo.find((o) => o.frase === f.frase) || oo[0] || null; r.ouvidoDepoisDoCartao = !!r.ouvido; }
   r.fichaDepois = await M.ficha(pag);
+  /* 03/12 (Pacote H): a tela inteira do turno medido, na ordem (a fala do jogador e as linhas da mesa): é por ela
+     que `depoisDaFala` e `umaVez` (julgar.mjs) leem a ordem e a repetição */
+  try { r.todas = (await M.mensagens(pag)).slice(n0).map((m) => ({ autor: m.autor, texto: String(m.texto || "") })); } catch { r.todas = []; }
   /* 01/12 (Lote P da 19.ª): o cartão do encontro (um diálogo, sem data-momento) — a escolha marcada e se ele segue aberto */
   r.encontro = await M.encontro(pag);
   /* 03/12 (Pacote G do lote da 21.ª): O TURNO DO DADO CHAMADO. Quando o Mestre chama o dado pela frase (o

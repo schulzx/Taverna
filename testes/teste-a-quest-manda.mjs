@@ -221,6 +221,19 @@ sec("§6 o livro");
   t("escrever duas vezes é escrever uma (o primeiro dia fica)", oLivroDoAchado(novo, a, { dia: 9 }).lugares[l.id].descobriu.dia === 3);
 }
 
+sec("§6b o elenco da quest (03/12, Pacote H: o balanço conhece a quest)");
+{
+  /* em todo o catálogo, no passo de cada caso: a gente da quest inteira (todos os papéis de pessoa com nome),
+     o gancho e o primeiro; o nome do vilão que o herói não viu é «escondido» e nunca «sabido» */
+  const comPasso = casos.filter((c) => c.passo);
+  const pessoas = (F) => Object.entries(F.papeis).filter(([, d]) => (PAPEIS_DA_QUEST[d.de] || {}).tipo === "pessoa").map(([k]) => k);
+  const inteiro = comPasso.filter((c) => pessoas(c.F).every((k) => c.passo.elenco.some((e) => e.papel === k || e.nome === `Pessoa ${k}`)));
+  t(`o elenco traz todos os papéis de pessoa da quest, de todos os passos (${inteiro.length}/${comPasso.length})`, comPasso.length > 0 && inteiro.length === comPasso.length, comPasso.filter((c) => !inteiro.includes(c)).map((c) => c.F.id).join(", "));
+  t("quem é do vilão e o herói não viu: escondido, e nunca sabido", comPasso.every((c) => c.passo.elenco.every((e) => !(e.escondido && e.sabido)) && c.passo.elenco.filter((e) => c.F.papeis[e.papel] && c.F.papeis[e.papel].de === "fio").every((e) => e.escondido)));
+  t("o gancho vem com o passo, e o primeiro só no primeiro passo", comPasso.every((c) => typeof c.passo.gancho === "string" && c.passo.gancho.length > 0 && c.passo.primeira === (c.F.etapas.indexOf(c.alvo) === 0)), comPasso.filter((c) => !(c.passo.gancho && c.passo.primeira === (c.F.etapas.indexOf(c.alvo) === 0))).map((c) => `${c.F.id}:${c.alvo.id}`).join(", "));
+  t("o par: quem o gancho e o passo de agora não nomeiam, e o herói não viu, não é sabido", comPasso.every((c) => c.passo.elenco.filter((e) => e.sabido).every((e) => `${c.passo.gancho} ${c.passo.texto}`.includes(e.nome.split(/[\s,]+/)[0]))));
+}
+
 sec("§7 o lixo não lança");
 {
   let ok = true;

@@ -62,7 +62,10 @@ const PES = ["  const semNome = (s) => ", "  /* Todo lugar a que se pode ir daqu
    o órgão seguinte — que saiu do App com o prelúdio do turno (src/motor/preludio-do-turno.js,
    provado byte a byte contra o recorte do App em teste-motor-preludio-do-turno.mjs). A ponta
    passa a ser a secção que vinha depois dele; o recorte é o mesmo, caractere a caractere. */
-const PASSO = ["  const moverParaLocal = (alvo) => {", "\n  /* ---------------- IR PELO MAPA (v9.58) ----------------"];
+/* MOVIDA (03/12, Pacote H do lote da 21.ª): moverParaLocal ganhou `soltar` (o passo do cartão confirmado guarda a
+   linha para depois da fala); sem ele, solta pelo pushMsgs, como antes — o recorte chama-o sem o segundo argumento
+   e mede o mesmo órgão. */
+const PASSO = ["  const moverParaLocal = (alvo, soltar) => {","\n  /* ---------------- IR PELO MAPA (v9.58) ----------------"];
 export const BLOCOS = ["relogio", "caminhada"];
 const CHAMADAS = {
   relogio: "voltou.r = avancarOsMinutos(caso.n, caso.noTurno ? fichaDoCaso : null);",

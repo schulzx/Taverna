@@ -15,7 +15,11 @@
    DELE, lembrar, planejar, o sistema que cumpriu, o cartão, o dado.
    ============================================================ */
 import { readFileSync } from "node:fs";
-import { O_BALANCO_DO_TURNO, oRetratoDoMundo, oBalancoDoTurno, oQueAindaVale } from "../src/motor/o-balanco-do-turno.js";
+import { O_BALANCO_DO_TURNO, oRetratoDoMundo, oBalancoDoTurno, oQueAindaVale, guardarParaDepoisDaFala, comODepoisDaFala } from "../src/motor/o-balanco-do-turno.js";
+import { comQuemAFraseConversa } from "../src/motor/ficha-de-ator.js";
+import { osPassosDasQuests } from "../src/a-quest-manda.js";
+import { BIBLIOTECA_DE_QUESTS } from "../src/biblioteca-de-quests.js";
+import { SECOES, SECOES_QUE_CEDEM, cederNaCena } from "../src/pauta.js";
 import { PAUTA_DE_UM_TURNO, juntarNaPautaDeUmTurno } from "../src/motor/pauta-do-turno.js";
 import { porNaPauta, textoDaPauta, TETO_DA_PAUTA, secaoPorId } from "../src/pauta.js";
 import { UMA_PORTA_SO } from "../src/motor/uma-porta-so.js";
@@ -171,8 +175,11 @@ sec("7. DETERMINISMO, IMUTABILIDADE, LIXO");
 sec("8. A FIAÇÃO NO APP");
 {
   const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-  t("o App importa o órgão e a conferência", /import \{ oBalancoDoTurno, oRetratoDoMundo \} from "\.\/motor\/o-balanco-do-turno\.js";/.test(app) && /conferirOBalanco/.test(app));
-  t("o retrato de antes, no topo do turno, atrás da chave e no calou", /balancoAntesRef\.current = \{ frase: acao, ouvido: ouvB, retrato: retratoDoMundoAgora\(ouvB\) \};[\s\S]{0,120}calou\("o balanço · o retrato de antes", e\)/.test(app));
+  /* 03/12 (Pacote H): o import ganhou a linha depois da fala (guardarParaDepoisDaFala, comODepoisDaFala), e o
+     retrato de antes ganhou `n` (o tamanho da tela quando a frase chegou: o calado conta desde ali, R1c). A
+     intenção das duas asserções não muda — o órgão importado, o retrato no topo, atrás da chave e no calou. */
+  t("o App importa o órgão e a conferência", /import \{ oBalancoDoTurno, oRetratoDoMundo, guardarParaDepoisDaFala, comODepoisDaFala \} from "\.\/motor\/o-balanco-do-turno\.js";/.test(app) && /conferirOBalanco/.test(app));
+  t("o retrato de antes, no topo do turno, atrás da chave e no calou", /balancoAntesRef\.current = \{ frase: acao, ouvido: ouvB, retrato: retratoDoMundoAgora\(ouvB\), n: [^}]{0,90} \};[\s\S]{0,120}calou\("o balanço · o retrato de antes", e\)/.test(app));
   t("o balanço no envio, dentro do Mestre vivo e no calou, ao canal de um turno", /if \(mestreVivoLigado\(\)\) \{[\s\S]{0,3000}?oBalancoDoTurno\(\{[\s\S]{0,1600}?porNaPautaDoTurno\(bl\.pauta\)[\s\S]{0,600}?calou\("Mestre vivo · o balanço do turno", e\)/.test(app));
   t("a conferência depois do conferente, e a prosa conferida é a que segue para o histórico", /calou\("Mestre vivo · o conferente da prosa", e\); \}\n[\s\S]{0,1600}?conferirOBalanco\(resp\.narrativa, bc,[\s\S]{0,300}?resp = \{ \.\.\.resp, narrativa: cb\.narrativa \};[\s\S]{0,400}?calou\("Mestre vivo · o balanço na prosa", e\)/.test(app));
   t("o livro anda pelo andarOsVetos do Juiz e morre com a campanha (as três limpezas)", /vetosDoBalancoRef\.current = andarOsVetos\(vetosDoBalancoRef\.current, bl\.vetos/.test(app) && (app.match(/vetosDoJuizRef\.current = \[\]; vetosDoBalancoRef\.current = \[\];/g) || []).length === 3);
@@ -207,6 +214,171 @@ sec("9. O NOME QUE DOIS TÊM (03/12, Pacote G) — quem está ganha; sem nenhuma
   const dentro = linhas(r).every((l) => l.length <= B.teto.chars);
   t("a linha cabe no teto da secção (o canal tem pouco ar)", dentro, J(linhas(r).map((l) => l.length)));
 }
+
+sec("10. O BALANÇO CONHECE A QUEST (03/12, Pacote H) — o herói, a gente da quest, o interlocutor");
+/* um mundo novo (nenhum nome é da sessão): o herói Sancho Pé-Leve; a quest «o pão» com Berenice Tasso (a dona,
+   na Casa das Rendas), Tito (a criança, do passo seguinte), Perpétua Lins (de um passo adiante, que o herói
+   ainda não conhece) e Gorm (do vilão, escondido). Nenhum deles está no retrato do ouvido: só nos passos. */
+const GANCHO = "Há duas semanas que falta pão em casa de Berenice Tasso: um por noite, sempre o maior. Berenice pensou em ratos, depois em ladrões, e ontem ficou acordada. Era Tito, descalço, saindo pela janela.";
+const PQ = [{
+  quest: "o_pao", etapa: "ouvir", texto: "Ouvir Berenice Tasso", escuta: true, primeira: true, gancho: GANCHO,
+  depois: "Seguir Tito de noite até o Cemitério Velho",
+  quem: [{ nome: "Berenice Tasso", papel: "mae", predicado: "conversou", onde: "a Casa das Rendas" }],
+  candidatos: { lugar: [], item: [], pessoa: [{ tipo: "pessoa", nome: "Berenice Tasso", papel: "mae", predicado: "conversou", onde: "a Casa das Rendas", rotulo: "quem conta os pães da casa" }] },
+  elenco: [
+    { nome: "Berenice Tasso", papel: "mae", rotulo: "quem conta os pães da casa", sabido: true, escondido: false, onde: "a Casa das Rendas" },
+    { nome: "Tito", papel: "crianca", rotulo: "o pequeno que sai de noite", sabido: true, escondido: false },
+    { nome: "Perpétua Lins", papel: "copista", rotulo: "quem sabe imitar qualquer letra", sabido: false, escondido: false },
+    { nome: "Gorm", papel: "fera", rotulo: "o que come da mão de uma criança", sabido: false, escondido: true },
+  ],
+}];
+const SABERQ = { cidadeAtual: "Vau Claro", passos: PQ };
+const LUGARESQ = [...LUGARES, { nome: "Casa das Rendas" }, { nome: "Taverna do Sino" }];
+const naTaverna = () => oRetratoDoMundo({ cidade: "Vau Claro", lugar: { nome: "Taverna do Sino" }, presentes: ["Tessa Ruiva"], grupo: ["Dario"], passos: PQ });
+const naCasa = (presentes = ["Berenice Tasso"]) => oRetratoDoMundo({ cidade: "Vau Claro", lugar: { nome: "Casa das Rendas" }, presentes, grupo: ["Dario"], passos: PQ });
+const balQ = (frase, o = {}) => oBalancoDoTurno({ frase, ouvido: OUVIDO, antes: naTaverna(), depois: naTaverna(), lugares: LUGARESQ, saber: SABERQ, calado: true, turno: 9, heroi: "Sancho Pé-Leve", ...o });
+const premissa = (r) => (r && r.pauta && r.pauta.premissa) || [];
+const tudoQ = (r) => [...linhas(r), ...vetos(r), ...premissa(r)].join(" | ");
+{
+  /* o herói nunca é candidato */
+  const r1 = balQ("Tessa, sou Sancho. Me conte do pão e do Tito.");
+  t("o herói que se apresenta não é ninguém a procurar: nenhuma linha diz Sancho", !/Sancho/.test(tudoQ(r1)), tudoQ(r1));
+  const OUVH = { ...OUVIDO, ausentes: [...OUVIDO.ausentes, { nome: "Sancho Pé-Leve", onde: "" }], ficha: { nome: "Sancho Pé-Leve" } };
+  const r2 = balQ("Tessa, sou Sancho Pé-Leve, e quero saber de Ilsa", { ouvido: OUVH, heroi: "" });
+  t("o herói que o ouvido trazia como ausente (a 22.ª: «Ivarr: ninguém aqui sabe») sai pelo nome da ficha", !/Sancho/.test(tudoQ(r2)), tudoQ(r2));
+  t("…e o resto da frase segue: a Ilsa, assunto, ganha a linha do paradeiro", linhas(r2).some((l) => /^Ilsa Marrom: /.test(l)), tudoQ(r2));
+  const r3 = balQ("Tessa, me chamam de Pé-Leve, e só.", { ouvido: OUVH });
+  t("o epíteto sozinho também é o herói", !/Pé-Leve/.test(tudoQ(r3)), tudoQ(r3));
+  const r4 = balQ("Sancho, me conte o que viu", { ouvido: OUVH, heroi: "Heitor Bravo" });
+  t("o par: com outro herói, o Sancho conhecido e longe é gente como qualquer outra («não está aqui»)", linhas(r4).some((l) => /Sancho Pé-Leve não está aqui/.test(l)), tudoQ(r4));
+  t("o grupo nunca é negado: falar com o Dario sobre o Tito não diz ausência de ninguém", !/não está aqui|ninguém aqui se chama/.test(tudoQ(balQ("falo com Dario sobre o Tito"))), tudoQ(balQ("falo com Dario sobre o Tito")));
+
+  /* a gente da quest é conhecida */
+  const r5 = balQ("Tessa, me conte o que está acontecendo com o pão e com o Tito.");
+  t("a criança do passo seguinte, como assunto: nunca «ninguém aqui se chama Tito»", !/ninguém aqui se chama/.test(tudoQ(r5)), tudoQ(r5));
+  t("…nem «Tito não está aqui» (é assunto, e a Tessa é a interlocutora)", !/Tito não está aqui/.test(tudoQ(r5)), tudoQ(r5));
+  t("…nem «ninguém aqui sabe onde anda» da gente da quest (a premissa diz quem ela é)", !/Tito:/.test(tudoQ(r5)), tudoQ(r5));
+  const r6 = balQ("Tito, vem cá!");
+  t("a gente da quest chamada como presente e ausente: «não está aqui», pelo que eu sei (não sei onde anda)", linhas(r6).some((l) => /^Tito não está aqui \(não sei onde anda\)/.test(l)), tudoQ(r6));
+  const r7 = balQ("Tessa, você conhece a Perpétua?");
+  t("a gente de um passo adiante, que o herói ainda não conhece, também não é negada", !/ninguém aqui se chama Perpétua/.test(tudoQ(r7)), tudoQ(r7));
+  t("…e quem é quem não a diz (o herói não a conhece) — nem a do vilão escondido", premissa(r7).length > 0 && !/Perpétua|Gorm/.test(premissa(r7).join(" ")), J(premissa(r7)));
+  t("a do vilão, de nome escondido, também é gente que o sistema conhece", !/ninguém aqui se chama Gorm/.test(tudoQ(balQ("Gorm, apareça!"))), tudoQ(balQ("Gorm, apareça!")));
+
+  /* o nome que ninguém tem: só a quem se fala como presente */
+  const r8 = balQ("Tessa, me conte o que houve com o Bartolomeu");
+  t("o nome que ninguém tem, como assunto depois de outro interlocutor: nenhuma linha", !/Bartolomeu/.test(tudoQ(r8)), tudoQ(r8));
+  t("o par: o mesmo nome como vocativo é negado", linhas(balQ("Bartolomeu, me conte o que houve")).some((l) => /ninguém aqui se chama Bartolomeu/.test(l)), tudoQ(balQ("Bartolomeu, me conte o que houve")));
+  t("o par: «com Bartolomeu» sem mais ninguém a quem falar também é negado", linhas(balQ("vou conversar com Bartolomeu")).some((l) => /ninguém aqui se chama Bartolomeu/.test(l)), tudoQ(balQ("vou conversar com Bartolomeu")));
+
+  /* o assunto não é interlocutor */
+  const r9 = balQ("Tessa, me conte o que está acontecendo com o Teobaldo");
+  t("quem está longe, como assunto: nenhum «não está aqui», só onde anda", !/Teobaldo Junco não está aqui/.test(tudoQ(r9)) && linhas(r9).some((l) => /^Teobaldo Junco: pelo que sei, anda na Forja Velha/.test(l)), tudoQ(r9));
+  t("o par: o mesmo Teobaldo como vocativo é o interlocutor — «não está aqui»", linhas(balQ("Teobaldo, me conte o que houve")).some((l) => /Teobaldo Junco não está aqui/.test(l)), tudoQ(balQ("Teobaldo, me conte o que houve")));
+  const r10 = balQ("Pergunto à Tessa o que houve com a Ilsa", { leitura: { familia: "falar", quem: "Tessa Ruiva" } });
+  t("a pessoa da leitura do ouvido é a interlocutora: a Ilsa, depois de «com», é assunto", !/Ilsa Marrom não está aqui/.test(tudoQ(r10)), tudoQ(r10));
+  /* o vocativo de quem está em cena e o ouvido não marcou (a bancada da quest: «Bryna, me conte…» com a
+     Bryna de passagem) também é o interlocutor — os outros nomes passam a assunto */
+  const comBryna = () => oRetratoDoMundo({ cidade: "Vau Claro", lugar: { nome: "Taverna do Sino" }, presentes: ["Tessa Ruiva", "Bryna"], grupo: ["Dario"], passos: PQ });
+  const r11 = balQ("Bryna, me conte o que está acontecendo com o Teobaldo", { antes: comBryna(), depois: comBryna() });
+  t("o vocativo conhecido e sem marca é o interlocutor: o Teobaldo, depois de «com», é assunto (sem «não está aqui»)", !/Teobaldo Junco não está aqui/.test(tudoQ(r11)) && linhas(r11).some((l) => /^Teobaldo Junco: /.test(l)), tudoQ(r11));
+  const r12 = balQ("Bryna, me conte o que houve com o Bartolomeu", { antes: comBryna(), depois: comBryna() });
+  t("…e o nome que ninguém tem, depois de «com», é assunto: nenhuma linha", !/Bartolomeu/.test(tudoQ(r12)), tudoQ(r12));
+  t("o par: sem a Bryna em cena, «Bryna,» é nome que ninguém tem — e é a ele que se nega", linhas(balQ("Bryna, me conte o que houve com o Bartolomeu")).some((l) => /ninguém aqui se chama Bryna/.test(l)), tudoQ(balQ("Bryna, me conte o que houve com o Bartolomeu")));
+
+  /* R1b: o mundo de depois é o do sítio de chegada */
+  const vai = "Vou até a Casa das Rendas falar com a Berenice";
+  const ok1 = balQ(vai, { leitura: { familia: "mover" }, depois: naCasa() });
+  t("o cartão «Ir até» confirmado e aplicado: nem «continuo», nem «não está aqui» (quem está é quem está no sítio)", !/quis ir|não está aqui/.test(tudoQ(ok1)) && !(ok1 && ok1.tela.length), tudoQ(ok1));
+  const nf = balQ(vai, { leitura: { familia: "mover" } });
+  t("o par: o sítio não mudou — «quis ir … e não fui» e a Berenice longe", linhas(nf).some((l) => /^quis ir até Casa das Rendas e não fui/.test(l)) && /Berenice Tasso não está aqui/.test(tudoQ(nf)), tudoQ(nf));
+
+  /* R1c: a linha depois da fala */
+  const g0 = guardarParaDepoisDaFala(null, "falo com Ilsa", [{ autor: "sistema", texto: "🧭 Ilsa Marrom não está aqui." }]);
+  const d0 = comODepoisDaFala([{ autor: "sistema", texto: "a" }, { autor: "jogador", texto: "falo com Ilsa" }, { autor: "sistema", texto: "b" }], g0);
+  t("a linha guardada entra logo depois da fala do jogador, não antes", J(d0.novas.map((m) => m.texto)) === J(["a", "falo com Ilsa", "🧭 Ilsa Marrom não está aqui.", "b"]) && d0.guardado === null, J(d0));
+  const d1 = comODepoisDaFala([{ autor: "jogador", texto: "outra frase" }], g0);
+  t("o par: a fala de outra frase não leva a linha (ela continua guardada)", d1.novas.length === 1 && d1.guardado === g0);
+  const g1 = guardarParaDepoisDaFala(g0, "falo com Ilsa", [{ autor: "sistema", texto: "📍 x" }]);
+  const g2 = guardarParaDepoisDaFala(g1, "outra", [{ autor: "sistema", texto: "y" }]);
+  t("a mesma frase soma linhas; outra frase recomeça; nada é mutado", g1.linhas.length === 2 && g0.linhas.length === 1 && g2.linhas.length === 1 && g2.frase === "outra");
+
+  /* R2: a premissa */
+  const p1 = balQ("Mestre, o que eu devo fazer agora?", { leitura: { familia: "perguntar_ao_mestre", pergunta: true } });
+  /* MOVIDA (03/12, Pacote H): a 1.ª linha era o gancho com o passo («{G} O passo de agora: {T}.»), e na bancada
+     ela caía no teto da pauta cheia enquanto a 2.ª cabia. Agora são três linhas na ordem do que mais vale —
+     o passo, quem é quem, o gancho —, e a mesma intenção (o gancho e o passo chegam) se prova linha a linha. */
+  t("a pergunta ao Mestre que não nomeia nada leva a premissa: o passo de agora na 1.ª linha, o começo do gancho na última", premissa(p1)[0] === "o passo de agora: ouvir Berenice Tasso" && premissa(p1)[premissa(p1).length - 1].startsWith("Há duas semanas que falta pão em casa de Berenice Tasso"), J(premissa(p1)));
+  {
+    /* o passo que o DE FATO já diz não se repete na premissa (na bancada, a pauta cheia não tinha lugar para os dois) */
+    const passoI = (texto) => [{ quest: "q_ilsa", texto, elenco: [{ nome: "Ilsa Marrom", rotulo: "quem viu o barco", sabido: true, escondido: false }] }];
+    const pd = bal("Onde está Ilsa Marrom agora?", { saber: { ...SABER, passos: passoI("Ouvir Ilsa Marrom") } });
+    const ditoNoFato = linhas(pd).some((l) => /o que tenho a fazer: Ouvir Ilsa Marrom/.test(l));
+    t("o passo dito no DE FATO (o paradeiro da gente do passo) não se repete em A HISTÓRIA", ditoNoFato && !premissa(pd).some((l) => /^o passo de agora/.test(l)) && premissa(pd).includes("quem é quem: Ilsa Marrom, quem viu o barco"), tudoQ(pd));
+    const pe = bal("Onde está Ilsa Marrom agora?", { saber: { ...SABER, passos: passoI("Levar o barco ao Cais Velho") } });
+    t("o par: um passo que o DE FATO não diz vai em A HISTÓRIA", premissa(pe)[0] === "o passo de agora: levar o barco ao Cais Velho", tudoQ(pe));
+  }
+  t("…e quem é quem da gente que o herói conhece (sem a do passo adiante, sem a do vilão)", premissa(p1).some((l) => l === "quem é quem: Berenice Tasso, quem conta os pães da casa; Tito, o pequeno que sai de noite"), J(premissa(p1)));
+  t("o par: a pergunta ao Mestre sobre uma coisa não leva a premissa", !premissa(balQ("Mestre, quanto custa a cerveja?", { leitura: { familia: "perguntar_ao_mestre", pergunta: true, coisa: { nome: "cerveja" } } })).length);
+  t("o par: a pergunta ao Mestre sobre um lugar do mapa não leva a premissa", !premissa(balQ("Mestre, como chego a Pedra Alta?", { leitura: { familia: "perguntar_ao_mestre", pergunta: true } })).length);
+  t("a frase que nomeia a gente da quest (ausente) leva a premissa", premissa(balQ("Tessa, você viu o Tito?")).length === 3, J(premissa(balQ("Tessa, você viu o Tito?"))));
+  t("o par: a frase que não toca a quest não a leva", !premissa(balQ("Tessa, me vê uma cerveja")).length);
+  t("o par: a frase negada não a leva", !premissa(balQ("não falo com a Berenice", { leitura: { familia: "falar", negada: true } })).length);
+  t("o par: sem quest aberta, nada", !premissa(balQ("Mestre, o que eu devo fazer agora?", { saber: { cidadeAtual: "Vau Claro" }, leitura: { familia: "perguntar_ao_mestre", pergunta: true } })).length);
+  t("as linhas da premissa cabem nos cortes da tabela", premissa(p1).every((l) => l.length <= B.premissa.chars), J(premissa(p1).map((l) => l.length)));
+  const sp = secaoPorId(B.premissa.secao);
+  t("A HISTÓRIA é secção do canal de um turno, sem ferro, e cede na luta", !!sp && !sp.ferro && PAUTA_DE_UM_TURNO.secoes.includes("premissa") && SECOES_QUE_CEDEM.luta.includes("premissa") && SECOES.indexOf(sp) >= 0);
+  {
+    const longa = (n) => `linha de prova número ${n} com o comprimento de uma linha de verdade da pauta, que diz um lugar, uma pessoa ou um veto inteiro`;
+    let p = {};
+    for (const id of ["onde", "emCena", "quemE", "coracao", "momento", "gente", "nomes", "vetoDoJuiz", "rumo", "fecho", "economia", "acabou"]) p = porNaPauta(p, id, [longa(1), longa(2), longa(3)]);
+    /* a pauta cheia de decoração (o momento, EM CENA, a cauda do ONDE, a economia…), dois vetos e uma linha de
+       ferro do DE FATO: a premissa entra no lugar da decoração; sem ela, a decoração ocupa o lugar */
+    for (const id of ["rumo", "fecho"]) delete p[id];
+    p = porNaPauta(p, "naoPode", [1, 2].map((n) => longa(10 + n)));
+    const cheia = { [B.secao]: ["y".repeat(B.teto.chars)], premissa: [...premissa(p1)] };
+    let q = p;
+    for (const s0 of PAUTA_DE_UM_TURNO.secoes) if (cheia[s0]) q = porNaPauta(q, s0, cheia[s0]);
+    const txt = textoDaPauta(q, { turno: 99999 });
+    const semP = textoDaPauta(porNaPauta(p, B.secao, cheia[B.secao]), { turno: 99999 });
+    t(`na pauta cheia a premissa entra inteira cedendo a decoração (o momento sai), nunca o ferro nem os vetos (${txt.length}/${TETO_DA_PAUTA})`, txt.length <= TETO_DA_PAUTA && txt.includes(cheia[B.secao][0]) && [1, 2].every((n) => txt.includes(longa(10 + n))) && premissa(p1).every((l) => txt.includes(l)) && !/^MOMENTO/m.test(txt), txt);
+    t("o par: sem a premissa, é a decoração (o momento) que ocupa o lugar", /^MOMENTO/m.test(semP), semP);
+    t("o par: na luta a premissa cede inteira", !cederNaCena(q, { luta: true }).premissa);
+  }
+
+  /* R3: a conversa que o passo pedia */
+  const c1 = balQ("Vou falar com a Berenice sobre o pão", { antes: naCasa(), depois: naCasa(), leitura: { familia: "falar", quem: "Berenice Tasso" } });
+  t("a conversa com a pessoa do passo «Ouvir», em cena: o que ela conta é a 1.ª linha do DE FATO", linhas(c1)[0] === "Berenice Tasso me conta agora: Há duas semanas que falta pão em casa de Berenice Tasso: um por noite, sempre o maior. O que vem a seguir: seguir Tito de noite até o Cemitério Velho.", J(linhas(c1)));
+  t("…de ferro (a 1.ª linha do DE FATO) e no corte da tabela", linhas(c1)[0].length <= B.conta.chars && secaoPorId(B.secao).ferro >= 1);
+  t("…e a premissa não repete o gancho (só quem é quem)", premissa(c1).length === 1 && premissa(c1)[0].startsWith("quem é quem:"), J(premissa(c1)));
+  t("o par: a pessoa do passo longe — nada contado (e ela «não está aqui»)", !/me conta agora/.test(tudoQ(balQ("Berenice, me conte do pão"))) && /Berenice Tasso não está aqui/.test(tudoQ(balQ("Berenice, me conte do pão"))), tudoQ(balQ("Berenice, me conte do pão")));
+  const c2 = balQ("pergunto à Tessa sobre a Berenice", { antes: naCasa(["Berenice Tasso", "Tessa Ruiva"]), depois: naCasa(["Berenice Tasso", "Tessa Ruiva"]) });
+  t("o par: a frase diz a outra pessoa a quem fala — a do passo é assunto, nada contado", !/me conta agora/.test(tudoQ(c2)), tudoQ(c2));
+  const c3 = balQ("— O que está acontecendo nesta casa?", { antes: naCasa(), depois: naCasa(), leitura: { familia: "falar", pergunta: true } });
+  t("a fala sem nome, com a pessoa do passo como a única ali (o grupo não conta): ela conta", /^Berenice Tasso me conta agora/.test(linhas(c3)[0] || ""), tudoQ(c3));
+  const c4 = balQ("Vou falar com a Berenice sobre o pão", { antes: naCasa(), depois: naCasa(), saber: { cidadeAtual: "Vau Claro", passos: [{ ...PQ[0], primeira: false }] } });
+  t("num passo que não é o primeiro, ela conta só o que vem a seguir", linhas(c4)[0] === "Berenice Tasso me conta agora: O que vem a seguir: seguir Tito de noite até o Cemitério Velho.", J(linhas(c4)));
+  const c5 = balQ("Vou falar com a Berenice sobre o pão", { antes: naCasa(), depois: naCasa(), saber: { cidadeAtual: "Vau Claro", passos: [{ ...PQ[0], escuta: false }] } });
+  t("o par: o passo que não é de escuta não conta nada", !/me conta agora/.test(tudoQ(c5)), tudoQ(c5));
+  t("a régua da conversa é a da ficha: quem a frase nomeia; outro a quem se fala; a fala ao único que está", J(comQuemAFraseConversa("falo com a Berenice", [{ nome: "Berenice Tasso" }, { nome: "Tessa Ruiva" }])) === J(["Berenice Tasso"]) && J(comQuemAFraseConversa("pergunto a Tessa sobre a Berenice", [{ nome: "Berenice Tasso" }, { nome: "Tessa Ruiva" }])) === J(["Tessa Ruiva"]) && J(comQuemAFraseConversa("— e então?", [{ nome: "Berenice Tasso" }, { nome: "Dario", comVoce: true }])) === J(["Berenice Tasso"]) && J(comQuemAFraseConversa(null, null)) === "[]");
+
+  /* a catraca da biblioteca: «ouvir» fecha pela conversa, em toda quest */
+  const semAc = (x) => String(x).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const escutas = BIBLIOTECA_DE_QUESTS.flatMap((q) => (q.etapas || []).filter((e) => /\b(escuta\w*|escutar|ouvir|ouve)\b/.test(semAc(e.texto))).map((e) => ({ q: q.id, e })));
+  const semConversa = escutas.filter(({ e }) => !JSON.stringify(e.conclui).includes("\"conversou\""));
+  t(`a catraca: todo passo de escuta da biblioteca (${escutas.length}) fecha pela conversa — a mesma régua da fala que ele entrega`, escutas.length >= 20 && !semConversa.length, J(semConversa.map((x) => `${x.q}:${x.e.id}`)));
+
+  /* o passo de verdade (o estado da bancada «quest»): o elenco, o gancho, o primeiro */
+  try {
+    const est = JSON.parse(readFileSync(new URL("./bancada-da-troca/estados/quest.json", import.meta.url), "utf8"));
+    const sv = JSON.parse(est.ls.taverna_save_v1);
+    const ps = osPassosDasQuests(sv, {});
+    const p0 = ps[0] || {};
+    t("o passo de uma campanha nova traz o gancho, o primeiro e a gente da quest inteira", !!p0.gancho && p0.primeira === true && Array.isArray(p0.elenco) && p0.elenco.length >= 3, J(p0.elenco));
+    t("…a do passo de agora é sabida; a do vilão, escondida; a de um passo adiante, não sabida", p0.elenco.some((e) => e.sabido && arr0(p0.quem).some((q) => q.nome === e.nome)) && p0.elenco.some((e) => e.escondido && !e.sabido) && p0.elenco.some((e) => !e.escondido && !e.sabido), J(p0.elenco));
+  } catch (e) { t("o estado da bancada «quest» lê-se", false, String(e)); }
+}
+function arr0(x) { return Array.isArray(x) ? x : []; }
 
 console.log(`\n${bons} ok, ${maus} falharam`);
 if (maus) process.exit(1);

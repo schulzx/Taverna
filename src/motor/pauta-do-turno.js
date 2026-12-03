@@ -255,7 +255,10 @@ export const REFS_DA_PAUTA = Object.freeze({
 /* 03/12 (Pacote D do lote da 21.ª): e `resolucao` — o que o sistema resolveu no encontro (o
    sinal, quem está à frente, a escolha, o dado e o desfecho), de ferro (encontro-na-estrada.js#
    oFatoDoEncontro; pauta.js, SECOES): em ACABOU DE o teto cortava-o */
-export const PAUTA_DE_UM_TURNO = Object.freeze({ secoes: Object.freeze(["fato", "acabou", "naoPode", "maoFechada", "mao", "balanco", "resolucao"]) });
+/* 03/12 (Pacote H do lote da 21.ª): e `premissa` — A HISTÓRIA: o começo do gancho, o passo de agora e
+   quem é quem da gente da quest, quando a frase pergunta pela quest, fala com a gente dela ou a nomeia
+   (o-balanco-do-turno.js; pauta.js, SECOES, sem ferro) */
+export const PAUTA_DE_UM_TURNO = Object.freeze({ secoes: Object.freeze(["fato", "acabou", "naoPode", "maoFechada", "mao", "balanco", "resolucao", "premissa"]) });
 const linhasDe = (x) => (Array.isArray(x) ? x : typeof x === "string" && x.trim() ? [x] : []).filter((l) => typeof l === "string" && l.trim());
 export function juntarNaPautaDeUmTurno(atual, mais) {
   const a = atual && typeof atual === "object" && !Array.isArray(atual) ? atual : {};

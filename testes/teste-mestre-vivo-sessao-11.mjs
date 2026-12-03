@@ -247,7 +247,10 @@ sec("11. T32: o passo «Ouvir Yolanda» não se cumpre perguntando por ela a out
   t("a frase diz a quem fala: «ferreiro» (quem é nomeado depois é o assunto)", m && m[1] === "ferreiro", J(m));
   t("  «pergunto a Ulysses Underwood quem é o rapaz das botas» fala com Ulysses", ("pergunto a ulysses underwood quem e o rapaz das botas".match(A_CONVERSA_DA_FRASE.aQuem) || [])[1] === "ulysses");
   const fa = fs.readFileSync(path.join("..", "src", "motor", "ficha-de-ator.js"), "utf8");
-  t("a ficha do ator: só o ouvinte entra na conversa quando a frase o diz", /new RegExp\(`\(\^\|\[\^a-z\]\)\$\{comEscape\(prim\)\}\(\[\^a-z\]\|\$\)`\)\.test\(falaSem\) && ehOOuvinte\(p\)\) conversa\.add\(p\.nome\);/.test(fa));
+  /* MOVIDA (03/12, Pacote H do lote da 21.ª): a régua saiu do corpo da ficha para comQuemAFraseConversa (a mesma
+     função, exportada, que o balanço lê para entregar o que a pessoa do passo «Ouvir» conta no turno da conversa).
+     A intenção continua: só o ouvinte entra na conversa quando a frase o diz — e a ficha usa essa régua. */
+  t("a ficha do ator: só o ouvinte entra na conversa quando a frase o diz", /new RegExp\(`\(\^\|\[\^a-z\]\)\$\{comEscape\(prim\)\}\(\[\^a-z\]\|\$\)`\)\.test\(falaSem\) && ehOOuvinte\(p\) && !out\.includes\(p\.nome\)\) out\.push\(p\.nome\);/.test(fa) && /const conversa = new Set\(comQuemAFraseConversa\(frase, lista\)\);/.test(fa));
 }
 
 sec("12. T2: o preço perguntado chega como fato");

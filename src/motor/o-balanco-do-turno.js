@@ -60,6 +60,7 @@ import { progressoDaViagem } from "../viagem.js";
 import { emOLugar } from "../a-ficha-da-cena.js";
 import { UMA_PORTA_SO } from "./uma-porta-so.js";
 import { quemONomeDiz } from "../quem-esta-aqui.js";
+import { comQuemAFraseConversa } from "./ficha-de-ator.js";
 
 /* ---------------- A TABELA ----------------
    `secao`: a secção da pauta de um turno (pauta.js, SECOES: «DE FATO», de
@@ -120,6 +121,9 @@ export const O_BALANCO_DO_TURNO = Object.freeze({
     sabeLonge: "pelo que sei, anda {L}, em {C}",
     soCidade: "pelo que sei, anda em {C}",
     naoSabe: "ninguém aqui sabe onde anda agora",
+    /* 03/12 (Pacote H): da gente da quest sem paradeiro sabido, o que é verdade é que EU não sei (quem
+       está diante de mim pode saber: a mãe sabe do filho) */
+    naoSei: "não sei onde anda",
   }),
   onde: Object.freeze({
     estrada: "na estrada de {A} para {B}",
@@ -155,6 +159,29 @@ export const O_BALANCO_DO_TURNO = Object.freeze({
     pessoa: "{N} não está aqui.",
     entrega: "{N} não está com você.",
   }),
+  /* 03/12 (Pacote H do lote da 21.ª, «o balanço conhece a quest»): A PREMISSA — quando a frase pergunta
+     pela quest (a pergunta ao Mestre que não nomeia coisa, pessoa nem lugar), fala com a gente dela ou a
+     nomeia, a secção A HISTÓRIA (pauta.js, sem ferro) leva, nesta ordem e uma linha cada: o passo de agora,
+     quem é quem da gente que o herói conhece (até `max`) e o começo do gancho (até `gancho` letras, pela
+     frase inteira). A ordem é a do que mais vale: na pauta cheia (a 1.ª linha cai a ~1400 de 1400 na
+     bancada) a linha curta do passo cabe, e o gancho é o primeiro a ceder. Cada linha até `chars`.
+     {G} o gancho, {T} o passo, {Lista} quem é quem. */
+  premissa: Object.freeze({
+    secao: "premissa", gancho: 150, chars: 200, max: 4,
+    historia: "{G}",
+    soPasso: "o passo de agora: {T}",
+    elenco: "quem é quem: {Lista}",
+    um: "{Nome}, {R}",
+    juntar: "; ",
+  }),
+  /* A CONVERSA QUE O PASSO PEDIA (R3): o passo de escuta («Ouvir X») fecha pela conversa (a régua da ficha,
+     ficha-de-ator.js#comQuemAFraseConversa, a mesma que o registo da cena lê); no turno em que ela acontece,
+     o que X conta vai como fato — o começo do gancho, se é o primeiro passo, e o passo que vem a seguir.
+     Vai na 1.ª linha do DE FATO (de ferro), cortada a `chars`. */
+  conta: Object.freeze({ linha: "{N} me conta agora: {G}", depois: "O que vem a seguir: {T}.", chars: 230 }),
+  /* R1c: a linha da mesa que o sistema decide antes de a fala do jogador entrar na tela (o 🧭 de quem não
+     está, o 📍 do passo do cartão confirmado) espera a fala e entra logo depois dela; `max` linhas guardadas */
+  depoisDaFala: Object.freeze({ max: 4 }),
   especie: "balanco",
 });
 
@@ -182,6 +209,14 @@ const mesmaPessoa = (a, b) => {
 const mesmoLugar = (a, b) => { const x = semArtigo(a).join(" "), y = semArtigo(b).join(" "); return !!x && x === y; };
 /* «a Ponta do Cão» → «a Ponta do Cão»; com artigo «para a Forja» → «para a Forja» (o destino dito como a frase o pôs) */
 const comPrep = (prep, nome) => `${prep} ${curto(nome)}`.trim();
+/* o começo de um texto, pela frase inteira, até n letras (a primeira frase sozinha, se for mais longa, corta) */
+const comeco = (t, n) => {
+  const fr = str(t).replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+/).filter(Boolean);
+  let out = "";
+  for (const f of fr) { if ((out ? out.length + 1 : 0) + f.length > n) break; out = out ? `${out} ${f}` : f; }
+  return out || (fr[0] ? corta(fr[0], n) : "");
+};
+const minuscula = (t) => { const s = str(t).trim(); return s ? s[0].toLowerCase() + s.slice(1) : ""; };
 
 /* ============================================================
    oRetratoDoMundo(o) → { cidade, sitio, estrada, masmorra, cena, grupo, passos, chave } | null
@@ -298,7 +333,8 @@ function osDestinos(toks, lugares, marcas) {
       continue;
     }
     const l = L.find((x) => x.w.every((w, n) => i + n < toks.length && toks[i + n].s === w));
-    if (l) { out.push({ tipo: "lugar", nome: l.nome, prep: p }); k = i + l.w.length - 1; }
+    /* a preposição como a frase a escreveu («até», não «ate»): é ela que a linha repete */
+    if (l) { out.push({ tipo: "lugar", nome: l.nome, prep: str(toks[k].o).toLowerCase() || p }); k = i + l.w.length - 1; }
   }
   return out;
 }
@@ -324,6 +360,28 @@ function osDesconhecidos(toks, marcas, conhecidos, prosa) {
     k = j - 1;
   }
   return out;
+}
+/* 03/12 (Pacote H): o vocativo que É de alguém conhecido e que o ouvido não marcou («Bryna, me conte…» com a
+   Bryna de passagem na cena). Pela mesma estrutura do nome que ninguém tem — a palavra com maiúscula no começo
+   seguida de pontuação, ou entre vírgula e fim —, só que agora as palavras dele SÃO de um nome conhecido. É o
+   interlocutor, e os outros nomes da frase passam a assunto. */
+function oVocativoConhecido(toks, marcas, conhecidos) {
+  const marcado = (k) => marcas.some((m) => k >= m.i && k < m.j);
+  const nomes = new Set(arr(conhecidos).flatMap((n) => palavras(obj(n) ? n.nome : n)));
+  for (let k = 0; k < toks.length; k++) {
+    const t = toks[k];
+    if (marcado(k) || !/^\p{Lu}/u.test(str(t.o)) || t.s.length < B.teto.minPalavra) continue;
+    let j = k + 1;
+    while (j < toks.length && (/^\p{Lu}/u.test(str(toks[j].o)) || (["da", "do", "de", "dos", "das"].includes(toks[j].s) && j + 1 < toks.length && /^\p{Lu}/u.test(str(toks[j + 1].o))))) j++;
+    const antes = k > 0 ? toks[k - 1].s : "";
+    const depois = j < toks.length ? toks[j].s : "";
+    const inicio = k === 0 || B.aspas.includes(antes);
+    const vocativo = (inicio && (!depois || B.pontuacao.includes(depois))) || (antes === "," && (!depois || [".", "!", "?"].includes(depois)));
+    const ws = toks.slice(k, j).map((x) => x.s);
+    if (vocativo && ws.every((w) => nomes.has(w))) return { nome: toks.slice(k, j).map((x) => x.o).join(" ") };
+    k = j - 1;
+  }
+  return null;
 }
 /* 03/12 (Pacote G): o nome que responde por duas ou mais pessoas conhecidas e ausentes. O ouvido não marca
    ninguém (quem-esta-aqui.js#quemONomeDiz devolve «longe» com opções); aqui se lê a mesma régua, sobre a
@@ -368,6 +426,35 @@ const fraseForaDoAgora = (toks, leitura) => {
 
 /* o livro: uma entrada no formato do Juiz (correcao-do-juiz.js#andarOsVetos) */
 const entrada = (alvo, linha, turno, balanco) => Object.freeze({ especie: B.especie, alvo, linha: corta(linha, 160), toques: Object.freeze([]), turno, ate: turno == null ? null : turno + B.teto.vida, cidade: "", balanco: Object.freeze(balanco) });
+
+/* ============================================================
+   A LINHA DEPOIS DA FALA (03/12, Pacote H, R1c) — na 22.ª (T3) «🧭 Lucan não
+   está aqui.» saiu ANTES da fala do jogador, e por isso o balanço, que só
+   olha o que veio depois dela, achou o sistema calado e pôs «🤝 Lucan não
+   está aqui.» também: o mesmo fato com duas caras. A linha que o sistema
+   decide antes de a fala entrar espera por ela.
+   guardarParaDepoisDaFala(guardado, frase, msgs) → { frase, linhas } — o
+     guardado novo (as linhas da mesma frase somam-se; outra frase recomeça);
+   comODepoisDaFala(novas, guardado) → { novas, guardado } — quando a fala
+     (autor «jogador», o mesmo texto) entra, as guardadas vão logo depois
+     dela, e o guardado esvazia. Nada é mutado.
+   ============================================================ */
+export function guardarParaDepoisDaFala(guardado, frase, msgs) {
+  const f = str(frase).trim();
+  const novas = arr(msgs).filter((m) => obj(m) && str(m.texto).trim());
+  const g = obj(guardado);
+  const antes = g && g.frase === f ? arr(g.linhas) : [];
+  if (!f) return g ? Object.freeze({ frase: g.frase, linhas: Object.freeze([...arr(g.linhas)]) }) : null;
+  return Object.freeze({ frase: f, linhas: Object.freeze([...antes, ...novas].slice(0, B.depoisDaFala.max)) });
+}
+export function comODepoisDaFala(novas, guardado) {
+  const ns = arr(novas);
+  const g = obj(guardado);
+  if (!g || !arr(g.linhas).length) return { novas: ns, guardado: g };
+  const i = ns.findIndex((m) => obj(m) && m.autor === "jogador" && str(m.texto).trim() === str(g.frase).trim());
+  if (i < 0) return { novas: ns, guardado: g };
+  return { novas: [...ns.slice(0, i + 1), ...g.linhas.map((m) => ({ ...m })), ...ns.slice(i + 1)], guardado: null };
+}
 
 /* ============================================================
    oQueAindaVale(vivos, turno, depois) → [entrada]
@@ -419,26 +506,49 @@ export function oBalancoDoTurno(ctx) {
     const antes = obj(c.antes), depois = obj(c.depois);
     const um = obj(c.um) || {};
     const jaVetado = (n) => arr(um.naoPode).some((l) => palavras(l).includes(primeiro(n)));
-    const linhas = [], naoPode = [], tela = [], vetos = [];
+    const linhas = [], naoPode = [], tela = [], vetos = [], premissa = [];
+    let conta = "", contou = null;
     const conf = { chegadas: [], ausentes: [], companhia: [], reposicao: "" };
     const ditos = new Set();
     const onde = ondeEstou(depois);
     const ausentesDoOuvido = arr(obj(c.ouvido) && c.ouvido.ausentes);
-    const P = (n) => oParadeiro(n, c.saber, ausentesDoOuvido);
+    const P0 = (n) => oParadeiro(n, c.saber, ausentesDoOuvido);
     const poeAusente = (nome, morto, pp, soFala) => { if (!conf.ausentes.some((a) => mesmaPessoa(a.nome, nome))) conf.ausentes.push({ nome: curto(nome), onde: pp ? pp.lugar : "", morto: !!morto, ...(soFala ? { soFala: true } : {}) }); };
     const vetoDoPasso = (nome) => {
       const p = arr(depois && depois.passos).find((x) => palavras(x.texto).includes(primeiro(nome)) && primeiro(nome).length >= 4);
       if (p) { const v = tpl(B.vetos.passo, { T: corta(p.texto, 70) }); if (!naoPode.includes(v)) naoPode.push(v); }
     };
     const frase = str(c.frase).trim();
+    /* 03/12 (Pacote H): O HERÓI E A GENTE DA QUEST. O herói (o nome, o primeiro nome, o epíteto) nunca é
+       candidato — na 22.ª «Lucan, sou Ivarr» deu «Ivarr: ninguém aqui sabe onde anda agora». E a gente da
+       quest (os papéis de todos os passos, oPassoDaQuest.elenco) é gente que o sistema conhece: entra no
+       retrato do ouvido como conhecida (o ouvido a marca, aqui ou longe, pela régua de sempre), e nunca é
+       «ninguém aqui se chama». */
+    const ouv0 = obj(c.ouvido) || {};
+    const heroi = curto(str(c.heroi).trim() || str(obj(ouv0.ficha) ? ouv0.ficha.nome : "").trim());
+    const pHeroi = new Set(palavras(heroi).filter((w) => w.length >= B.teto.minPalavra));
+    const ehHeroi = (n) => { const ws = palavras(curto(obj(n) ? n.nome : n)); return !!heroi && ws.length > 0 && (mesmaPessoa(obj(n) ? n.nome : n, heroi) || ws.every((w) => pHeroi.has(w))); };
+    const passosQ = arr(obj(c.saber) && c.saber.passos).filter(obj);
+    const elenco = [...arr(c.elenco).filter(obj), ...passosQ.flatMap((p) => arr(p.elenco).filter(obj).map((e) => ({ ...e, quest: str(e.quest) || str(p.quest) })))]
+      .filter((e) => str(e.nome).trim() && !ehHeroi(e.nome));
+    const doElenco = (n) => elenco.find((e) => mesmaPessoa(e.nome, n)) || null;
+    const P = (n) => { const r = P0(n); return !r.lugar && doElenco(n) ? { ...r, linha: B.paradeiro.naoSei } : r; };
     if (frase && depois && !(obj(c.abriu) && c.abriu.cartao)) {
-      const cena = (() => { try { return aCenaDoOuvido(obj(c.ouvido) || {}); } catch { return {}; } })();
+      const nomeDe = (x) => (obj(x) ? str(x.nome) : str(x));
+      const jaNoOuvido = (n) => [...arr(ouv0.pessoas), ...arr(ouv0.ausentes), ...arr(ouv0.conhecidos), ...arr(ouv0.grupo)].some((x) => mesmaPessoa(nomeDe(x), n));
+      const ouvidoQ = {
+        ...ouv0,
+        ausentes: arr(ouv0.ausentes).filter((x) => !ehHeroi(x)),
+        conhecidos: [...arr(ouv0.conhecidos).filter((x) => !ehHeroi(x)), ...elenco.filter((e) => !jaNoOuvido(e.nome)).map((e) => (e.id ? { nome: e.nome, id: e.id } : e.nome))],
+      };
+      const cena = (() => { try { return aCenaDoOuvido(ouvidoQ); } catch { return {}; } })();
       /* sem a leitura do turno (o ouvido não correu, ou leu outra frase), o próprio ouvido sobre a mesma cena */
       const l = obj(c.leitura) || (() => { try { return obj(oOuvido(frase, cena)) || {}; } catch { return {}; } })();
       const familia = str(l.familia);
       const L = ligarACena(frase, cena);
       const toks = L.toks || [];
-      const marcas = arr(L.marcas).filter((m) => m.tipo === "PESSOA" && str(m.nome).trim());
+      const ditoEm = (m) => toks.slice(m.i, m.j).map((x) => str(x.o)).join(" ");
+      const marcas = arr(L.marcas).filter((m) => m.tipo === "PESSOA" && str(m.nome).trim() && !ehHeroi(m.nome) && !ehHeroi(ditoEm(m)));
       for (const m of marcas) for (let k = m.i; k < m.j; k++) if (toks[k]) toks[k] = { ...toks[k], marca: true };
       const fora = fraseForaDoAgora(toks, l);
       const dado = !!(obj(c.abriu) && c.abriu.dado);
@@ -475,6 +585,29 @@ export function oBalancoDoTurno(ctx) {
 
       /* 2. A COMPANHIA — levar W a V: uma pessoa por objeto, outra depois de uma preposição de rumo */
       const papeis = marcas.map((m) => ({ m, papel: papelDe(toks, m, familia) }));
+      /* os nomes que ninguém tem (só a palavra com maiúscula, vocativo ou depois de «com»): o herói, o grupo e
+         a gente da quest são conhecidos */
+      const anteriores = obj(ouv0.anteriores) || {};
+      const conhecidosTodos = [...arr(c.conhecidos), ...arr(c.lugares), ...arr(ouvidoQ.conhecidos), ...arr(ouv0.pessoas), ...arr(ouvidoQ.ausentes), ...arr(ouv0.grupo), ...arr(depois.cena), ...arr(depois.grupo), ...elenco.map((e) => e.nome), ...(heroi ? [heroi] : [])];
+      const desc = osDesconhecidos(toks, arr(L.marcas), conhecidosTodos, `${str(anteriores.mestre)} ${str(anteriores.jogador)}`).filter((d) => !ehHeroi(d.nome));
+      /* 03/12 (Pacote H): QUEM É O INTERLOCUTOR, PELA ESTRUTURA. Numa frase de fala só uma pessoa é aquela a
+         quem se fala: o vocativo (marcado, ou o nome que ninguém tem), senão a pessoa da leitura do ouvido
+         (`leitura.quem`) que não está ali como assunto, senão a primeira depois de uma preposição de endereço.
+         Os outros nomes são ASSUNTO — «Isen, me conte o que está acontecendo com a Perrine» fala com Isen
+         SOBRE a Perrine (a 22.ª, T5: «com o Nolan» lido como pessoa com quem se fala). */
+      const fala = B.familias.soEndereco.includes(familia);
+      const quemFala = (() => {
+        if (!fala) return null;
+        const v = papeis.find((x) => x.papel === "vocativo");
+        if (v) return v;
+        const dv = desc.find((d) => d.vocativo);
+        if (dv) return { desconhecido: dv };
+        const vc = oVocativoConhecido(toks, arr(L.marcas), conhecidosTodos.filter((n) => !ehHeroi(obj(n) ? n.nome : n)));
+        if (vc) return { conhecido: vc };
+        const q = str(l.quem).trim();
+        const pq = q && !ehHeroi(q) ? papeis.find((x) => mesmaPessoa(x.m.nome, q) && x.papel !== "mencao") : null;
+        return pq || papeis.find((x) => x.papel === "endereco") || null;
+      })();
       if (!fora && !dado && B.familias.entrega.includes(familia)) {
         const w = papeis.find((x) => x.papel === "objeto" && !usadas.has(sem(x.m.nome)));
         const v = w ? papeis.find((x) => x.m.i > w.m.i && x.papel === "endereco" && !usadas.has(sem(x.m.nome))) : null;
@@ -503,8 +636,11 @@ export function oBalancoDoTurno(ctx) {
       /* 3. A GENTE — falar ou agir com quem o estado diz longe ou morto */
       if (!fora && B.familias.pessoa.includes(familia)) {
         const valem = B.familias.soEndereco.includes(familia) ? ["vocativo", "endereco"] : ["vocativo", "endereco", "objeto"];
-        for (const { m, papel } of papeis) {
-          if (usadas.has(sem(m.nome)) || !valem.includes(papel) || !["longe", "morto"].includes(m.estado) || presente(depois, m.nome)) continue;
+        for (const x of papeis) {
+          const { m, papel } = x;
+          /* numa frase de fala, só o interlocutor (os outros nomes são assunto, e vão ao paradeiro) */
+          if (fala ? quemFala !== x : !valem.includes(papel)) continue;
+          if (usadas.has(sem(m.nome)) || !["longe", "morto"].includes(m.estado) || presente(depois, m.nome)) continue;
           usadas.add(sem(m.nome)); ditos.add(sem(m.nome));
           const N = curto(m.nome);
           if (m.estado === "morto") {
@@ -530,9 +666,11 @@ export function oBalancoDoTurno(ctx) {
          morde só o necessário: menção não é presença) */
       if (!fora && B.familias.desconhecido.includes(familia)) {
         {
-          const conhecidos = [...arr(c.conhecidos), ...arr(c.lugares), ...arr(obj(c.ouvido) && c.ouvido.conhecidos), ...arr(obj(c.ouvido) && c.ouvido.pessoas), ...arr(obj(c.ouvido) && c.ouvido.ausentes), ...arr(obj(c.ouvido) && c.ouvido.grupo), ...arr(depois.cena), ...arr(depois.grupo)];
-          const anteriores = obj(obj(c.ouvido) && c.ouvido.anteriores) || {};
-          for (const d of osDesconhecidos(toks, arr(L.marcas), conhecidos, `${str(anteriores.mestre)} ${str(anteriores.jogador)}`)) {
+          /* 03/12 (Pacote H): o nome que ninguém tem só se nega quando a frase se dirige a ele como presente —
+             o vocativo, ou o «com X» quando a frase não fala com mais ninguém. Depois de outro interlocutor, é
+             assunto: menção não produz linha. */
+          for (const d of desc) {
+            if (!d.vocativo && quemFala && quemFala.desconhecido !== d) continue;
             if (ditos.has(sem(d.nome))) continue;
             ditos.add(sem(d.nome));
             linhas.push(tpl(B.linhas.desconhecido, { N: curto(d.nome) }));
@@ -550,7 +688,7 @@ export function oBalancoDoTurno(ctx) {
       if ((!fora && B.familias.pessoa.includes(familia)) || (B.familias.paradeiro.includes(familia) && !l.negada)) {
         for (const h of osHomonimosLonge(toks, arr(L.marcas), cena, familia)) {
           const ops = h.opcoes.filter((n) => !presente(depois, n));
-          if (ditos.has(sem(h.dito)) || ops.length < h.opcoes.length) continue;
+          if (ditos.has(sem(h.dito)) || ops.length < h.opcoes.length || ehHeroi(h.dito)) continue;
           ditos.add(sem(h.dito));
           const H = B.homonimo;
           const N = curto(h.dito);
@@ -571,11 +709,60 @@ export function oBalancoDoTurno(ctx) {
           const N = curto(m.nome);
           if (m.estado === "morto") { linhas.push(tpl(B.linhas.paradeiroMorto, { N })); continue; }
           const pp = P(N);
+          /* 03/12 (Pacote H): da gente da quest, «ninguém aqui sabe onde anda» não é fato (a mãe sabe do
+             filho): sem paradeiro sabido, quem ela é vai na premissa (A HISTÓRIA), e daqui nada se diz */
+          if (!pp.lugar && doElenco(N)) continue;
           const ps = arr(depois && depois.passos).find((x) => primeiro(N).length >= 4 && palavras(x.texto).includes(primeiro(N)));
           linhas.push(ps ? tpl(B.linhas.paradeiroPasso, { N, P: pp.linha, T: corta(ps.texto, 80) }) : tpl(B.linhas.paradeiro, { N, P: pp.linha }));
           naoPode.push(pp.lugar ? tpl(B.vetos.paradeiro, { N, L: emOLugar(pp.lugar) }) : tpl(B.vetos.paradeiroNao, { N }));
           /* quem a frase nomeia numa pergunta não age aqui: a fala dele sai da prosa */
           poeAusente(N, false, pp, true);
+        }
+      }
+
+      /* 6. A CONVERSA QUE O PASSO PEDIA (03/12, Pacote H, R3) — na 22.ª o passo «Ouvir Lucan» fechou e a prosa
+         disse «ele não viu você»: o que a pessoa tinha a dizer nunca foi ao Narrador. O passo de escuta fecha
+         pela conversa (toda a biblioteca: `conversou`), lida pela régua da ficha (comQuemAFraseConversa); no
+         turno em que ela acontece — com a pessoa em cena DEPOIS do que o sistema aplicou —, o que ela conta
+         vai como fato: o começo do gancho (no primeiro passo) e o passo que vem a seguir. */
+      const negada = !!(l.negada || l.condicional);
+      const listaCena = [
+        ...arr(depois.cena).map((n) => ({ nome: n, comVoce: arr(depois.grupo).some((g) => mesmaPessoa(g, n)) })),
+        ...arr(depois.grupo).filter((g) => !arr(depois.cena).some((n) => mesmaPessoa(g, n))).map((g) => ({ nome: g, comVoce: true })),
+      ];
+      const conversa = negada ? [] : comQuemAFraseConversa(frase, listaCena);
+      for (const p of passosQ) {
+        if (conta || !p.escuta) continue;
+        const alvo = arr(p.quem).find((q) => obj(q) && q.predicado === "conversou" && conversa.some((n) => mesmaPessoa(n, q.nome)) && presente(depois, q.nome));
+        if (!alvo) continue;
+        const G = p.primeira ? comeco(p.gancho, B.premissa.gancho) : "";
+        const D = str(p.depois).trim() ? tpl(B.conta.depois, { T: minuscula(p.depois) }) : "";
+        if (!G && !D) continue;
+        conta = corta(tpl(B.conta.linha, { N: curto(alvo.nome), G: [G, D].filter(Boolean).join(" ") }), B.conta.chars);
+        contou = p.quest;
+      }
+
+      /* 7. A PREMISSA (03/12, Pacote H, R2) — a pergunta ao Mestre que não nomeia coisa, gente nem lugar
+         («o que eu devo fazer agora?»), ou a frase que fala com a gente da quest ou a nomeia: o começo do
+         gancho, o passo de agora, e quem é quem da gente que o herói conhece. */
+      if (!l.negada && passosQ.length) {
+        const nomeados = elenco.filter((e) => marcas.some((m) => mesmaPessoa(m.nome, e.nome)) || conversa.some((n) => mesmaPessoa(n, e.nome)));
+        const lugarDito = arr(c.lugares).some((x) => { const w = semArtigo(obj(x) ? x.nome : x); return w.length && toks.some((t, k) => w.every((y, n) => toks[k + n] && toks[k + n].s === y)); });
+        /* o vocativo que ninguém tem («Mestre, …») não é gente nomeada */
+        const aberta = familia === "perguntar_ao_mestre" && !l.coisa && !marcas.length && !desc.some((d) => !d.vocativo) && !lugarDito;
+        const pq = nomeados.length ? passosQ.find((p) => nomeados.some((e) => e.quest === str(p.quest))) || null : aberta ? passosQ[0] : null;
+        if (pq) {
+          const PR = B.premissa;
+          const T = minuscula(pq.texto);
+          /* o que X acabou de contar (secção 6) já leva o gancho e o passo seguinte: aí fica só quem é quem */
+          const conta1 = contou === pq.quest;
+          /* o passo que o DE FATO já diz (o paradeiro da gente do passo: «o que tenho a fazer: …») não se repete */
+          const passoDito = linhas.some((x) => sem(x).includes(sem(pq.texto)));
+          if (!conta1 && T && !passoDito) premissa.push(corta(tpl(PR.soPasso, { T }), PR.chars));
+          const quem = elenco.filter((e) => e.quest === str(pq.quest) && e.sabido && !e.escondido && str(e.rotulo).trim()).slice(0, PR.max);
+          if (quem.length) premissa.push(corta(tpl(PR.elenco, { Lista: quem.map((e) => tpl(PR.um, { Nome: curto(e.nome), R: str(e.rotulo).trim() })).join(PR.juntar) }), PR.chars));
+          const G = !conta1 ? comeco(pq.gancho, PR.gancho) : "";
+          if (G) premissa.push(corta(tpl(PR.historia, { G }), PR.chars));
         }
       }
     }
@@ -586,12 +773,14 @@ export function oBalancoDoTurno(ctx) {
     for (const x of valem) if (!naoPode.includes(x.linha)) naoPode.push(x.linha);
 
     const pauta = {};
-    const ls = linhas.slice(0, B.teto.linhas).map((x) => corta(x));
+    /* o que a pessoa do passo conta é a 1.ª linha do DE FATO (já cortada a B.conta.chars) */
+    const ls = [...(conta ? [conta] : []), ...linhas.map((x) => corta(x))].slice(0, B.teto.linhas);
     if (ls.length) pauta[B.secao] = Object.freeze(ls);
     const vs = naoPode.slice(0, B.teto.vetos + valem.length).map((x) => corta(x, 160));
     if (vs.length) pauta.naoPode = Object.freeze(vs);
+    if (premissa.length) pauta[B.premissa.secao] = Object.freeze(premissa);
     const temConf = conf.chegadas.length || conf.ausentes.length || conf.companhia.length;
-    if (!ls.length && !vs.length && !tela.length && !temConf) return null;
+    if (!ls.length && !vs.length && !tela.length && !temConf && !premissa.length) return null;
     return Object.freeze({
       pauta: Object.freeze(pauta),
       tela: Object.freeze([...new Set(tela)].slice(0, 2)),

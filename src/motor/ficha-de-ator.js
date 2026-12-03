@@ -508,6 +508,32 @@ export const A_CONVERSA_DA_FRASE = Object.freeze({
   aQuem: /\b(?:pergunto|digo|falo|conto|peco|respondo|explico|prometo|juro|chamo)\s+(?:a|ao|aos|as|para o|para a|pro|pra|com o|com a)\s+([a-z][a-z-]{2,})/,
 });
 
+/* comQuemAFraseConversa(frase, lista) → [nome] (03/12, Pacote H do lote da 21.ª)
+   A régua de A_CONVERSA_DA_FRASE, fora da ficha, para que o balanço do turno
+   (o-balanco-do-turno.js) entregue o que a pessoa do passo «Ouvir X» conta NO
+   MESMO turno em que a ficha dá a conversa por feita — o passo fecha pela
+   conversa (registo-da-cena.js) e a fala vem pela mesma régua, nunca por
+   outra. `lista`: quem está na cena ({ nome, papel, comVoce }). Quem a frase
+   nomeia (o primeiro nome, salvo quando ela diz a outro a quem fala); senão,
+   numa frase de fala, o único que está ali e não anda com o herói. */
+export function comQuemAFraseConversa(frase, lista) {
+  const out = [];
+  try {
+    const L = arr(lista).filter((p) => p && typeof p === "object" && str(p.nome).trim());
+    const falaSem = sem(frase);
+    const comEscape = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    /* a quem a frase fala, quando o diz: quem não é ele (nem pelo nome nem pelo papel) é o assunto, não a conversa */
+    const aQuemFala = (falaSem.match(A_CONVERSA_DA_FRASE.aQuem) || [])[1] || "";
+    const ehOOuvinte = (p) => !aQuemFala || sem(p.nome).split(/[ ,]/)[0] === aQuemFala || sem(`${str(p.papel)} ${str(p.nome)}`).split(/[^a-z]+/).includes(aQuemFala);
+    for (const p of L) {
+      const prim = sem(p.nome).split(/[ ,]/)[0];
+      if (prim.length >= A_CONVERSA_DA_FRASE.nomeMin && new RegExp(`(^|[^a-z])${comEscape(prim)}([^a-z]|$)`).test(falaSem) && ehOOuvinte(p) && !out.includes(p.nome)) out.push(p.nome);
+    }
+    if (!out.length && str(frase) && A_CONVERSA_DA_FRASE.fala.test(str(frase).toLowerCase())) { const fora = L.filter((p) => !p.comVoce); if (fora.length === 1) out.push(fora[0].nome); }
+  } catch { return []; }
+  return out;
+}
+
 /* ---------------- o verificador ---------------- */
 /* O QUE NENHUMA LINHA DA FICHA PODE TER. `onde: "fora"` só olha o que está
    fora das aspas (a fala decidida pelo sistema é citada, e uma ameaça
@@ -1117,6 +1143,9 @@ export const TRADUCAO_DA_PAUTA = Object.freeze({
   /* 02/12 (Pacote B do lote da 21.ª): O BALANÇO DO TURNO (o-balanco-do-turno.js) — o que a frase pediu e
      não aconteceu, e onde anda quem ela nomeia: o fato cru, como a mão, com o herói pelo nome */
   "DE FATO": [ { de: /^(.+)$/, vai: "aconteceu", como: (m, c) => ponto(maiuscula(doHeroi(m[1], c.H))) } ],
+  /* 03/12 (Pacote H do lote da 21.ª): A HISTÓRIA (a premissa da quest, o-balanco-do-turno.js) — o começo do
+     gancho com o passo de agora, e quem é quem da gente da quest: é a cena em que o herói está */
+  "A HISTÓRIA": [ { de: /^(.+)$/, vai: "cena", como: (m) => ponto(maiuscula(m[1])) } ],
   "DESFECHO": [ { de: /^(.+)$/, vai: "aconteceu", como: (m) => ponto(m[1]) } ],
   "ACABOU DE": [ { de: /^(?:\[[^\]]+\]\s*)?(.+)$/, vai: "aconteceu", como: (m) => ponto(m[1]) } ],
   "QUEM": [ { de: /^na luta agora — (.+)$/, vai: "luta", como: (m) => m[1] } ],
@@ -1821,17 +1850,7 @@ export function aFichaDeAtor(entrada) {
     });
   }
   /* A CONVERSA (A_CONVERSA_DA_FRASE): com quem o herói falou neste turno */
-  const conversa = new Set();
-  const falaSem = sem(frase);
-  const comEscape = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  /* a quem a frase fala, quando o diz: quem não é ele (nem pelo nome nem pelo papel) é o assunto, não a conversa */
-  const aQuemFala = (falaSem.match(A_CONVERSA_DA_FRASE.aQuem) || [])[1] || "";
-  const ehOOuvinte = (p) => !aQuemFala || sem(p.nome).split(/[ ,]/)[0] === aQuemFala || sem(`${str(p.papel)} ${str(p.nome)}`).split(/[^a-z]+/).includes(aQuemFala);
-  for (const p of lista) {
-    const prim = sem(p.nome).split(/[ ,]/)[0];
-    if (prim.length >= A_CONVERSA_DA_FRASE.nomeMin && new RegExp(`(^|[^a-z])${comEscape(prim)}([^a-z]|$)`).test(falaSem) && ehOOuvinte(p)) conversa.add(p.nome);
-  }
-  if (!conversa.size && frase && A_CONVERSA_DA_FRASE.fala.test(frase.toLowerCase())) { const fora = lista.filter((p) => !p.comVoce); if (fora.length === 1) conversa.add(fora[0].nome); }
+  const conversa = new Set(comQuemAFraseConversa(frase, lista));
   for (const n of c.conversa) { const p = lista.find((x) => mesmo(x.nome, n)); if (p) conversa.add(p.nome); }
   /* A FRASE NÃO É O RESULTADO (O_QUE_A_FRASE_FAZ): o que ela quer e o
      sistema não fez */

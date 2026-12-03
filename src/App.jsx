@@ -308,7 +308,7 @@ import { oPedidoDaLeitora, perguntarALeitora } from "./a-leitora.js";
 import { aPessoaDoPasso } from "./motor/a-pessoa-do-passo.js";
 import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, ondeDaCena, falasDoMestreAqui, aPresencaUnica, comRotuloDoHomonimo, quemATelaPoeEmCena } from "./quem-esta-aqui.js";
 import { osAusentes, podarOAusente, PODA_DO_AUSENTE } from "./motor/poda-do-ausente.js";
-import { oBalancoDoTurno, oRetratoDoMundo } from "./motor/o-balanco-do-turno.js";
+import { oBalancoDoTurno, oRetratoDoMundo, guardarParaDepoisDaFala, comODepoisDaFala } from "./motor/o-balanco-do-turno.js";
 import { lerOInterruptor, oTurnoDaPeca, resolverNoJogo, oVereditoDaSolucao, oChamadoDaPeca, ausentesDaPeca, foraDaCenaNaProsa, semAChegadaDaPeca } from "./pecas/no-jogo.js";
 import { oBatismo } from "./motor/o-batismo.js";
 import { oFiguranteDaCena, oElencoFechado } from "./motor/o-figurante.js";
@@ -6199,6 +6199,12 @@ export default function Taverna() {
      verdade (o lugar a que não fui, quem não está, a entrega que não houve). Só memória: nenhum vai ao save */
   const balancoAntesRef = useRef(null);
   const balancoDoTurnoRef = useRef(null);
+  /* 03/12 (Pacote H do lote da 21.ª): o cartão «Ir até» confirmado (o turno anda ANTES de o balanço medir) e a linha
+     da mesa que espera a fala do jogador para entrar depois dela (o-balanco-do-turno.js#comODepoisDaFala). Só memória */
+  const passoConfirmadoRef = useRef(null);
+  const depoisDaFalaRef = useRef(null);
+  /* 03/12 (Pacote H, R1c): o «não está aqui» de uma frase que anda espera o passo do prelúdio (só memória) */
+  const quemNaoEstaDepoisRef = useRef(null);
   const vetosDoBalancoRef = useRef([]);
   const coracaoFalaRef = useRef(null);
   /* R3 (v9.229): a virada MAIOR, irma da menor e com o mesmo ciclo (eleger,
@@ -7140,7 +7146,10 @@ export default function Taverna() {
      ao Mestre. Separado do detector porque o mapa também chama daqui — clicar
      em "ir" na planta é a mesma coisa que escrever, e tem que ser o mesmo
      código, ou as duas portas divergem. */
-  const moverParaLocal = (alvo) => {
+  const moverParaLocal = (alvo, soltar) => {
+    /* 03/12 (Pacote H): `soltar` — o passo do cartão confirmado anda antes da fala do jogador entrar, e a linha
+       dele espera a fala (guardarDepoisDaFala); sem ele, a tela de sempre */
+    const por = typeof soltar === "function" ? soltar : pushMsgs;
     /* (Fase T, trilha A) o passo é do motor (oPassoNaCidade,
        src/motor/tempo-do-turno.js): o lugar novo (v9.118: todo lugar nasce
        com ponto, o cômodo ancorado no prédio), os minutos da caminhada
@@ -7152,8 +7161,8 @@ export default function Taverna() {
     if (!passo) return false;
     lugarRef.current = passo.lugar; setLugar(passo.lugar);
     const t = avancarMinutos(passo.minutos);
-    if (passo.caminhadaNaTela && t) pushMsgs([{ autor: "sistema", texto: t }]);
-    pushMsgs([{ autor: "sistema", texto: passo.linha }]);
+    if (passo.caminhadaNaTela && t) por([{ autor: "sistema", texto: t }]);
+    por([{ autor: "sistema", texto: passo.linha }]);
     notaRef.current = `${notaRef.current ? notaRef.current + "\n" : ""}${passo.nota}`;
     return true;
   };
@@ -7586,6 +7595,19 @@ export default function Taverna() {
       const cs = ((mapaRef.current && mapaRef.current.cidades) || []).map((c) => (c && c.nome ? { nome: c.nome } : null)).filter(Boolean);
       return [...cs, ...lugaresDaqui().map((l) => (l && l.nome ? { nome: l.nome } : null)).filter(Boolean)];
     } catch (e) { calou("o balanço · os lugares", e); return []; }
+  };
+  /* 03/12 (Pacote H, R1c): a linha que o sistema decide antes de a fala do jogador entrar espera por ela (pushMsgs
+     a põe logo depois da fala); se a fala desta frase já está na tela, entra agora */
+  const guardarDepoisDaFala = (frase, msgs) => {
+    try {
+      const f = String(frase || "").trim();
+      const todas = [...(mensagensRef.current || []), ...(seguraRef.current || [])];
+      const ult = [...todas].reverse().find((x) => x && x.autor === "jogador");
+      const bA = balancoAntesRef.current;
+      const jaEntrou = !!(ult && String(ult.texto || "").trim() === f && bA && Number.isFinite(bA.n) && todas.lastIndexOf(ult) >= bA.n);
+      if (!f || jaEntrou) { pushMsgs(msgs); return; }
+      depoisDaFalaRef.current = guardarParaDepoisDaFala(depoisDaFalaRef.current, f, msgs);
+    } catch (e) { calou("o balanço · a linha depois da fala", e); pushMsgs(msgs); }
   };
   const contextoDoEmCena = (frase, quem) => {
     const p0 = personagemRef.current || personagem || {};
@@ -9397,6 +9419,8 @@ export default function Taverna() {
        o golpe final, o espólio e o "acabou" eram as únicas linhas da luta
        que ficavam de fora da dobra, porque chegavam com `combateRef` já
        vazio. */
+    /* 03/12 (Pacote H, R1c): a linha da mesa guardada para depois da fala entra logo depois dela */
+    try { const dd = comODepoisDaFala(novas, depoisDaFalaRef.current); novas = dd.novas; depoisDaFalaRef.current = dd.guardado; } catch (e) { calou("o balanço · a linha depois da fala", e); }
     /* V10: a frase do jogador entra no registro da sessão (antes do carimbo, que
        tem de ficar colado à retenção do portão — teste-a1-relato) */
     try {
@@ -11633,6 +11657,8 @@ export default function Taverna() {
        quando o sistema não mudou nada; a bolsa que o sistema mudou sem fato de
        troca (o preço de uma carta, o espólio, a quest) vira o fato do turno
        (oMundoFechadoDoTurno). Uma linha do canal de um turno, nunca bloco estático. */
+    /* 03/12 (Pacote H, R1c): a rede — a linha que esperava uma fala que não entrou vai à tela agora */
+    try { const dd = depoisDaFalaRef.current; depoisDaFalaRef.current = null; if (dd && Array.isArray(dd.linhas) && dd.linhas.length) pushMsgs(dd.linhas); } catch (e) { calou("o balanço · a linha depois da fala (a rede)", e); }
     if (mestreVivoLigado()) {
       try {
         /* 27/11 (Lote A da 18.ª): A MÃO DO TURNO (a-mao-do-turno.js) — o retrato da mão (a bolsa, as dívidas e as
@@ -11646,39 +11672,6 @@ export default function Taverna() {
         bolsaDoUltimoEnvioRef.current = retE;
       } catch (e) { calou("Mestre vivo · a mão do turno", e); }
       pendenciasNoFio(null);
-      /* 02/12 (Pacote B do lote da 21.ª): O BALANÇO DO TURNO (o-balanco-do-turno.js). A 21.ª sessão viu a
-         prosa executar o que o sistema não fez: chegar à cidade de onde a ficha não saiu, pôr a falar quem
-         estava noutra cidade, entregar o menino que não saiu do lugar, inventar onde andava a pessoa da
-         quest. O retrato de quando a frase chegou contra o de agora e a leitura do ouvido: na pauta (DE
-         FATO, de ferro, e os vetos em NÃO PODE), a linha da mesa se o sistema calou, o que a conferência
-         poda depois da prosa, e o livro do que continua a não ser verdade (num clique, só o livro). */
-      balancoDoTurnoRef.current = null;
-      try {
-        const bA = balancoAntesRef.current;
-        balancoAntesRef.current = null;
-        const msgsB = [...(mensagensRef.current || []), ...(seguraRef.current || [])];
-        const ultB = [...msgsB].reverse().find((x) => x && x.autor === "jogador");
-        const daFrase = !!(bA && ultB && String(ultB.texto || "").trim() === String(bA.frase || "").trim());
-        const iB = daFrase ? msgsB.lastIndexOf(ultB) : -1;
-        const caladoB = daFrase && !msgsB.slice(iB + 1).some((x) => x && x.autor === "sistema");
-        const ovB = ouvidoDoTurnoRef.current;
-        const lidaB = daFrase && ovB && String(ovB.frase || "").trim() === String(bA.frase || "").trim() ? ovB : null;
-        const ouvD = retratoDoOuvido();
-        const bl = oBalancoDoTurno({
-          frase: daFrase ? bA.frase : "", leitura: lidaB ? lidaB.leitura : null, ouvido: daFrase ? bA.ouvido : ouvD,
-          antes: daFrase ? bA.retrato : null, depois: retratoDoMundoAgora(ouvD),
-          abriu: { dado: !!testeDoTurnoRef.current, cartao: !!(lidaB && lidaB.cartao) || !!encontroPendenteRef.current },
-          lugares: lugaresDoBalanco(),
-          saber: { abertura: aberturaMundoRef.current, missoes: missoesRef.current, npcs: npcsRef.current, passos: passosDasQuestsAgora(), cidadeAtual: cidadeAtualRef.current || "" },
-          calado: caladoB, um: pautaDeUmTurnoRef.current, turno: turnoDeRegistroRef.current, vivos: vetosDoBalancoRef.current,
-        });
-        if (bl) {
-          porNaPautaDoTurno(bl.pauta);
-          if (bl.tela && bl.tela.length) pushMsgs(bl.tela.map((texto) => ({ autor: "sistema", texto })));
-          balancoDoTurnoRef.current = bl.conferir || null;
-          if (bl.vetos && bl.vetos.length) vetosDoBalancoRef.current = andarOsVetos(vetosDoBalancoRef.current, bl.vetos, { turno: turnoDeRegistroRef.current });
-        }
-      } catch (e) { calou("Mestre vivo · o balanço do turno", e); balancoDoTurnoRef.current = null; }
       /* 03/12 (Pacote F do lote da 21.ª): A COISA NEGADA (a-coisa-negada.js). A 21.ª viu o tônico que a troca
          negou citado pela prosa por mais quatro turnos («pesa no bolso»): o que o sistema negou continua a não
          ser meu enquanto a ficha não o tiver, e vai em NÃO PODE (uma linha por coisa, só nos turnos da vida). */
@@ -11745,6 +11738,60 @@ export default function Taverna() {
        que deixa o /api/turno montar o pedido em Node. O que ela escreve
        (o system incluído) volta aos refs pelo aplicar. Fora de try, como o
        trecho era: estoura onde estourava. */
+    /* 03/12 (Pacote H, R1c): o «não está aqui» que esperava o passo — só se, depois dele, a pessoa continua
+       fora do sítio onde o herói chegou (antes do balanço: a linha da mesa conta, e ele não a repete) */
+    try {
+      const qd = quemNaoEstaDepoisRef.current; quemNaoEstaDepoisRef.current = null;
+      if (qd && qd.qn && String(qd.frase || "").trim() === String(conteudo || "").trim()) {
+        const rq = retratoDoMundoAgora();
+        const esta = !!(rq && (rq.cena || []).some((n) => semNome(n) === semNome(qd.qn.nome)));
+        if (!esta) pushMsgs([{ autor: "sistema", texto: falaDeQuemNaoEsta(qd.qn) }]);
+      }
+    } catch (e) { calou("o balanço · quem não está depois do passo", e); }
+    /* 03/12 (Pacote H, R1b): o balanço desceu para depois do prelúdio. O retrato de depois tem de ser tirado
+       depois de tudo o que o sistema aplica, e o prelúdio é onde a frase anda na cidade («Vou até a Roda e
+       pergunto ao Isen…»): antes dele, o balanço dizia «quis ir e não fui: continuo» e «Isen não está aqui»
+       enquanto a mesma pauta dizia ONDE: na Roda. Ainda antes do pedido, que é quem lê o canal de um turno. */
+    /* 02/12 (Pacote B do lote da 21.ª): O BALANÇO DO TURNO (o-balanco-do-turno.js). A 21.ª sessão viu a
+       prosa executar o que o sistema não fez: chegar à cidade de onde a ficha não saiu, pôr a falar quem
+       estava noutra cidade, entregar o menino que não saiu do lugar, inventar onde andava a pessoa da
+       quest. O retrato de quando a frase chegou contra o de agora e a leitura do ouvido: na pauta (DE
+       FATO, de ferro, e os vetos em NÃO PODE), a linha da mesa se o sistema calou, o que a conferência
+       poda depois da prosa, e o livro do que continua a não ser verdade (num clique, só o livro). */
+    balancoDoTurnoRef.current = null;
+    if (mestreVivoLigado()) {
+      try {
+        const bA = balancoAntesRef.current;
+        balancoAntesRef.current = null;
+        const msgsB = [...(mensagensRef.current || []), ...(seguraRef.current || [])];
+        const ultB = [...msgsB].reverse().find((x) => x && x.autor === "jogador");
+        const daFrase = !!(bA && ultB && String(ultB.texto || "").trim() === String(bA.frase || "").trim());
+        const iB = daFrase ? msgsB.lastIndexOf(ultB) : -1;
+        /* 03/12 (Pacote H, R1c): calado é o sistema que não escreveu nada desde que a frase chegou — antes ou
+           depois da fala (o 🧭 de quem não está saía antes dela, e a mesa dizia o mesmo fato duas vezes) */
+        const nB = bA && Number.isFinite(bA.n) ? Math.min(bA.n, iB + 1) : iB + 1;
+        const caladoB = daFrase && !msgsB.slice(nB).some((x) => x && x.autor === "sistema");
+        const ovB = ouvidoDoTurnoRef.current;
+        const lidaB = daFrase && ovB && String(ovB.frase || "").trim() === String(bA.frase || "").trim() ? ovB : null;
+        const ouvD = retratoDoOuvido();
+        const bl = oBalancoDoTurno({
+          frase: daFrase ? bA.frase : "", leitura: lidaB ? lidaB.leitura : null, ouvido: daFrase ? bA.ouvido : ouvD,
+          antes: daFrase ? bA.retrato : null, depois: retratoDoMundoAgora(ouvD),
+          abriu: { dado: !!testeDoTurnoRef.current, cartao: !!(lidaB && lidaB.cartao) || !!encontroPendenteRef.current },
+          lugares: lugaresDoBalanco(),
+          saber: { abertura: aberturaMundoRef.current, missoes: missoesRef.current, npcs: npcsRef.current, passos: passosDasQuestsAgora(), cidadeAtual: cidadeAtualRef.current || "" },
+          calado: caladoB, um: pautaDeUmTurnoRef.current, turno: turnoDeRegistroRef.current, vivos: vetosDoBalancoRef.current,
+          /* 03/12 (Pacote H): o herói nunca é candidato (a gente da quest vem nos passos: oPassoDaQuest.elenco) */
+          heroi: ((fichaViva() || persAtual || personagem || {}).nome) || "",
+        });
+        if (bl) {
+          porNaPautaDoTurno(bl.pauta);
+          if (bl.tela && bl.tela.length) pushMsgs(bl.tela.map((texto) => ({ autor: "sistema", texto })));
+          balancoDoTurnoRef.current = bl.conferir || null;
+          if (bl.vetos && bl.vetos.length) vetosDoBalancoRef.current = andarOsVetos(vetosDoBalancoRef.current, bl.vetos, { turno: turnoDeRegistroRef.current });
+        }
+      } catch (e) { calou("Mestre vivo · o balanço do turno", e); balancoDoTurnoRef.current = null; }
+    }
     /* 03/12 (Pacote D do lote da 21.ª): UM EVENTO, UMA NARRAÇÃO. Na 21.ª sessão a chegada ao covil e o
        confronto que nasce lá chamaram o Mestre cada um por si (o efeito do confronto corria depois de a
        chegada narrar), e a segunda chamada vazou mecanismo. Agora, depois do prelúdio (que pode ter feito
@@ -15039,12 +15086,26 @@ export default function Taverna() {
     /* 02/12 (Pacote B do lote da 21.ª): O BALANÇO — o retrato do mundo e o do ouvido de quando a frase chegou,
        antes de qualquer porta decidir; o envio compara-o com o de depois (o-balanco-do-turno.js) */
     balancoAntesRef.current = null;
+    depoisDaFalaRef.current = null;
+    quemNaoEstaDepoisRef.current = null;
     try {
       if (mestreVivoLigado() && !acao.startsWith("/") && !acao.startsWith("[") && !combateRef.current) {
         const ouvB = retratoDoOuvido();
-        balancoAntesRef.current = { frase: acao, ouvido: ouvB, retrato: retratoDoMundoAgora(ouvB) };
+        /* 03/12 (Pacote H, R1c): `n` — quantas linhas a tela tinha quando a frase chegou: o sistema que falou depois
+           disso (antes ou depois da fala) não está calado */
+        balancoAntesRef.current = { frase: acao, ouvido: ouvB, retrato: retratoDoMundoAgora(ouvB), n: (mensagensRef.current || []).length + (seguraRef.current || []).length };
       }
     } catch (e) { calou("o balanço · o retrato de antes", e); balancoAntesRef.current = null; }
+    /* 03/12 (Pacote H do lote da 21.ª, R1b): O CARTÃO «IR ATÉ» CONFIRMADO ANDA AQUI. Na 22.ª (T4) fui e cheguei, e
+       a mesa disse «🧭 Você continua em Kepler IX.» e «🤝 Lucan não está aqui.»: o sítio só mudava depois da
+       narração (o registo do lugar), e o balanço media antes. O clique é a confirmação: o passo do cartão anda
+       antes de qualquer porta (o mesmo moverParaLocal do mapa e do passo antes do ato), quem está no sítio de
+       chegada é quem está em cena, e a linha 📍 entra depois da fala */
+    try {
+      const pc = passoConfirmadoRef.current;
+      passoConfirmadoRef.current = null;
+      if (pc && pc.frase === acao) { const alvoP = alvoLocalPedido(acao); if (alvoP) moverParaLocal(alvoP, (ms) => guardarDepoisDaFala(acao, ms)); }
+    } catch (e) { calou("o balanço · o passo do cartão confirmado", e); }
     /* A PROPOSTA DA FRASE (04/11): o que ela pagou ou vendeu acontece aqui, já
        dentro do turno — se o Mestre calar, o desfeito devolve a moeda e a coisa */
     let pagoNaProposta = 0;
@@ -19661,7 +19722,16 @@ export default function Taverna() {
        da pauta de um turno, só com o credor ou o devedor em cena (a presença por id e o grupo); ninguém em
        cena com dívida, nada entra (dividas-na-mesa.js) */
     if (mestreVivoLigado()) { try { const posM = aPosseAgora() || {}; const dvM = asLinhasDasDividas(quemEstaNaMesa(Object.entries(posM.pessoas || {}).map(([id, p]) => ({ id, nome: (p && p.nome) || "" })), ((fichaViva() || personagem || {}).grupo) || []), { posses: posM.posses, dia: diaRef.current }); if (dvM) porNaPautaDoTurno(dvM); } catch (e) { calou("Mestre vivo · as dívidas na mesa", e); } }
-    if (qn) pushMsgs([{ autor: "sistema", texto: falaDeQuemNaoEsta(qn) }]);
+    /* 03/12 (Pacote H, R1c): depois da fala do jogador, nunca antes (a mesma frase, a mesma ordem da mesa).
+       E só quando a frase não anda: «Vou até a Roda e pergunto ao Isen…» move no prelúdio do envio (o mesmo
+       alvoLocalPedido), e quem está no sítio de chegada é dito pelo balanço, que corre depois do passo — uma
+       porta só para o mesmo fato, e nunca o «não está aqui» de quem o herói vai encontrar. */
+    /* o detector é o do prelúdio (o sítio daqui que a frase nomeia), não o alvoLocalPedido do App: este pede o
+       verbo de ir com o Mestre vivo, e o prelúdio anda sem ele — as duas portas divergem (fora do Pacote H) */
+    let andaB = false;
+    try { andaB = !!(qn && lugarPedido(acao, lugaresDaqui())); } catch (e) { calou("o balanço · a frase que anda", e); andaB = false; }
+    quemNaoEstaDepoisRef.current = qn && andaB ? { frase: acao, qn } : null;
+    if (qn && !andaB) guardarDepoisDaFala(acao, [{ autor: "sistema", texto: falaDeQuemNaoEsta(qn) }]);
     /* o meio que a ficha nega («com a gazua de Perrin»): sem folga na memória do inventado */
     try {
       const v = m.veredito;
@@ -29272,7 +29342,10 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
         if (min > 0) passarTempo(Math.max(0.1, Math.round(min / 6) / 10), { frase: p.frase });
         return;
       }
-      if (p.faz === "ir" && d.ausente && d.ausente.alvo) { irAoLugarPeloMapa(d.ausente.alvo); return; }
+      /* 03/12 (Pacote H): o cartão que leva à pessoa é outro turno — o retrato do turno da proposta e as
+         linhas que ele guardou para depois da fala não valem para a viagem (a 22.ª: «quis ir… continuo» e
+         «não está aqui» depois de o herói já ter chegado). */
+      if (p.faz === "ir" && d.ausente && d.ausente.alvo) { try { balancoAntesRef.current = null; depoisDaFalaRef.current = null; } catch (e) { calou("cartão de ir: o retrato velho", e); } irAoLugarPeloMapa(d.ausente.alvo); return; }
       if (p.faz === "atacar") crimeVistoNaPropostaRef.current = p.frase;
       if (p.faz === "habilidade" && d.habilidade && !d.habilidade.declarada) {
         /* a frase nomeou a habilidade com outro verbo: vai pela porta da ficha («Uso X») */
@@ -29286,6 +29359,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
         try { lado(p.frase); partirOTurno(p.frase); } finally { ofertaEmCursoRef.current = null; }
         return;
       }
+      /* 03/12 (Pacote H, R1b): o cartão «Ir até» confirmado anda no topo do turno (agirInterno) */
+      try { passoConfirmadoRef.current = Array.isArray(p.efeitos) && p.efeitos.includes("passo") ? { frase: p.frase } : null; } catch (e) { calou("o passo do cartão confirmado", e); }
       lado(p.frase); partirOTurno(p.frase);
     } catch (e) { calou("confirmar a proposta", e); }
   };

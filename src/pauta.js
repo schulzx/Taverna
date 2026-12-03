@@ -251,6 +251,16 @@ export const SECOES = [
      episódio) corta como sempre, 3 mais 0,1 por linha. Na luta o momento
      cede inteiro, e numa pergunta que uma ficha respondeu também
      (`SECOES_QUE_CEDEM`). */
+  /* 03/12 (Pacote H do lote da 21.ª, «o balanço conhece a quest»): A PREMISSA DA QUEST. Na 22.ª sessão
+     o MOMENTO («O PASSO») não chegou nem à pergunta «o que eu devo fazer agora?» (T1) nem à conversa com
+     o dono da quest sobre a gente dela (T5) — a frente 2,475 corta depois de tudo o que vem antes, e o
+     laço do teto pula a linha longa e enche com as curtas que vêm depois (EM CENA, 2,477) —, e o dono
+     negou a quest. Quando a frase pergunta pela quest, fala com a gente dela ou a nomeia, o balanço do
+     turno (o-balanco-do-turno.js) põe aqui o começo do gancho com o passo de agora, e quem é quem da gente
+     que o herói conhece. Canal de um turno (PAUTA_DE_UM_TURNO), sem ferro: corta com 2,44 e 2,46
+     (`passo`), depois dos vetos, do rumo e do fecho, e à frente do momento, de EM CENA, da cauda do ONDE e
+     da economia — cede a decoração, nunca o ferro. Na luta cede (`SECOES_QUE_CEDEM.luta`). */
+  { id: "premissa", rotulo: "A HISTÓRIA", prio: 2.44, passo: 0.02, o: "o que a quest é: o começo do gancho, o passo de agora e quem é quem da gente dela que o herói conhece" },
   { id: "momento", rotulo: "MOMENTO", prio: 3, frente: [2.475, 2.48], o: "a batida da história" },
   { id: "forma", rotulo: "FORMA", prio: 5, o: "o formato desta cena" },
   { id: "gente", rotulo: "A GENTE", prio: 6, o: "o que cada um faz" },
@@ -544,7 +554,8 @@ export const SECOES_QUE_CEDEM = {
      golpe para saber se a taberneira mentiu; ele espera o fim da luta. */
   /* QQ · Q3 (14/11): e O CASO — o que se sabe do caso espera o fim da luta;
      o veto dele (NÃO PODE) fica. */
-  luta: ["economia", "cidade", "daqui", "mundo", "momento", "quemE", "preco", "nomes", "emCena", "vetoDoJuiz", "boato", "quadro"],
+  /* 03/12 (Pacote H): e A HISTÓRIA — a premissa da quest espera o fim da luta, como o momento. */
+  luta: ["economia", "cidade", "daqui", "mundo", "momento", "quemE", "preco", "nomes", "emCena", "vetoDoJuiz", "boato", "quadro", "premissa"],
   masmorra: ["economia", "cidade", "preco"],
   arredores: ["economia", "cidade", "preco"],
   /* MM18: e a cena em que EU PERGUNTEI. Quem diz a condição não é o App:

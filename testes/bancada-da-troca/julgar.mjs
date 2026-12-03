@@ -232,8 +232,20 @@ export function comparar(f, r) {
   const textoDosCartoes = norm((r.cartoes || []).map((c) => c.texto || "").join(" | "));
   const faltamNoCartao = (Array.isArray(f.cartaoDiz) ? f.cartaoDiz : []).filter((s) => !textoDosCartoes.includes(norm(s)));
   for (const s of faltamNoCartao) motivos.push(`cartaoDiz: esperava «${s}» num cartão`);
+  /* 03/12 (Pacote H do lote da 21.ª): `depoisDaFala` — a linha da mesa com o texto dado entra DEPOIS da fala do
+     jogador no turno medido, e nunca antes; `umaVez` — no máximo uma linha da mesa com o texto dado (o mesmo fato
+     com duas caras é defeito). Leem a tela inteira do turno (r.todas). Só o lote que os declara os usa. */
+  const todas = Array.isArray(r.todas) ? r.todas : [];
+  const iFala = todas.findIndex((m) => m && m.autor === "jogador");
+  const foraDeOrdem = (Array.isArray(f.depoisDaFala) ? f.depoisDaFala : []).filter((s) => {
+    const is = todas.map((m, i) => (m && m.autor === "sistema" && norm(m.texto).includes(norm(s)) ? i : -1)).filter((i) => i >= 0);
+    return !is.length || iFala < 0 || is.some((i) => i < iFala);
+  });
+  for (const s of foraDeOrdem) motivos.push(`depoisDaFala: a linha «${s}» faltou ou veio antes da fala`);
+  const repetidas = (Array.isArray(f.umaVez) ? f.umaVez : []).filter((s) => todas.filter((m) => m && m.autor === "sistema" && norm(m.texto).includes(norm(s))).length > 1);
+  for (const s of repetidas) motivos.push(`umaVez: mais de uma linha da mesa com «${s}»`);
   return {
-    ok: tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !chamouIA && !faltamNoCartao.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
+    ok: tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !chamouIA && !faltamNoCartao.length && !foraDeOrdem.length && !repetidas.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
     deltaTexto: textoDoDelta(obs), motivos,
   };
 }

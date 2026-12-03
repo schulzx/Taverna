@@ -38,7 +38,7 @@
    PURO E DETERMINÍSTICO. Nada de sorte nem relógio; o `null` e o lixo dão
    lista vazia, `null` ou o livro de antes — nunca lançam.
    ============================================================ */
-import { questPorId, estadoDaQuest, oClimaxDaQuest } from "./biblioteca-de-quests.js";
+import { questPorId, estadoDaQuest, oClimaxDaQuest, PAPEIS_DA_QUEST } from "./biblioteca-de-quests.js";
 import { garantirQuestsDaEspinha } from "./motor/quests-do-turno.js";
 import { garantirEsqueleto } from "./esqueleto.js";
 import { garantirHistoria } from "./historia.js";
@@ -245,8 +245,36 @@ export function oPassoDaQuest(ficha, registo, contexto) {
         if (quem && cv) confronto = Object.freeze({ papel: c.hostil, id: String(p.id || ""), nome, quem, covil: Object.freeze(cv) });
       }
     } catch { confronto = null; }
+    /* O ELENCO DA QUEST (03/12, Pacote H do lote da 21.ª, «o balanço conhece a quest»). Na 22.ª sessão,
+       falando com o dono da quest sobre a criança do passo seguinte, o balanço disse «ninguém aqui se chama
+       Nolan» — e o dono negou a quest. Toda a gente da quest (os papéis de pessoa de TODOS os passos, não só
+       os do de agora) é gente que o sistema conhece; `sabido` diz se o herói já sabe dela (já a viu, ou o
+       gancho e o passo de agora a nomeiam); `escondido`, a do vilão que ele ainda não viu (o nome dela não
+       se diz ao Narrador: o gancho já leva a alcunha). E o que a quest conta (`gancho`, `primeira`): a
+       premissa que vai à pauta quando se pergunta por ela ou se fala com a gente dela. */
+    const lidas = new Set(semAc(`${v.gancho || ""} ${v.etapaTexto || ""}`).split(/[^a-z0-9-]+/).filter(Boolean));
+    const elenco = [];
+    for (const [papel, d0] of Object.entries(obj(F.papeis) || {})) {
+      const d = obj(d0);
+      const def = d ? PAPEIS_DA_QUEST[d.de] : null;
+      if (!def || def.tipo !== "pessoa") continue;
+      const pp = obj(papeis[papel]) || {};
+      const nome = String(pp.nome || "").trim();
+      if (!nome || elenco.some((x) => x.nome === nome)) continue;
+      const escondido = doFio(papel) && !viuOPapel(papel);
+      const prim = semAc(nome).split(/[\s,]+/)[0] || "";
+      const rot = v.rotulos && typeof v.rotulos[papel] === "string" ? v.rotulos[papel].trim() : "";
+      elenco.push(Object.freeze({ nome, papel, ...(pp.id ? { id: String(pp.id) } : {}), ...(rot ? { rotulo: rot } : {}),
+        sabido: !escondido && (viuOPapel(papel) || (prim.length >= 3 && lidas.has(prim))), escondido,
+        ...(typeof pp.local === "string" && pp.local.trim() ? { onde: pp.local.trim() } : {}),
+        ...(typeof pp.cidade === "string" && pp.cidade.trim() ? { cidade: pp.cidade.trim() } : {}) }));
+    }
     return Object.freeze({
       quest: F.id, etapa: v.etapa, texto: v.etapaTexto, especie,
+      titulo: typeof v.titulo === "string" ? v.titulo : "",
+      gancho: typeof v.gancho === "string" ? v.gancho : "",
+      primeira: !arr(v.feitas).length,
+      elenco: Object.freeze(elenco),
       /* o passo que vem depois deste (a 21.ª): o que quem o dá sabe */
       depois: typeof v.depoisTexto === "string" ? v.depoisTexto : "",
       escuta: O_PASSO_NO_ORACULO.haOQueOuvir.rx.test(semAc(`${v.etapa} ${v.etapaTexto}`)),
