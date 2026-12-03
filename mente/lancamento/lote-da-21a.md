@@ -78,6 +78,14 @@ pacotes, dois de cada vez:
 defeitos novos apareceu sem IA. O pacote H grava um estado de mundo novo com quest ativa e põe nele as
 frases desta sessão e as irmãs delas.
 
+**O que entrou do segundo passo (03/12):** os três pacotes estão integrados. As bancadas com H e I juntos:
+quest 19/19, carroça 14/14, porta do lugar 27/27, balanço 13/13. O pior pedido inteiro, medido pelo
+`oPedidoDoTurno` de verdade com doze inimigos e 47 mensagens, ia a 95,1 mil caracteres e fica em 81,1 mil
+(a luta de cidade, a cena mais apertada, com cerca de 870 de folga); `TETO_DO_PEDIDO` é catraca. O que cada
+pacote fez está no bloco «o segundo passo» de `mente/diario.md`. **O portão continua sendo a sessão jogada**,
+agora com a quest inteira: o confronto e o dado do «Falar», a escolha final, a escolta que fecha na entrega,
+a pechincha na cidade e na carroça, a noite na estrada.
+
 ## O que fica de fora, e por quê
 
 - Magia em combate, furto, Guilda, segunda quest, celular: não foram jogados na 21.ª; entram na sessão do
