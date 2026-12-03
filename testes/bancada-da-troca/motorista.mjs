@@ -29,6 +29,10 @@ export async function restaurar(pag, porta, estado) {
     await dorme(500);
   }
   await dorme(600);
+  /* 03/12 (Pacote I): o campo aparece antes de o jogo acabar de montar a cena do save; a frase digitada
+     nesse meio se perdia sem linha nenhuma (restauração de 2,0 s e «nada» em série, numa rodada sim e
+     noutra não). Espera-se a mesa quieta, como depois de todo turno. */
+  await esperarFim(pag, { calmo: 3 });
 }
 
 export const ficha = async (pag) => JSON.parse(await pag.avaliar(LER_FICHA));
@@ -46,6 +50,8 @@ export async function esperarFim(pag, { limite = 25000, calmo = 4, passo = 350 }
   while (Date.now() < fim) {
     await dorme(passo);
     const o = JSON.parse(await pag.avaliar(ESTA_OCUPADO));
+    /* 03/12 (Pacote I): um pedido a /api no ar é mesa ocupada — o cartão da frase pode vir depois dele */
+    if (typeof pag.apiNoAr === "function" && pag.apiNoAr() > 0) o.ocupado = true;
     const chave = [o.n, o.cartao, o.pergunta, o.ocupado].join("|");
     if (!o.ocupado && chave === ultima) quietas++; else quietas = 0;
     ultima = chave;
@@ -57,6 +63,15 @@ export async function esperarFim(pag, { limite = 25000, calmo = 4, passo = 350 }
 export async function digitar(pag, frase) {
   const r = await pag.avaliar(ENVIAR_FRASE(frase));
   if (r !== "enviou") throw new Error("não enviou: " + r);
+  /* 03/12 (Pacote I): o clique logo depois do «input» às vezes chega antes de o React ter a frase no estado —
+     o Agir corre com o campo vazio e a frase fica parada na caixa (a espera dava «nada», ou o limite). Quem
+     joga escreve e só depois clica: se a frase ainda está no campo e o turno não partiu, clica-se de novo. */
+  for (let k = 0; k < 3; k++) {
+    await dorme(700);
+    const parada = await pag.avaliar(`(()=>{const ta=document.querySelector("textarea");return !!(ta&&ta.value===${JSON.stringify(frase)}&&!/preparando/.test(document.body.innerText))})()`);
+    if (!parada) return;
+    await pag.avaliar(`(()=>{const b=document.querySelector('button[aria-label="Agir"]');if(b)b.click();return 1})()`);
+  }
 }
 
 export const abrirProposta = async (pag) => JSON.parse(await pag.avaliar(ABRIR_PROPOSTA));

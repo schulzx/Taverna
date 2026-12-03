@@ -48,6 +48,10 @@ export const A_FRASE_DO_SISTEMA = Object.freeze({
     /* o rumo da busca (S7c) e o lugar tocado na planta: a ida, nunca troca */
     rumo: Object.freeze({ fechaLeitura: false, semTroca: true }),
     planta: Object.freeze({ fechaLeitura: false, semTroca: true }),
+    /* 03/12 (Pacote I): a pechincha confirmada no cartão da frase — o dado já rolou pela jogada do botão
+       (pechincharCom); a frase vai ao Narrador com o preço que o dado deixou, e nenhuma porta a relê (nem o
+       momento pede outro dado para a mesma proposta) */
+    pechincha: Object.freeze({ fechaLeitura: true, semTroca: true }),
   }),
   /* o fato da escolha, pela pauta do turno: {texto}, {ganha}, {custa} */
   fato: Object.freeze({

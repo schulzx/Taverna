@@ -21,6 +21,8 @@ import { oOuvido } from "../src/o-ouvido.js";
 import { aRespostaDoMestre, A_REGRA_DO_IMPROVISO } from "../src/a-regra-do-improviso.js";
 import { aIntencaoDaTroca, oVereditoDaTroca, aPortaFinalDaTroca } from "../src/o-veredito-da-troca.js";
 import { compraNaFrase, dadivaNaFrase } from "../src/bolsa-da-frase.js";
+import { TIPOS_MERCADOR, gerarMercador, balcaoDeMantimentos, asBancasAbertas, oBalcaoAberto, AS_BANCAS_ABERTAS } from "../src/mercado.js";
+import { oPrecoDaFrase } from "../src/motor/uma-porta-so.js";
 
 let bons = 0, maus = 0;
 const t = (n, c, extra) => { if (c) { bons++; console.log("  ok  " + n); } else { maus++; console.log("  XX  " + n + (extra ? " — " + extra : "")); } };
@@ -313,6 +315,53 @@ sec("§7 a fiação, lida no App.jsx");
   t("a porta única: o regateio que vai ao dado leva o preço de partida", pd.caminho === "dado" && /Escudo redondo custa ◉ 6/.test(pd.fato || ""), pd.fato);
   const pn = aPortaUnica("Marta, como vai o seu filho?", RETRATO, { aPosse: {}, turno: 2 });
   t("PAR: a conversa sem nada à venda não leva preço", !pn.fato, pn.fato);
+}
+
+sec("§P-I as bancas abertas: uma fonte só, e a cena do ouvido sabe o que cada banca vende (03/12, Pacote I — a 22.ª sessão)");
+{
+  /* a catraca: para cada tipo de banca que o painel abre (TIPOS_MERCADOR, a carroça incluída), o balcão e a
+     casa — a cena do ouvido conhece cada peça e o preço, e a frase que pergunta o preço o recebe do sistema */
+  const KEPLER = { nome: "Kepler IX", porte: "cidade", x: 10, y: 10 };
+  let pecas = 0, sabe = 0, preco = 0;
+  const falhas = [];
+  for (const tp of TIPOS_MERCADOR) {
+    for (let k = 0; k < 4; k++) {
+      const m = gerarMercador({ cidade: tp.id === "ambulante" ? null : KEPLER, semente: `catraca|${tp.id}|${k}`, tipo: tp.id, nivel: 1 + k * 3 });
+      const ret = { lugar: { nome: "", tipo: "" }, pessoas: [], grupo: [], bancas: [{ id: m.id, nome: m.nome, tipo: m.tipo, estoque: m.estoque }], ficha: { moedas: 0, inventario: [] } };
+      const cena = aCenaDoOuvido(ret);
+      const vende = (cena.bancas || []).flatMap((b) => b.vende || []);
+      for (const it of m.estoque) {
+        pecas++;
+        if (vende.some((v) => v.item === it.nome && v.preco === it.preco)) sabe++; else falhas.push(`${tp.id}: ${it.nome} fora da cena`);
+        const pf = oPrecoDaFrase(`quanto custa o ${it.nome.toLowerCase()}?`, cena);
+        if (pf && pf.coisa === it.nome && pf.preco === Math.floor(it.preco)) preco++; else falhas.push(`${tp.id}: «${it.nome}» → ${J(pf)}`);
+      }
+    }
+  }
+  console.log(`      (${pecas} peças em ${TIPOS_MERCADOR.length} tipos de banca: a cena sabe ${sabe}, o preço chega a ${preco})`);
+  t("catraca: toda peça de toda banca que o painel abre está na cena do ouvido, com o preço", pecas > 0 && sabe === pecas, falhas.slice(0, 3).join(" · "));
+  t("catraca: a frase que pergunta o preço de cada peça recebe o preço do sistema", pecas > 0 && preco === pecas, falhas.filter((x) => x.includes("→")).slice(0, 3).join(" · "));
+  /* o balcão e a casa, pelo mesmo caminho */
+  const balc = balcaoDeMantimentos(KEPLER, { dia: 3 }).filter((x) => x && x.nome);
+  const cenaB = aCenaDoOuvido({ lugar: { nome: "", tipo: "" }, pessoas: [], grupo: [], bancas: [{ nome: "Balcão de mantimentos", estoque: balc.map((x) => ({ nome: x.nome, preco: x.preco })) }], ficha: { moedas: 0, inventario: [] } });
+  t("catraca: o balcão de mantimentos — cada mantimento tem o preço na cena", balc.length > 0 && balc.every((x) => { const pf = oPrecoDaFrase(`quanto custa ${x.nome.toLowerCase()}?`, cenaB); return pf && pf.preco === Math.floor(x.preco); }), J(balc.map((x) => x.nome)));
+
+  /* a fonte única: onde o herói está decide quem vende */
+  const lista = [{ id: "a", tipo: "ambulante", nome: "Carroça" }, { id: "f", tipo: "ferreiro", nome: "Ferraria" }, { id: "g", tipo: "geral", nome: "Armazém" }];
+  const ids = (o) => asBancasAbertas(lista, o).map((m) => m.id).join(",");
+  t("na cidade, todas as bancas e o balcão", ids({ naCidade: true }) === "a,f,g" && oBalcaoAberto({ naCidade: true }));
+  t("na estrada, só a carroça — nem as abas da cidade de partida, nem o balcão dela", ids({ naCidade: true, naEstrada: true }) === "a" && !oBalcaoAberto({ naCidade: true, naEstrada: true }));
+  t("na estrada sem carroça, ninguém vende", asBancasAbertas(lista.filter((m) => m.tipo !== "ambulante"), { naEstrada: true }).length === 0);
+  t("fora dos muros, ninguém (as bancas e o balcão ficaram lá dentro)", ids({ naCidade: true, foraDosMuros: true }) === "" && !oBalcaoAberto({ naCidade: true, foraDosMuros: true }));
+  t("na masmorra aberta, ninguém; encerrada, as bancas voltam e o balcão não", ids({ naCidade: true, naMasmorra: true, masmorraAberta: true }) === "" && ids({ naCidade: true, naMasmorra: true }) === "a,f,g" && !oBalcaoAberto({ naCidade: true, naMasmorra: true }));
+  t("defesa: null, lista suja, nada muta", asBancasAbertas(null, null).length === 0 && asBancasAbertas([null, 3, lista[1]], { naCidade: true }).length === 1 && !oBalcaoAberto(null) && Object.isFrozen(AS_BANCAS_ABERTAS.naEstrada));
+  /* a fiação: o painel, a cena do ouvido e o aviso leem a MESMA fonte */
+  const app = ler("../src/App.jsx");
+  t("a fiação: as bancas da cena são as bancas abertas (asBancasAbertas)", /const bancasDaCena = \(\) => \{\s*try \{ return asBancasAbertas\(mercadoAqui, ondeEstaAsBancas\(\)\)/.test(app));
+  t("a fiação: o painel do Mercado lê as bancas e o balcão abertos", app.includes("mercadoAqui={bancasDaCena()} cidadeMercado={cidadeMercado} balcaoAqui={balcaoAbertoAgora()}"));
+  t("a fiação: o aviso «há quem venda por aqui» conta as mesmas bancas", /temBanca: \(\(\) => \{ try \{ return bancasDaCena\(\)\.length > 0 \|\| balcaoAbertoAgora\(\)\.length > 0/.test(app));
+  t("a fiação: a oferta abaixo do preço chega à pechincha do botão (pechinchaDaFrase → pechincharCom)", app.includes("pechincha: pechinchaDaFrase") && /const pechincharPelaFrase = \(p\) => \{[\s\S]{0,700}pechincharCom\(x\.id, \{ devolver: true \}\)/.test(app));
+  t("a fiação: a pergunta do destino é o turno (a escolha pendente, nada ao Narrador)", /rP\.caminho === "pergunta" && rP\.linha\) \{[\s\S]{0,400}escolhaPendenteRef\.current = rP\.escolha;[\s\S]{0,400}salvar\(\{\}\)[\s\S]{0,120}return;/.test(app)); /* e grava: o turno que é a pergunta não passa pelo Narrador, que é quem grava */
 }
 
 console.log("\n" + bons + " ok, " + maus + " XX");

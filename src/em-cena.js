@@ -663,7 +663,10 @@ export function montarEmCena(ctx) {
       if (!nome) continue;
       const nomeada = !!frase && nomeiaACoisa(frase, nome) && !contradiz(frase, nome);
       coisas.push({ tipo: "coisa", nome, preco: Number.isFinite(Number(it.preco)) ? Number(it.preco) : null, moeda, banca: String(b.nome || b.rotulo || ""),
-        chave: `${b.id || b.nome || ""}|${nome}`, aqui: b.tipo === "ambulante" || !!b.aVista || nomeada, nomeada, deOnde: "banca",
+        /* 03/12 (Pacote I, a 22.ª sessão): a mercadoria da carroça é mercadoria como a da loja — à vista
+           quando a frase a nomeia (ou a banca a põe à vista), e não por ser da carroça. Antes o chip «Em cena:»
+           listava o estoque inteiro do ambulante ao lado das pessoas; o que se vende mora no Mercado. */
+        chave: `${b.id || b.nome || ""}|${nome}`, aqui: !!b.aVista || nomeada, nomeada, deOnde: "banca",
         sabe: Number.isFinite(Number(it.preco)) ? [`◉ ${Number(it.preco)}${moeda ? ` ${moeda}` : ""}`] : [] });
     }
   }

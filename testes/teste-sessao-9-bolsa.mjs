@@ -174,9 +174,18 @@ sec("4. o preço da banca chega à pauta, na moeda do mundo (M42–M43)");
     && bolsa.includes('pushMsgs([{ autor: "sistema", texto: falaDaCompra(c) }]);'));
   t("fiação · o balcão sabe das bancas (não veta «isso vende-se nas bancas» o que a banca vende)",
     bolsa.includes("bancas: bancasDaCena() });"));
+  /* MOVIDA (03/12, Pacote I), E O MOTIVO: a regra das bancas da cena saiu do App para o módulo puro
+     (asBancasAbertas, mercado.js), e é ela que o painel, a cena do ouvido e o aviso leem — uma fonte só.
+     A intenção fica, provada agora pela função: nenhuma na masmorra aberta, só a carroça na estrada; e o
+     App lê dela, com os mesmos sinais de onde se está. */
   const cena = corpoDe("const bancasDaCena = () => {", "};");
+  const { asBancasAbertas } = await import(S + "mercado.js");
+  const BANCAS = [{ id: "a", tipo: "ambulante" }, { id: "f", tipo: "ferreiro" }];
   t("fiação · as bancas da cena: nenhuma na masmorra aberta, só a carroça na estrada",
-    cena.includes("masmorraRef.current && !masmorraRef.current.encerrada") && cena.includes('m.tipo === "ambulante"'));
+    cena.includes("asBancasAbertas(mercadoAqui, ondeEstaAsBancas())")
+    && /m = masmorraRef\.current;[\s\S]{0,200}masmorraAberta: !!\(m && !m\.encerrada\)/.test(app)
+    && asBancasAbertas(BANCAS, { naCidade: true, masmorraAberta: true }).length === 0
+    && J(asBancasAbertas(BANCAS, { naCidade: true, naEstrada: true }).map((b) => b.id)) === J(["a"]));
   t("fiação · a criatura à vista vai a lerAgressao em `conhecidas`, só no mesmo trecho",
     /* 13/10 (v9.463): depois de `conhecidas` pode vir `apontado` (a gente que
        a frase aponta); a criatura à vista continua a ir em `conhecidas`. */

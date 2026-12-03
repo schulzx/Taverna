@@ -130,6 +130,51 @@ const CARDEAIS = [
 ];
 const media = (lista, campo) => (lista.length ? lista.reduce((s, c) => s + (Number(c[campo]) || 0), 0) / lista.length : 50);
 
+/* ---------------- O DESTINO RELATIVO (03/12, Pacote I do lote da 21.ª) ----------------
+   A 22.ª sessão jogada (T6, T7): «vou para a cidade mais próxima daqui», «a
+   cidade vizinha, a mais perto que houver» — o resolver não tinha pista para a
+   distância, devolvia «nada», e a prosa inventou a geografia («não há outra
+   cidade na rota», «dois dias de salto»). A distância é do mapa: a estrada que
+   o cartão de partida já conta (`rotas`, os dias) e, sem estrada direta, a
+   posição. Só vale com a cidade de onde se parte (`excluir`, a de agora): a
+   mais perto DE ONDE. Um vencedor é o cartão («é a mais perto, a 2 dias»); o
+   empate é a pergunta de ambiguidade que já existe. `dito`: o porquê que o
+   cartão mostra ({D}: os dias ditos; sem estrada direta, a linha sem dias). */
+export const DESTINO_RELATIVO = Object.freeze({
+  pistas: Object.freeze([
+    Object.freeze({ id: "perto", rx: /\b(mais (proxim\w*|pert\w*)|vizinh\w*|(a|o) proxim[ao]|proxim[ao] (cidade|vila|aldeia|povoado|vilarejo|burgo)|(cidade|vila|aldeia|povoado|vilarejo|burgo)s? proxim\w*|mais a mao|aqui do lado|ao lado daqui)\b/, quer: "min" }),
+    Object.freeze({ id: "longe", rx: /\b(mais (long\w*|distant\w*|afastad\w*|remot\w*))\b/, quer: "max" }),
+  ]),
+  /* o porquê, dito como mesa */
+  /* a distância só fala de CIDADE: a oração nomeia um povoado, ou o adjetivo vem logo depois da preposição
+     («para a mais próxima», «pra vizinha»). «Vou até a taverna mais próxima» é um sítio daqui, não estrada. */
+  assentamento: /\b(cidade|cidades|vila|vilas|aldeia|aldeias|povoado|povoados|vilarejo|vilarejos|burgo|burgos|cidadela|lugarejo|metropole)\b/,
+  semNome: /\b(?:para|pra|ate|rumo a)\s+(?:(?:a|o)\s+)?(?:mais\s+[a-z]+|vizinh[a-z]*|proxim[a-z]*)\b/,
+  dito: Object.freeze({ perto: "é a mais perto, a {D}", pertoSemDias: "é a mais perto", longe: "é a mais longe, a {D}", longeSemDias: "é a mais longe" }),
+  dias: Object.freeze({ um: "1 dia", varios: "{N} dias", menos: "menos de 1 dia" }),
+  pontos: 3,
+  porque: "a distância é do mapa (a estrada e os dias que o cartão de partida já conta), nunca da prosa",
+});
+const diasDitos = (d) => { const D = DESTINO_RELATIVO.dias; const n = Number(d); if (!(n > 0)) return ""; if (n < 1) return D.menos; const r = Math.round(n * 2) / 2; return r === 1 ? D.um : D.varios.replace("{N}", String(r).replace(".", ",")); };
+/* a estrada direta entre duas cidades (nos dois sentidos), como o App a lê */
+export function aEstradaEntre(mapa, de, para) {
+  if (!de || !para) return null;
+  return ((mapa && mapa.rotas) || []).find((r) => r && ((norm(r.de) === norm(de) && norm(r.para) === norm(para)) || (norm(r.de) === norm(para) && norm(r.para) === norm(de)))) || null;
+}
+/* as cidades por distância a partir de `aqui`: [{ cidade, dias, d }] — d é a régua (os dias da estrada; sem estrada direta, a posição, depois de todas as que têm estrada) */
+export function asCidadesPorDistancia(mapa, aqui, alvo) {
+  const de = typeof aqui === "string" ? conhecidas(mapa).find((c) => norm(c.nome) === norm(aqui)) || { nome: aqui } : aqui;
+  if (!de || !de.nome) return [];
+  const lista = (alvo || conhecidas(mapa)).filter((c) => c && c.nome && norm(c.nome) !== norm(de.nome));
+  const comEstrada = lista.map((c) => { const r = aEstradaEntre(mapa, de.nome, c.nome); return { cidade: c, dias: r && Number(r.dias) > 0 ? Number(r.dias) : null }; });
+  const temAlguma = comEstrada.some((x) => x.dias != null);
+  const pos = (c) => (Number.isFinite(Number(c.x)) && Number.isFinite(Number(de.x)) ? Math.hypot(Number(c.x) - Number(de.x), Number(c.y) - Number(de.y)) : null);
+  return comEstrada
+    .map((x) => ({ ...x, d: x.dias != null ? x.dias : temAlguma ? null : pos(x.cidade) }))
+    .filter((x) => x.d != null)
+    .sort((a, b) => a.d - b.d);
+}
+
 /* ---------------- OS CANDIDATOS ----------------
    Só entra o que o jogador PODE conhecer. Devolver uma cidade que ele
    nunca ouviu falar seria o sistema entregando o mapa de graça — e a
@@ -206,6 +251,23 @@ export function resolverLugar(texto, mapa, { extra = [], excluir = "" } = {}) {
     if (!pista.rx.test(t)) continue;
     for (const c of (PISTAS_DE_AQUI.includes(pista.id) ? conta : alvo)) if (pista.casa(c, alvo)) soma(c, 2, pista.id);
   }
+  /* 03/12 (Pacote I): o destino relativo — a mais perto, a mais longe — DE ONDE se parte (DESTINO_RELATIVO) */
+  if (aqui && (DESTINO_RELATIVO.assentamento.test(t) || DESTINO_RELATIVO.semNome.test(t))) {
+    const R = DESTINO_RELATIVO;
+    for (const p of R.pistas) {
+      if (!p.rx.test(t)) continue;
+      /* entre as que a descrição já escolheu («a aldeia mais afastada»: as aldeias), ou entre todas */
+      const melhor = Math.max(0, ...alvo.map((c) => pontos.get(c.nome) || 0));
+      const ord = asCidadesPorDistancia(mapa, aqui, melhor > 0 ? alvo.filter((c) => (pontos.get(c.nome) || 0) === melhor) : alvo);
+      if (!ord.length) break;
+      const alvoD = p.quer === "min" ? ord[0].d : ord[ord.length - 1].d;
+      for (const x of ord.filter((y) => y.d === alvoD)) {
+        const D = diasDitos(x.dias);
+        soma(x.cidade, R.pontos, D ? R.dito[p.id].replace("{D}", D) : R.dito[p.id + "SemDias"]);
+      }
+      break;
+    }
+  }
   /* o que só quem chama sabe: cânone, códex, gente conhecida */
   const extraVale = !onde.comVerbo || DESTINO_NA_ORACAO.lugarDe.test(t);
   for (const e of (extraVale ? extra : null) || []) {
@@ -269,6 +331,33 @@ export function perguntaDeVazio(r, oQueEuDisse = "") {
   if (!r || r.tipo !== "nada") return "";
   const nomes = (r.conhecidas || []).slice(0, 8).map((c) => c.nome);
   return `🧭 Não encontrei "${oQueEuDisse.trim()}" no que você conhece do mundo.${nomes.length ? ` Lugares que você conhece: ${nomes.join(", ")}${(r.conhecidas || []).length > nomes.length ? "…" : ""}.` : ""} Diga o nome, ou uma pista que eu reconheça (a capital, o porto, a cidade do norte).`;
+}
+
+/* ---------------- A PERGUNTA DO DESTINO QUE NÃO SE ACHA (03/12, Pacote I) ----------------
+   «Vou para outra cidade», «partimos para uma vila qualquer»: o movimento com
+   destino de cidade que o resolver não acha nunca fica em silêncio (a 22.ª
+   sessão, T7: nenhuma pergunta, e a prosa inventou a distância). O sistema
+   pergunta, numerado, com as cidades que o herói conhece e os dias de
+   estrada daqui — a resposta é a escolha de sempre (respostaDaEscolha), e o
+   turno é a pergunta: nada vai ao Narrador. */
+export const PERGUNTA_DO_DESTINO = Object.freeze({
+  texto: "🧭 Para qual cidade? Das que você conhece, saindo de {A}:",
+  textoSemOrigem: "🧭 Para qual cidade? Das que você conhece:",
+  linha: "{N}. {C}{D}",
+  comEstrada: " — {D} de estrada",
+  semEstrada: " — sem estrada direta daqui",
+  fecho: "(responda com o número ou o nome)",
+  teto: 8,
+});
+export function aPerguntaDoDestino(mapa, aqui) {
+  const P = PERGUNTA_DO_DESTINO;
+  const todas = conhecidas(mapa).filter((c) => !aqui || norm(c.nome) !== norm(aqui));
+  if (!todas.length) return null;
+  const ord = aqui ? asCidadesPorDistancia(mapa, aqui, todas) : [];
+  const vistos = new Set(ord.map((x) => x.cidade.nome));
+  const lista = [...ord.map((x) => ({ cidade: x.cidade, dias: x.dias })), ...todas.filter((c) => !vistos.has(c.nome)).map((c) => ({ cidade: c, dias: null }))].slice(0, P.teto);
+  const linhas = lista.map((x, i) => P.linha.replace("{N}", String(i + 1)).replace("{C}", x.cidade.nome).replace("{D}", x.dias != null ? P.comEstrada.replace("{D}", diasDitos(x.dias)) : aqui && ((mapa && mapa.rotas) || []).length ? P.semEstrada : ""));
+  return { texto: `${aqui ? P.texto.replace("{A}", aqui) : P.textoSemOrigem}\n${linhas.join("\n")}\n${P.fecho}`, candidatos: lista };
 }
 
 /* A resposta do jogador à pergunta: um número da lista, ou um nome. */

@@ -335,5 +335,53 @@ sec("§6 o verbo de mente: a coisa lembrada é assunto, não troca (03/12, Pacot
   t(`${MENTE.length + 6} casos novos de mente (≥ 6, com os pares)`, MENTE.length >= 6);
 }
 
+sec("§7 a via não é coisa, e a cópula não é o verbo (03/12, Pacote I do lote da 21.ª — a 22.ª sessão, T6 e T13)");
+{
+  /* a mão que anda: o verbo de tomar seguido de uma via (O_OUVIDO.vias) é ir, não troca */
+  const ANDA = [
+    "pego a estrada e sigo para o norte",
+    "tomo o rumo do norte",
+    "pego o caminho de casa",
+    "apanhamos a trilha da serra",
+    "seguimos a estrada velha até o vau",
+    "Chega disso. Pego a estrada e vou embora.",
+  ];
+  for (const f of ANDA) { const o = le(f, ERMO); t(`«${f}» é ir, não troca`, o.familia !== "trocar", `${o.familia}/${o.subtipo} ${o.coisa}`); }
+  /* os pares: a mão que pega uma coisa continua a pegar */
+  const pegaCorda = le("pego a corda", ERMO);
+  t("par: «pego a corda» continua a ser pegar a corda", pegaCorda.familia === "trocar" && pegaCorda.subtipo === "pegar", `${pegaCorda.familia}/${pegaCorda.subtipo}`);
+  const tomaCerveja = le("tomo a cerveja do balcão");
+  t("par: «tomo a cerveja do balcão» não vira ida (cerveja não é via)", tomaCerveja.familia !== "mover", tomaCerveja.familia);
+  const pegaPedra = le("pego a pedra do caminho", ERMO);
+  t("par: «pego a pedra do caminho» é a pedra (a via vem depois da coisa)", pegaPedra.familia === "trocar" && /pedra/.test(String(pegaPedra.coisa)), `${pegaPedra.familia}/${pegaPedra.subtipo} ${pegaPedra.coisa}`);
+  t("as vias e a mão que anda são tabela congelada", Object.isFrozen(O_OUVIDO.vias) && O_OUVIDO.vias.includes("estrada") && Object.isFrozen(O_OUVIDO.maoQueAnda) && Object.isFrozen(O_OUVIDO.copulas));
+  /* a cópula: «é pegar ou largar» é expressão (o infinitivo depois de «é»), não a ação da frase */
+  /* «É pegar ou largar.» sozinha continua lida como pegar sem coisa pelo ouvido (é a única oração); quem a
+     fecha é a porta única: troca sem coisa e sem pessoa não é troca (teste-a-troca-e-a-voz.mjs, §Pacote I) */
+  const exp = le("Quero a espada. É pegar ou largar.");
+  t("«Quero a espada. É pegar ou largar.» quer a espada (a expressão não é a ação)", exp.subtipo !== "pegar" && /espada/.test(String(exp.coisa)), `${exp.familia}/${exp.subtipo} ${exp.coisa}`);
+  const exp2 = le("Ofereço duas moedas pela cerveja. É pegar ou largar.");
+  t("a oferta antes de «é pegar ou largar» é a ação (não o pegar)", exp2.subtipo !== "pegar", `${exp2.familia}/${exp2.subtipo}`);
+  const exp3 = le("o certo era pagar ao Ivo Prado");
+  t("«o certo era pagar» com a cópula não paga", !(exp3.familia === "trocar" && exp3.subtipo === "pagar" && exp3.fechou), `${exp3.familia}/${exp3.subtipo}`);
+  const par1 = le("pego a gazua e largo a corda");
+  t("par: «pego a gazua e largo a corda» é gesto (sem cópula)", par1.familia === "trocar" || par1.familia === "usar", `${par1.familia}/${par1.subtipo}`);
+  const par2 = le("Pago duas moedas ao Ivo Prado");
+  t("par: «Pago duas moedas ao Ivo Prado» paga (maiúscula não é cópula)", par2.familia === "trocar" && par2.subtipo === "pagar", `${par2.familia}/${par2.subtipo}`);
+}
+
+sec("§8 o nome com o prefixo de raridade (03/12, Pacote I): «o machado de guerra» é o «Feroz Machado de Guerra»");
+{
+  const BANCA = Object.freeze({ lugar: "Estrada", tipo: "ermo", pessoas: [], bancas: [{ nome: "Carroça de Arno", vende: [{ item: "Feroz Machado de Guerra", preco: 90 }, { item: "Rúnico Arco Longo", preco: 120 }, { item: "Corda de Cânhamo", preco: 3 }] }], heroi: { moeda: 200, carrega: [], companheiro: null } });
+  const marcaDe = (f) => ligarACena(f, BANCA).marcas.filter((m) => m.tipo === "COISA").map((m) => m.leituras[0].nome);
+  t("«compro o machado de guerra» acha o Feroz Machado de Guerra", marcaDe("compro o machado de guerra").includes("Feroz Machado de Guerra"), J2(marcaDe("compro o machado de guerra")));
+  t("«o arco longo» acha o Rúnico Arco Longo", marcaDe("quanto custa o arco longo?").includes("Rúnico Arco Longo"));
+  t("par: o nome inteiro com o prefixo continua a casar", marcaDe("compro o feroz machado de guerra").includes("Feroz Machado de Guerra"));
+  t("par: «a corda» continua a ser a Corda de Cânhamo (sem prefixo, a cabeça de sempre)", marcaDe("compro a corda").includes("Corda de Cânhamo"));
+  t("par: «guerra» sozinha não é o machado", !marcaDe("falo da guerra no norte").includes("Feroz Machado de Guerra"));
+}
+
+function J2(x) { return JSON.stringify(x); }
+
 console.log("\n" + bons + " ok, " + maus + " XX");
 process.exit(maus ? 1 : 0);

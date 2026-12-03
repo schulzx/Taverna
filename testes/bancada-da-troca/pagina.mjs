@@ -51,8 +51,13 @@ export const LER_PERGUNTA = R`(()=>{const t=document.body.innerText;const f=wind
 const resto=t.slice(i+f.length);const m=resto.match(/([^\n]*[?])\s*\n?\s*1[.] [^\n]*(\n[^\n]*[0-9][.] [^\n]*)*/);return JSON.stringify(m?m[0].replace(/\n+/g," / ").slice(0,400):null)})()`;
 
 export const ESTA_OCUPADO = R`(()=>{const t=document.body.innerText;const s=JSON.parse(localStorage.getItem(${JSON.stringify(CHAVE_DO_SAVE)})||"{}");
-const c=${MOMENTOS}.length>0;const f=window.__FR||"";const i=f?t.lastIndexOf(f):-1;const perg=i>=0&&/[?]\s*\n?\s*1[.] /.test(t.slice(i+f.length));
-return JSON.stringify({ocupado:/preparando/.test(t),n:(s.mensagens||[]).length,cartao:c,pergunta:perg})})()`;
+const c=${MOMENTOS}.map(e=>e.innerText.slice(0,80)).join("¦");const f=window.__FR||"";const i=f?t.lastIndexOf(f):-1;const perg=i>=0&&/[?]\s*\n?\s*1[.] /.test(t.slice(i+f.length));
+const ta=document.querySelector("textarea");const naoPartiu=!!(f&&ta&&ta.value===f);
+return JSON.stringify({ocupado:/preparando/.test(t)||naoPartiu,n:(s.mensagens||[]).length,cartao:c,pergunta:perg})})()`;
+/* 03/12 (Pacote I): o cartão entra na chave pelo TEXTO, e não por existir — na estrada o cartão «Seguir para…»
+   já estava na mesa, e o cartão novo da frase, que chega segundos depois do clique, não mudava a chave: a
+   espera dava a mesa por quieta antes da hora e a bancada lia «nada». E a frase ainda no campo é turno que não
+   partiu (mesa ocupada). */
 
 export const ENVIAR_FRASE = (frase) => R`(()=>{const ta=document.querySelector("textarea");if(!ta)return "sem campo";
 window.__FR=${JSON.stringify(frase)};

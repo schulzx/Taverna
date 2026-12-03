@@ -613,3 +613,35 @@ export function faltaComidaParaPartir(suprimentos, bocas, diasDeViagem = 1) {
       + (longa ? ` A rota leva ${rota} dia(s) — o resto sai do caminho.` : ""),
   };
 }
+
+/* ============================================================
+   AS BANCAS ABERTAS (03/12, Pacote I do lote da 21.ª — a 22.ª sessão)
+   Uma fonte só para «quem vende aqui, agora». Na estrada o painel do
+   Mercado mostrava as abas da cidade de partida (Kepler IX) e o balcão de
+   mantimentos dela, a cena do ouvido não as tinha, e a frase que comprava o
+   que a tela anunciava ouvia «ninguém aqui vende». Agora o painel, a cena
+   do ouvido, a pauta e o aviso «há quem venda por aqui» leem esta função:
+     · na masmorra aberta, ninguém;
+     · na estrada, só quem anda com a estrada (a carroça do ambulante);
+     · fora dos muros (o sítio «perto» da cidade), ninguém — as bancas e o
+       balcão ficaram lá dentro;
+     · na cidade, todas, e o balcão.
+   `onde`: { naCidade, naEstrada, naMasmorra, masmorraAberta, foraDosMuros }.
+   ============================================================ */
+export const AS_BANCAS_ABERTAS = Object.freeze({
+  /* os tipos de banca que andam com a estrada (TIPOS_MERCADOR) */
+  naEstrada: Object.freeze(["ambulante"]),
+});
+export function asBancasAbertas(lista, onde) {
+  const o = onde && typeof onde === "object" ? onde : {};   // `= {}` não cobre null
+  const l = Array.isArray(lista) ? lista.filter((m) => m && typeof m === "object") : [];
+  if (o.masmorraAberta) return [];
+  if (o.naEstrada) return l.filter((m) => AS_BANCAS_ABERTAS.naEstrada.includes(m.tipo));
+  if (o.foraDosMuros || !o.naCidade) return [];
+  return l;
+}
+/* o balcão de mantimentos é da cidade: dentro dos muros, sem estrada nem masmorra */
+export function oBalcaoAberto(onde) {
+  const o = onde && typeof onde === "object" ? onde : {};
+  return !!(o.naCidade && !o.naEstrada && !o.naMasmorra && !o.masmorraAberta && !o.foraDosMuros);
+}

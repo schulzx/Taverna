@@ -103,7 +103,10 @@ console.log("\n[a fiação no App]");
 const app = fs.readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
 const ag = app.indexOf("const agirInterno = (texto) => {");
 const iBolsa = app.indexOf("registarABolsaDaFrase(acao);", ag);
-const iSinais = app.indexOf("const sinais = sinaisDoTurno(acao);", ag);
+/* MOVIDA (03/12, Pacote I), E O MOTIVO: a leitura crua dos sinais passou a chamar-se `sinais0` — a frase do
+   sistema com a leitura fechada (a pechincha já rolada no cartão) tira-lhe o desafio, a pergunta à sorte e a
+   procura antes do despachante. A âncora é a mesma linha (a primeira leitura dos sinais); a ordem provada também. */
+const iSinais = app.indexOf("const sinais0 = sinaisDoTurno(acao);", ag);
 ok(ag > 0 && iBolsa > ag && iBolsa < iSinais, "a bolsa da frase corre antes do despachante (antes de o oráculo ganhar o turno)");
 ok(/calou\("a bolsa da frase"/.test(app) && /calou\("a compra da frase"/.test(app) && /calou\("a dádiva da frase"/.test(app), "toda a fiação cala");
 // retirada (trilha A, 29/10): «o veto viaja na secção naoPode da pauta» — a pauta do turno mudou-se para src/motor/pauta-do-turno.js (aPautaDoTurno), e o App já não tem este texto; é a mesma pauta à letra, provada byte a byte contra o recorte do App em teste-motor-pauta-do-turno.mjs (275 casos), e o texto do motor não se lê (teste-assercoes-de-texto).

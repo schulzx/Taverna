@@ -142,7 +142,9 @@ sec("§6 a palavra do herói entra no caderno pela frase dele");
   t("o App importa sementeDaPalavra", /import \{[^}]*\bsementeDaPalavra\b[^}]*\} from "\.\/palavra-dada\.js";/.test(APP));
   const ag = corpo("  const agirInterno = (texto) => {", "\n  const ");
   const iB = ag.indexOf('calou("a bolsa da frase", e)'), iP = ag.indexOf("const sp = sementeDaPalavra(acao,");
-  t("depois da bolsa da frase, antes de qualquer porta (corre em qualquer modo)", iB > 0 && iP > iB && iP < ag.indexOf("const sinais = sinaisDoTurno(acao);"));
+  /* MOVIDA (03/12, Pacote I), E O MOTIVO: a leitura crua dos sinais chama-se agora `sinais0` (a frase do sistema
+     com a leitura fechada tira-lhe as portas que decidem de novo); é a mesma linha, e a ordem é a mesma */
+  t("depois da bolsa da frase, antes de qualquer porta (corre em qualquer modo)", iB > 0 && iP > iB && iP < ag.indexOf("const sinais0 = sinaisDoTurno(acao);"));
   t("com quem está em cena e o grupo, e guardada no prometidoRef", /sementeDaPalavra\(acao, \{ presentes: aquiP, grupo: pP\.grupo \|\| \[\] \}\)/.test(ag) && /if \(sp\) prometidoRef\.current = guardarSementes\(prometidoRef\.current, \[sp\]\)\.estado;/.test(ag));
   t("o comando de teste («/…») não promete nada", /if \(!acao\.startsWith\("\/"\)\) \{\s*const pP = /.test(ag));
   t("em calou", /calou\("NE4 · a palavra do herói", e\)/.test(ag));

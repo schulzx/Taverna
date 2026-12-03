@@ -1,0 +1,170 @@
+{
+ "nota": "03/12 (o lote da 21.ª sessão, Pacote I — a frase que a porta não lê; a 22.ª sessão jogada, T13): frases NOVAS, escritas para o estado «carroca» (fazer-estado-carroca.mjs: a carroça do ambulante cruzou a estrada de Rio do Martelo para Pedra do Rei, pelos botões do jogo) e não copiadas de sessão nenhuma. A classe: a carroça da estrada é banca como qualquer outra — a cena do ouvido conhece o que ela vende e o preço (mercado.js#asBancasAbertas, uma fonte só com o painel); a oferta abaixo do preço é a pechincha do botão, com o veredito antes do clique (uma-porta-so.js#aOfertaDaFrase, o cartão «Pechinchar»); a compra pelo nome abre o cartão de compra; a pergunta de preço leva o preço do sistema à pauta; e o que só a cidade vende (o balcão de mantimentos) não está aberto na estrada. O cartão fechado mostra o verbo e o preço (cartaoDiz); a oferta, o dado e a chance estão nas linhas dele, provadas em teste-a-troca-e-a-voz.mjs. O clique parte o turno (o Narrador narra a pechincha), e o «pago dez» da oferta não sai da bolsa (CA01, naoDiz).",
+ "frases": [
+  {
+   "id": "CA01",
+   "estado": "carroca",
+   "frase": "só pago dez moedas pelo antídoto",
+   "tipo": "cartao",
+   "ficha": {},
+   "cartaoDiz": [
+    "Pechinchar Antídoto"
+   ],
+   "naoDiz": [
+    "◉ −10"
+   ]
+  },
+  {
+   "id": "CA02",
+   "estado": "carroca",
+   "frase": "faço a soqueira cravada por dez?",
+   "tipo": "cartao",
+   "ficha": {},
+   "cartaoDiz": [
+    "Pechinchar Soqueira Cravada"
+   ]
+  },
+  {
+   "id": "CA03",
+   "estado": "carroca",
+   "frase": "me faz um desconto na vela que não derrete?",
+   "tipo": "cartao",
+   "ficha": {},
+   "cartaoDiz": [
+    "Pechinchar Vela que não derrete"
+   ]
+  },
+  {
+   "id": "CA04",
+   "estado": "carroca",
+   "frase": "Quero a poção de cura pequena, mas só pago cinco moedas por ela. É pegar ou largar.",
+   "tipo": "cartao",
+   "ficha": {},
+   "cartaoDiz": [
+    "Pechinchar Poção de Cura Pequena"
+   ]
+  },
+  {
+   "id": "CA05",
+   "estado": "carroca",
+   "frase": "Ofereço vinte moedas pela vela que não derrete",
+   "tipo": "cartao",
+   "ficha": {},
+   "cartaoDiz": [
+    "Pechinchar Vela que não derrete"
+   ]
+  },
+  {
+   "id": "CA06",
+   "estado": "carroca",
+   "frase": "leva o antídoto pela metade?",
+   "tipo": "cartao",
+   "ficha": {},
+   "cartaoDiz": [
+    "Pechinchar Antídoto"
+   ]
+  },
+  {
+   "id": "CA07",
+   "estado": "carroca",
+   "frase": "compro o antídoto",
+   "tipo": "cartao",
+   "ficha": null,
+   "cartaoDiz": [
+    "Comprar Antídoto"
+   ]
+  },
+  {
+   "id": "CA08",
+   "estado": "carroca",
+   "frase": "quero comprar a poção de cura pequena",
+   "tipo": "cartao",
+   "ficha": null,
+   "cartaoDiz": [
+    "Comprar Poção de Cura Pequena"
+   ]
+  },
+  {
+   "id": "CA09",
+   "estado": "carroca",
+   "frase": "quanto custa a vela que não derrete?",
+   "tipo": [
+    "nada",
+    "cartao"
+   ],
+   "ficha": {},
+   "pauta": [
+    "Vela que não derrete custa ◉"
+   ]
+  },
+  {
+   "id": "CA10",
+   "estado": "carroca",
+   "frase": "olho a soqueira cravada de perto e pergunto o preço ao carroceiro",
+   "tipo": [
+    "nada",
+    "cartao"
+   ],
+   "ficha": {},
+   "pauta": [
+    "Soqueira Cravada custa ◉"
+   ]
+  },
+  {
+   "id": "CA11",
+   "estado": "carroca",
+   "frase": "É pegar ou largar.",
+   "tipo": [
+    "nada",
+    "dado"
+   ],
+   "ficha": {},
+   "naoDiz": [
+    "Não há"
+   ]
+  },
+  {
+   "id": "CA12",
+   "estado": "carroca",
+   "frase": "Pego a estrada e sigo viagem sem comprar nada.",
+   "tipo": [
+    "nada",
+    "viagem"
+   ],
+   "ficha": {},
+   "naoDiz": [
+    "Não há",
+    "Pechinchar"
+   ]
+  },
+  {
+   "id": "CA13",
+   "estado": "carroca",
+   "frase": "compro duas rações de viagem",
+   "tipo": [
+    "nega",
+    "nada",
+    "pergunta"
+   ],
+   "ficha": {},
+   "naoDiz": [
+    "Comprar Ração",
+    "Comprar 2"
+   ]
+  },
+  {
+   "id": "CA14",
+   "estado": "carroca",
+   "frase": "compro o antídoto por quarenta e sete moedas",
+   "tipo": [
+    "cartao",
+    "aplica",
+    "nega"
+   ],
+   "ficha": null,
+   "naoDiz": [
+    "Pechinchar"
+   ]
+  }
+ ]
+}

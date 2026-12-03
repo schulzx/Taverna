@@ -35,6 +35,11 @@
         (`fato`: a chave de `oEnvelopeDoCaminho` e os dados). A frase segue
         para o turno: a recusa não engole o turno (a lição de «O TURNO NÃO
         MORRE AQUI», App.jsx).
+     2b. «pergunta» — (03/12, Pacote I) o destino de cidade que o mapa não
+        decide: o empate da descrição ou a cidade que não se acha. A linha é a
+        pergunta numerada (com as cidades que o herói conhece e os dias), e
+        `escolha` ({ candidatos, oQueDisse }) é a escolha pendente que o App
+        guarda: o turno é a pergunta, e nada vai ao Narrador.
      3. null — não é movimento («volto ao assunto», «vou pensar», «sigo o
         conselho dela», virar-se para alguém): a cascata segue como se esta
         porta não existisse.
@@ -53,7 +58,8 @@
    desde o ponto certo. Nenhum campo novo, nenhum campo mudado de forma.
 
      aPortaDoLugar({ frase, lugar }) → null | {
-       caminho: "cartao" | "recusa",
+       caminho: "cartao" | "recusa" | "pergunta",
+       escolha: { candidatos, oQueDisse } | null,   // só na pergunta
        tipo: "viagem" | "volta" | "seguir" | "sono" | "ausente" | "rumo",
        leitura: { …a leitura do cartão (aPropostaDaFrase) } | null,
        linha: "…a linha da tela" | "",
@@ -66,7 +72,7 @@
    Puro, determinístico, sem React. Provado em testes/teste-a-porta-do-lugar.mjs.
    ============================================================ */
 import { oOuvido, asAcoesDaFrase } from "../o-ouvido.js";
-import { resolverLugar, DESTINO_NA_ORACAO } from "../resolver.js";
+import { resolverLugar, DESTINO_NA_ORACAO, perguntaDeAmbiguidade, perguntaDeVaguidade, aPerguntaDoDestino } from "../resolver.js";
 import { NAO_E_PARTIDA, VOLTA_TEM_DESTINO, cidadeEhDestino, cidadeDeOrigem, pontoDoHeroi } from "../rastro.js";
 import { tempoDoAvanco, progressoDaViagem, ESTADOS, HORAS_MARCHA_POR_DIA } from "../viagem.js";
 import { DESCANSO_DA_FRASE, descansoDaFrase } from "../descanso.js";
@@ -85,7 +91,7 @@ const palavras = (t) => sem(t).split(/[^a-z0-9-]+/).filter(Boolean);
 /* ---------------- a tabela ---------------- */
 export const A_PORTA_DO_LUGAR = Object.freeze({
   /* as três saídas (a terceira é null: não é movimento) */
-  caminhos: Object.freeze(["cartao", "recusa"]),
+  caminhos: Object.freeze(["cartao", "recusa", "pergunta"]),
   /* a família do ouvido que move, e a que para no lugar */
   familiaQueMove: "mover",
   familiaQueFica: "esperar",
@@ -122,6 +128,10 @@ export const A_PORTA_DO_LUGAR = Object.freeze({
     norte: "fica ao norte", sul: "fica ao sul", leste: "fica a leste", oeste: "fica a oeste",
   }),
   porqueCalado: Object.freeze(["pelo nome"]),
+  /* 03/12 (Pacote I): o para-onde da oração é um povoado («para a cidade…», «até uma vila», «para outra
+     aldeia») — o movimento que precisa de uma cidade e, sem ela achada, pergunta. «Para a taverna da
+     cidade» não: o para-onde é a taverna (um sítio daqui, das outras portas). */
+  destinoDeCidade: /\b(?:para|pra|ate|a|ao|rumo a)\s+(?:(?:a|o|uma|um|outra|outro|alguma|algum|qualquer|essa|esta|aquela|nossa|minha)\s+)?(?:outra\s+)?(?:cidade|vila|aldeia|povoado|vilarejo|burgo|cidadela|lugarejo)\b/,
   /* as linhas da tela e do cartão — {D} a origem, {P} o destino da estrada,
      {X} o lugar que a frase pediu, {H} a estrada andada, {N} quem se leva */
   linhas: Object.freeze({
@@ -386,12 +396,22 @@ export function aPortaDoLugar(entrada) {
     }
 
     /* 4. NA CIDADE: a cidade por descrição vira o cartão «Partir para X» */
+    /* 03/12 (Pacote I, a 22.ª sessão, T7): e a descrição relativa («a mais perto», «a vizinha») se resolve
+       pelo mapa (DESTINO_RELATIVO, resolver.js); o empate é a pergunta numerada de sempre; e o destino de
+       cidade que o resolver não acha pergunta, com as cidades que o herói conhece e os dias (o turno é a
+       pergunta, e nada vai ao Narrador). O sítio daqui, a pessoa e o resto ficam com as outras portas. */
     for (const a of move) {
       if (!DESTINO_NA_ORACAO.verbo.test(sem(a.trecho))) continue;
       let r = null;
       try { r = resolverLugar(a.trecho, L.mapa, { extra: arr(L.extra), excluir: L.cidade }); } catch { r = null; }
-      if (!r || r.naoParte || r.tipo !== "achei") continue;
-      return oCartaoDaPartidaInferida(r, frase);
+      if (!r || r.naoParte) continue;
+      if (r.tipo === "achei") return oCartaoDaPartidaInferida(r, frase);
+      if (r.tipo === "ambiguo") return aPergunta(perguntaDeAmbiguidade(r, frase), r.candidatos, frase, "a descrição serve a mais de uma cidade: escolher é do jogador");
+      if (!P.destinoDeCidade.test(sem(a.trecho))) continue;
+      if (r.tipo === "vago") return aPergunta(perguntaDeVaguidade(r, frase), null, frase, "a descrição é vaga demais para uma lista");
+      let pq = null;
+      try { pq = aPerguntaDoDestino(L.mapa, L.cidade); } catch { pq = null; }
+      if (pq) return aPergunta(pq.texto, pq.candidatos, frase, "o destino de cidade que o mapa não acha: o sistema pergunta, nunca o silêncio");
     }
     return null;
   } catch {
@@ -407,6 +427,12 @@ export function oCartaoDaPartidaInferida(r, frase) {
   const ditos = arr(r.escolha.porque).filter((x) => !P.porqueCalado.includes(x)).map((x) => P.porqueDito[x] || limpo(x)).filter(Boolean);
   const linhas = ditos.length ? [tpl(P.linhas.descrito, { R: [...new Set(ditos)].join(", ") })] : [];
   return { caminho: "cartao", tipo: "viagem", leitura: { frase: limpo(frase), viagem: { destino: r.escolha.cidade.nome, linhas, inferida: true, pelaPorta: true } }, linha: "", fato: null, porque: "a cidade achada por descrição não parte sem o clique" };
+}
+
+/* a pergunta do destino: a linha da tela e a escolha pendente (o App a guarda; a resposta é respostaDaEscolha) */
+function aPergunta(linha, candidatos, frase, porque) {
+  if (!limpo(linha)) return null;
+  return { caminho: "pergunta", tipo: "destino", leitura: null, linha, escolha: arr(candidatos).length ? { candidatos: arr(candidatos), oQueDisse: limpo(frase) } : null, fato: null, porque };
 }
 
 function seguir(j, frase) {

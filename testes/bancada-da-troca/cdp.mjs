@@ -12,6 +12,9 @@ export async function abrirPagina(portaCdp) {
   const consoleLog = []; /* { tipo, texto, t } */
   const rede = []; /* { url, metodo } só do que sai da página */
   const esperando = [];
+  /* 03/12 (Pacote I): os pedidos a /api ainda sem resposta — a mesa não está quieta enquanto um deles
+     estiver no ar (o cartão pode chegar depois dele, e a bancada lia «nada» antes da hora) */
+  const apiNoAr = new Set();
   ws.onmessage = (m) => {
     const d = JSON.parse(m.data);
     if (d.id && pend.has(d.id)) { pend.get(d.id)(d); pend.delete(d.id); return; }
@@ -22,6 +25,9 @@ export async function abrirPagina(portaCdp) {
       consoleLog.push({ tipo: "excecao", texto: JSON.stringify((d.params.exceptionDetails.exception || {}).description || d.params.exceptionDetails.text).slice(0, 400), t: Date.now() });
     } else if (d.method === "Network.requestWillBeSent") {
       rede.push({ url: d.params.request.url, metodo: d.params.request.method, t: Date.now() });
+      if (/\/api\//.test(d.params.request.url)) apiNoAr.add(d.params.requestId);
+    } else if (d.method === "Network.loadingFinished" || d.method === "Network.loadingFailed") {
+      apiNoAr.delete(d.params.requestId);
     } else if (d.method === "Page.loadEventFired") {
       for (const f of esperando.splice(0)) f();
     }
@@ -42,12 +48,14 @@ export async function abrirPagina(portaCdp) {
     return r.result.value;
   };
   const navegar = async (url) => {
+    apiNoAr.clear(); /* a página que sai leva os pedidos dela */
     const carregou = new Promise((ok) => esperando.push(ok));
     await enviar("Page.navigate", { url });
     await Promise.race([carregou, dorme(30000)]);
   };
   return {
     avaliar, navegar, enviar, consoleLog, rede,
+    apiNoAr: () => apiNoAr.size,
     scriptNoCarregar: (fonte) => enviar("Page.addScriptToEvaluateOnNewDocument", { source: fonte }),
     fechar: () => { try { ws.close(); } catch { /* nada */ } },
   };

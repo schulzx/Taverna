@@ -20,7 +20,11 @@
    §8 (Pacote G) o preço que o dado do regateio deixou é o preço da pauta;
    §9 (Pacote G) a condição e a classe ditas de uma pessoa saem no gênero dela.
    ============================================================ */
-import { aPortaUnica, oPrecoDaFrase, oFatoDoPreco, oPrecoQueODadoDeixou, UMA_PORTA_SO } from "../src/motor/uma-porta-so.js";
+import { aPortaUnica, oPrecoDaFrase, oFatoDoPreco, oPrecoQueODadoDeixou, UMA_PORTA_SO, aOfertaDaFrase } from "../src/motor/uma-porta-so.js";
+import { aPropostaDaFrase, A_PROPOSTA_DA_FRASE } from "../src/motor/a-proposta-da-frase.js";
+const J = (x) => JSON.stringify(x);
+import { aFichaDoSistema, oQueAFichaFecha, aFichaNaVez } from "../src/a-frase-do-sistema.js";
+import { oQueFaltaDebitar } from "../src/cobranca.js";
 import { condicaoNoGenero, CONDICAO_NO_GENERO, listaCondicoes } from "../src/condicoes.js";
 import { oCorpoNoRelogio } from "../src/motor/tempo-do-turno.js";
 import { aCenaDoOuvido } from "../src/motor/a-cena-do-ouvido.js";
@@ -356,6 +360,73 @@ sec("§9 o gênero na luta e no corpo: a condição e a classe ditas de uma pess
   t("a fiação: os selos do estado e a lista de condições do App dizem o par", /texto: condicaoNoGenero\(c\.nome, pers\.genero\)/.test(app) && /condicaoNoGenero\(c\.nome, personagem\.genero\)/.test(app));
   t("a fiação: «Agora mesmo» da ficha diz o par", /condicaoNoGenero\(c\.nome, p\.genero\)/.test(ficha));
   t("a fiação: a legenda da luta diz a classe no gênero (heroína e companheiros)", /legendaDe = \(e\) => \[classeNoGenero\(e\.classe, e\.genero\)/.test(luta));
+}
+
+sec("Pacote I (03/12, a 22.ª sessão) — a troca sem nada não é troca, e o regateio por frase é a pechincha do jogo");
+{
+  const RET = { lugar: { nome: "", tipo: "" }, pessoas: [], grupo: [{ nome: "Bryna" }],
+    bancas: [{ id: "amb1", nome: "Carroça de Arno", tipo: "ambulante", estoque: [{ nome: "Elixir de Presença", preco: 140 }, { nome: "Feroz Machado de Guerra", preco: 90 }] }],
+    ficha: { moedas: 50, inventario: ["Cajado"] } };
+  const CH = { bonus: 2, dificuldade: 12, baixa: 50, ganho: 10, ofende: 20, perda: 10 };
+  const aceita = { pechincha: () => ({ ok: true, id: "amb1", chances: CH }) };
+  const jaOuviu = { pechincha: (dono) => ({ ok: false, linha: `⛔ ${dono} já ouviu a sua proposta hoje.` }) };
+  const semBanca = { pechincha: () => null };
+  const P = (f, c = aceita) => aPortaUnica(f, RET, c);
+  /* T6/T13: o gesto de tomar sem coisa, sem moeda e sem pessoa não é troca — não há «não há isso aqui» */
+  for (const f of ["É pegar ou largar.", "Pego a estrada e vou para a cidade mais próxima daqui.", "pego e sigo", "Pegamos o caminho de volta."]) {
+    const r = P(f, {});
+    t(`«${f}» não abre troca nem recusa de «não há»`, !r.troca && r.caminho == null && !(r.veredito && /Não há/.test(String(r.veredito.linha))), `${r.caminho} ${r.veredito && r.veredito.linha}`);
+  }
+  const corda = aPortaUnica("pego a corda", { ...RET, bancas: [] }, {});
+  t("par: «pego a corda» sem corda nenhuma continua a dizer que não há", corda.caminho === "nao" && /corda/.test(String(corda.veredito && corda.veredito.linha)), `${corda.caminho} ${corda.veredito && corda.veredito.linha}`);
+  const daBanca = P("pego o elixir de presença", {});
+  t("par: «pego o elixir de presença» da banca: só sai pago", daBanca.caminho === "nao", `${daBanca.caminho}`);
+  t("a tabela do gesto sem nada é congelada", Object.isFrozen(UMA_PORTA_SO.semNadaNaoETroca) && UMA_PORTA_SO.semNadaNaoETroca.includes("pegar"));
+
+  /* a oferta abaixo do preço abre o cartão da pechincha (a jogada do botão), com o preço de tabela como fato */
+  const OFERTAS = [
+    ["Quero o Elixir de Presença, mas só pago cinco moedas por ele. É pegar ou largar.", "Elixir de Presença", 5],
+    ["só pago cinco pelo machado de guerra", "Feroz Machado de Guerra", 5],
+    ["faço o machado de guerra por dez", "Feroz Machado de Guerra", 10],
+    ["leva o machado pela metade?", "Feroz Machado de Guerra", 45],
+    ["Dou vinte moedas pelo machado de guerra", "Feroz Machado de Guerra", 20],
+    ["me faz um desconto no elixir?", "Elixir de Presença", null],
+  ];
+  for (const [f, coisa, oferta] of OFERTAS) {
+    const r = P(f);
+    const pe = r.cartao && r.cartao.leitura && r.cartao.leitura.pechincha;
+    t(`«${f}» → o cartão «Pechinchar ${coisa}» (oferta ${oferta == null ? "sem número" : "◉ " + oferta})`, r.caminho === "cartao" && r.cartao.tipo === "pechincha" && pe && pe.coisa === coisa && pe.oferta === oferta && pe.id === "amb1", `${r.caminho} ${J(pe)}`);
+  }
+  const rC = P(OFERTAS[1][0]);
+  t("o cartão leva o preço de tabela como fato (o número de partida é do sistema)", /custa ◉ 90/.test(String(rC.fato)) && !/não baixa/.test(String(rC.fato)), rC.fato);
+  const prop = aPropostaDaFrase({ frase: rC.frase, ...rC.cartao.leitura }, {});
+  t("o veredito antes do clique: o preço, a oferta, o dado e a chance (as do botão)", prop && prop.verbo === "Pechinchar Feroz Machado de Guerra" && prop.confirmar === "Pechinchar" && prop.linhas[0] === "Carroça de Arno pede ◉ 90; você oferece ◉ 5" && prop.linhas[1] === "Persuasão · d20+2 contra 12" && /50% de baixar 10% ou mais · 20% de se ofender: o preço sobe 10%/.test(prop.linhas[2]), J(prop && prop.linhas));
+  t("o cartão da pechincha é da tabela da proposta (ordem, glifo, verbo, botão)", A_PROPOSTA_DA_FRASE.ordem.includes("pechincha") && A_PROPOSTA_DA_FRASE.glifo.pechincha === "bolsa" && A_PROPOSTA_DA_FRASE.confirmar.pechincha === "Pechinchar");
+  /* onde não há pechincha possível: a linha diz, e o preço fica (a conversa não baixa) */
+  const rJ = P(OFERTAS[1][0], jaOuviu);
+  t("a banca que já ouviu a proposta hoje: a linha, e o preço com «a conversa não baixa»", rJ.caminho === "nao" && /já ouviu a sua proposta hoje/.test(String(rJ.veredito && rJ.veredito.linha)) && /não baixa/.test(String(rJ.veredito && rJ.veredito.fato)), `${rJ.caminho} ${J(rJ.veredito && { l: rJ.veredito.linha, f: rJ.veredito.fato })}`);
+  /* sem pechincha de banca (o balcão, a casa) ou sem o App: o caminho de antes */
+  const rS = P(OFERTAS[0][0], semBanca);
+  t("sem banca que pechinche: o caminho de antes (o dado da conversa, com o preço)", rS.caminho === "dado" && /custa ◉ 140/.test(String(rS.fato)), `${rS.caminho} ${rS.fato}`);
+  const rV = P(OFERTAS[0][0], {});
+  t("sem o App (a suíte antiga): o mesmo caminho de antes", rV.caminho === "dado");
+  /* os pares: o que não é oferta abaixo do preço não abre pechincha */
+  for (const f of ["quanto custa o machado de guerra?", "compro o machado de guerra", "compro 2 elixires de presença", "compro o machado de guerra por noventa", "lembro que paguei cinco pelo machado de guerra"]) {
+    const r = P(f);
+    t(`par: «${f}» não abre pechincha`, !(r.cartao && r.cartao.tipo === "pechincha"), `${r.caminho} ${r.cartao && r.cartao.tipo}`);
+  }
+  t("aOfertaDaFrase: a quantia abaixo do preço, a metade, a palavra; nada sem oferta", aOfertaDaFrase("só pago cinco pelo machado de guerra", aCenaDoOuvido(RET)).oferta === 5 && aOfertaDaFrase("leva o machado pela metade?", aCenaDoOuvido(RET)).oferta === 45 && aOfertaDaFrase("quanto custa o machado?", aCenaDoOuvido(RET)) === null);
+  t("determinismo: a mesma oferta, o mesmo cartão", J(P(OFERTAS[2][0])) === J(P(OFERTAS[2][0])));
+  /* o clique: a frase vai ao turno com a leitura fechada, e a oferta não é pagamento */
+  const fichaP = aFichaDoSistema("pechincha", "só pago dez moedas pelo antídoto", { pauta: { fato: ["x"] } });
+  t("a ficha da pechincha fecha a leitura e a troca (nenhuma porta relê a proposta)", oQueAFichaFecha(fichaP).leitura && oQueAFichaFecha(fichaP).troca && aFichaNaVez(fichaP, "Só pago dez moedas pelo antídoto"));
+  const envP = "[PECHINCHA — JÁ RESOLVIDA PELO SISTEMA] Regateei com a Carroça e não se mexeu.";
+  const deb = oQueFaltaDebitar("", {}, { bolsa: 50, envelopes: envP, pedido: "só pago dez moedas pelo antídoto", soOPedido: true });
+  const debSem = oQueFaltaDebitar("", {}, { bolsa: 50, envelopes: "", pedido: "pago dez moedas ao guarda", soOPedido: true });
+  t("o «pago dez» da oferta pechinchada não sai da bolsa; o «pago dez ao guarda» continua a sair", deb.moedas === 0 && debSem.moedas === 10, `${deb.moedas} / ${debSem.moedas}`);
+  const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
+  t("a fiação: a frase fechada não abre o desafio, a pergunta à sorte nem a procura", /oQueAFichaFecha\(fS\)\.leitura \? \{ \.\.\.sinais0, ehDesafio: false, ehPerguntaAoMundo: false, ehProcuraDeGente: false \}/.test(app));
+  t("a fiação: o cartão da pechincha não se relê — o clique é a jogada do botão", /p\.porta\.tipo === "pechincha"\) \{ pechincharPelaFrase\(p\); return; \}/.test(app));
 }
 
 console.log(`\na troca e a voz: ${ok} ok, ${xx} XX`);

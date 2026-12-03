@@ -109,6 +109,8 @@ export const UMA_PORTA_SO = Object.freeze({
   mesmaAcao: Object.freeze({ primeira: Object.freeze(["comprar", "pedir"]), segunda: "pagar" }),
   /* quantas ações encadeadas a porta lê numa frase */
   maxAcoes: 3,
+  /* 03/12 (Pacote I): o gesto de tomar que, sem coisa, sem moeda e sem pessoa, não é troca (aPortaDeUmaAcao) */
+  semNadaNaoETroca: Object.freeze(["pegar", "furtar"]),
   /* 03/12 (Pacote F do lote da 21.ª, A-T3): O PREÇO É FATO SEMPRE QUE A FRASE NOMEIA O QUE ESTÁ À VENDA
      AQUI. Só a pergunta direta («Skarn, quanto custa a pena?») levava o preço ao Narrador; a oferta
      embutida («pergunto quanto ele quer pelo tônico. Ofereço quatro moedas») saiu como «agir», sem
@@ -123,6 +125,21 @@ export const UMA_PORTA_SO = Object.freeze({
     moldura: Object.freeze(["lembro", "lembrei", "lembrar", "recordo", "recordar", "imagino", "sonhei", "sonho", "ontem"]),
     passado: Object.freeze(["comprei", "compramos", "comprado", "comprada", "comprou", "paguei", "pagamos", "pagou", "vendi", "vendeu", "ganhei", "trouxe"]),
     naoBaixa: " A conversa não baixa o preço.",
+  }),
+  /* 03/12 (Pacote I do lote da 21.ª, a 22.ª sessão, T13): O REGATEIO POR FRASE CHEGA AO REGATEIO DO JOGO.
+     «Só pago cinco moedas pelo elixir», «faço o machado por dez», «leva pela metade?» iam ao dado da
+     conversa (quando o Mestre o pedia) ou a lugar nenhum, e o botão «Pechinchar» da banca — o d20 de
+     Persuasão contra a dificuldade dela, um por banca por dia, que encarece quando ofende — ficava ao lado
+     sem ser tocado. A oferta abaixo do preço, sobre o que está à venda aqui, abre o cartão da MESMA jogada
+     (o veredito antes do clique: o dado, a chance e o preço de falhar); onde não há pechincha possível (a
+     banca já ouviu a proposta hoje), a linha diz isso e o preço fica. `regateio`: as palavras que regateiam
+     sem número (sem acento, a frase em minúsculas); `metade`: a oferta que é a metade do preço; `caminhos`:
+     os caminhos da porta que a oferta substitui (nunca o furto, o tomar, o cartão de compra, o aplicado). */
+  pechincha: Object.freeze({
+    regateio: /\b(desconto|pechinch\w*|regate\w*|mais barat\w*|(?:abaix|baix)\w* (?:o|esse|este|um pouco o) preco|por menos|faz(?:er)? por menos)\b/,
+    metade: /\b(pela|a|por) metade\b|\bmetade do preco\b/,
+    caminhos: Object.freeze(["dado", "nao", "falar", null]),
+    tipo: "pechincha",
   }),
 });
 
@@ -206,7 +223,11 @@ export function oPrecoDaFrase(frase, cena) {
       const ls = arr(m.leituras);
       if (ls.some((x) => x && x.tipo === "minha")) continue;
       if (P.possessivo.includes(toks[m.i - 1]) || (["o", "a", "os", "as"].includes(toks[m.i - 1]) && P.possessivo.includes(toks[m.i - 2]))) continue;
-      const d = ls.find((x) => x && x.tipo === "dele" && Number(x.preco) > 0 && str(x.dono).trim());
+      /* 03/12 (Pacote I, a catraca das bancas): das leituras da marca, a que casa o nome INTEIRO e mais longo — a
+         ferraria que vende «Botas de Couro» e «Botas do Viajante» dava o preço das do Viajante a quem perguntava
+         pelas de Couro (a primeira leitura da lista era a da cabeça «botas») */
+      const peso = (x) => (x && x.inteira ? 100 : 0) + (Number(x && x.n) || 0);
+      const d = ls.filter((x) => x && x.tipo === "dele" && Number(x.preco) > 0 && str(x.dono).trim()).sort((a, b) => peso(b) - peso(a))[0];
       if (!d) continue;
       const preco = Math.floor(Number(d.preco));
       const oferta = arr(L.marcas).some((x) => x && x.tipo === "N" && Number(x.valor) > 0 && Number(x.valor) !== preco);
@@ -215,6 +236,29 @@ export function oPrecoDaFrase(frase, cena) {
     return null;
   } catch { return null; }
 }
+/* ============================================================
+   aOfertaDaFrase(frase, cena) → { coisa, preco, dono, oferta } | null
+   03/12 (Pacote I): a frase que regateia o que está à venda aqui — a
+   quantia dita abaixo do preço (que não é a quantidade da coisa: «compro
+   2 elixires»), a metade, ou a palavra que regateia sem número. `oferta`:
+   a quantia oferecida (a metade, se foi a metade), ou null sem número.
+   ============================================================ */
+export function aOfertaDaFrase(frase, cena) {
+  try {
+    const pf = oPrecoDaFrase(frase, cena);
+    if (!pf) return null;
+    const P = UMA_PORTA_SO.pechincha;
+    const L = ligarACena(str(frase).trim(), cena);
+    const marcas = arr(L.marcas);
+    const quantia = marcas.find((m) => m && m.tipo === "N" && Number(m.valor) > 0 && Number(m.valor) < pf.preco && !marcas.some((x) => x && x.tipo === "COISA" && x.i === m.j));
+    if (quantia) return Object.freeze({ ...pf, oferta: Math.floor(Number(quantia.valor)) });
+    const s = sem(frase);
+    if (P.metade.test(s)) return Object.freeze({ ...pf, oferta: Math.max(1, Math.floor(pf.preco / 2)) });
+    if (P.regateio.test(s)) return Object.freeze({ ...pf, oferta: null });
+    return null;
+  } catch { return null; }
+}
+
 /* a linha do fato do preço (o canal da porta única: uma linha, a mesma de sempre, com o «não baixa» quando a frase regateia) */
 export function oFatoDoPreco(p) {
   if (!obj(p) || !(Number(p.preco) > 0)) return "";
@@ -502,6 +546,24 @@ function aPortaDeUmaAcao(frase, retrato, ctx) {
         const lo = oDoOuvido.leitura;
         return Object.freeze({ ...base, troca: false, leitura: lo, resposta: oDoOuvido.resposta, caminho: null, pelaLeitora: null });
       }
+      /* 03/12 (Pacote I): a oferta abaixo do preço é a pechincha do jogo (UMA_PORTA_SO.pechincha). `c.pechincha`
+         (o App: quem vende → { ok, id, chances } ou { ok: false, linha }) diz se a banca aceita proposta hoje;
+         sem ele (o balcão, a casa, a suíte antiga), o caminho de sempre. */
+      try {
+        const PQ = R.pechincha;
+        if (!pend && typeof c.pechincha === "function" && x && PQ.caminhos.includes(x.caminho == null ? null : x.caminho) && !(x.caminho === "dado" && x.intencao)) {
+          const of = aOfertaDaFrase(f, cena);
+          const pr = of ? c.pechincha(of.dono, of.coisa) : null;
+          if (of && obj(pr) && pr.ok && pr.id != null) {
+            const leitura = Object.freeze({ pechincha: Object.freeze({ coisa: of.coisa, preco: of.preco, oferta: of.oferta, quem: of.dono, id: pr.id, chances: obj(pr.chances) || null }) });
+            return Object.freeze({ ...base, troca: true, caminho: "cartao", fato: oFatoDoPreco({ ...of, oferta: null }),
+              cartao: Object.freeze({ tipo: PQ.tipo, total: 0, chave: [PQ.tipo, 0, pr.id, sem(of.coisa)].join("|"), leitura }) });
+          }
+          if (of && obj(pr) && !pr.ok && str(pr.linha).trim()) {
+            return Object.freeze({ ...base, troca: true, caminho: "nao", veredito: negada(PQ.tipo, str(pr.linha).trim(), oFatoDoPreco({ ...of, oferta: true })) });
+          }
+        }
+      } catch { /* sem a pechincha, o caminho de sempre */ }
       /* 03/12 (Pacote F): o regateio que vai ao dado também leva o preço do que está à venda (o Narrador
          não inventa o número de partida; o dado é a única mecânica do regateio) */
       let doPreco = null;
@@ -517,6 +579,16 @@ function aPortaDeUmaAcao(frase, retrato, ctx) {
        ouvido fica como está (o exame a mede); é a porta que não a trata como troca. */
     if (l.familia === "trocar" && l.subtipo === "pedir" && !str(l.coisa) && l.quantia == null && !l.companheiro && !l.pedidoDirigido && !pend) {
       return sai({ caminho: null, troca: false, leitura: Object.freeze({ ...l, familia: "falar", subtipo: null }) });
+    }
+
+    /* 03/12 (Pacote I do lote da 21.ª, a 22.ª sessão, T6 e T13): TROCA SEM COISA E SEM PESSOA NÃO É TROCA. O
+       gesto de tomar (pegar, furtar) em que nada conhecido muda de mão — nenhuma coisa, nenhuma moeda, ninguém
+       de quem se tome — respondia «✋ Não há isso aqui que se leve.» e fechava a frase: «Pego a estrada e vou
+       para a cidade mais próxima», «É pegar ou largar». A recusa só tem sentido quando há o QUE recusar. É a
+       mesma regra do pedido sem coisa (acima), para a outra classe que recebe: a porta não a trata como
+       troca, e a frase segue como ação comum (a oração seguinte, se houver, decide pelas portas dela). */
+    if (l.familia === "trocar" && R.semNadaNaoETroca.includes(l.subtipo) && !str(l.coisa) && l.quantia == null && !l.quem && !l.companheiro && !l.quemPronomeSemDono && !arr(l.opcoesDeQuem).length && !l.tomar && !pend) {
+      return sai({ caminho: null, troca: false, leitura: Object.freeze({ ...l, familia: "agir", subtipo: null }) });
     }
 
     /* não é troca: o preço que o sistema sabe vai ao Narrador como fato (frase 43) */

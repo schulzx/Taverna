@@ -37,6 +37,7 @@
    ============================================================ */
 import { quemONomeDiz } from "./quem-esta-aqui.js";
 import { aFormaDaTroca, aDirecaoDaTroca } from "./a-forma-da-troca.js";
+import { PESO_DO_PREFIXO } from "./afixos.js";
 
 /* ---------------- a tabela ---------------- */
 export const O_OUVIDO = Object.freeze({
@@ -223,6 +224,23 @@ export const O_OUVIDO = Object.freeze({
   adversario: Object.freeze({
     genericos: Object.freeze(["criatura", "criaturas", "besta", "bestas", "bicho", "bichos", "monstro", "monstros", "fera", "feras", "inimigo", "inimigos", "inimiga", "inimigas", "coisa"]),
   }),
+  /* 03/12 (Pacote I do lote da 21.ª, a 22.ª sessão, T6): O CAMINHO POR OBJETO É MOVIMENTO. «Pego a estrada e
+     vou para a cidade mais próxima» foi lido como pegar uma coisa (sem coisa nenhuma: «estrada» já não era
+     coisa, `naoECoisa`), e a recusa «Não há isso aqui que se leve» fechou a frase de movimento. O verbo de mão
+     (pegar, tomar, apanhar) cujo objeto direto é uma via não pega nada: anda. A regra é da estrutura — o objeto
+     logo depois do verbo (e do artigo) é um destes nomes, e não é coisa da cena —, e não de frase nenhuma.
+     «Pego a corda» continua a pegar a corda. */
+  vias: Object.freeze(["estrada", "estradas", "caminho", "caminhos", "trilha", "trilhas", "trilho", "rumo", "rota", "direcao", "atalho", "atalhos", "picada", "senda", "vereda", "estradinha", "saida", "travessia"]),
+  /* os verbos de mão que, com uma via por objeto, são o andar (as formas do pegar já vêm pelo lema) */
+  maoQueAnda: Object.freeze(["tomo", "tomar", "tomamos", "tome", "apanho", "apanhar", "apanhamos", "sigo", "seguimos", "seguir"]),
+  /* 03/12 (Pacote I, a 22.ª sessão, T13): A EXPRESSÃO NÃO É O VERBO. «Quero o Elixir, mas só pago cinco moedas
+     por ele. É pegar ou largar.» foi lido como PEGAR: o «é» (enchimento quando é a conjunção «e») escondia a
+     cópula, e o infinitivo do predicado virou a ação do herói. A oração que abre pela cópula seguida de um
+     infinitivo («é pegar ou largar», «era isso ou nada», «é pegar ou sair») predica, não age: não é candidata
+     a ação; a ação é a das outras orações. Sem acento, só conta o «e» que abre a oração depois do ponto e
+     traz a alternativa de dois infinitivos («E pegar ou largar»). A cópula sem acento no meio da frase é a
+     conjunção, e fica como estava («pego a corda e saio»). */
+  copulas: Object.freeze(["é", "era", "seria", "será"]),
 });
 
 /* ---------------- os verbos (a forma-base sem acento → família e subtipo) ----------------
@@ -370,6 +388,8 @@ function arrumarCena(cena) {
   }));
   return { dividas, adversarios, pessoas, companheiro, ausentes, mortos, idsAusentes, idsMortos, carrega, coisas, moeda, catalogo, tipo: str(c.tipo), lugar: str(c.lugar), bancas, temFoco, foco, doCompanheiro };
 }
+/* os prefixos de raridade (afixos.js), na forma das palavras do nome */
+const PREFIXOS_DO_NOME = new Set(Object.keys(PESO_DO_PREFIXO).map((p) => sem(p)));
 const palavrasDoNome2 = (n) => sem(n).replace(/[^a-z0-9-]+/g, " ").trim().split(" ").filter(Boolean);
 
 /* ---------------- 3. ligar a frase à cena (as marcas) ---------------- */
@@ -460,8 +480,14 @@ function oficioEm(toks, i, cn) {
 /* a coisa dita a partir da palavra i: [{ j, nome, tipo, dono, preco, inteira }] (todas as leituras) */
 function coisasEm(toks, i, cn) {
   const out = [];
-  for (const e of cn.catalogo) {
-    if (!e.w.length) continue;
+  for (const e0 of cn.catalogo) {
+    if (!e0.w.length) continue;
+    /* 03/12 (Pacote I, a 22.ª sessão): o nome que o gerador enfeita com o prefixo de raridade (afixos.js,
+       PESO_DO_PREFIXO: «Feroz Machado de Guerra», «Rúnico Arco Longo») também se diz sem ele — quem joga
+       pede «o machado de guerra», e a banca respondia «ninguém aqui vende machado». O prefixo é tabela, e
+       não lista de palavras daqui: o nome sem ele é o mesmo item, a mesma leitura. */
+    const semPrefixo = e0.w.length > 1 && PREFIXOS_DO_NOME.has(e0.w[0]);
+    const e = semPrefixo && !mesmaPalavra(toks[i].s, e0.w[0]) ? { ...e0, w: e0.w.slice(1) } : e0;
     /* inteira: todas as palavras do nome, na ordem */
     let ok = true, j = i;
     for (let k = 0; k < e.w.length; k++) {
@@ -807,7 +833,17 @@ function ler(L, frase, pedeTroca, forcada) {
     const ks = toks.map((_, k) => k);
     return sai({ familia: "falar", ...quemDe(vocativo || primeiraPessoa(ks)), coisa: null, quantia: null, confianca: C.falaOuPergunta });
   }
-  const semSaudacao = resto.filter((o) => !saudacao(o));
+  /* 03/12 (Pacote I, a 22.ª sessão, T13): a oração de predicado (O_OUVIDO.copulas + infinitivo) não é candidata a ação */
+  const ehPredicado = (o) => {
+    const ks0 = o.filter((k) => !/^["—]$/.test(toks[k].s));
+    if (ks0.length < 2) return false;
+    const c = str(toks[ks0[0]].o).toLowerCase();
+    if (O_OUVIDO.copulas.includes(c)) return ehInfinitivo(toks[ks0[1]].s);
+    if (c !== "e" || !(ks0[0] === 0 || /^[.!?]$/.test(toks[ks0[0] - 1].s)) || !ehInfinitivo(toks[ks0[1]].s)) return false;
+    const iOu = ks0.findIndex((k, i) => i > 1 && toks[k].s === "ou");
+    return iOu > 1 && iOu + 1 < ks0.length && ehInfinitivo(toks[ks0[iOu + 1]].s);
+  };
+  const semSaudacao = resto.filter((o) => !saudacao(o) && !ehPredicado(o));
   const cand = semSaudacao.length ? semSaudacao : resto;
   const primeiraOr = cand[0] || [];
   const k0 = comeca(primeiraOr);
@@ -1014,9 +1050,17 @@ function ler(L, frase, pedeTroca, forcada) {
   const objEhMoeda = objDepois && objDepois.tipo === "moeda";
   const objEhMinha = objDepois && (objDepois.tipo === "minha" || objDepois.tipo === "moeda");
 
+  /* 03/12 (Pacote I, a 22.ª sessão, T6): o objeto direto é uma via (O_OUVIDO.vias) e não coisa da cena? */
+  const aViaDepois = () => {
+    let j = 0;
+    while (j < depois.length && O_OUVIDO.artigos.includes(toks[depois[j]].s)) j++;
+    const k = depois[j];
+    return k != null && O_OUVIDO.vias.includes(toks[k].s) && !marcaEm(k);
+  };
   if (v) {
     /* os verbos de muitos sentidos */
-    if (["passar", "passo"].includes(vs) || (lema === "agir" && /^pass/.test(vs))) {
+    if ((lema === "pegar" || O_OUVIDO.maoQueAnda.includes(vs)) && clitico !== "me" && aViaDepois()) ctx("mover");
+    else if (["passar", "passo"].includes(vs) || (lema === "agir" && /^pass/.test(vs))) {
       if (/^a mao\b/.test(txtDps) || /^(a )?mao (no|na|em)\b/.test(txtDps)) ctx("trocar", "furtar");
       else if (/^(a noite|o dia|o tempo|a tarde|a manha|horas)\b/.test(txtDps)) ctx("esperar");
       else if (/^(pela|pelo|por|perto|entre|ao lado|atras)\b/.test(txtDps)) ctx("mover");

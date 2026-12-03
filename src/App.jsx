@@ -62,8 +62,8 @@ import { quemTemOEsc, tamanhoDoTextoGuardado, multiplicadorValido, composicaoDaJ
 import { CascaDaMesa, ColunaDoGrupo, ColunaDasPecas, EstampaDaPagina, FaixaDoTelefone, BordaDoTelefone, BandejaDeBolso, GavetaDaBandeja } from "./painel-mesa.jsx";
 import { retratoDe } from "./retratos.js";
 import { comoConsumivel, usarConsumivel, descricaoCurta, itemConsumivel, sortearConsumivel, melhorCuraPara, CONSUMIVEIS } from "./pocoes.js";
-import { mercadoresDaCidade, talvezAmbulante, precoQueOferecem, precoQueOferecemComMotivo, mapasAVenda, tipoMercador, balcaoDeMantimentos, precoDoSuprimento, faltaComidaParaPartir, mercadoParaPauta, precoComumParaPauta } from "./mercado.js";
-import { generoDoItem, generoPorId, apertarProcura, podePagar, pechinchar, dificuldadeDaPechincha, linhaDoPreco, vocacaoDe } from "./comercio.js";
+import { mercadoresDaCidade, talvezAmbulante, precoQueOferecem, precoQueOferecemComMotivo, mapasAVenda, tipoMercador, balcaoDeMantimentos, precoDoSuprimento, faltaComidaParaPartir, mercadoParaPauta, precoComumParaPauta, asBancasAbertas, oBalcaoAberto } from "./mercado.js";
+import { generoDoItem, generoPorId, apertarProcura, podePagar, pechinchar, dificuldadeDaPechincha, linhaDoPreco, vocacaoDe, chancesDaPechincha } from "./comercio.js";
 import { fichaParaPauta, fichaDaCidade } from "./cidade-por-dentro.js";
 import { genteParaPauta, fichaDaPessoa } from "./gente-por-dentro.js";
 /* MM14: as perguntas ao Mestre — perguntar é de graça, e as várias fichas
@@ -303,7 +303,7 @@ import { asPistasDoPasso, perguntarPelaPista } from "./motor/a-pista-como-cartao
 import { aPropostaDaFrase, aPessoaChamada, propostaAindaVale } from "./motor/a-proposta-da-frase.js";
 import { aPortaDoLugar, aJornadaDeVolta, aLeituraDaVolta, oCartaoDaPartidaInferida, A_PORTA_DO_LUGAR } from "./motor/a-porta-do-lugar.js";
 import { aTrocaDoOuvido, oRegistroDoOuvido, osPratosDaCasa } from "./motor/a-cena-do-ouvido.js";
-import { aPortaUnica, UMA_PORTA_SO, oPrecoQueODadoDeixou } from "./motor/uma-porta-so.js";
+import { aPortaUnica, UMA_PORTA_SO, oPrecoQueODadoDeixou, oFatoDoPreco } from "./motor/uma-porta-so.js";
 import { oPedidoDaLeitora, perguntarALeitora } from "./a-leitora.js";
 import { aPessoaDoPasso } from "./motor/a-pessoa-do-passo.js";
 import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, ondeDaCena, falasDoMestreAqui, aPresencaUnica, comRotuloDoHomonimo, quemATelaPoeEmCena } from "./quem-esta-aqui.js";
@@ -14772,9 +14772,11 @@ export default function Taverna() {
             } else if (r.tipo === "ambiguo") {
               escolhaPendenteRef.current = { candidatos: r.candidatos, oQueDisse: acao };
               pushMsgs([{ autor: "sistema", texto: perguntaDeAmbiguidade(r, acao) }]);
+              try { salvar({}); } catch (e) { calou("a cascata: gravar a pergunta", e); } /* 03/12 (Pacote I): a pergunta que é o turno grava, como a da porta do lugar */
               return true;   // o turno é a pergunta: nada vai ao Mestre
             } else if (r.tipo === "vago") {
               pushMsgs([{ autor: "sistema", texto: perguntaDeVaguidade(r, acao) }]);
+              try { salvar({}); } catch (e) { calou("a cascata: gravar a pergunta", e); }
               return true;
             } else {
               /* ---------------- O TURNO NÃO MORRE AQUI (v9.76) ----------------
@@ -15437,7 +15439,14 @@ export default function Taverna() {
        taverna podia acusar fome de "a gente". Quem rolar dado depois
        sobrescreve isto, porque o desafio é a leitura mais firme. */
     texturaRef.current = { ...texturaRef.current, pilar: pilarDoTexto(acao) };
-    const sinais = sinaisDoTurno(acao);
+    const sinais0 = sinaisDoTurno(acao);
+    /* 03/12 (Pacote I): a frase do sistema com a leitura FECHADA (a escolha da encruzilhada, a pechincha já rolada
+       no cartão) não abre as portas que decidem de novo — o desafio (o momento que pediria dado ou «acontece» e
+       cobra a conversa), a pergunta à sorte e a procura. Antes, «faço a soqueira por dez?» confirmada no cartão
+       rolava a pechincha e, no mesmo turno, o oráculo respondia «Sim, mas…» e a conversa cobrava ◉ 10. */
+    const sinais = (() => {
+      try { const fS = fichaDoTurnoRef.current; return fS && aFichaNaVez(fS, acao) && oQueAFichaFecha(fS).leitura ? { ...sinais0, ehDesafio: false, ehPerguntaAoMundo: false, ehProcuraDeGente: false } : sinais0; } catch (e) { calou("a frase do sistema · as portas fechadas", e); return sinais0; }
+    })();
     decisaoRef.current = decidirTurno(sinais);
     const cascata = cascataDoTurno(sinais);
     /* ---------------- OS EXECUTORES (v9.63) ----------------
@@ -15506,6 +15515,18 @@ export default function Taverna() {
         const rP = aPortaDoLugar({ frase: acao, lugar: retratoDaPortaDoLugar() });
         const igual = (x) => String(x || "").replace(/\s+/g, " ").trim();
         const confirmada = !!(confP && igual(confP.frase) === igual(acao));
+        /* 03/12 (Pacote I, 22.ª T7): a cidade que a frase pede e o mapa não acha
+           — «vou para outra cidade», «para a vila mais próxima» empatada — vira a
+           pergunta com a lista das que você conhece e os dias de estrada. O turno
+           é a pergunta: nada vai ao Narrador; a resposta (número ou nome) cai na
+           escolha pendente de sempre (interceptarMovimento). */
+        if (rP && rP.caminho === "pergunta" && rP.linha) {
+          pushMsgs([{ autor: "jogador", texto: acao }, { autor: "sistema", texto: rP.linha }]);
+          try { if (rP.escolha && Array.isArray(rP.escolha.candidatos) && rP.escolha.candidatos.length) escolhaPendenteRef.current = rP.escolha; } catch (e) { calou("a porta do lugar: a escolha pendente", e); }
+          /* o turno que é a pergunta não passa pelo Narrador, e é a resposta dele que grava: sem isto a pergunta vivia só na tela, e a recarga a apagava */
+          try { salvar({}); } catch (e) { calou("a porta do lugar: gravar a pergunta", e); }
+          return;
+        }
         if (rP && rP.caminho === "recusa") {
           pushMsgs([{ autor: "jogador", texto: acao }, { autor: "sistema", texto: rP.linha }]);
           try { if (rP.fato) notaRef.current = (notaRef.current ? notaRef.current + "\n" : "") + oEnvelopeDoCaminho(rP.fato.qual, rP.fato.dados); } catch (e) { calou("a porta do lugar: o fato da recusa", e); }
@@ -19861,7 +19882,7 @@ export default function Taverna() {
     const pend = perguntaDoOuvidoRef.current;
     perguntaDoOuvidoRef.current = null;
     let r = null;
-    try { r = aPortaUnica(frase, retratoDoOuvido(), { pendente: pend, ofertaDe: (item) => ofertaPor(item), ofertaDoUso: ofertaDoUsoAqui, vaiAoCorpo: VAI_AO_CORPO, aPosse: aPosseAgora(), turno: turnoDeRegistroRef.current + 1, leitora: (() => { try { const lr = leitoraRef.current; return lr && lr.frase === frase && !lr.emVoo ? lr.resposta : null; } catch (e) { calou("a IA leitora · a resposta na porta", e); return null; } })() }); } catch (e) { calou("o ouvido · a porta única", e); r = null; }
+    try { r = aPortaUnica(frase, retratoDoOuvido(), { pendente: pend, ofertaDe: (item) => ofertaPor(item), ofertaDoUso: ofertaDoUsoAqui, vaiAoCorpo: VAI_AO_CORPO, aPosse: aPosseAgora(), turno: turnoDeRegistroRef.current + 1, pechincha: pechinchaDaFrase, leitora: (() => { try { const lr = leitoraRef.current; return lr && lr.frase === frase && !lr.emVoo ? lr.resposta : null; } catch (e) { calou("a IA leitora · a resposta na porta", e); return null; } })() }); } catch (e) { calou("o ouvido · a porta única", e); r = null; }
     portaUnicaRef.current = r ? { entrada: frase, frase: r.frase, r, em: Date.now() } : null;
     return r;
   };
@@ -19889,6 +19910,8 @@ export default function Taverna() {
      entre o cartão e o clique, volta o cartão com o preço de agora — nunca cobra outro sem mostrar */
   const confirmarOCartaoDaPorta = (p) => {
     try {
+      /* 03/12 (Pacote I): o cartão da pechincha não se relê — o clique é a jogada do botão */
+      if (p && p.porta && p.porta.tipo === "pechincha") { pechincharPelaFrase(p); return; }
       let r = null;
       try { r = aPortaUnica(p.frase, retratoDoOuvido(), { pendente: null, confirmado: p.porta, ofertaDe: (item) => ofertaPor(item), ofertaDoUso: ofertaDoUsoAqui, vaiAoCorpo: VAI_AO_CORPO, aPosse: aPosseAgora(), turno: turnoDeRegistroRef.current + 1 }); } catch (e) { calou("o veredito antes do clique · a releitura", e); r = null; }
       if (r && r.caminho === "cartao" && r.cartao) { mostrarOCartaoDaPorta(r); return; }
@@ -20527,7 +20550,7 @@ export default function Taverna() {
       nivel: p.nivel || 1,
       pontos: (p.pontosHab || 0) + (p.pontosAtr || 0),
       conhecidos: Object.keys(npcsRef.current || {}).length,
-      temBanca: !!(mercadoAqui && mercadoAqui.length),
+      temBanca: (() => { try { return bancasDaCena().length > 0 || balcaoAbertoAgora().length > 0; } catch (e) { calou("o aviso do mercado", e); return false; } })(),
       naCasa: !!minhaCasa(),
       /* A CASA DAQUI, e não as casas do mundo: o mundo nasce com quatro, e
          contar a existência delas abria a aba no primeiro segundo do jogo
@@ -26052,11 +26075,22 @@ export default function Taverna() {
      sempre; na estrada, só a carroça do ambulante (a cidade de partida ficou
      para trás); na masmorra aberta, nenhuma. É daqui que a pauta tira o
      preço e a frase compra. */
+  /* 03/12 (Pacote I, a 22.ª sessão): onde o herói está, para as bancas abertas (mercado.js#asBancasAbertas) —
+     a MESMA conta para o painel do Mercado, a cena do ouvido, a pauta e o aviso «há quem venda por aqui».
+     Na estrada o painel mostrava as abas e o balcão da cidade de partida, que a frase não alcançava. */
+  const ondeEstaAsBancas = () => {
+    try {
+      const lgM = lugarRef.current, m = masmorraRef.current;
+      return { naCidade: !!cidadeAtualRef.current, naEstrada: !!jornadaRef.current, naMasmorra: !!m, masmorraAberta: !!(m && !m.encerrada),
+        foraDosMuros: !jornadaRef.current && !!(lgM && lgM.distancia && lgM.distancia !== "dentro") };
+    } catch (e) { calou("as bancas abertas · onde está", e); return {}; }
+  };
   const bancasDaCena = () => {
-    if (masmorraRef.current && !masmorraRef.current.encerrada) return [];
-    const todas = Array.isArray(mercadoAqui) ? mercadoAqui : [];
-    if (jornadaRef.current) return todas.filter((m) => m && m.tipo === "ambulante");
-    return cidadeAtualRef.current ? todas : [];
+    try { return asBancasAbertas(mercadoAqui, ondeEstaAsBancas()); } catch (e) { calou("as bancas abertas", e); return []; }
+  };
+  /* o balcão de mantimentos que o painel mostra: o mesmo que a frase compra (só dentro dos muros) */
+  const balcaoAbertoAgora = () => {
+    try { return oBalcaoAberto(ondeEstaAsBancas()) ? balcaoAqui() : []; } catch (e) { calou("o balcão aberto", e); return []; }
   };
 
   /* ---------------- COMPRAR MANTIMENTO (v9.150) ----------------
@@ -26395,7 +26429,7 @@ export default function Taverna() {
     const valor = Math.max(1, precoDeVenda(personagemRef.current || personagem, base.preco));
     /* quem lida com isto — e o item sem tipo (a sucata que vem como texto)
        o Armazém aceita, porque é o que um armazém é */
-    const cabem = (mercadoAqui || []).filter((m) => {
+    const cabem = (bancasDaCena() || []).filter((m) => {
       const t = tipoMercador(m.tipo);
       return !tipo || m.tipo === "geral" || m.tipo === "ambulante" || t.vende.includes(tipo);
     });
@@ -26426,13 +26460,55 @@ export default function Taverna() {
       return { bonus: bonusDePericia(pers, "persuasao", atributoEfetivo(pers, "presenca")).total, dificuldade: dificuldadeDaPechincha(cidadeMercado, m) };
     } catch (e) { calou("a chance da pechincha", e); return null; }
   };
-  const pechincharCom = (mercadorId) => {
+  const linhaDoJaOuviu = (nome) => `⛔ ${nome} já ouviu a sua proposta hoje.`;
+  /* 03/12 (Pacote I, a 22.ª sessão): a oferta abaixo do preço, por frase, é a MESMA pechincha do botão. A
+     porta única (uma-porta-so.js#aOfertaDaFrase) pergunta aqui se quem vende aceita proposta hoje: com a banca
+     aberta e sem proposta de hoje, o cartão com o dado e a chance (as do botão); já ouvida, a linha de sempre;
+     o balcão e a casa (sem pechincha de banca) ficam no caminho de antes (null). */
+  const pechinchaDaFrase = (dono) => {
+    try {
+      const n = String(dono || "").trim().toLowerCase();
+      if (!n) return null;
+      const b = (bancasDaCena() || []).find((x) => x && x.id != null && String(x.nome || "").trim().toLowerCase().startsWith(n));
+      if (!b) return null;
+      const jah = ((mercadoRef.current || {}).pechinchas || {})[b.id];
+      if (jah && jah.dia === diaRef.current) return { ok: false, linha: linhaDoJaOuviu(b.nome) };
+      const av = avaliarPechincha(b.id);
+      return { ok: true, id: b.id, chances: av ? chancesDaPechincha(av) : null };
+    } catch (e) { calou("a pechincha da frase · a banca", e); return null; }
+  };
+  /* o clique no cartão da pechincha: a jogada do botão (pechincharCom), e a frase vai ao Narrador com a leitura
+     fechada (a-frase-do-sistema.js, tipo «pechincha») e o preço que o dado deixou como fato do turno */
+  const pechincharPelaFrase = (p) => {
+    try {
+      const x = ((p && p.porta && p.porta.leitura) || {}).pechincha || {};
+      if (x.id == null) return;
+      /* a linha do dado vem depois da frase de quem pechinchou, e não antes dela: a pechincha
+         rola aqui e devolve a linha, o turno ecoa a frase, e a linha entra logo a seguir (pela porta) */
+      const linhaDoDado = pechincharCom(x.id, { devolver: true });
+      let fato = "";
+      try {
+        const reg = ((mercadoRef.current || {}).pechinchas || {})[x.id];
+        const b = (mercadoAqui || []).find((m) => m && m.id === x.id);
+        const cru = b && (b.estoqueCru || []).find((it) => it && it.nome === x.coisa);
+        const depois = cru && reg && reg.dia === diaRef.current ? precoNaBancaAgora(cru.preco, reg.ajuste || 1) : null;
+        fato = depois ? oFatoDoPreco({ coisa: x.coisa, preco: depois, dono: x.quem }) : oFatoDoPreco({ coisa: x.coisa, preco: x.preco, dono: x.quem, oferta: true });
+      } catch (e) { calou("a pechincha da frase · o preço depois", e); fato = ""; }
+      try { fraseDoSistemaRef.current = aFichaDoSistema("pechincha", p.frase, fato ? { pauta: { fato: [fato] } } : {}); } catch (e) { calou("a pechincha da frase · a ficha", e); fraseDoSistemaRef.current = null; }
+      portaUnicaRef.current = null;
+      partirOTurno(p.frase);
+      try { if (linhaDoDado) pushMsgs([{ autor: "sistema", texto: linhaDoDado }]); } catch (e) { calou("a pechincha da frase · a linha do dado", e); }
+    } catch (e) { calou("a pechincha da frase · o clique", e); }
+  };
+  /* `devolver` (03/12, Pacote I): a pechincha pela frase quer a linha de volta, para dizê-la depois do eco da frase */
+  const pechincharCom = (mercadorId, { devolver = false } = {}) => {
     const m = (mercadoAqui || []).find((x) => x.id === mercadorId);
-    if (!m) return;
-    const jah = (mercadoRef.current.pechinchas || {})[mercadorId];
-    if (jah && jah.dia === diaRef.current) { pushMsgs([{ autor: "sistema", texto: `⛔ ${m.nome} já ouviu a sua proposta hoje.` }]); return; }
+    if (!m) return null;
+    const diz = (texto) => { if (devolver) return texto; pushMsgs([{ autor: "sistema", texto }]); return null; };
+    const jah = ((mercadoRef.current || {}).pechinchas || {})[mercadorId];
+    if (jah && jah.dia === diaRef.current) return diz(linhaDoJaOuviu(m.nome));
     const av = avaliarPechincha(mercadorId);
-    if (!av) return;
+    if (!av) return null;
     const b = av.bonus;
     const cd = av.dificuldade;
     const r = pechinchar({ bonus: b, dificuldade: cd });
@@ -26440,8 +26516,9 @@ export default function Taverna() {
     mercadoRef.current = { ...mercadoRef.current, pechinchas: pech };
     setMercado(mercadoRef.current); salvar({ mercado: mercadoRef.current });
     const quanto = Math.round(Math.abs(1 - r.ajuste) * 100);
-    pushMsgs([{ autor: "sistema", texto: `🤝 Pechincha com ${m.nome}: d20 ${r.d20}${b >= 0 ? "+" : ""}${b} = ${r.total} contra ${cd} — ${r.texto}${quanto ? ` (${r.ajuste < 1 ? "−" : "+"}${quanto}%)` : ""}.` }]);
+    const linha = `🤝 Pechincha com ${m.nome}: d20 ${r.d20}${b >= 0 ? "+" : ""}${b} = ${r.total} contra ${cd} — ${r.texto}${quanto ? ` (${r.ajuste < 1 ? "−" : "+"}${quanto}%)` : ""}.`;
     notaRef.current = (notaRef.current ? notaRef.current + "\n" : "") + oEnvelopeDoMercado("pechincha", { vendedor: m.nome, desfecho: r.texto });
+    return diz(linha);
   };
 
   /* 21/11 (a oitava sessão, T30): «vendo duas rações à vendedora de água» — a
@@ -32674,7 +32751,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
               )}
             </LimiteDoMapa>
           ) : null}
-          <LimiteErro><PainelLateral portaoFechado={portaoFechadoAgora()} dividasDaFicha={dividasDaFichaAgora()} subPedida={subPedida} paginasDoCodice={aba === "codex" ? paginasDoCodiceAgora() : []} aoApontarPagina={apontarDaPagina} abasAbertas={abasAbertas} estadoDasAbas={estadoDasAbas()} guildasMundo={guildasMundo} minhaCasa={minhaCasa()} tarefasCasa={tarefasCasa} trabalhosDaCasa={trabalhosDaMinhaCasa} motivoDeEntrarNaCasa={motivoDeEntrarNaCasa} aoEntrarNaCasa={entrarNaGuilda} aoSairDaCasa={sairDaGuilda} aoFundarCasa={fundarGuilda} aoPegarTrabalhoDaCasa={pegarTrabalhoDaCasa} aoDelegarNaCasa={delegarNaMinhaCasa} aoPromoverNaCasa={promoverNaMinhaCasa} aoExpulsarDaCasa={expulsarDaMinhaCasa} aoAdmitirNaCasa={admitirNaMinhaCasa} aoSacarDaCasa={sacarDaCasa} aoDepositarNaCasa={depositarNaCasa} aoPedirPazes={pedirPazes} aba={aba} fechar={() => setAba(null)} personagem={personagem} mundo={mundo} equipar={equipar} desequipar={desequipar} descartarItem={descartarItem} descartarEquip={descartarEquip} trocarCaminho={trocarCaminho} acampado={acampado} removerDoGrupo={removerDoGrupo} mapa={mapa} faccaoJogador={faccaoJogadorRef.current} cidadeAtual={cidadeAtualRef.current} transferirItem={transferirItem} historia={historiaRef.current} quests={quests} trocarArco={trocarArco} npcs={npcs} guilda={guilda} depositarCofre={depositarCofre} sacarCofre={sacarCofre} melhorarGuilda={melhorarGuilda} convidarNpc={convidarNpc} onBancarConvite={bancarOConvite} vereditoConvite={vereditoDoConvite} onDiplomacia={diplomacia} onPresente={presentearFaccao} potencias={potenciasAqui()} dip={diploState} veredito={vereditoDe} onCumprirExigencia={cumprirExigencia} recalibrarSave={O_ARQUIVISTA_NA_TELA.save ? recalibrarSave : null} mortosBase={(baseMundo || {}).mortos || []} conquistas={conquistas} tituloAtivo={tituloAtivo} escolherTitulo={escolherTitulo} descobertas={descobertas} contadores={contRef.current} equiparComp={equiparComp} desequiparComp={desequiparComp} desmontarEquip={desmontarEquip} forjar={forjar} mural={mural} aceitarContrato={aceitarContrato} abandonarContrato={abandonarContrato} garantirMural={garantirMural} vereditoDeCartaz={vereditoDoMural} recusaDeCartaz={recusaDoCartaz} aoVerNoDiario={() => abrirPortaDoSistema({ aba: "diario" })} decretos={decretos} pregarDecreto={pregarDecreto} cancelarDecreto={cancelarDecreto} definirRelacao={definirRelacao} reino={reino} famaInfo={{ f: Math.round(famaAtual()), pf: patamarFama(famaAtual()) }} nemesis={nemesis} nomeCampanha={nomeCampanha} dia={dia} onExportarCronica={exportarCronica} onExportarSave={exportarSave} eventos={eventos} correio={correio} enviarCarta={enviarCarta} responderPeticao={responderPeticao} divindade={divindade} onDespertar={() => checarDespertar(personagem)} onRecalibrarAsc={O_ARQUIVISTA_NA_TELA.ascensao ? recalibrarAscensao : null} recalAscState={recalAsc} onMilagreUI={usarMilagre} onForragear={forragearAqui} devocao={devocao} onErguerTemplo={erguerTemploUI} onUsarConsumivel={usarConsumivelUI} onRitmoViagem={definirRitmoViagem} onForcarMarcha={armarMarchaForcada} marchaArmada={marchaArmada} bancada={bancadaAqui} despensa={despensa} onForjar={forjarReceita} mercadoAqui={mercadoAqui} cidadeMercado={cidadeMercado} balcaoAqui={balcaoAqui()} onComprarSuprimento={comprarSuprimento} onComprar={comprarNoMercado} onVender={venderNoMercado} ofertaPor={ofertaPor} onPechinchar={pechincharCom} avaliarPechincha={avaliarPechincha} pressoesDoMercado={(mercadoRef.current || {}).pressoes || null} comercioAqui={vocacaoDe(cidadeMercado)} governos={governos} onImposto={definirImposto} onErguerObra={erguerObra} onGovernador={nomearGovernador} aoTomarCidade={tomarCidade} podeTomarAqui={minhaCasa() ? { ...podeTomarAqui(), emCurso: tomando ? { cidade: tomando.cidade, faltam: Math.max(0, diasDeTomar(cidadeDoMapa(tomando.cidade) || {}) - (dia - tomando.desde)) } : null } : null} onAprenderHab={aprenderHabilidade} onRespec={respecHabilidades} onEscolherSubclasse={escolherSubclasseUI} onEscolherEspecializacao={escolherEspecializacaoUI} onSubirAtributo={gastarPontoAtributo} onRespecAtributos={redistribuirAtributosFicha} onAlternarPericia={alternarPericia} onPrepararMagia={prepararMagia} arrumar={podeArrumar({ emCombate: !!combate, acampado })} missoes={missoes} onResponderMissao={responderMissao} onEncerrarLegado={encerrarMissaoAntiga} onEncararProva={encararProva} onDesistirRito={desistirDoRito} bloqueado={bloqueado} jornada={jornada} masmorra={masmorra} molde={moldeMundo()} sementeMundo={sementeMundo()} generoMundo={generoMundo()} lexicoMundo={(mundoAtual() || {}).lexico} lugar={lugar} aoIrAoLugar={irAoLugarPeloMapa} aoViajar={viajarPeloMapa} aoChegar={chegarAoFimDaEstrada} onAcaoDeItem={acaoDeItem} preferenciaReacao={preferenciaReacao} aoEscolherPreferenciaReacao={escolherPreferenciaDaReacao} verboDaReacao={verboDaReacaoDoHeroi(personagem)} preferenciaGolpeFinal={preferenciaGolpeFinal} aoEscolherPreferenciaGolpeFinal={escolherPreferenciaDoGolpeFinal} heroismoPontos={garantirHeroismo(personagem)} heroAberto={heroAberto} aoAbrirHeroismo={() => setHeroAberto((v) => !v)} aoGastarHeroismo={usarHeroismo} contextoHeroismo={{ rolagemPendente: !!rolagem, golpeRecente: !!golpeRecenteRef.current, emCombate: !!combate }} mostrarRolagens={mostrarRolagens} aoAlternarRolagens={() => setMostrarRolagens((v) => !v)} rolaPorMim={rolaPorMim} aoAlternarRolaPorMim={alternarRolaPorMim} aoIrAoMenu={irMenu} aoGerarCronica={gerarCronica} alforje={alforjeDoPainel} abertura={aberturaMundoRef.current} bolsaPedida={bolsaPedida} relogios={relogios} aoVerNoMapa={dadosMapaVivo ? (m, e) => { try { return abrirMapaVivo(alvoNoMapa(e, dadosMapaVivo)); } catch (err) { calou("ver no mapa pelo diário", err); return false; } } : null} distanciaDoPasso={(m, e) => { try { return distanciaDoPassoNoMapa(e, { cidadeAtual: cidadeAtualRef.current || "", lugar: lugarRef.current || null, dados: dadosMapaVivo }); } catch (err) { calou("a distância do passo", err); return null; } }} bq={aba === "diario" ? (() => { try { const b = oDiarioDasQuests(); return b ? { ...b, quadros: (pistasDaTela && pistasDaTela.quadros) || [], aoAbrirQuadro: abrirOQuadroNa } : null; } catch (e) { calou("as cartas no Diário", e); return null; } })() : null} /></LimiteErro>
+          <LimiteErro><PainelLateral portaoFechado={portaoFechadoAgora()} dividasDaFicha={dividasDaFichaAgora()} subPedida={subPedida} paginasDoCodice={aba === "codex" ? paginasDoCodiceAgora() : []} aoApontarPagina={apontarDaPagina} abasAbertas={abasAbertas} estadoDasAbas={estadoDasAbas()} guildasMundo={guildasMundo} minhaCasa={minhaCasa()} tarefasCasa={tarefasCasa} trabalhosDaCasa={trabalhosDaMinhaCasa} motivoDeEntrarNaCasa={motivoDeEntrarNaCasa} aoEntrarNaCasa={entrarNaGuilda} aoSairDaCasa={sairDaGuilda} aoFundarCasa={fundarGuilda} aoPegarTrabalhoDaCasa={pegarTrabalhoDaCasa} aoDelegarNaCasa={delegarNaMinhaCasa} aoPromoverNaCasa={promoverNaMinhaCasa} aoExpulsarDaCasa={expulsarDaMinhaCasa} aoAdmitirNaCasa={admitirNaMinhaCasa} aoSacarDaCasa={sacarDaCasa} aoDepositarNaCasa={depositarNaCasa} aoPedirPazes={pedirPazes} aba={aba} fechar={() => setAba(null)} personagem={personagem} mundo={mundo} equipar={equipar} desequipar={desequipar} descartarItem={descartarItem} descartarEquip={descartarEquip} trocarCaminho={trocarCaminho} acampado={acampado} removerDoGrupo={removerDoGrupo} mapa={mapa} faccaoJogador={faccaoJogadorRef.current} cidadeAtual={cidadeAtualRef.current} transferirItem={transferirItem} historia={historiaRef.current} quests={quests} trocarArco={trocarArco} npcs={npcs} guilda={guilda} depositarCofre={depositarCofre} sacarCofre={sacarCofre} melhorarGuilda={melhorarGuilda} convidarNpc={convidarNpc} onBancarConvite={bancarOConvite} vereditoConvite={vereditoDoConvite} onDiplomacia={diplomacia} onPresente={presentearFaccao} potencias={potenciasAqui()} dip={diploState} veredito={vereditoDe} onCumprirExigencia={cumprirExigencia} recalibrarSave={O_ARQUIVISTA_NA_TELA.save ? recalibrarSave : null} mortosBase={(baseMundo || {}).mortos || []} conquistas={conquistas} tituloAtivo={tituloAtivo} escolherTitulo={escolherTitulo} descobertas={descobertas} contadores={contRef.current} equiparComp={equiparComp} desequiparComp={desequiparComp} desmontarEquip={desmontarEquip} forjar={forjar} mural={mural} aceitarContrato={aceitarContrato} abandonarContrato={abandonarContrato} garantirMural={garantirMural} vereditoDeCartaz={vereditoDoMural} recusaDeCartaz={recusaDoCartaz} aoVerNoDiario={() => abrirPortaDoSistema({ aba: "diario" })} decretos={decretos} pregarDecreto={pregarDecreto} cancelarDecreto={cancelarDecreto} definirRelacao={definirRelacao} reino={reino} famaInfo={{ f: Math.round(famaAtual()), pf: patamarFama(famaAtual()) }} nemesis={nemesis} nomeCampanha={nomeCampanha} dia={dia} onExportarCronica={exportarCronica} onExportarSave={exportarSave} eventos={eventos} correio={correio} enviarCarta={enviarCarta} responderPeticao={responderPeticao} divindade={divindade} onDespertar={() => checarDespertar(personagem)} onRecalibrarAsc={O_ARQUIVISTA_NA_TELA.ascensao ? recalibrarAscensao : null} recalAscState={recalAsc} onMilagreUI={usarMilagre} onForragear={forragearAqui} devocao={devocao} onErguerTemplo={erguerTemploUI} onUsarConsumivel={usarConsumivelUI} onRitmoViagem={definirRitmoViagem} onForcarMarcha={armarMarchaForcada} marchaArmada={marchaArmada} bancada={bancadaAqui} despensa={despensa} onForjar={forjarReceita} mercadoAqui={bancasDaCena()} cidadeMercado={cidadeMercado} balcaoAqui={balcaoAbertoAgora()} onComprarSuprimento={comprarSuprimento} onComprar={comprarNoMercado} onVender={venderNoMercado} ofertaPor={ofertaPor} onPechinchar={pechincharCom} avaliarPechincha={avaliarPechincha} pressoesDoMercado={(mercadoRef.current || {}).pressoes || null} comercioAqui={vocacaoDe(cidadeMercado)} governos={governos} onImposto={definirImposto} onErguerObra={erguerObra} onGovernador={nomearGovernador} aoTomarCidade={tomarCidade} podeTomarAqui={minhaCasa() ? { ...podeTomarAqui(), emCurso: tomando ? { cidade: tomando.cidade, faltam: Math.max(0, diasDeTomar(cidadeDoMapa(tomando.cidade) || {}) - (dia - tomando.desde)) } : null } : null} onAprenderHab={aprenderHabilidade} onRespec={respecHabilidades} onEscolherSubclasse={escolherSubclasseUI} onEscolherEspecializacao={escolherEspecializacaoUI} onSubirAtributo={gastarPontoAtributo} onRespecAtributos={redistribuirAtributosFicha} onAlternarPericia={alternarPericia} onPrepararMagia={prepararMagia} arrumar={podeArrumar({ emCombate: !!combate, acampado })} missoes={missoes} onResponderMissao={responderMissao} onEncerrarLegado={encerrarMissaoAntiga} onEncararProva={encararProva} onDesistirRito={desistirDoRito} bloqueado={bloqueado} jornada={jornada} masmorra={masmorra} molde={moldeMundo()} sementeMundo={sementeMundo()} generoMundo={generoMundo()} lexicoMundo={(mundoAtual() || {}).lexico} lugar={lugar} aoIrAoLugar={irAoLugarPeloMapa} aoViajar={viajarPeloMapa} aoChegar={chegarAoFimDaEstrada} onAcaoDeItem={acaoDeItem} preferenciaReacao={preferenciaReacao} aoEscolherPreferenciaReacao={escolherPreferenciaDaReacao} verboDaReacao={verboDaReacaoDoHeroi(personagem)} preferenciaGolpeFinal={preferenciaGolpeFinal} aoEscolherPreferenciaGolpeFinal={escolherPreferenciaDoGolpeFinal} heroismoPontos={garantirHeroismo(personagem)} heroAberto={heroAberto} aoAbrirHeroismo={() => setHeroAberto((v) => !v)} aoGastarHeroismo={usarHeroismo} contextoHeroismo={{ rolagemPendente: !!rolagem, golpeRecente: !!golpeRecenteRef.current, emCombate: !!combate }} mostrarRolagens={mostrarRolagens} aoAlternarRolagens={() => setMostrarRolagens((v) => !v)} rolaPorMim={rolaPorMim} aoAlternarRolaPorMim={alternarRolaPorMim} aoIrAoMenu={irMenu} aoGerarCronica={gerarCronica} alforje={alforjeDoPainel} abertura={aberturaMundoRef.current} bolsaPedida={bolsaPedida} relogios={relogios} aoVerNoMapa={dadosMapaVivo ? (m, e) => { try { return abrirMapaVivo(alvoNoMapa(e, dadosMapaVivo)); } catch (err) { calou("ver no mapa pelo diário", err); return false; } } : null} distanciaDoPasso={(m, e) => { try { return distanciaDoPassoNoMapa(e, { cidadeAtual: cidadeAtualRef.current || "", lugar: lugarRef.current || null, dados: dadosMapaVivo }); } catch (err) { calou("a distância do passo", err); return null; } }} bq={aba === "diario" ? (() => { try { const b = oDiarioDasQuests(); return b ? { ...b, quadros: (pistasDaTela && pistasDaTela.quadros) || [], aoAbrirQuadro: abrirOQuadroNa } : null; } catch (e) { calou("as cartas no Diário", e); return null; } })() : null} /></LimiteErro>
         {/* RECALIBRAGEM DE LENDA: proposta do arquivista, decisão do jogador */}
         {recal === "pedindo" && (
           <CerimoniaDaRecalibragem passos={PASSOS_DO_SAVE} atual={0} lendo="O arquivista relê o livro da campanha e os seus feitos…" />

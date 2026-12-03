@@ -171,7 +171,11 @@ sec("2. AS QUATRO DO PÉ (fichasDaCena)");
   const fo = fichasDaCena(lst, { mostrado: [prosa] });
   console.log(`      (a ordem da prosa: ${J(fo.map((x) => x.nome))})`);
   t("a ordem é a da prosa (Oren, o guarda, o rato), e o teto é quatro", fo.length === 4 && fo[0].nome === OREN.nome && fo[1].nome === "Tomé Cardo" && fo[2].tipo === "criatura" && FI.FICHAS_NA_FILEIRA.max === 4, J(fo.map((x) => x.nome)));
-  t("…o lugar onde o herói está não toma lugar a quem a prosa mostrou", !fo.some((x) => x.linha === "onde você está"));
+  /* 03/12 (Pacote I): a asserção dizia «nenhuma ficha do lugar»; ela valia porque a quarta vaga era de uma
+     mercadoria do ambulante, à vista só por ser da carroça. Agora a mercadoria só fica à vista quando a frase a
+     nomeia (em-cena.js), a quarta vaga sobra, e o lugar pode ocupá-la. A intenção é a mesma: o lugar não toma a
+     vaga de quem a prosa mostrou — vem depois dos três. */
+  t("…o lugar onde o herói está não toma lugar a quem a prosa mostrou", !fo.slice(0, 3).some((x) => x.linha === "onde você está"), J(fo.map((x) => x.nome)));
   t("só os que estão à vista (aqui) viram ficha", fichasDaCena([{ id: "p1", tipo: "pessoa", nome: "Ausente", aqui: false }], {}).length === 0);
   t("lixo: fichasDaCena(null, null) e listas sujas não estouram", J(fichasDaCena(null, null)) === "[]" && fichasDaCena([null, 3, "x", { id: "z" }], { mostrado: null }).length === 0);
 }

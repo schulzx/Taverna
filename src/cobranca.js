@@ -509,7 +509,10 @@ export const JA_PAGO_PELO_SISTEMA = [
    bolsa não chega —, o veto do turno diz "a compra não fechou" (bolsa-da-
    frase.js#vetoDaCompra). O "pago as cinco moedas" da mesma frase não é
    então pagamento nenhum: debitá-lo cobraria por uma coisa que não veio. */
-export const COMPRA_RECUSADA_PELO_SISTEMA = [/a compra não fechou/];
+/* 03/12 (Pacote I, a 22.ª sessão): e a PECHINCHA que o sistema já rolou. «Só pago dez moedas pelo antídoto»
+   é oferta, não pagamento — a pechincha decide o preço, e a compra (se vier) é outro gesto, com o cartão dela.
+   Debitar o «pago dez» da frase cobraria por uma coisa que não veio. */
+export const COMPRA_RECUSADA_PELO_SISTEMA = [/a compra não fechou/, /\[PECHINCHA — JÁ RESOLVIDA PELO SISTEMA\]/];
 
 /* ============================================================
    A FRASE DO JOGADOR TAMBÉM PAGA (12/10, "o Narrador só narra", E3)

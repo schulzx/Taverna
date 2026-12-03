@@ -95,9 +95,9 @@ export const A_PROPOSTA_DA_FRASE = Object.freeze({
      cena), depois o sono, depois a moeda; os outros efeitos vão nas linhas */
   /* a 2.ª leva (04/11): a luta e a habilidade vêm à frente (são o ato
      inteiro da frase); quem não está aqui e a espera só valem sozinhos */
-  ordem: Object.freeze(["agressao", "habilidade", "masmorra", "seguir", "volta", "viagem", "passo", "ausente", "espera", "sono", "pagar", "compra", "venda", "escambo"]),
+  ordem: Object.freeze(["agressao", "habilidade", "masmorra", "seguir", "volta", "viagem", "passo", "ausente", "espera", "sono", "pagar", "compra", "venda", "escambo", "pechincha"]),
   /* o glifo de cada um (ui.jsx; a forma é a da casa) */
-  glifo: Object.freeze({ agressao: "espada", habilidade: "faiscas", passo: "alfinete", ausente: "alfinete", viagem: "mapa", seguir: "mapa", volta: "mapa", masmorra: "mapa", espera: "ampulheta", sono: "ampulheta", pagar: "bolsa", compra: "bolsa", venda: "bolsa", escambo: "bolsa" }),
+  glifo: Object.freeze({ agressao: "espada", habilidade: "faiscas", passo: "alfinete", ausente: "alfinete", viagem: "mapa", seguir: "mapa", volta: "mapa", masmorra: "mapa", espera: "ampulheta", sono: "ampulheta", pagar: "bolsa", compra: "bolsa", venda: "bolsa", escambo: "bolsa", pechincha: "bolsa" }),
   /* o que o botão faz, no App: «turno» é a frase pelo turno de sempre; os
      outros têm executor próprio (o veredito do crime já visto, a habilidade
      pela porta da ficha, o relógio, o «ir» da planta) */
@@ -126,10 +126,12 @@ export const A_PROPOSTA_DA_FRASE = Object.freeze({
     pagarQuantia: "Pagar ◉ {T}",
     venda: "Vender {I}",
     escambo: "Trocar {I} por {O}",
+    /* 03/12 (Pacote I): a oferta abaixo do preço é a pechincha do botão da banca */
+    pechincha: "Pechinchar {I}",
   }),
   /* o botão que confirma — curto, o verbo de mesa */
   confirmar: Object.freeze({ passo: "Ir", viagem: "Partir", seguir: "Seguir", volta: "Voltar", masmorra: "Ir", masmorraNaBoca: "Entrar", sono: Object.freeze({ longo: "Dormir", curto: "Descansar" }), compra: "Comprar",
-    agressao: "Atacar", habilidade: "Usar", ausente: "Ir", ausenteSemSitio: "Dizer na mesma", espera: "Esperar", pagar: "Pagar", venda: "Vender", escambo: "Trocar" }),
+    agressao: "Atacar", habilidade: "Usar", ausente: "Ir", ausenteSemSitio: "Dizer na mesma", espera: "Esperar", pagar: "Pagar", venda: "Vender", escambo: "Trocar", pechincha: "Pechinchar" }),
   linhas: Object.freeze({
     /* {M} é a gramática do «▸ ir» (aPeEmTexto, coordenadas.js): «5 min a pé» */
     dentro: "dentro dos muros, a {M}",
@@ -154,6 +156,13 @@ export const A_PROPOSTA_DA_FRASE = Object.freeze({
     venda: "{N}: a bolsa fica com ◉ {B}",
     /* 23/11: os dois lados do escambo, antes do clique */
     escambo: "{N} fica com {I}, e você com {O}",
+    /* 03/12 (Pacote I): a pechincha antes do clique — o preço, a oferta, o dado e a chance (comercio.js#chancesDaPechincha, as mesmas do botão) */
+    pechinchaOferta: "{N} pede ◉ {P}; você oferece ◉ {O}",
+    pechinchaPreco: "{N} pede ◉ {P}",
+    pechinchaDado: "Persuasão · d20{B} contra {D}",
+    pechinchaChance: "{X}% de baixar {G}% ou mais · {Y}% de se ofender: o preço sobe {Z}%",
+    pechinchaUmaVez: "uma proposta por dia",
+    pechinchaSemChance: "uma proposta por dia; se ele se ofender, o preço sobe",
     /* MC8: o preço da masmorra é o patamar da porta — «● Difícil» */
     desafio: "{I} {R}",
   }),
@@ -449,6 +458,15 @@ function osEfeitos(l, e) {
     ef.escambo = { verbo: tpl(V.escambo, { I: limpo(x.da), O: limpo(x.por) }), confirmar: C.escambo, preco: "", minutos: null,
       linhas: [tpl(LN.escambo, { N: limpo(x.quem).split(",")[0].trim(), I: limpo(x.da).toLowerCase(), O: limpo(x.por).toLowerCase() })] };
   }
+  if (ehObj(l.pechincha) && limpo(l.pechincha.coisa) && Number(l.pechincha.preco) > 0) {
+    const x = l.pechincha, ch = ehObj(x.chances) ? x.chances : null;
+    const N = limpo(x.quem).split(",")[0].trim() || limpo(x.quem);
+    const P0 = Math.floor(Number(x.preco)), O = Number(x.oferta) > 0 ? Math.floor(Number(x.oferta)) : null;
+    const sinal = (b) => (Number(b) >= 0 ? "+" : "") + Number(b || 0);
+    ef.pechincha = { verbo: tpl(V.pechincha, { I: limpo(x.coisa) }), confirmar: C.pechincha, preco: `◉ ${P0}`, minutos: null,
+      linhas: [O ? tpl(LN.pechinchaOferta, { N, P: P0, O }) : tpl(LN.pechinchaPreco, { N, P: P0 }),
+        ...(ch ? [tpl(LN.pechinchaDado, { B: sinal(ch.bonus), D: ch.dificuldade }), tpl(LN.pechinchaChance, { X: ch.baixa, G: ch.ganho, Y: ch.ofende, Z: ch.perda }), LN.pechinchaUmaVez] : [LN.pechinchaSemChance])] };
+  }
   /* quem não está aqui e a espera só valem sozinhos: juntos de outro ato,
      o turno é desse ato (e a frase vai inteira ao Narrador) */
   for (const so of ["ausente", "espera"]) if (ef[so] && Object.keys(ef).some((k) => k !== so)) delete ef[so];
@@ -503,7 +521,7 @@ export function aPropostaDaFrase(leitura, estado) {
   const imp = tipos.map((k) => ef[k].impedido).find((x) => limpo(x)) || "";
   /* o que o App precisa para executar: o que a leitura trouxe de cada efeito */
   const dados = {};
-  for (const k of tipos) if (["agressao", "habilidade", "pagar", "venda", "espera"].includes(k)) dados[k] = l[k];
+  for (const k of tipos) if (["agressao", "habilidade", "pagar", "venda", "espera", "pechincha"].includes(k)) dados[k] = l[k];
   if (ef.ausente && ef.ausente.alvo) dados.ausente = { nome: limpo(l.ausente.nome), alvo: ef.ausente.alvo };
   return {
     id: aChave(frase), frase, tipo: t0, glifo: P.glifo[t0],

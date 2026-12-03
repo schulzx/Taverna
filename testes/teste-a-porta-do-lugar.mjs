@@ -26,6 +26,7 @@ import { ENVELOPES_DO_CAMINHO, oEnvelopeDoCaminho } from "../src/motor/envelopes
 import { verificarAFicha } from "../src/motor/ficha-de-ator.js";
 import { progressoDaViagem, minutosPorAvanco, abrirViagem, andar, linhaDaViagem } from "../src/viagem.js";
 import { pontoDoHeroi } from "../src/rastro.js";
+import { asCidadesPorDistancia, aEstradaEntre, aPerguntaDoDestino, PERGUNTA_DO_DESTINO, DESTINO_RELATIVO } from "../src/resolver.js";
 
 let bons = 0, maus = 0;
 const t = (n, c, extra) => { if (c) { bons++; console.log("  ok  " + n); } else { maus++; console.log("  XX  " + n + (extra ? " — " + extra : "")); } };
@@ -89,7 +90,12 @@ sec("§3 a cidade por descrição vira cartão (nunca partida)");
   const r = porta("Parto rumo ao porto do oeste ao amanhecer", NA_CIDADE);
   t("o cartão diz o que o herói descreveu, em fala de mesa (não «pelo nome», não o id)", r && r.leitura.viagem.linhas.some((x) => /é um porto|fica a oeste/.test(x)) && !r.leitura.viagem.linhas.some((x) => /pelo nome|\boeste\b,|^porto$/.test(x)), J(r && r.leitura.viagem.linhas));
   t("a cidade nomeada não é desta porta (é a partida pelo nome, que já propõe)", porta("Vou para Porto Velado", NA_CIDADE) === null || porta("Vou para Porto Velado", NA_CIDADE).leitura.viagem.destino === "Porto Velado");
-  t("o resolver que não acha nada não vira cartão (a cascata diz «não reconhecido» sem engolir o turno)", porta("Vou até a cidade de cristal flutuante", NA_CIDADE) === null);
+  /* 03/12 (Pacote I, a 22.ª sessão, T7): esta asserção dizia `=== null` — a cascata punha o envelope «destino
+     não reconhecido» e o Narrador respondia. Ao vivo, isso foi silêncio do sistema e distância inventada pela
+     prosa. A intenção que fica: o destino de cidade que o mapa não acha NUNCA vira cartão nem partida; o que
+     muda é que agora vira a PERGUNTA do sistema (com as cidades conhecidas), e não o silêncio. */
+  { const r0 = porta("Vou até a cidade de cristal flutuante", NA_CIDADE);
+    t("o resolver que não acha nada não vira cartão nem parte: o sistema pergunta, com as cidades que o herói conhece", r0 && r0.caminho === "pergunta" && !r0.leitura && /Porto Velado/.test(r0.linha), J(r0)); }
   t("a cidade de agora não é destino («vou até a vila», nela)", tipo(porta("vou até a vila", { ...NA_CIDADE, mapa: { cidades: [MAPA.cidades[0]] } })) === "null");
   const inf = oCartaoDaPartidaInferida({ tipo: "achei", escolha: { cidade: { nome: "Feira Larga" }, porque: ["visitada", "pelo nome"] } }, "volto à feira");
   t("o cartão que a cascata mostra é o mesmo («você já esteve lá»)", inf && inf.leitura.viagem.destino === "Feira Larga" && inf.leitura.viagem.linhas.join(" ").includes("você já esteve lá"), J(inf));
@@ -222,6 +228,57 @@ sec("§11 a parada e a volta que nomeia o lugar");
   t("na estrada, «volto a falar com o Tobias» não procura cidade", porta("volto a falar com o Tobias", NA_ESTRADA) === null);
   t("a volta negada dentro de outra oração («não vou voltar agora, seguimos sem pressa») não é volta", tipo(porta("Não vou voltar agora, seguimos sem pressa", NA_ESTRADA)) !== "cartao/volta");
   t("a negação longe da volta não a desfaz («nada de pressa: damos meia-volta»)", tipo(porta("nada disso, sem pressa nenhuma: damos meia-volta", NA_ESTRADA)) === "cartao/volta");
+}
+
+sec("§12 o destino relativo e o destino que o mapa não acha (03/12, Pacote I do lote da 21.ª — a 22.ª sessão, T7)");
+{
+  /* o mapa de Brejo Manso: a estrada mais curta é Torre Funda (2 dias); Cais do Sal a 3; Olmo Torto a 4;
+     Pico Gelado só por Torre Funda (sem estrada direta daqui) */
+  const MAPA2 = { cidades: [
+    { nome: "Brejo Manso", x: 40, y: 40, porte: "vila" }, { nome: "Torre Funda", x: 60, y: 40, porte: "vila" },
+    { nome: "Cais do Sal", x: 10, y: 45, porte: "porto" }, { nome: "Pico Gelado", x: 40, y: 5, porte: "aldeia" },
+    { nome: "Olmo Torto", x: 45, y: 80, porte: "vila" },
+  ], rotas: [
+    { de: "Brejo Manso", para: "Torre Funda", dias: 2 }, { de: "Cais do Sal", para: "Brejo Manso", dias: 3 },
+    { de: "Brejo Manso", para: "Olmo Torto", dias: 4 }, { de: "Torre Funda", para: "Pico Gelado", dias: 5 },
+  ] };
+  const L2 = { cidade: "Brejo Manso", jornada: null, mapa: MAPA2, sitios: [{ nome: "A Bica", onde: "dentro", minutos: 5 }] };
+  const p2 = (f) => aPortaDoLugar({ frase: f, lugar: L2 });
+  const destino = (r) => (r && r.leitura && r.leitura.viagem ? r.leitura.viagem.destino : "");
+  const PERTO = [
+    "Chega disso. Pego a estrada e vou para a cidade mais próxima daqui.",
+    "Vamos para a cidade vizinha, a mais perto que houver.",
+    "partimos rumo à vila mais próxima",
+    "vou pra cidade mais perto",
+    "seguimos para a próxima cidade",
+  ];
+  for (const f of PERTO) { const r = p2(f); t(`«${f}» → o cartão «Partir para Torre Funda» (a mais perto, 2 dias)`, r && r.caminho === "cartao" && destino(r) === "Torre Funda", J(r && { c: r.caminho, d: destino(r), l: r.linha })); }
+  const porque = p2(PERTO[0]);
+  t("o porquê diz a distância pelo mapa («é a mais perto, a 2 dias»)", J(porque && porque.leitura).includes("é a mais perto, a 2 dias"), J(porque && porque.leitura && porque.leitura.viagem));
+  const longe = p2("vamos para a cidade mais distante que conhecemos");
+  t("«a cidade mais distante» → Olmo Torto (a estrada mais longa daqui)", longe && longe.caminho === "cartao" && destino(longe) === "Olmo Torto", J(longe && { c: longe.caminho, d: destino(longe) }));
+  /* a cidade que a frase pede e o mapa não acha: a pergunta, com a lista e os dias */
+  const PERGUNTA = ["Vou para outra cidade.", "Partimos para uma vila qualquer.", "vou para a cidade das máquinas voadoras"];
+  for (const f of PERGUNTA) {
+    const r = p2(f);
+    t(`«${f}» → a pergunta com as cidades que você conhece e os dias`, r && r.caminho === "pergunta" && !r.leitura && /Torre Funda — 2 dias de estrada/.test(r.linha) && /\(responda com o número ou o nome\)/.test(r.linha), J(r && { c: r.caminho, l: r.linha }));
+  }
+  const pq = p2("Vou para outra cidade.");
+  t("a pergunta deixa a escolha pendente (número ou nome) — a ordem é a da estrada", pq && pq.escolha && pq.escolha.candidatos[0].cidade.nome === "Torre Funda" && pq.escolha.candidatos.length === 4, J(pq && pq.escolha && pq.escolha.candidatos.map((x) => x.cidade.nome)));
+  t("sem estrada direta, a linha diz («Pico Gelado — sem estrada direta daqui»)", /Pico Gelado — sem estrada direta daqui/.test(pq && pq.linha));
+  t("«pergunta» é caminho da tabela", A_PORTA_DO_LUGAR.caminhos.includes("pergunta"));
+  /* os pares: o relativo que não é cidade não é viagem */
+  const PARES = ["Vou até a taverna mais próxima", "Chego mais perto do balcão", "A cidade mais próxima fica longe?", "Vou para a taverna da cidade", "Volto para o balcão", "Vou até a estalagem vizinha"];
+  for (const f of PARES) { const r = p2(f); t(`par: «${f}» não é viagem nem pergunta de cidade`, !r || (r.caminho !== "pergunta" && !(r.caminho === "cartao" && r.tipo === "viagem")), J(r && { c: r.caminho, t: r.tipo, d: destino(r) })); }
+  t("par: «vou para Torre Funda» pelo nome não pergunta", (() => { const r = p2("vou para Torre Funda"); return !r || r.caminho !== "pergunta"; })());
+  t("determinismo: a mesma frase, o mesmo cartão", J(p2(PERTO[1])) === J(p2(PERTO[1])));
+  /* as peças do resolver que a porta lê (tabelas e contas puras) */
+  const ord = asCidadesPorDistancia(MAPA2, "Brejo Manso").map((x) => `${x.cidade.nome}:${x.dias}`);
+  t("asCidadesPorDistancia: a ordem é a dos dias de estrada direta", J(ord) === J(["Torre Funda:2", "Cais do Sal:3", "Olmo Torto:4"]), J(ord));
+  t("aEstradaEntre: a estrada nos dois sentidos, e nenhuma onde não há", aEstradaEntre(MAPA2, "Brejo Manso", "Cais do Sal").dias === 3 && aEstradaEntre(MAPA2, "Brejo Manso", "Pico Gelado") === null);
+  const apd = aPerguntaDoDestino(MAPA2, "Brejo Manso");
+  t("aPerguntaDoDestino: o texto da tabela, com a origem e o fecho", apd.texto.startsWith(PERGUNTA_DO_DESTINO.texto.replace("{A}", "Brejo Manso")) && apd.texto.endsWith(PERGUNTA_DO_DESTINO.fecho) && apd.candidatos.length === 4);
+  t("as pistas do destino relativo são tabela congelada (perto quer o menor, longe o maior)", Object.isFrozen(DESTINO_RELATIVO) && DESTINO_RELATIVO.pistas.some((p) => p.quer === "min") && DESTINO_RELATIVO.pistas.some((p) => p.quer === "max"), J(Object.keys(DESTINO_RELATIVO)));
 }
 
 console.log(`\na porta do lugar: ${bons} ok · ${maus} falhas`);
