@@ -14,7 +14,7 @@ zera na aventura nova) e é da mesma ordem. Maior pedido ao Narrador: **75.540 c
 Notas cruas: `s23-notas.txt`, `s23-log.txt`, `s23-rede.jsonl` (scratchpad da sessão).
 
 **O portão não passou.** As oito classes da 22.ª valem ao vivo (com uma ressalva), a quest termina e a ficha bate.
-Mas a quest jogada inteira pela primeira vez mostrou seis falhas graves novas, e uma delas é regressão deste passo.
+Mas a quest jogada inteira pela primeira vez mostrou seis falhas graves novas.
 
 ## O que vale ao vivo
 
@@ -46,7 +46,7 @@ Mas a quest jogada inteira pela primeira vez mostrou seis falhas graves novas, e
 | S11 | **O sistema diz «matou» de quem foi poupado** | A-T25: «[O PASSADO VOLTA] o que você matou tinha gente do lado dele: Ingrid» depois de «0/12 (poupado)» | o envelope lê derrotado como morto |
 | S13 | **A frase de dois pedidos perde um** (grave) | B3: «Hilda, venha comigo: partimos agora para Monte das Velas.» → só o cartão de partir. Parti sem ela; a prosa narrou que ela veio e seguiu pondo a Hilda na estrada | a segunda oração se perde em silêncio; o cartão de partir não avisa que o passo pede a pessoa junto |
 | S16 | **Quem acompanha não anda junto** (grave) | B19: depois de «⚑ Hilda vem com você» e «✓ Sair de Casa clara com Hilda», na chegada: «🧭 Hilda Punho-de-Pedra não está aqui — está em Casa clara.» | duas fontes: `personagem.acompanham` tem a Hilda; o paradeiro, o balanço e a cena leem o `local` dela, que ficou na origem |
-| S15 | **«Do seu jeito» parou de valer na estrada** (regressão deste passo) | B5, B6, B15: três frases com o cartão do encontro aberto → «primeiro, o que você faz?». Na 22.ª (v9.689) valia | a causa não foi isolada; entrou com H, I ou J |
+| S15 | **«Do seu jeito» não vale quando a frase fala da criatura pelo que ela é** | B5, B6, B15: três frases com o cartão do encontro aberto («o morto», «ele») → «primeiro, o que você faz?» | **corrigido em 03/12 (pacote L):** não era regressão; só o nome e o rótulo da criatura contavam, e na 22.ª a frase a nomeava. A bancada sempre nomeava, por isso dava 12 de 12 |
 | S14 | a narração dupla fora de ordem | B3, B13: primeiro a cena a 50% da estrada, depois a saída da taverna | o turno da frase é narrado depois da viagem que ele abriu |
 | S2 | a prosa põe coisa na mão contra «A MÃO» | A-T12: «Fenna estende a você… um nó de coroas»; B18: «a moeda estrangeira que o carroceiro lhe enfiou» | o conferente não corta a coisa que entra na mão do herói sem fato |
 

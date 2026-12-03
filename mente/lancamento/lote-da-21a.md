@@ -90,8 +90,7 @@ a pechincha na cidade e na carroça, a noite na estrada.
 
 A 23.ª sessão (`mestre-vivo-sessao-23.md`, v9.690, duas campanhas, 44 turnos) jogou a quest inteira pela primeira
 vez. As oito classes da 22.ª valem, a quest termina e a ficha bate, e **o portão não passou**: a decisão, o
-confronto e a escolta, que nunca tinham sido jogados até o fim, têm seis falhas graves, e uma é regressão do
-segundo passo. Três pacotes, dois de cada vez:
+confronto e a escolta, que nunca tinham sido jogados até o fim, têm seis falhas graves. Três pacotes, dois de cada vez:
 
 | pacote | as classes da 23.ª | o que fica |
 |---|---|---|
