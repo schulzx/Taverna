@@ -24,6 +24,22 @@ O coordenador, com o bastão das 21:55 às 22:05. A prova viva do mapa (v9.443) 
 
 ---
 
+## 03/12 · o lote da 21.ª: toda frase acaba em fato, cartão ou recusa dita · commits 818d91d · 59f2946 · 719d409 · b896d6b · b4428db · 31e7e83 · 7cfe9b2 · 4c94e32
+
+Quem rege (Fable), manual, com sete mãos em Opus, duas de cada vez, cada uma em worktree próprio. A ordem da pessoa em 02/12, depois da 21.ª sessão: *«corrija tudo pela raiz, não apenas o acontecido, mas a causa, crie sistemas para isso se necessário»*. O plano e a causa estão em `mente/lancamento/lote-da-21a.md`: só a troca tinha «uma porta só»; nas outras famílias da frase, quando o sistema não executava ele se calava, e a prosa executava no lugar.
+
+- **A — a porta do lugar** (`src/motor/a-porta-do-lugar.js`): cidade por inferência vira cartão; «Voltar para X» na estrada (frase e botão), com a estrada andada como preço; outro destino no meio da estrada é recusa dita; descanso por frase chega ao acampamento.
+- **B — o balanço do turno** (`src/motor/o-balanco-do-turno.js`): secção de ferro «DE FATO» com o que a frase pediu e não aconteceu; o paradeiro pelo que o herói sabe; a prosa perde a chegada, a fala do ausente e a companhia que o estado desmente; o histórico guarda a prosa conferida.
+- **C — a gente da quest** (`src/o-acompanhante.js`, `src/o-mesmo-nome.js`): a escolta diz onde a pessoa está, quem é levado acompanha (campo novo e aditivo `acompanham`) e a etapa fecha na entrega; papel e fera na escala; oferta só onde a pessoa está; o passo chega à pergunta que não nomeia ninguém.
+- **D — a resolução à vista** (`src/motor/a-resolucao-a-vista.js`): todo encontro resolvido pela sorte pousa na bandeja, diz-se na tela e vai ao Narrador como ferro (secção `resolucao`); o «quase» é «por um fio — e paga» nos dois lugares; «Do seu jeito» no cartão do encontro; a chegada e o confronto numa narração só.
+- **E — a luta e o descanso**: a habilidade armada vale por qualquer porta e aparece na prévia; arma de longe a 36 m; o descanso longo enche o grupo; o rótulo do avanço lê o relógio e avisa a exaustão; quem não tem vida não é poupado.
+- **F — a troca e a voz** (`src/motor/a-coisa-negada.js`): o preço é fato sempre que a frase nomeia o que se vende aqui; o negado não é entregue nem volta como memória; a reposição nunca abre nem fica só; o ambiente dito uma vez; classe, povo e epíteto no gênero da pessoa (epíteto e povo só em mundo novo: campo aditivo `regiao.epiteto`).
+- **G — as pontas**: o preço que o dado deixou; a lembrança não é troca; a coisa que volta ao dono não é cortada; os estados do corpo no gênero; o nome que dois têm.
+
+**Decisões médias e pesadas tomadas por quem rege, com a delegação de 29/11:** (1) a frase escrita com o cartão do encontro aberto vira jogada própria «Do seu jeito», com o dado antes do clique (a tela prometia e o sistema devolvia às cartas); (2) a noite que o avanço atravessa na estrada conta como sono ao relento, sem curar; na marcha forçada não conta (era a causa do «Exausta sem aviso»: três dias de marcha com as noites puladas e nenhuma dormida); (3) a régua da bancada passou a rolar o dado chamado e ler a pauta do resultado quando a frase declara a pauta (no turno digitado o Narrador não é chamado antes do toque).
+
+**O que ficou:** a terceira via na **escolha final** da quest pede gravar uma opção nova no campo `escolhas` do save, que já existe: é da pessoa; a carta virada deixou de prometer. Depois de uma meia-volta o destino original se perde (pediria campo novo). 37 habilidades ainda sem o efeito próprio prometido. O vilão sem servo na escala da quest (9 de 20 numa varredura): a raiz é a geração do vilão. A grade da luta e o item 7 do C só se provam jogando: é o portão da sessão seguinte.
+
 ## 02/12 · v9.688 · o Mestre vivo para todos: a porta do beta fecha · commits de0fd0b · 9280b0a · f3f5962 · f2c5776 · c101c10 · e80a29d · c829f57
 
 Quem rege (Fable), manual, com uma mão em Opus. A v9.687 subiu depois de uma recusa do guarda (`de0fd0b`: duas réguas que mediam o `App.jsx` por posição e por contagem ficaram vermelhas só na suíte inteira; movidas com o motivo). A **20.ª sessão jogada** (`mestre-vivo-sessao-20.md`, 12 turnos, US$ 0,05, outra quest e outra classe) respondeu ao B3: «O Livro dos Nomes — cumprida», com luta de verdade e a escolha final.

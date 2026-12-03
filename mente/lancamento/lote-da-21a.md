@@ -45,6 +45,22 @@ Nenhuma regra por palavra, verbo, nome ou frase. Nenhuma chamada nova de IA. Nen
    descrição, a pessoa de longe, a escolta, o confronto por conversa, a compra regateada, a habilidade na
    grade. O portão: nenhuma ação narrada que o sistema não executou.
 
+## O que entrou (03/12)
+
+Os seis pacotes e um sétimo, **G — as pontas** (o que os agentes mediram e deixaram aberto), estão
+integrados; cada um trouxe a suíte dele, os casos inéditos e a bancada sem IA. O que cada um fez, com os
+arquivos, está no bloco de 03/12 de `mente/diario.md`. As bancadas no fecho: frases 98/98, balanço 13/13,
+porta do lugar 19/19, resolução 12/12, preço 10/10, pontas 9/9. Pior caso da pauta: 1382 de 1400.
+
+**O que só a sessão jogada prova:** o golpe da grade com a habilidade armada e o arco de longe (nenhum
+teste em Node joga a grade de ponta a ponta); o passo da quest chegando à pergunta «o que eu faço agora?»
+(os estados da bancada são anteriores às quests da biblioteca); o dado do «Falar» no confronto, cuja causa
+exata na 21.ª não foi reproduzida.
+
+**Para a pessoa decidir:** a terceira via escrita na **escolha final** da quest. Fazê-la valer pede gravar
+uma opção nova no campo `escolhas` do save, que já existe, e isso um commit revertido não desfaz em quem já
+salvou. Por enquanto a carta virada deixou de prometer.
+
 ## O que fica de fora, e por quê
 
 - Magia em combate, furto, Guilda, segunda quest, celular: não foram jogados na 21.ª; entram na sessão do

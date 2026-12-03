@@ -42,8 +42,11 @@ prosa** (ir, voltar, levar alguém, falar com quem está longe), cinco vezes em 
 turnos perdidos sem saber por que a quest não fechava. Pela régua de 01/12 isso é *enganoso*. A lista por
 classe, com a pista de cada conserto, está no relatório (nove classes; as cinco primeiras são as que
 enganam mais: a não-execução calada, a partida inferida sem proposta, o paradeiro inventado, a compra
-negada e entregue, o confronto por conversa sem narração). **Se os convites esperam por este lote é
-decisão da pessoa** (perguntado em 02/12).
+negada e entregue, o confronto por conversa sem narração). **A pessoa decidiu em 02/12 corrigir tudo
+pela raiz antes dos convites.** O lote está em `lote-da-21a.md` (sete pacotes, integrados em 03/12): toda
+frase que muda o mundo acaba em fato, cartão ou recusa dita, e o balanço do turno diz ao Narrador o que não
+aconteceu. **Os convites esperam a sessão jogada do portão do lote**: nenhuma ação narrada que o sistema
+não executou.
 
 **Saem da porta, por decisão de 01/12** (correm com o beta): a divergência zero entre prosa e bolsa
 (a ficha não mente; a prosa pode enfeitar), o dado «onde um mestre real pediria», os três números da
