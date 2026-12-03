@@ -179,7 +179,8 @@ export function oPassoDaQuest(ficha, registo, contexto) {
        toda pessoa de que o passo depende, por qualquer predicado; a do vilão só
        depois de o herói a ter visto (a mesma régua do confronto, abaixo) */
     const quem = [];
-    const viuOPapel = (papel) => arr(v.gente).some((g) => obj(g) && g.papel === papel);
+    /* 03/12 (Pacote K): quem o herói não viu mas cujo nome uma escolha lhe revelou (`sabidos`) é sabido */
+    const viuOPapel = (papel) => arr(v.gente).some((g) => obj(g) && g.papel === papel) || arr(v.sabidos).includes(papel);
     for (const at of atomos(v.falta)) {
       const a0 = obj(arr(at.args)[0]);
       if (!a0) continue;
@@ -239,7 +240,7 @@ export function oPassoDaQuest(ficha, registo, contexto) {
       if (pede) {
         const p = obj(papeis[c.hostil]) || {};
         const cv = c.covil ? lugarDe({ papel: c.covil }) : null;
-        const viu = arr(v.gente).some((g) => obj(g) && g.papel === c.hostil);
+        const viu = viuOPapel(c.hostil);
         const nome = String(p.nome || "").trim();
         const quem = (viu && nome) || (v.rotulos && typeof v.rotulos[c.hostil] === "string" && v.rotulos[c.hostil].trim()) || nome;
         if (quem && cv) confronto = Object.freeze({ papel: c.hostil, id: String(p.id || ""), nome, quem, covil: Object.freeze(cv) });
@@ -277,6 +278,8 @@ export function oPassoDaQuest(ficha, registo, contexto) {
       elenco: Object.freeze(elenco),
       /* o passo que vem depois deste (a 21.ª): o que quem o dá sabe */
       depois: typeof v.depoisTexto === "string" ? v.depoisTexto : "",
+      /* 03/12 (Pacote K, S7): o que falta para o passo fechar, em frases de mundo (estadoDaQuest#faltaTexto) */
+      falta: Object.freeze(arr(v.faltaTexto).filter((x) => typeof x === "string" && x.trim())),
       escuta: O_PASSO_NO_ORACULO.haOQueOuvir.rx.test(semAc(`${v.etapa} ${v.etapaTexto}`)),
       confronto,
       descobrir: Object.freeze(descobrir.map((l) => Object.freeze(l))),

@@ -484,6 +484,10 @@ import { chegadaDaViagem, perigoDoTrecho } from "./partida.js";
    a intenção do inimigo anunciada, a previsão do golpe e as peças do encontro */
 import { oEncontroNaEstrada, avistar, escolhasDoEncontro, resolverEscolha, oFatoDoEncontro, aLinhaDaResolucao, ESCOLHAS_DO_ENCONTRO } from "./encontro-na-estrada.js";
 import { oSeuJeitoDaFrase, oLancamentoDaResolucao, aEscolhaQueContinua } from "./motor/a-resolucao-a-vista.js";
+/* 03/12 (Pacote K do lote da 21.ª): a quest diz a verdade até o fim */
+import { oFatoDoConfronto } from "./motor/a-resolucao-a-vista.js";
+import { aCartaDaFrase, aEscolhaAbertaNaPauta, aPautaDaEscolhaComAVerdade, oGestoQueNaoFecha, aFamiliaDaFrase, osMortosDeVerdade } from "./motor/a-quest-ate-o-fim.js";
+import { noLugarDoPasso as noLugarDaRevelacao } from "./a-quest-manda.js";
 /* C2b (29/11): a luta é a cena — a surpresa que a frase desfaz e o desfecho na linha da essência */
 import { oEncontroDianteDoTurno, oAlvoDaLeitura, aLinhaDaEssencia, osAdversariosDoEncontro } from "./a-luta-e-a-cena.js";
 import { intencoesDaRodada, balancoDasIntencoes } from "./intencao.js";
@@ -12245,11 +12249,25 @@ export default function Taverna() {
         try {
           const comQuests = comEsqueleto();
           const feitoDeste = tomarOFeitoDoTurno();
+          /* 03/12 (Pacote K, a 23.ª sessão, A-T12): o gesto que o texto do passo diz (esperar, no passo «Esperar…»)
+             e que não o fecha — o sistema diz o que falta. A família é a deste turno (o ouvido, ou a frase) */
+          let famK = "";
+          try { const ovK = ouvidoDoTurnoRef.current; famK = (ovK && ovK.leitura && ovK.leitura.familia) || aFamiliaDaFrase(pedidoDaBolsa) || ""; } catch (e) { calou("K · a família do gesto", e); famK = ""; }
+          const oGestoK = (antes) => {
+            try {
+              if (!famK || !antes.length) return;
+              const depois = passosDasQuestsAgora();
+              for (const a of antes) {
+                const linha = oGestoQueNaoFecha({ antes: a, depois: depois.find((d) => d && d.quest === a.quest) || null, familia: famK });
+                if (linha) { pushMsgs([{ autor: "sistema", texto: linha }]); break; }
+              }
+            } catch (e) { calou("K · o gesto que não fecha", e); }
+          };
           if (turnoDaSessao || comQuests) {
             const juntado = turnoDaSessao;
             filaDaSessaoRef.current = filaDaSessaoRef.current
               .then(() => Promise.resolve(doCronista).catch(() => null))
-              .then(() => { if (comQuests) correrAsQuests("o fim do turno", feitoDeste); })
+              .then(() => { if (comQuests) { let antesK = []; try { antesK = passosDasQuestsAgora(); } catch (e) { calou("K · o passo antes", e); } correrAsQuests("o fim do turno", feitoDeste); oGestoK(antesK); } })
               .then(() => { if (juntado) { try { gravarOTurnoDaSessao(juntado); } catch (e) { calou("a sessão (o turno)", e); } } });
           }
         } catch (e) { calou("a sessão (a fila)", e); }
@@ -14877,7 +14895,7 @@ export default function Taverna() {
       const pergunta = acao.replace(/^.*?(pergunto|perguntar|questiono)[^:]*:?\s*/i, "").trim() || acao;
       let ses = mortosSessaoRef.current;
       if (!ses || (ses.restam || 0) <= 0 || ses.dia !== diaRef.current) {
-        const morto = (derrotadosDaSessaoRef.current || []).slice(-1)[0] || "";
+        const morto = osMortosDeVerdade(derrotadosDaSessaoRef.current || [], factosRef.current).slice(-1)[0] || ""; /* K: o poupado não fala como morto */
         ses = abrirInterrogatorio(morto, diaRef.current);
       }
       const r = perguntarAoMorto(ses, pergunta);
@@ -22799,7 +22817,8 @@ export default function Taverna() {
           promessaAberta: (() => { try { return promessaEmAberto(mensagensRef.current); } catch (e) { return ""; } })(), /* MM14: só a palavra dada é promessa */
           nomeEsquecido: longe.length ? { nome: longe[0].nome, vontade: longe[0].vontade || "" } : null,
           tentativaFalha: (fracassoEsquecido(tentativasRef.current, { dia: diaRef.current }) || {}).frase || "",
-          derrotado: derrotadosDaSessaoRef.current[derrotadosDaSessaoRef.current.length - 1] || "",
+          /* 03/12 (Pacote K, a 23.ª sessão, A-T25): o fio «o que você matou» não puxa quem foi poupado */
+          derrotado: (() => { try { const m = osMortosDeVerdade(derrotadosDaSessaoRef.current, factosRef.current); return m[m.length - 1] || ""; } catch (e) { calou("K · os mortos de verdade", e); return ""; } })(),
           cicatriz: cic ? `${cic.nome} — ${cic.descricao || ""}`.trim() : "",
           lugarAbandonado: lug.length ? lug[lug.length - 1].nome : "",
         }, { mesa: mesaRef.current });
@@ -26903,9 +26922,22 @@ export default function Taverna() {
   };
   /* A CHAMADA DO MESTRE PARA O ENCONTRO (QUEM_RESPONDE.encontro): uma, própria,
      antes de a mesa abrir. O que narrar vai na pauta; o envelope só o chama. */
+  /* 03/12 (Pacote K, a 23.ª sessão, A-T16): quem está à frente no confronto, até onde o herói sabe — o nome
+     quando o sabe, senão a figura; e quem mais está na cena, que não é a pessoa da quest */
+  const quemDoConfrontoAgora = (e) => {
+    try {
+      const q = e && e.quest;
+      if (!e || e.tabela !== "confronto" || !q) return null;
+      let conhece = false;
+      try { conhece = passosDasQuestsAgora().some((x) => x && x.quest === q.quest && (x.elenco || []).some((g) => g && g.papel === q.papel && g.sabido)); } catch (er) { calou("K · quem o herói conhece no confronto", er); }
+      let presentes = [];
+      try { presentes = (presencaAgora("tela").tela || []).map((x) => x && x.nome).filter(Boolean); } catch (er) { calou("K · quem está na cena do confronto", er); }
+      return { npcs: npcsRef.current, conhece, presentes };
+    } catch (er) { calou("K · quem está à frente", er); return null; }
+  };
   const narrarOEncontro = (e, p) => {
     try {
-      porNaPautaDoTurno(oFatoDoEncontro(e));
+      porNaPautaDoTurno(oFatoDoConfronto(e, quemDoConfrontoAgora(e)));
       /* 03/12 (Pacote D): o confronto que nasceu na chegada já vai na chamada do envio em curso */
       if (naMesmaNarracaoRef.current) { naMesmaNarracaoRef.current = false; return; }
       if (quemResponde("encontro").chamadas) enviar(`[${e && e.tabela === "confronto" ? "FRENTE A FRENTE" : "NA ESTRADA"} — o sistema resolveu o que a pauta diz em ACABOU DE; narre só esse instante, em poucas frases]`, p || fichaViva() || personagem);
@@ -26916,7 +26948,7 @@ export default function Taverna() {
      ENTÃO (personagemRef) — a luta pode já ter mexido nela. */
   const narrarAEntrada = (e) => {
     try {
-      porNaPautaDoTurno(oFatoDoEncontro(e));
+      porNaPautaDoTurno(oFatoDoConfronto(e, quemDoConfrontoAgora(e)));
       if (!quemResponde("encontro").chamadas) return;
       semDesfeitoRef.current = true;
       setFalaDaEntrada(true);
@@ -29812,7 +29844,22 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
         const c = aEscolhaDaFrase(entrada, lista);
         const esc = c ? lista.find((x) => x.quest === c.quest && x.chave === c.chave) : null;
         if (esc) { abrirAEscolha(esc, { preEscolhida: c.opcao, frase: entrada.trim() }); setEntrada(""); return; }
+        /* 03/12 (Pacote K, a 23.ª sessão, A-T14): a frase que escolhe com outras palavras casa-se com as cartas
+           pelo conteúdo delas — uma só marca a carta (o botão confirma); duas no páreo, o sistema pergunta, e
+           nada vai ao Narrador */
+        try {
+          const alvoK = (escolhaAberta && lista.find((x) => x.quest === escolhaAberta.quest && x.chave === escolhaAberta.chave)) || (lista.length === 1 ? lista[0] : null);
+          const kc = alvoK ? aCartaDaFrase(entrada, alvoK, { leitura: rBQ && rBQ.leitura }) : null;
+          if (kc && kc.tipo === "marca") { abrirAEscolha(alvoK, { preEscolhida: kc.opcao, frase: entrada.trim() }); setEntrada(""); return; }
+          if (kc && kc.tipo === "pergunta") { pushMsgs([{ autor: "jogador", texto: entrada.trim() }, { autor: "sistema", texto: kc.linha }]); abrirAEscolha(alvoK, { frase: entrada.trim() }); setEntrada(""); try { salvar(); } catch (e) { calou("K · a pergunta da carta no save", e); } return; }
+        } catch (e) { calou("K · a frase que escolhe uma carta", e); }
       }
+      /* 03/12 (Pacote K): enquanto a escolha estiver aberta, a pauta leva o fato de ferro — nada do que as cartas oferecem aconteceu */
+      try {
+        const escK = (escolhaAberta && lista.find((x) => x.quest === escolhaAberta.quest && x.chave === escolhaAberta.chave)) || lista[0] || null;
+        const fa = escK && !combateRef.current ? aEscolhaAbertaNaPauta(escK) : null;
+        if (fa) porNaPautaDoTurno(fa);
+      } catch (e) { calou("K · a escolha aberta na pauta", e); }
       /* 03/12 (Pacote D): a frase que não é nenhuma das cartas não fecha a escolha — a tela e a pauta dizem-no */
       if (escolhaAberta) {
         try {
@@ -30625,7 +30672,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
         if (pistasDaTela && !fogueiraNaPagina) {
           const qv = pistasDaTela.quadros.find((q) => q.quest === pistasDaTela.daVez) || pistasDaTela.quadros[0];
           if (qv) {
-            quest = { titulo: qv.titulo || "", atual: qv.pergunta || "" };
+            quest = { titulo: qv.titulo || "", atual: qv.pergunta || "", seguinte: qv.falta || "" }; /* K: o que falta para o passo fechar */
             pistas = { sabe: (qv.sinal && qv.sinal.sabe) || 0, de: (qv.sinal && qv.sinal.de) || 0, novo: !!pistasDaTela.novo, cartas: qv.cartas || [] };
           }
         }
@@ -30756,7 +30803,14 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       const frase = String(ab.frase || "").trim() || String((op && op.texto) || "").trim();
       /* 01/12 (a 20.ª sessão): a escolha já foi aplicada pelo motor — a frase parte com a ficha (a leitura
          fechada) e o fato do que a carta escolhida fez (o ganho e o custo) vai pela pauta do turno */
-      try { fraseDoSistemaRef.current = aFichaDoSistema("encruzilhada", frase, { pauta: aPautaDaEscolha(op) }); } catch (e) { calou("BQ7 · a ficha da escolha", e); fraseDoSistemaRef.current = null; }
+      /* 03/12 (Pacote K, a 23.ª sessão, A-T15): o ganho que é informação vai com o valor de verdade (o nome, o sítio, e se é aqui) */
+      let pautaK = null;
+      try {
+        const rv = op && op.revela;
+        const aqui = rv && rv.onde ? !!noLugarDaRevelacao({ nome: rv.onde.nome, cidade: rv.onde.cidade }, ondeDoPasso()) : undefined;
+        pautaK = aPautaDaEscolhaComAVerdade(op, { aqui });
+      } catch (e) { calou("K · a verdade da escolha", e); pautaK = null; }
+      try { fraseDoSistemaRef.current = aFichaDoSistema("encruzilhada", frase, { pauta: pautaK || aPautaDaEscolha(op) }); } catch (e) { calou("BQ7 · a ficha da escolha", e); fraseDoSistemaRef.current = null; }
       if (frase && !carregando && !rolagem && !combateRef.current) partirOTurno(frase);
     } catch (e) { calou("BQ7 · confirmar a escolha", e); }
   };

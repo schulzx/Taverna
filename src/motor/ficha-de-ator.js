@@ -1103,6 +1103,9 @@ export const TRADUCAO_DA_PAUTA = Object.freeze({
      herói já sabe do caso e o que falta, só pela forma: o fato cru, com o
      herói pelo nome e o crivo à porta */
   "O CASO": [ { de: /^(.+)$/, vai: "aconteceu", como: (m, c) => ponto(maiuscula(doHeroi(m[1], c.H))) } ],
+  /* 03/12 (Pacote K, S7): O QUE FECHA (quests-do-turno.js, `faltaDoOu`) — os caminhos do «ou» que fecham o
+     passo; vai à cena como o passo vai, com o herói pelo nome */
+  "O QUE FECHA": [ { de: /^(.+)$/, vai: "cena", como: (m, c) => ponto(maiuscula(doHeroi(m[1], c.H))) } ],
   /* o fecho do Mestre diz a FORMA da última frase; a ficha só guarda DE
      QUEM ela é (A_ULTIMA_PALAVRA): alguém em cena, ou a cena */
   "O FECHO": [

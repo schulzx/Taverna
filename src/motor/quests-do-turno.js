@@ -171,6 +171,7 @@ import { aplicarNivel } from "../regras-jogo.js";
 import { xpDoFeito, grauValido } from "../juiz.js";
 import { cenaDoChao } from "./antes-do-mestre.js";
 import { comOAcompanhante, semOsAcompanhantesDe, osQueAcompanham, comOLugarDeQuemFica } from "../o-acompanhante.js";
+import { aFraseNega } from "./a-quest-ate-o-fim.js";
 
 /* ---------------- OS ESPÓLIOS NO TURNO (09/11/2026, Fase TE · TE9) ----------------
    A TE6 deu a conta (espolios.js: a paga do fecho, os achados da etapa, o
@@ -285,7 +286,7 @@ export const QUESTS_DO_TURNO = Object.freeze({
      o caminho que é IR a um lugar (o predicado) é o que a tela já mostra no
      botão «Ir até…» (oRumoDaBusca, propostas-da-abertura.js); só esse vai à
      linha, e as outras soluções continuam fora (§7) */
-  passo: Object.freeze({ cabeca: "O PASSO: ", teto: 220, falta: " — falta {falta}", coracao: "; e, no coração, {etapa}", algumIr: Object.freeze(["esteve"]) }),
+  passo: Object.freeze({ cabeca: "O PASSO: ", teto: 220, falta: " — falta {falta}", ou: "para o passo fechar, falta ao herói {falta}", coracao: "; e, no coração, {etapa}", algumIr: Object.freeze(["esteve"]) }),
   veto: "que {quem} saia da história fora de cena — por morte, prisão ou fuga — enquanto este caminho estiver aberto",
   /* 22/11 (a décima segunda sessão): a fera abatida na luta voltou «viva» na prosa (o carroceiro, Merek) — o morto da quest aberta vai em NÃO PODE */
   mortoNaLuta: "{quem} aparecer, agir ou ser tratado como vivo: morreu na luta",
@@ -1103,6 +1104,7 @@ export function aMesaDasQuests(estado, opcoes) {
        que a tela mostra: do «algum», vai o caminho de ir ao lugar
        (`algumIr`), e só ele. */
     let passo = "";
+    let faltaDoOu = "";
     const um = v1 && v1.estado === "aberta" && v1.etapaTexto ? v1 : null;
     if (um || v2) {
       const doAlgum = (fs) => {
@@ -1121,11 +1123,32 @@ export function aMesaDasQuests(estado, opcoes) {
         if (!v || !R || (Q.anuncio && arr(Q.anuncio.linhas).length)) return null;
         const F = questPorId(R.id);
         const doFio = (p) => !!(F && obj(F.papeis) && obj(F.papeis[p]) && F.papeis[p].de === "fio");
-        const viu = (p) => arr(v.gente).some((g) => obj(g) && g.papel === p);
+        const viu = (p) => arr(v.gente).some((g) => obj(g) && g.papel === p) || arr(v.sabidos).includes(p);
         const c = oCaminhoAlcancavel(v.falta, { papeis: obj(R.papeis) || {}, escondido: (at) => { const a = obj(arr(at.args)[0]); return !!(a && a.tipo === "pessoa" && doFio(a.papel) && !viu(a.papel)); } });
         return c ? { texto: c.texto } : null;
       };
-      const f = um ? (arr(um.falta).find((x) => x && x.texto && x.predicado !== "algum") || caminhoDe(um, R1) || doAlgum(um.falta)) : null;
+      /* 03/12 (Pacote K, a 23.ª sessão, A-T18): «Chegar a Ingrid» com ela à frente, e a pauta sem o que
+         fecha — o passo era um «algum» (vencer ou ganhar a confiança) sem caminho de ir, e a linha saía
+         sem «falta». O que fecha o passo é a verdade do que o herói tem a fazer: sem caminho de ir nem
+         caminho alcançável, vão os caminhos do «ou», cada um uma vez (o veto do herói fica de fora: o
+         «algum» de uma decisão diz «tomar uma decisão», e as cartas estão na tela). */
+      const doOu = (fs) => {
+        const a = arr(fs).find((x) => x && x.predicado === "algum" && Array.isArray(x.opcoes));
+        const ps = a ? [...new Set(a.opcoes.map((l) => arr(l).map((x) => x && x.texto).filter(Boolean).join(" e ")).filter(Boolean))] : [];
+        if (!ps.length) return null;
+        /* o mesmo alvo em todos os caminhos diz-se uma vez («vencer ou dar de cara com X», e não X duas vezes):
+           a linha cabe na pauta sem tirar a de ninguém (o «O CASO» do quadro, teste-quadro-fiacao §8) */
+        const ws = ps.map((p) => p.split(" "));
+        let k = 0;
+        while (ws.length > 1 && ws.every((w) => w.length > k + 1 && w[w.length - 1 - k] === ws[0][ws[0].length - 1 - k])) k++;
+        return { texto: k >= 2 ? `${ws.map((w) => w.slice(0, w.length - k).join(" ")).join(" ou ")} ${ws[0].slice(-k).join(" ")}` : ps.join(" ou ") };
+      };
+      const f1 = um ? (arr(um.falta).find((x) => x && x.texto && x.predicado !== "algum") || caminhoDe(um, R1) || doAlgum(um.falta)) : null;
+      /* o «ou» não entra na linha do PASSO (frente 2,48, que tirava O CASO da pauta cheia —
+         teste-quadro-fiacao §8): vai à parte, em `faltaDoOu` (pauta.js, a secção «fecha», prio baixa) */
+      const ou = um && !f1 ? doOu(um.falta) : null;
+      if (ou) faltaDoOu = cabe([encher(T.passo.ou, { falta: ou.texto })], T.passo.teto);
+      const f = f1;
       passo = cabe([
         T.passo.cabeca + (um ? um.etapaTexto : v2.etapaTexto),
         f ? encher(T.passo.falta, { falta: f.texto }) : "",
@@ -1167,7 +1190,7 @@ export function aMesaDasQuests(estado, opcoes) {
     } catch { /* o morto que não se lê não apaga a mesa */ }
     const espolio = Q.anuncio ? [...Q.anuncio.linhas] : [];
     if (espolio.length) naoPode.push(LINHA_DO_ESPOLIO.naoPode);
-    return { comQuest, passo, mao, naoPode, favor, espolio };
+    return { comQuest, passo, faltaDoOu, mao, naoPode, favor, espolio };
   } catch { return null; }
 }
 
@@ -1306,6 +1329,9 @@ const casam = (a, b) => {
   return i >= T.minimo && i >= Math.min(a.length, b.length) - T.folga;
 };
 export function aEscolhaDaFrase(frase, escolhas) {
+  /* 03/12 (Pacote K, a bancada da decisão, D9): «não vou queimar o livro» marcava a carta pelo verbo — a frase
+     negada não escolhe (a-quest-ate-o-fim.js#aFraseNega, a mesma régua da porta do conteúdo) */
+  if (aFraseNega(frase)) return null;
   const ws = palavrasDe(frase);
   if (!ws.length) return null;
   const cand = [];

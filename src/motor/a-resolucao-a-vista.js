@@ -38,7 +38,7 @@
 
    PURO: nenhuma sorte, nenhuma IA. Lixo dá null.
    ============================================================ */
-import { comOSeuJeito, O_SEU_JEITO } from "../encontro-na-estrada.js";
+import { comOSeuJeito, O_SEU_JEITO, oFatoDoEncontro } from "../encontro-na-estrada.js";
 import { osAdversariosDoEncontro, oAlvoDaLeitura } from "../a-luta-e-a-cena.js";
 import { aFraseApontaPara, aFraseNomeia, semOArmamento } from "../o-que-o-heroi-empunha.js";
 import { O_OUVIDO } from "../o-ouvido.js";
@@ -163,4 +163,59 @@ export function oLancamentoDaResolucao(teste) {
     const l = lancamento({ rotulo: (per && per.nome) || "Teste", dados: [{ faces: 20, valor: Number(te.d20) }], mod: Number(te.bonus) || 0, alvo: te.cd, papel: "teste" });
     return comOVeredito(l, { passou: te.passou === true });
   } catch { return null; }
+}
+
+/* O FATO DO CONFRONTO, COM A PESSOA (03/12, Pacote K do lote da 21.ª, a 23.ª sessão, A-T16). No
+   confronto da quest o cartão dizia «FRENTE A FRENTE · quem paga o vinho aos da estrada»; o «Falar»
+   passou no dado, e a prosa deu a conversa ao Wren, que estava na cena — o Narrador recebeu só o
+   rótulo do papel e vestiu-o com quem conhecia. O fato do confronto leva QUEM É a pessoa até onde o
+   herói pode saber: o nome quando já o sabe (viu-a, ou uma escolha lho revelou); senão o rótulo com a
+   figura que se vê — mulher ou homem, o povo, o ofício, o título que o nome traz depois da vírgula —,
+   e diz que não é nenhum dos outros presentes.
+     quemEstaAFrente(estado, { npcs, conhece, presentes }) → { quem, outros } | null
+     oFatoDoConfronto(estado, contexto) → o de oFatoDoEncontro, com a pessoa
+   Fora do confronto (o encontro da estrada) é o fato de sempre, byte a byte. */
+export const O_FATO_DO_CONFRONTO = Object.freeze({
+  generos: Object.freeze({ f: "uma mulher", m: "um homem" }),
+  figura: "{rotulo} ({figura})",
+  naoE: "dar a fala, o gesto ou o lugar de quem está à frente a {outros}: quem está à frente é {quem}, e não é nenhum deles",
+  junta: ", ",
+  ultimo: " nem ",
+  outros: 4,
+});
+const generoDe = (g) => { const s = sem(g); return /^(f|mulher|femin|ela)/.test(s) ? "f" : /^(m|homem|mascul|ele)/.test(s) ? "m" : ""; };
+export function quemEstaAFrente(estado, contexto) {
+  try {
+    const e = obj(estado);
+    const q = e && obj(e.quest);
+    if (!e || e.tabela !== "confronto" || !q) return null;
+    const k = obj(contexto) || {};
+    const nome = limpo(q.nome);
+    const rotulo = limpo(e.criatura);
+    if (!nome && !rotulo) return null;
+    const npcs = obj(k.npcs) || {};
+    const npc = nome ? (obj(npcs[nome]) || Object.values(npcs).find((n) => obj(n) && sem(n.nome) === sem(nome)) || null) : null;
+    const O = O_FATO_DO_CONFRONTO;
+    const titulo = nome.includes(",") ? limpo(nome.slice(nome.indexOf(",") + 1)) : "";
+    const g = generoDe(npc && npc.genero);
+    const partes = [g ? O.generos[g] : "", limpo(npc && npc.raca), limpo(npc && npc.oficio), titulo].filter(Boolean);
+    const figura = [...new Set(partes)].join(O.junta);
+    const conhece = k.conhece === true && !!nome;
+    const quem = conhece ? (figura && !titulo ? `${nome} (${figura})` : nome) : figura && rotulo && sem(rotulo) !== sem(nome) ? O.figura.replace("{rotulo}", rotulo).replace("{figura}", figura) : rotulo || nome;
+    const fora = new Set([sem(nome), sem(rotulo)].filter(Boolean));
+    const outros = [...new Set(arr(k.presentes).map((x) => limpo(obj(x) ? x.nome : x)).filter((x) => x && !fora.has(sem(x))))].slice(0, O.outros);
+    return { quem, outros };
+  } catch { return null; }
+}
+export function oFatoDoConfronto(estado, contexto) {
+  const base = oFatoDoEncontro(estado);
+  try {
+    const p = quemEstaAFrente(estado, contexto);
+    if (!p || !p.quem) return base;
+    const f = oFatoDoEncontro({ ...estado, criatura: p.quem });
+    const O = O_FATO_DO_CONFRONTO;
+    const lista = p.outros.length > 1 ? p.outros.slice(0, -1).join(O.junta) + O.ultimo + p.outros[p.outros.length - 1] : p.outros[0] || "";
+    const naoE = lista ? [O.naoE.replace("{outros}", lista).replace("{quem}", p.quem)] : [];
+    return { resolucao: f.resolucao, naoPode: [...f.naoPode, ...naoE] };
+  } catch { return base; }
 }

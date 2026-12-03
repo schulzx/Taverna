@@ -1,0 +1,344 @@
+/* ============================================================
+   A QUEST DIZ A VERDADE ATÉ O FIM (03/12/2026, Pacote K do lote da 21.ª
+   sessão, depois da 23.ª) — src/motor/a-quest-ate-o-fim.js
+
+   A 23.ª sessão jogou uma quest da biblioteca até o fim pela primeira vez
+   («As Botas na Estrada»: ouvir, esperar, a decisão de três cartas, o
+   confronto, a luta, a recompensa). A quest terminou e a ficha bateu; e no
+   caminho o sistema calou cinco verdades que tinha. Este módulo é o lado
+   puro das cinco curas — a fiação está no App, por âncora, e os dados
+   moram onde a regra mora (biblioteca-de-quests.js: O_QUE_SE_REVELA, o
+   `revela` das cartas, os `sabidos` do registo; a-resolucao-a-vista.js: o
+   fato do confronto).
+
+   S4 — A ESCOLHA ABERTA ERA NARRADA COMO FEITA.
+     aCartaDaFrase(frase, escolha, { leitura }) → { tipo: "marca", opcao }
+       | { tipo: "pergunta", opcoes, linha } | null
+       A frase escrita com a decisão aberta («Solto o rapaz, mas antes ele me
+       diz o nome de quem paga o vinho») casa-se com as cartas pelo CONTEÚDO
+       delas — o texto e a chave da carta (decidem), o ganho e o custo
+       (desempatam), e o papel dito pelo nome que só algumas tocam —, e só
+       pelo que separa uma carta das outras (a palavra que está em todas não
+       decide nada; o papel que está em todas também não). A única carta dita
+       pelo texto dela, ou a que dobra a segunda com folga: marca-a (a tela já
+       promete «a sua frase marca a carta, e o botão confirma»). Duas no
+       páreo, duas em alternativa («ou»), ou a frase que fala só do que está
+       em jogo em todas: o sistema pergunta qual, e nada vai ao Narrador. A
+       frase que não toca o texto de carta nenhuma (falar com alguém, olhar)
+       não é desta porta: null. A pergunta, a negada, a condicional e o
+       olhar/esperar/perguntar ao Mestre nunca escolhem.
+     aEscolhaAbertaNaPauta(escolha) → { balanco, naoPode } | null
+       Enquanto a escolha estiver aberta, a pauta leva FATO DE FERRO (o DE
+       FATO: o que a frase pediu e não aconteceu), e não só o veto: nada do
+       que as cartas oferecem aconteceu ainda.
+
+   S5 — O GANHO DA ESCOLHA É INFORMAÇÃO, E O SISTEMA NÃO A DAVA.
+     aPautaDaEscolhaComAVerdade(opcao, { aqui }) → { fato, naoPode, semVeto } | null
+       A carta escolhida que revela (opcao.revela, resolvido pelo veredito
+       com o valor de verdade) leva ao Narrador o nome e o sítio, como fato
+       do turno; o rótulo do papel sai do ganho e entra o nome. `aqui`: o
+       herói já está no sítio revelado — o fato diz «aqui mesmo» (se o
+       confronto abre agora, o fato e o estado dizem o mesmo). `semVeto`: os
+       vetos do mesmo turno que proibiriam o que o fato manda dizer (o do
+       servo que «não diz quem manda», quando quem se revela é gente do
+       vilão) — a pauta tira-os neste turno (motor/pauta-do-turno.js).
+
+   S7 — O QUE FECHA O PASSO NÃO ESTAVA EM LUGAR NENHUM.
+     aLinhaDoQueFalta(faltas) → "Falta: …" | ""
+       O «o que falta» do passo, em palavras de jogo, para a nota da quest na
+       mesa (o quadro: quadro-da-quest.js leva-o em `falta`).
+     aFamiliaDoPasso(texto) → família do ouvido | null
+       O verbo com que o texto do passo abre («Esperar…» → esperar), lido na
+       tabela de verbos do ouvido (VERBOS_DO_OUVIDO) — nenhuma palavra solta.
+     oGestoQueNaoFecha({ antes, depois, familia }) → linha | null
+       O jogador fez o que o texto do passo diz (a família do gesto é a do
+       verbo do passo) e o passo não fechou: o sistema diz o que falta.
+
+   S11 — POUPADO NÃO É MORTO.
+     osMortosDeVerdade(nomes, livro) → [nome]
+       Os derrotados da sessão sem os que o livro diz poupados (fugiu,
+       rendido, desacordado — COMO_CAIU.poupado). Todo leitor que fala em
+       morte («o que você matou», falar com os mortos) lê por aqui.
+
+   PURO E DETERMINÍSTICO: nenhuma sorte, nenhuma IA, nunca lança; lixo dá
+   null, "" ou [].
+   ============================================================ */
+import { VERBOS_DO_OUVIDO } from "../o-ouvido.js";
+import { LINHA_DO_VILAO } from "../plano-do-vilao.js";
+import { pessoaDoLivro, poupou } from "../livro-de-factos.js";
+
+export const A_QUEST_ATE_O_FIM = Object.freeze({
+  carta: Object.freeze({
+    /* duas palavras casam quando partilham o começo: ao menos `minimo` letras, e no máximo `folga` a menos
+       do que a mais curta («solto» casa «soltar», «nome» casa «nomes») */
+    curta: 3, minimo: 3, folga: 2,
+    /* o começo de só três letras casa só palavras curtas («calo» e «calar»): «quer» não é «queimo» */
+    curtoAte: 5,
+    /* e a mais comprida não passa do começo comum por mais de `folgaLonga` letras: «cura» não é «curandeira» */
+    folgaLonga: 4,
+    /* o que pesa: a palavra do texto da carta, a do ganho ou do custo, o papel (dito pelo nome próprio) que
+       só algumas tocam. O ganho e o custo desempatam; quem decide é o texto da carta */
+    pesoTexto: 2, pesoPartilhado: 1, pesoLado: 1, pesoPapel: 1,
+    /* a carta marca-se quando chega a `basta` e passa a segunda por `vantagem` */
+    basta: 2, vantagem: 2,
+    /* as famílias do ouvido e as marcas da leitura que não escolhem */
+    naoEscolhem: Object.freeze(["olhar", "esperar", "perguntar_ao_mestre"]),
+    marcas: Object.freeze(["pergunta", "negada", "condicional"]),
+    /* a frase que põe duas cartas em alternativa («abro as portas ou queimo o trigo») não escolhe */
+    alternativa: /\bou\b/,
+    /* a frase negada não escolhe, com o ouvido ou sem ele («não vou queimar o livro» — a bancada da decisão,
+       D9: sem a linha do ouvido, a carta marcava-se) */
+    nega: /\b(nao|nunca|jamais)\b/,
+    vazias: Object.freeze(["para", "com", "sem", "pela", "pelo", "pelas", "pelos", "numa", "num", "uma", "uns", "umas", "que", "quem", "onde", "como", "mais", "menos", "muito", "isto", "isso", "aquilo", "este", "esta", "esse", "essa", "dele", "dela", "deles", "delas", "seu", "sua", "seus", "suas", "meu", "minha", "teu", "tua", "frente", "todos", "todas", "fim", "ate", "vou", "quero", "ainda", "mesma", "mesmo", "mas", "antes", "depois", "entao", "agora", "aqui", "ali", "ele", "ela", "eles", "elas", "voce", "voces", "lhe", "lhes", "nos", "vos", "porque", "pois", "tambem", "nada", "tudo", "cada", "outro", "outra", "dos", "das", "aos", "nas", "nao", "sim", "bem", "vai", "foi", "ser", "estar", "tem", "ter", "faz", "fazer", "faco", "vez", "dia", "noite", "hoje"]),
+    pergunta: "⚑ Qual destas você escolhe: {cartas}? Toque na carta, ou diga com outras palavras.",
+    junta: " ou ",
+    teto: 70,
+  }),
+  aberta: Object.freeze({
+    balanco: "«{titulo}» continua por decidir: nada do que as cartas oferecem aconteceu — ninguém foi solto, entregue, pago ou levado, e nenhum nome, lugar ou segredo foi dito",
+    naoPode: "narrar como feito o que uma das cartas de «{titulo}» oferece: a escolha continua aberta, e só o botão a fecha",
+    teto: 190,
+  }),
+  revela: Object.freeze({
+    /* {quem}: como a tela chamava o papel (a alcunha); {nome}; {onde}; {aqui} */
+    nome: "{quem} é {nome}",
+    onde: "está em {onde}",
+    oSitio: "o lugar é {onde}",
+    aqui: " — aqui mesmo, onde você está",
+    longe: " — é lá que se vai",
+    junta: ", e ",
+    cabeca: "o que o herói fica sabendo, dito agora e verdadeiro: ",
+    escolha: "escolhi «{texto}» — já está decidido e feito pelo sistema",
+    ganha: "o que isso dá: {ganha}",
+    custa: "o que isso custa: {custa}",
+    naoPode: "trocar o nome ou o lugar que a escolha revelou, ou inventar outro (outra hora, outro lugar, outro nome)",
+  }),
+  falta: Object.freeze({ cabeca: "Falta: ", junta: "; ", teto: 160 }),
+  gesto: Object.freeze({ linha: "⚑ {etapa}: ainda não basta — falta {falta}.", teto: 200 }),
+  porque: "a 23.ª sessão: a quest inteira jogada pela primeira vez — a decisão narrada antes do clique, o nome inventado, o passo sem o que fecha, o poupado dito morto",
+});
+
+const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : null);
+const arr = (x) => (Array.isArray(x) ? x : []);
+const limpo = (x) => String(x == null ? "" : x).replace(/\s+/g, " ").trim();
+const sem = (x) => limpo(x).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const encher = (m, v) => String(m).replace(/\{(\w+)\}/g, (k, n) => (v[n] != null ? String(v[n]) : k));
+const semPonto = (s) => limpo(s).replace(/[.!;\s]+$/, "");
+const cortar = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
+
+/* ---------------- S4 · a frase que escolhe uma carta com outras palavras ---------------- */
+const C = A_QUEST_ATE_O_FIM.carta;
+const palavras = (s) => sem(s).split(/[^a-z0-9]+/).filter((w) => w.length >= C.curta && !C.vazias.includes(w));
+const casam = (a, b) => {
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  const maior = Math.max(a.length, b.length);
+  return i >= C.minimo && i >= Math.min(a.length, b.length) - C.folga && i >= maior - C.folgaLonga && (i > C.minimo || maior <= C.curtoAte);
+};
+const tem = (lista, w) => lista.some((x) => casam(x, w));
+/* a frase que nega o gesto: nenhuma carta se escolhe por ela (esta porta e a do verbo, quests-do-turno.js) */
+export function aFraseNega(frase) {
+  try { return C.nega.test(sem(frase)); } catch { return false; }
+}
+
+export function aCartaDaFrase(frase, escolha, opcoes) {
+  try {
+    const f = limpo(frase);
+    const e = obj(escolha);
+    if (!f || !e || f.startsWith("/") || f.startsWith("[")) return null;
+    const leitura = obj(obj(opcoes) && opcoes.leitura);
+    if (leitura && (C.marcas.some((k) => leitura[k]) || C.naoEscolhem.includes(limpo(leitura.familia)))) return null;
+    if (/\?\s*$/.test(f) || aFraseNega(f)) return null;
+    /* a carta que a bolsa não paga também se reconhece: marcada, a tela mostra o preço e o que falta */
+    const cartas = arr(e.opcoes).filter((o) => obj(o) && o.id && limpo(o.texto));
+    if (cartas.length < 2) return null;
+    /* os papéis: como a carta chama cada um (o nome, o rótulo, a alcunha). Nas cartas, a expressão sai
+       inteira (o texto vem com ela escrita); na frase, o nome próprio vale por uma palavra, e a
+       expressão comum («quem paga o vinho aos da estrada») só por duas — «pago» sozinho é o verbo da
+       frase, e não a gente da carta */
+    const quem = obj(e.quem) || {};
+    const expressoes = Object.values(quem).flatMap((ns) => arr(ns).map(limpo).filter(Boolean));
+    const semAsExpressoes = (s) => expressoes.map(sem).sort((a, b) => b.length - a.length).reduce((t, x) => t.split(x).join(" "), sem(s));
+    /* a chave da carta é o verbo dela (roubar, calar, queimar, poco): conta como texto — «roubo a erva»
+       escolhe «levar a erva sem pagar» */
+    const doTexto = cartas.map((o) => palavras(`${semAsExpressoes(o.texto)} ${String(o.id).replace(/_/g, " ")}`));
+    const doLado = cartas.map((o) => palavras(semAsExpressoes(`${o.ganha || ""} ${o.custa || ""}`)));
+    const ws = palavras(f);
+    const dePapel = new Set();
+    const proprios = [];
+    /* a palavra que o texto de uma carta usa como conteúdo (depois de lhe tirar as expressões dos papéis)
+       é da carta, mesmo que seja também o nome de um papel («as armas»): só a expressão comum de duas
+       palavras, que é prova de que se fala da pessoa, a tira de qualquer jeito */
+    const deCarta = (w) => doTexto.some((l) => tem(l, w));
+    for (const [p, ns] of Object.entries(quem)) {
+      /* o papel também se chama pela chave dele («a curandeira», «o rapaz», «o juiz») */
+      for (const n of [...arr(ns), p]) {
+        const ps = palavras(String(n).replace(/_/g, " "));
+        if (!ps.length) continue;
+        const proprio = n === p || /^\p{Lu}/u.test(limpo(n).replace(/^(O|A|Os|As)\s+/, ""));
+        const bate = ws.filter((w) => tem(ps, w));
+        if (bate.length >= (proprio ? 1 : Math.min(2, ps.length))) {
+          const forte = !proprio && bate.length >= 2;
+          const fora = forte ? bate : bate.filter((w) => !deCarta(w));
+          fora.forEach((w) => dePapel.add(w));
+          if (proprio && fora.length && !proprios.includes(p)) proprios.push(p);
+        }
+      }
+    }
+    const conteudo = ws.filter((w) => !dePapel.has(w));
+    const pontos = cartas.map(() => 0);
+    const doSeuTexto = cartas.map(() => 0);
+    const partilhada = cartas.map(() => 0);
+    let comum = 0;
+    for (const w of conteudo) {
+      const tx = cartas.map((o, i) => tem(doTexto[i], w));
+      const lx = cartas.map((o, i) => !tx[i] && tem(doLado[i], w));
+      const nt = tx.filter(Boolean).length;
+      /* no texto de todas: não separa nada — mas diz que a frase é sobre a decisão */
+      if (nt === cartas.length) { comum++; continue; }
+      /* só no ganho ou no custo de todas: não diz nada */
+      if (!nt && lx.every(Boolean)) continue;
+      /* no texto de uma só: é dela (o peso do texto), e o ganho das outras desempata;
+         no texto de algumas: meio caminho entre elas; em nenhum texto: o ganho e o custo */
+      cartas.forEach((o, i) => {
+        if (tx[i] && nt === 1) { pontos[i] += C.pesoTexto; doSeuTexto[i] += C.pesoTexto; }
+        else if (tx[i]) { pontos[i] += C.pesoPartilhado; partilhada[i] += 1; }
+        else if (lx[i] && nt <= 1) pontos[i] += C.pesoLado;
+      });
+    }
+    /* o papel conta pelo nome próprio («entrego o Wren»); o rótulo descritivo só tira as palavras dele */
+    for (const p of proprios) {
+      const tocam = cartas.map((o) => arr(o.papeis).includes(p) || (obj(o.revela) && o.revela.papel === p));
+      if (tocam.every(Boolean) || !tocam.some(Boolean)) continue;
+      tocam.forEach((x, i) => { if (x) pontos[i] += C.pesoPapel; });
+    }
+    const perguntar = (lista) => {
+      const us = lista.slice(0, 3);
+      return { tipo: "pergunta", opcoes: us.map((o) => o.id), linha: encher(C.pergunta, { cartas: us.map((o) => `«${cortar(limpo(o.texto), C.teto)}»`).join(C.junta) }) };
+    };
+    const comTexto = cartas.filter((o, i) => doSeuTexto[i] > 0);
+    /* nenhuma carta pelo texto dela: a frase que fala do que está em jogo em todas («faço alguma coisa com
+       a prova») pergunta qual; a que não toca o texto de carta nenhuma (falar com alguém, olhar; uma palavra
+       do ganho de uma, de passagem) não é desta porta */
+    if (!comTexto.length) {
+      const algumas = cartas.filter((o, i) => partilhada[i] > 0);
+      return algumas.length >= 2 ? perguntar(algumas) : comum ? perguntar(cartas) : null;
+    }
+    const ordem = cartas.map((o, i) => ({ o, n: pontos[i] })).sort((a, b) => b.n - a.n);
+    /* duas cartas ditas pelo texto delas, em alternativa: pergunta-se entre elas */
+    if (comTexto.length >= 2 && C.alternativa.test(sem(f))) return perguntar(ordem.filter((x) => comTexto.includes(x.o)).map((x) => x.o));
+    const [um, dois] = ordem;
+    const d = dois ? dois.n : 0;
+    /* uma carta à frente: a única dita pelo texto, ou a que dobra a segunda com folga */
+    if (um.n >= C.basta && ((comTexto.length === 1 && comTexto[0] === um.o) || (um.n >= 2 * d && um.n - d >= C.vantagem))) return { tipo: "marca", opcao: um.o.id };
+    /* senão, as que estão no páreo (ao menos duas) */
+    const paream = ordem.filter((x) => x.n > 0 && x.n >= um.n - C.vantagem + 1);
+    return perguntar((paream.length >= 2 ? paream : ordem.slice(0, 2)).map((x) => x.o));
+  } catch { return null; }
+}
+
+/* a escolha aberta, como fato de ferro do turno (o DE FATO) e o veto ao lado */
+export function aEscolhaAbertaNaPauta(escolha) {
+  try {
+    const e = obj(escolha);
+    if (!e || !arr(e.opcoes).length) return null;
+    const titulo = limpo(e.contexto) || limpo(e.titulo);
+    if (!titulo) return null;
+    const A = A_QUEST_ATE_O_FIM.aberta;
+    return { balanco: [cortar(encher(A.balanco, { titulo }), A.teto)], naoPode: [encher(A.naoPode, { titulo })] };
+  } catch { return null; }
+}
+
+/* ---------------- S5 · o ganho que é informação ---------------- */
+const tirarAcento = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "");
+/* troca, num texto, a alcunha com que a tela chamava o papel pelo nome que agora se sabe */
+function comONome(texto, como, nome) {
+  const t = String(texto || "");
+  if (!como || !nome || como === nome) return t;
+  const i = tirarAcento(t).toLowerCase().indexOf(tirarAcento(como).toLowerCase());
+  return i < 0 ? t : t.slice(0, i) + nome + t.slice(i + como.length);
+}
+export function aPautaDaEscolhaComAVerdade(opcao, contexto) {
+  try {
+    const o = obj(opcao);
+    const texto = o ? semPonto(o.texto) : "";
+    if (!texto) return null;
+    const R = A_QUEST_ATE_O_FIM.revela;
+    const rv = obj(o.revela);
+    const k = obj(contexto) || {};
+    const como = rv ? limpo(rv.como) : "";
+    const nome = rv ? limpo(rv.nome) : "";
+    const onde = rv && obj(rv.onde) ? limpo(rv.onde.nome) : "";
+    const partes = [];
+    if (nome) partes.push(encher(R.nome, { quem: como || "quem a carta diz", nome }));
+    if (onde) partes.push(encher(rv.tipo === "lugar" ? R.oSitio : R.onde, { onde }) + (k.aqui === true ? R.aqui : k.aqui === false ? R.longe : ""));
+    const fato = [encher(R.escolha, { texto })];
+    if (partes.length) fato.push(R.cabeca + partes.join(R.junta));
+    const ganha = semPonto(comONome(o.ganha, como, nome));
+    if (ganha) fato.push(encher(R.ganha, { ganha }));
+    const custa = semPonto(comONome(o.custa, como, nome));
+    if (custa) fato.push(encher(R.custa, { custa }));
+    const naoPode = partes.length ? [R.naoPode] : [];
+    /* o veto do servo que não diz quem manda bate de frente com o fato que revela gente do vilão */
+    const semVeto = partes.length && rv.doFio ? [LINHA_DO_VILAO.vetos.quemManda] : [];
+    return { fato: [fato.join("; ")], naoPode, semVeto };
+  } catch { return null; }
+}
+
+/* ---------------- S7 · o que falta para o passo fechar ---------------- */
+export function aLinhaDoQueFalta(faltas) {
+  try {
+    const F = A_QUEST_ATE_O_FIM.falta;
+    const fs = [...new Set(arr(faltas).map(limpo).filter(Boolean))];
+    return fs.length ? cortar(F.cabeca + fs.join(F.junta), F.teto) : "";
+  } catch { return ""; }
+}
+export function aFamiliaDoPasso(texto) {
+  try {
+    const w = sem(texto).split(/[^a-z]+/).filter(Boolean)[0] || "";
+    if (w.length < 3) return null;
+    for (const v of Object.values(VERBOS_DO_OUVIDO)) {
+      if (arr(v.formas).includes(w)) return v.fam;
+      /* o infinitivo do passo: o radical da tabela e a terminação (ar/er/ir) */
+      if (arr(v.raizes).some((r) => w.startsWith(r) && /^(ar|er|ir)$/.test(w.slice(r.length)))) return v.fam;
+    }
+    return null;
+  } catch { return null; }
+}
+/* a família da frase quando o ouvido não a leu (a frase que o sistema compôs, o turno sem o Mestre vivo):
+   o primeiro verbo da tabela, conjugado (o radical e até quatro letras de terminação, ou a forma escrita) */
+export function aFamiliaDaFrase(frase) {
+  try {
+    for (const w of sem(frase).split(/[^a-z]+/).filter((x) => x.length >= 3)) {
+      for (const v of Object.values(VERBOS_DO_OUVIDO)) {
+        if (arr(v.formas).includes(w)) return v.fam;
+        if (arr(v.raizes).some((r) => r.length >= 4 && w.startsWith(r) && w.length - r.length <= 4)) return v.fam;
+      }
+    }
+    return null;
+  } catch { return null; }
+}
+export function oGestoQueNaoFecha(turno) {
+  try {
+    const t = obj(turno) || {};
+    const a = obj(t.antes), d = obj(t.depois);
+    const familia = limpo(t.familia);
+    if (!a || !d || !familia || !limpo(a.etapa) || a.quest !== d.quest || a.etapa !== d.etapa) return null;
+    const falta = [...new Set(arr(d.falta).map(limpo).filter(Boolean))];
+    if (!falta.length || aFamiliaDoPasso(a.texto) !== familia) return null;
+    const G = A_QUEST_ATE_O_FIM.gesto;
+    return cortar(encher(G.linha, { etapa: limpo(a.texto), falta: falta.join(" e ") }), G.teto);
+  } catch { return null; }
+}
+
+/* ---------------- S11 · poupado não é morto ---------------- */
+export function osMortosDeVerdade(nomes, livro) {
+  try {
+    return arr(nomes).filter((n) => {
+      const nome = limpo(n);
+      if (!nome) return false;
+      const id = pessoaDoLivro(livro, nome);
+      return !(id && poupou(livro, id));
+    });
+  } catch { return arr(nomes).filter((n) => limpo(n)); }
+}

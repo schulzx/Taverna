@@ -156,6 +156,14 @@ async function medir(pag, infra, f) {
   try { r.todas = (await M.mensagens(pag)).slice(n0).map((m) => ({ autor: m.autor, texto: String(m.texto || "") })); } catch { r.todas = []; }
   /* 01/12 (Lote P da 19.ª): o cartão do encontro (um diálogo, sem data-momento) — a escolha marcada e se ele segue aberto */
   r.encontro = await M.encontro(pag);
+  /* 03/12 (Pacote K do lote da 21.ª): a encruzilhada da quest — aberta, e a carta que a frase marcou */
+  try { r.escolha = await M.escolha(pag); } catch { r.escolha = null; }
+  /* `confirmarEncontro: true` — confirma a escolha que a frase marcou no cartão do encontro (como o jogador): o
+     confronto resolve-se e a narração dele leva o fato (é a pauta desse pedido que a frase declara) */
+  r.confirmouEncontro = null;
+  if (f.confirmarEncontro === true && r.encontro && r.encontro.marcada) {
+    try { r.confirmouEncontro = await M.confirmarEncontro(pag); await M.esperarFim(pag); r.linhas2 = [...r.linhas2, ...(await M.mensagens(pag)).slice(n0).filter((m) => m.autor === "sistema").map((m) => m.texto).filter((x) => !r.linhas1.includes(x))]; } catch (e) { r.confirmouEncontro = "erro: " + String(e.message || e); }
+  }
   /* 03/12 (Pacote G do lote da 21.ª): O TURNO DO DADO CHAMADO. Quando o Mestre chama o dado pela frase (o
      cartão «chamado»), o turno espera o toque e o Narrador só fala depois da rolagem — o pedido e o resultado
      são um turno só, e a pauta que ele lê é a desse momento. Para a frase que declara `pauta`/`semPauta`, a

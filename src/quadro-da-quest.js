@@ -69,6 +69,7 @@ import { garantirRegistroDoVilao, FRAQUEZAS } from "./plano-do-vilao.js";
 import { FASES as FASES_DO_VILAO } from "./vilao.js";
 import { hashSemente, rng } from "./semente.js";
 import { noLugarDoPasso } from "./a-quest-manda.js";
+import { aLinhaDoQueFalta } from "./motor/a-quest-ate-o-fim.js";
 import { desafioPorPericia, desafioPorId } from "./desafios.js";
 /* 21/11 (a nona sessão, T57): a moeda que a frase dá pela coisa é da compra — uma porta cobra */
 import { aPortaDaMoeda, quemDaFrase, aIntencaoDaTroca } from "./o-veredito-da-troca.js";
@@ -762,6 +763,8 @@ export function oQuadroDaQuest(quest, estado, opcoes) {
     return {
       quest: F.id, titulo: F.titulo, tipo: F.tipo,
       pergunta: v.etapaTexto || F.titulo,
+      /* 03/12 (Pacote K, a 23.ª sessão, A-T12/T18): o que falta para o passo fechar, na nota da quest */
+      falta: aLinhaDoQueFalta(v.faltaTexto),
       arco: QUADRO_POR_ARCO[estrutura] ? estrutura : "padrao", semente,
       cartas,
       essenciais: ess.length,
@@ -1240,7 +1243,7 @@ export function oQuadroNaTela(quadro) {
     const cartas = arr(Q.cartas);
     return {
       quest: Q.quest, tipo: Object.prototype.hasOwnProperty.call(TIPOS_DE_QUEST, Q.tipo) && Number.isInteger(Q.tipo) ? Q.tipo : null,
-      titulo: texto(Q.titulo), pergunta: texto(Q.pergunta),
+      titulo: texto(Q.titulo), pergunta: texto(Q.pergunta), falta: texto(Q.falta),
       misterio: arcoDe(Q.arco).peso > QUADRO_POR_ARCO.padrao.peso,
       sinal: sinalDe(cartas),
       cartas: cartas.map(aCartaNaTela).filter(Boolean),

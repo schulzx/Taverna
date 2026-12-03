@@ -177,7 +177,11 @@ for (const f of PECA) for (const s of Object.keys(f.pautaObj || {})) vivos[s] = 
 /* MOVIDA (03/12, Pacote H do lote da 21.ª): e A HISTÓRIA (premissa) — a premissa da quest só se escreve pelo
    canal de um turno, e quem a põe é o balanço do turno no envio do App; nenhum dos casos gravados a tem, e o
    dourado fica byte a byte o de antes. A prova dela é teste-o-balanco-do-turno.mjs (§10). */
-const FALTAM = ["forma", "boato", "quadro", "vetoDoCaso", "nomes", "ultimaVez", "fato", "maoFechada", "mao", "balanco", "resolucao", "premissa"];
+/* MOVIDA (03/12, Pacote K do lote da 21.ª): e O QUE FECHA (fecha) — os caminhos do «ou» que fecham o passo só
+   se escrevem com o esqueleto das quests da biblioteca (como O CASO, `quadro`), e nenhum dos casos gravados o
+   tem; o dourado fica byte a byte o de antes. A prova dela é teste-a-quest-ate-o-fim.mjs (§4) e
+   teste-quadro-fiacao.mjs (§8, O CASO não sai por ela). */
+const FALTAM = ["forma", "boato", "quadro", "vetoDoCaso", "nomes", "ultimaVez", "fato", "maoFechada", "mao", "balanco", "resolucao", "premissa", "fecha"];
 const POUCOS = SECOES.map((s) => s.id).filter((s) => !FALTAM.includes(s) && !(vivos[s] >= 5));
 t(`toda secção da pauta aparece em ≥5 casos, salvo ${FALTAM.join(", ")} (que nenhum sítio da pauta escreve)${POUCOS.length ? " — poucos: " + POUCOS.join(",") : ""}`, POUCOS.length === 0,
   SECOES.map((s) => `${s.id} ${vivos[s.id] || 0}`).join(" · "));

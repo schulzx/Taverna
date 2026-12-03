@@ -81,7 +81,10 @@ console.log("\n2. o turno das quests: depois do Cronista, antes da linha da sess
      feito que o aplicar desse turno já pagou (feitoDeste, tirado do ref no
      momento em que enfileira), para a paga da quest o descontar. A ordem que
      a asserção protege — o Cronista, as quests, a linha — é a mesma. */
-  const iQ = app.indexOf('.then(() => { if (comQuests) correrAsQuests("o fim do turno", feitoDeste); })');
+  /* 03/12 (Pacote K do lote da 21.ª): o mesmo passo da fila tira a foto dos passos ANTES das quests correrem
+     e, depois, diz o gesto que o texto do passo pedia e não o fechou (oGestoK). A âncora passa a ser a
+     chamada dentro do bloco; a ordem que a asserção protege — o Cronista, as quests, a linha — é a mesma. */
+  const iQ = app.indexOf('.then(() => { if (comQuests) { let antesK = []; try { antesK = passosDasQuestsAgora(); } catch (e) { calou("K · o passo antes", e); } correrAsQuests("o fim do turno", feitoDeste); oGestoK(antesK); } })');
   const iS = app.indexOf(".then(() => { if (juntado) { try { gravarOTurnoDaSessao(juntado);");
   t("a fila espera o Cronista", iCr > 0);
   t("as quests correm depois dele", iQ > iCr);

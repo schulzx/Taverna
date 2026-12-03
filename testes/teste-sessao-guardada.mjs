@@ -396,7 +396,9 @@ sec("6 · a fiação no App");
      protege — o Cronista antes da linha, numa fila, em calou — é a mesma. */
   /* AJUSTADA em 09/11 (TE9), E O MOTIVO: as quests do fim do turno levam o
      feito desse turno (feitoDeste). A ordem protegida é a mesma. */
-  t("a linha grava-se depois do Cronista, numa fila, em calou", /\.then\(\(\) => Promise\.resolve\(doCronista\)\.catch\(\(\) => null\)\)\s*\.then\(\(\) => \{ if \(comQuests\) correrAsQuests\("o fim do turno", feitoDeste\); \}\)\s*\.then\(\(\) => \{ if \(juntado\) \{ try \{ gravarOTurnoDaSessao\(juntado\); \} catch \(e\) \{ calou\("a sessão \(o turno\)", e\); \} \} \}\);/.test(C));
+  /* AJUSTADA em 03/12 (Pacote K do lote da 21.ª), E O MOTIVO: o passo das quests tira a foto dos passos antes
+     de correr e diz, depois, o gesto que não fechou o passo (oGestoK). A ordem protegida é a mesma. */
+  t("a linha grava-se depois do Cronista, numa fila, em calou", /\.then\(\(\) => Promise\.resolve\(doCronista\)\.catch\(\(\) => null\)\)\s*\.then\(\(\) => \{ if \(comQuests\) \{ let antesK = \[\]; try \{ antesK = passosDasQuestsAgora\(\); \} catch \(e\) \{ calou\("K · o passo antes", e\); \} correrAsQuests\("o fim do turno", feitoDeste\); oGestoK\(antesK\); \} \}\)\s*\.then\(\(\) => \{ if \(juntado\) \{ try \{ gravarOTurnoDaSessao\(juntado\); \} catch \(e\) \{ calou\("a sessão \(o turno\)", e\); \} \} \}\);/.test(C));
   t("a escrita que falha apaga a chave da sessão, e só ela", /catch \(e\) \{ try \{ localStorage\.removeItem\(chave\); \} catch \{ *\} calou\("guardar a sessão", e\); \}/.test(C) && /const chave = chaveDaSessao\(chaveDoSave\(\)\);/.test(C));
 }
 

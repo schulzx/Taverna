@@ -223,6 +223,11 @@ export function comparar(f, r) {
   for (const s of ditosProibidos) motivos.push(`naoDiz: «${s}» apareceu na resposta`);
   const encontroErrado = f.encontro !== undefined && norm((r.encontro && r.encontro.marcada) || "") !== norm(f.encontro || "");
   if (encontroErrado) motivos.push(`encontro: esperava a escolha «${f.encontro}» marcada, veio ${JSON.stringify(r.encontro)}`);
+  /* 03/12 (Pacote K do lote da 21.ª): `escolha` — a encruzilhada da quest depois da frase: null (fechada), "" (aberta
+     sem carta marcada: a pergunta) ou o começo do nome da carta marcada. Só o lote que o declara o usa. */
+  const escolhaErrada = f.escolha !== undefined && (f.escolha === null ? !!r.escolha
+    : !r.escolha || (f.escolha === "" ? !!r.escolha.marcada : !norm(r.escolha.marcada || "").startsWith(norm(f.escolha))));
+  if (escolhaErrada) motivos.push(`escolha: esperava ${JSON.stringify(f.escolha)}, veio ${JSON.stringify(r.escolha)}`);
   /* 01/12 (a 20.ª sessão): `semIA` — o turno medido não chama IA nenhuma (o cartão do encontro que espera a
      escolha responde pelo sistema). Só o lote que o declara o usa. */
   const chamouIA = f.semIA === true && Number(r.chamadasIA) > 0;
@@ -245,7 +250,7 @@ export function comparar(f, r) {
   const repetidas = (Array.isArray(f.umaVez) ? f.umaVez : []).filter((s) => todas.filter((m) => m && m.autor === "sistema" && norm(m.texto).includes(norm(s))).length > 1);
   for (const s of repetidas) motivos.push(`umaVez: mais de uma linha da mesa com «${s}»`);
   return {
-    ok: tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !chamouIA && !faltamNoCartao.length && !foraDeOrdem.length && !repetidas.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
+    ok: tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !escolhaErrada && !chamouIA && !faltamNoCartao.length && !foraDeOrdem.length && !repetidas.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
     deltaTexto: textoDoDelta(obs), motivos,
   };
 }

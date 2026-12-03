@@ -41,7 +41,10 @@ sec("1. o tapete antes da narração");
   const n = corpo("const narrarAEntrada = (e) => {");
   /* MOVIDA (03/12, Pacote D do lote da 21.ª): o fato vai de ferro (oFatoDoEncontro, a secção `resolucao`) —
      em ACABOU DE o teto cortava-o. A intenção é a mesma: o canal por turno, nunca bloco estático */
-  t("a fala da entrada leva a pauta do encontro (o canal por turno, nunca bloco estático)", n.includes("porNaPautaDoTurno(oFatoDoEncontro(e));"));
+  /* AJUSTADA em 03/12 (Pacote K do lote da 21.ª, S6): a entrada passa pelo oFatoDoConfronto — o mesmo fato do
+     encontro, com quem está à frente no confronto da quest (fora dele, byte a byte o de sempre). A intenção é a
+     mesma: o canal por turno, nunca bloco estático. */
+  t("a fala da entrada leva a pauta do encontro (o canal por turno, nunca bloco estático)", n.includes("porNaPautaDoTurno(oFatoDoConfronto(e, quemDoConfrontoAgora(e)));"));
   t("e vai pela chamada própria do encontro (QUEM_RESPONDE.encontro)", n.includes('quemResponde("encontro").chamadas') && n.includes("enviar("));
   /* MOVIDA no S7 (17/11): o envelope passou a template — «FRENTE A FRENTE» no
      confronto da quest, «NA ESTRADA» na estrada —, e continua sem ficha do envio */

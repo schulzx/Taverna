@@ -258,13 +258,16 @@ export const REFS_DA_PAUTA = Object.freeze({
 /* 03/12 (Pacote H do lote da 21.ª): e `premissa` — A HISTÓRIA: o começo do gancho, o passo de agora e
    quem é quem da gente da quest, quando a frase pergunta pela quest, fala com a gente dela ou a nomeia
    (o-balanco-do-turno.js; pauta.js, SECOES, sem ferro) */
-export const PAUTA_DE_UM_TURNO = Object.freeze({ secoes: Object.freeze(["fato", "acabou", "naoPode", "maoFechada", "mao", "balanco", "resolucao", "premissa"]) });
+/* 03/12 (Pacote K do lote da 21.ª): e `semVeto` (`tira`) — não é secção: são os vetos que saem da pauta deste
+   turno, porque o fato do mesmo turno manda dizer o que eles proibiam (a-quest-ate-o-fim.js#
+   aPautaDaEscolhaComAVerdade: o nome e o sítio que a carta revelou) */
+export const PAUTA_DE_UM_TURNO = Object.freeze({ secoes: Object.freeze(["fato", "acabou", "naoPode", "maoFechada", "mao", "balanco", "resolucao", "premissa"]), tira: "semVeto" });
 const linhasDe = (x) => (Array.isArray(x) ? x : typeof x === "string" && x.trim() ? [x] : []).filter((l) => typeof l === "string" && l.trim());
 export function juntarNaPautaDeUmTurno(atual, mais) {
   const a = atual && typeof atual === "object" && !Array.isArray(atual) ? atual : {};
   const m = mais && typeof mais === "object" && !Array.isArray(mais) ? mais : {};
   const out = {};
-  for (const sec of PAUTA_DE_UM_TURNO.secoes) {
+  for (const sec of [...PAUTA_DE_UM_TURNO.secoes, PAUTA_DE_UM_TURNO.tira]) {
     const l = [...linhasDe(a[sec]), ...linhasDe(m[sec])];
     if (l.length) out[sec] = l;
   }
@@ -1053,6 +1056,8 @@ export function aPautaDoTurno(estado, entrada, portas) {
     if (mesaDasQuests && mesaDasQuests.comQuest) p = porNaPauta(p, "momento", mesaDasQuests.passo);
     else p = porNaPauta(p, "momento", envelopeDaEspinha($ref.espinha, $ref.historia.etapa, estruturaPorId($ref.historia.estrutura)));
     if (mesaDasQuests && !mesaDasQuests.comQuest) p = porNaPauta(p, "momento", mesaDasQuests.passo);
+    /* 03/12 (Pacote K, S7): o «ou» que fecha o passo, na secção dele (O QUE FECHA, prio baixa) */
+    if (mesaDasQuests && mesaDasQuests.faltaDoOu) p = porNaPauta(p, "fecha", mesaDasQuests.faltaDoOu);
     /* v9.391: a marca do antagonista no momento, o JÁ SE SABE do segredo que
        acabou de cair, o que o mundo lembra de quem chegou a tempo */
     let maoDoVilao = false; /* MM-C C2: a marca ou os servos do fio nesta cena (o vilão do núcleo só pede pela mão) */
@@ -1230,6 +1235,10 @@ export function aPautaDoTurno(estado, entrada, portas) {
         if ($ref.pautaDeUmTurno) {
           const um = $ref.pautaDeUmTurno;
           for (const sec of PAUTA_DE_UM_TURNO.secoes) { const l = linhasDe(um[sec]); if (l.length) p = porNaPauta(p, sec, l); }
+          /* 03/12 (Pacote K): o veto do mesmo turno que proibiria o que o fato manda dizer sai (o servo que
+             «não diz quem manda», no turno em que uma escolha revela gente do vilão) */
+          const tira = linhasDe(um[PAUTA_DE_UM_TURNO.tira]);
+          if (tira.length && Array.isArray(p.naoPode)) p = { ...p, naoPode: p.naoPode.filter((l) => !tira.includes(l)) };
           if (typeof um.peca === "string" && um.peca.trim()) aCenaDaPeca = um.peca;
           $ref.pautaDeUmTurno = null;
         }

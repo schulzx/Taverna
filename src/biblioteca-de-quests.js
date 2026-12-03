@@ -319,6 +319,21 @@ export const EFEITOS_DA_REVIRAVOLTA = Object.freeze({
    ter pelo menos um, afirmado (fora de um `nenhum`) — é a prova de que
    ninguém morre sem causa. A morte de outro, o dia, a situação, a falta
    de confiança não contam: são o mundo, não o que o herói escolheu. */
+/* ---------------- O GANHO QUE É INFORMAÇÃO (03/12/2026, Pacote K do lote da 21.ª) ----------------
+   Na 23.ª sessão a carta «deixar Wren ir em troca de um nome» prometia o nome e o sítio de quem paga o
+   vinho, e o fato do turno levou só o rótulo do papel: a prosa inventou um nome, um lugar e uma hora, e
+   no mesmo turno o sistema abriu o confronto ali mesmo. A opção (ou a etapa) cujo ganho é saber declara
+   `revela: { papel, o: [...] }`: o que se fica a saber (`o`), de quem (`papel`). O veredito antes do
+   clique resolve o valor de verdade (o nome do papel; o sítio onde ele está — o covil do confronto da
+   quest, ou a casa dele; o lugar, para um papel de lugar), e o clique guarda no registo o que o herói
+   passou a saber (`sabidos`, campo novo e aditivo): dali em diante a quest diz o nome, e não a alcunha.
+   `pessoa`: o que se pode saber de quem é pessoa; `lugar`: de um lugar. */
+export const O_QUE_SE_REVELA = Object.freeze({
+  pessoa: Object.freeze(["nome", "onde"]),
+  lugar: Object.freeze(["onde"]),
+  porque: "a 23.ª sessão: o ganho era um nome, e a prosa o inventou",
+});
+
 export const ATOS_DO_HEROI = Object.freeze(["escolheu", "derrotou", "poupou", "conversou", "consultou", "esteve", "descobriu", "concluiu", "tem", "conheceu"]);
 
 /* ============================================================
@@ -692,6 +707,8 @@ const A_MAO_QUE_MUDOU_DE_LADO = quest({
         texto: "prometer a {desertor} a vida e o perdão",
         ganha: "{desertor} abre a boca e não volta a fechá-la: conta a você onde está guardado o que mais se teme perder.",
         custa: "{vitima} enterrou um irmão por ordem de {desertor}, e vai ver você apertar essa mão. Não vai perdoar você, nem a mão, nem o aperto.",
+        /* 03/12 (Pacote K): o «onde» que a carta promete é o arquivo da quest */
+        revela: { papel: "arquivo", o: ["onde"] },
         efeitos: [{ tipo: "afeicao", papel: "vitima", n: -1 }, { tipo: "laco", papel: "desertor", laco: "divida" }],
       },
       justica: {
@@ -1496,8 +1513,12 @@ const AS_BOTAS_NA_ESTRADA = quest({
       },
       nome: {
         texto: "deixar {rapaz} ir em troca de um nome",
-        ganha: "{rapaz} volta para casa com vida e conta a você onde {chefe} paga o vinho, e a que horas. E {mae} vai acender uma vela por você.",
-        custa: "A viúva do almocreve vai cruzar-se com {rapaz} na rua, todos os dias, sabendo. E quem fala de quem lhe paga costuma acabar calado de outra maneira.",
+        ganha: "{rapaz} volta para casa com vida, e antes diz a você o nome de quem paga o vinho aos da estrada, e onde o paga. E {mae} vai acender uma vela por você.",
+        custa: "A viúva do almocreve vai cruzar com {rapaz} na rua, todos os dias, sabendo. E quem fala de quem lhe paga costuma acabar calado de outra maneira.",
+        /* 03/12 (Pacote K, a 23.ª sessão, A-T15): o ganho é INFORMAÇÃO — o nome e o sítio de {chefe}. O
+           sistema os dá ao Narrador como fato, com o valor de verdade, e o herói passa a sabê-los
+           (o registo guarda `sabidos`). Antes, a prosa inventou o nome, o lugar e a hora. */
+        revela: { papel: "chefe", o: ["nome", "onde"] },
         efeitos: [{ tipo: "afeicao", papel: "mae", n: 1 }, { tipo: "laco", papel: "rapaz", laco: "divida" }, { tipo: "avisa_vilao" }],
       },
       comprar: {
@@ -1511,7 +1532,7 @@ const AS_BOTAS_NA_ESTRADA = quest({
   solucoes: {
     sentenca: {
       forca: [{ texto: "Levam {rapaz} de mãos atadas pela rua principal. {mae} segue a carroça até a praça, a pé, sem dizer uma palavra e sem olhar para você uma única vez." }],
-      nome: [{ texto: "{rapaz} fala depressa, como quem tem medo de mudar de ideias: um nome, uma taberna, uma hora. Depois corre para casa e não olha para trás." }],
+      nome: [{ texto: "{rapaz} fala depressa, como quem tem medo de mudar de ideia: um nome e um lugar. Depois corre para casa e não olha para trás." }],
       comprar: [{ texto: "Você conta as moedas em cima da mesa de quem guarda as dívidas dos da estrada. Quem as recebe não as conta: risca um nome no livro, devagar, e olha para você por cima dele." }],
     },
     chefe: {
@@ -2449,6 +2470,14 @@ export function validarQuest(ficha) {
         if (!sm || !Object.prototype.hasOwnProperty.call(obj(F.papeis) || {}, sm.papel)) err(`${onde}: «seMorto» sem papel da ficha`);
         else for (const lado of ["ganha", "custa"]) if (sm[lado] !== undefined) { if (typeof sm[lado] !== "string" || !sm[lado].trim()) err(`${onde}: «seMorto.${lado}» vazio`); else textos.push([sm[lado], `${onde}.seMorto`]); }
       }
+      if (o.revela !== undefined) {
+        const rv = obj(o.revela);
+        const dp = rv && obj(obj(F.papeis) || {}) ? obj((obj(F.papeis) || {})[rv.papel]) : null;
+        const tp = dp && PAPEIS_DA_QUEST[dp.de] ? PAPEIS_DA_QUEST[dp.de].tipo : null;
+        const pode = tp ? arr(O_QUE_SE_REVELA[tp]) : [];
+        if (!rv || !dp) err(`${onde}: «revela» sem papel da ficha`);
+        else if (!arr(rv.o).length || !arr(rv.o).every((x) => pode.includes(x))) err(`${onde}: «revela» pede o que um papel de ${tp || "?"} não diz (O_QUE_SE_REVELA)`);
+      }
       verEfeitos(o.efeitos, `${onde}.efeitos`, false);
       const usada =todas.some((et) => obj(et) && atomos(et.conclui).some((a) => a.cond[0] === "escolheu" && a.cond[1] === k && a.cond[2] === op));
       if (!usada) err(`${onde}: nenhuma etapa a lê`);
@@ -2734,10 +2763,26 @@ function garantirRegisto(r, F) {
        aditivo, como o de cima: só viaja quando existe, e a versão antiga
        ignora-o. Sem isto, o primeiro avanço do turno apagava-o, e o achado
        escondido voltava a cair. */
+    /* 03/12 (Pacote K): O QUE O HERÓI SABE DA GENTE DA QUEST sem a ter visto — o que uma escolha lhe
+       revelou (O_QUE_SE_REVELA): { [papel]: { o: ["nome", "onde"], dia } }. Campo novo e aditivo: só
+       viaja quando existe, e a versão antiga ignora-o. */
+    ...(obj(R.sabidos) && Object.keys(R.sabidos).length ? { sabidos: sabidosDe(R.sabidos) } : {}),
     ...(obj(R.espolio) ? { espolio: { achados: arr(R.espolio.achados).filter((x) => typeof x === "string"), pago: R.espolio.pago === true } } : {}),
   };
 }
 const diaDe = (E) => Math.max(0, inteiro(obj(E) && E.dia) || 0);
+/* os sabidos limpos: só papéis em [a-z0-9_] e só o que O_QUE_SE_REVELA conhece */
+function sabidosDe(x) {
+  const out = {};
+  const todos = [...new Set([...O_QUE_SE_REVELA.pessoa, ...O_QUE_SE_REVELA.lugar])];
+  for (const [k, v] of Object.entries(obj(x) || {})) {
+    if (!RX_ID.test(k) || !obj(v)) continue;
+    const o = arr(v.o).filter((y) => todos.includes(y));
+    if (o.length) out[k] = { o: [...new Set(o)], dia: Math.max(0, inteiro(v.dia) || 0) };
+  }
+  return out;
+}
+const sabeONomeDe = (R, papel) => !!(R && obj(R.sabidos) && obj(R.sabidos[papel]) && arr(R.sabidos[papel].o).includes("nome"));
 
 /* as etapas como estão agora: as da ficha, mais as que uma reviravolta
    abriu (antes da que diz), cada uma com o que uma reviravolta lhe exige */
@@ -2822,7 +2867,9 @@ function vistaDosPapeis(F, R, E, mundo) {
        ao gancho, ao Diário e à pauta antes de o herói o ver (o «nome antes
        do rosto» que a BQ5 veta). Sem id é a alcunha; o id chega quando ele
        entra no registo, e o nome quando o herói o conhece. */
-    const viu = !!crus[nome].id && avaliarCondicao(["conheceu", `papel:${nome}`], { estado: E, papeis: { [nome]: crus[nome] }, mundo });
+    const viu = (!!crus[nome].id && avaliarCondicao(["conheceu", `papel:${nome}`], { estado: E, papeis: { [nome]: crus[nome] }, mundo }))
+      /* 03/12 (Pacote K): o nome que uma escolha revelou (O_QUE_SE_REVELA) é sabido — a alcunha sai */
+      || (sabeONomeDe(R, nome) && !!crus[nome].nome);
     if (!viu) { nomes[nome] = encher(al, nomes); vistos[nome] = { ...crus[nome], nome: nomes[nome] }; }
   }
   return { papeis: vistos, nomes };
@@ -3122,6 +3169,32 @@ export function osMortosDaLuta(ficha, registo, contexto) {
     return Object.keys(obj(F.papeis) || {}).filter((p) => morreuNaLuta(p, ctx)).map((p) => ({ papel: p, nome: String(ctx.nomes[p] || "").trim() })).filter((x) => x.nome);
   } catch { return []; }
 }
+/* os papéis que um texto da ficha nomeia ({papel} e {papel:a|b}), pela ordem, sem repetir */
+const papeisDoTexto = (s) => [...new Set([...String(s || "").matchAll(/\{([a-z0-9_]+)(?::[^}]*)?\}/g)].map((m) => m[1]))];
+/* o que uma opção revela, com o valor de verdade (O_QUE_SE_REVELA): o nome do papel e a alcunha com que
+   a tela o chamava; o sítio — o covil do confronto da quest em que ele é o hostil, senão a casa dele;
+   para um papel de lugar, o próprio lugar. Sem o valor no registo, o campo não vem (o sistema não
+   inventa o que não tem). `doFio`: o papel é gente do vilão. */
+function aRevelacao(F, R, rv, ctx) {
+  const papel = String(rv.papel || "");
+  const d = obj(obj(F.papeis) || {}) ? obj(F.papeis[papel]) : null;
+  const tipo = d && PAPEIS_DA_QUEST[d.de] ? PAPEIS_DA_QUEST[d.de].tipo : null;
+  const p = obj(R.papeis[papel]) || {};
+  const o = arr(rv.o);
+  const out = { papel, tipo, o: [...o], doFio: !!(d && d.de === "fio"), como: String(ctx.nomes[papel] || "") };
+  if (tipo === "pessoa" && o.includes("nome") && typeof p.nome === "string" && p.nome.trim()) out.nome = p.nome.trim();
+  if (o.includes("onde")) {
+    let l = null;
+    if (tipo === "lugar") l = p;
+    else {
+      const cl = Object.values(oClimaxDaQuest(F)).find((c) => c && c.hostil === papel && c.covil);
+      l = cl ? obj(R.papeis[cl.covil]) : null;
+      if (!(l && l.nome) && typeof p.local === "string" && p.local.trim()) l = { nome: p.local.trim(), cidade: p.cidade };
+    }
+    if (l && typeof l.nome === "string" && l.nome.trim()) out.onde = { nome: l.nome.trim(), cidade: typeof l.cidade === "string" ? l.cidade : "" };
+  }
+  return out;
+}
 export function vereditoDaEscolha(ficha, registo, chave, contexto) {
   const F = fichaDe(ficha);
   if (!F || !validarQuest(F).ok) return null;
@@ -3139,8 +3212,16 @@ export function vereditoDaEscolha(ficha, registo, chave, contexto) {
   const abriu = R.reviravoltas.map((x) => arr(F.reviravoltas).find((r) => r.id === x.id)).find((r) => r && arr(r.efeitos).some((ef) => ef.tipo === "abre_etapa" && obj(ef.etapa) && ef.etapa.id === e.etapa));
   const oQueEstaEmJogo = abriu ? primeiraFrase(frase(abriu.texto, ctx.nomes)) : etapa ? frase(etapa.texto, ctx.nomes) : "";
   const G = GRAVIDADE_DA_ESCOLHA.ordem;
+  /* 03/12 (Pacote K): como a carta chama cada papel (o nome que o herói sabe e o rótulo) — é por aqui
+     que a frase que escolhe com outras palavras reconhece a gente e os lugares das cartas */
+  const quem = {};
+  for (const [p, d] of Object.entries(obj(F.papeis) || {})) {
+    const ns = [ctx.nomes[p], typeof d.rotulo === "string" ? encher(d.rotulo, ctx.nomes) : "", typeof d.alcunha === "string" ? encher(d.alcunha, ctx.nomes) : ""]
+      .filter((x) => typeof x === "string" && x.trim() && x !== PAPEIS_DA_CONDICAO.papel.semNome && x !== PAPEIS_DA_CONDICAO.lugar.semNome && x !== PAPEIS_DA_CONDICAO.item.semNome);
+    if (ns.length) quem[p] = [...new Set(ns)];
+  }
   return {
-    chave, etapa: e.etapa, contexto: oQueEstaEmJogo,
+    chave, etapa: e.etapa, contexto: oQueEstaEmJogo, quem,
     /* 22/11 (a décima segunda sessão): a carta oferecia levar «viva, de coleira»
        e «soltar a besta» depois de a luta a abater. O que morreu na luta é fato
        do sistema: a opção que precisa do papel vivo (`precisaVivo`) sai da carta */
@@ -3172,6 +3253,10 @@ export function vereditoDaEscolha(ficha, registo, chave, contexto) {
         id, texto: maiuscula(encher(o.texto, ctx.nomes)), ganha: frase((morto && morto.ganha) || o.ganha, ctx.nomes), custa: frase((morto && morto.custa) || o.custa, ctx.nomes),
         efeitos: arr(o.efeitos).map((x) => ({ ...x })), custo, podeEscolher: custo <= bolsa,
         gravidade, fecha, risco,
+        /* 03/12 (Pacote K): os papéis que a carta toca (a frase que escolhe com outras palavras casa-se
+           com a carta pelo conteúdo dela — motor/a-quest-ate-o-fim.js) e o que ela revela, com a verdade */
+        papeis: papeisDoTexto([o.texto, (morto && morto.ganha) || o.ganha, (morto && morto.custa) || o.custa].join(" ")),
+        ...(obj(o.revela) ? { revela: aRevelacao(F, R, o.revela, ctx) } : {}),
       };
     }),
   };
@@ -3196,8 +3281,10 @@ export function escolherNaQuest(ficha, registo, chave, opcao, contexto) {
   const E = obj((obj(contexto) || {}).estado) || {};
   const dia = Math.max(diaDe(E), R.inicio);
   const ctx = contextoDe(F, R, E, obj((obj(contexto) || {}).mundo));
+  const rv = obj(F.escolhas[chave].opcoes[opcao].revela);
   const novo = {
     ...R,
+    ...(rv ? { sabidos: { ...(obj(R.sabidos) || {}), [rv.papel]: { o: [...new Set([...arr(((obj(R.sabidos) || {})[rv.papel] || {}).o), ...arr(rv.o)])], dia } } } : {}),
     escolhas: { ...R.escolhas, [chave]: { opcao, dia } },
     consequencias: [...R.consequencias, nota(`escolha:${chave}:${opcao}`, "", F.escolhas[chave].opcoes[opcao].efeitos, dia, ctx.nomes)],
   };
@@ -3316,6 +3403,8 @@ export function estadoDaQuest(ficha, registo, contexto) {
     gente,
     rotulos,
     depoisTexto: depois ? frase(depois.texto, ctx.nomes) : "",
+    /* 03/12 (Pacote K): os papéis cujo nome uma escolha revelou (O_QUE_SE_REVELA) */
+    sabidos: Object.keys(obj(R.sabidos) || {}).filter((p) => sabeONomeDe(R, p)),
     escolhas: visivel ? escolhasAbertas(F, R, ctx, dia, k.quests) : [],
     /* `lida` (08/11, BQ7): o herói já abriu o Diário depois dela (`vistaEm`) */
     reviravolta: ult && rv ? { id: ult.id, dia: ult.dia, texto: (R.consequencias.find((c) => c.de === `reviravolta:${ult.id}`) || {}).texto || "", lida: !!(R.vistaEm && R.vistaEm.n >= R.reviravoltas.length) } : null,

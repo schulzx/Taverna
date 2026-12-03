@@ -65,7 +65,10 @@ sec("§4 a fiação no App (o inventário)");
   const app = fs.readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
   const trecho = (ini, n) => { const i = app.indexOf(ini); return i < 0 ? "" : app.slice(i, i + n); };
   const conf = trecho("const confirmarAEscolha = (opcaoId) => {", 2600);
-  t("a encruzilhada: a frase parte com a ficha e a pauta da carta escolhida", /fraseDoSistemaRef\.current = aFichaDoSistema\("encruzilhada", frase, \{ pauta: aPautaDaEscolha\(op\) \}\);[\s\S]{0,200}partirOTurno\(frase\)/.test(conf));
+  /* 03/12 (Pacote K do lote da 21.ª), e o motivo: a carta cujo ganho é informação leva a verdade (o nome, o
+     sítio, «aqui mesmo») — a pauta é a de aPautaDaEscolhaComAVerdade, e a antiga fica de recuo. A intenção é a
+     mesma: a frase parte com a ficha e a pauta da carta escolhida */
+  t("a encruzilhada: a frase parte com a ficha e a pauta da carta escolhida", /fraseDoSistemaRef\.current = aFichaDoSistema\("encruzilhada", frase, \{ pauta: pautaK \|\| aPautaDaEscolha\(op\) \}\);[\s\S]{0,200}partirOTurno\(frase\)/.test(conf));
   t("a porta da abertura (S5) parte com a ficha", /fraseDoSistemaRef\.current = aFichaDoSistema\("abertura", p\.frase\);[\s\S]{0,140}if \(proporAFrase\(p\.frase\)\) return;/.test(app));
   t("o rumo da busca (S7c) parte com a ficha", /fraseDoSistemaRef\.current = aFichaDoSistema\("rumo", rumo\.frase\);[\s\S]{0,140}if \(proporAFrase\(rumo\.frase\)\) return;/.test(app));
   t("o lugar tocado na planta parte com a ficha", /fraseDoSistemaRef\.current = aFichaDoSistema\("planta", fP\);[\s\S]{0,140}partirOTurno\(fP\);/.test(app));

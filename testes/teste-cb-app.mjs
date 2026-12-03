@@ -76,7 +76,10 @@ sec("3. a narração antes da mesa");
      (prio 3) e o teto cortava-a numa cena cheia — a 21.ª sessão viu o clímax sumir assim. Agora vai de ferro
      (oFatoDoEncontro: a secção `resolucao`, rótulo ACABOU DE). A intenção é a mesma: o canal de um turno,
      nunca bloco estático. */
-  t("com a pauta do encontro (ACABOU DE de ferro e NÃO PODE), nunca bloco estático", n.includes("porNaPautaDoTurno(oFatoDoEncontro(e));"));
+  /* MOVIDA OUTRA VEZ (03/12, Pacote K do lote da 21.ª), e o motivo: no confronto da quest o fato levava só o
+     rótulo do papel, e a prosa deu a fala a quem estava na cena (a 23.ª sessão). oFatoDoConfronto é o
+     oFatoDoEncontro com a pessoa (fora do confronto, byte a byte o mesmo). A intenção é a mesma. */
+  t("com a pauta do encontro (ACABOU DE de ferro e NÃO PODE), nunca bloco estático", n.includes("porNaPautaDoTurno(oFatoDoConfronto(e, quemDoConfrontoAgora(e)));"));
   const p = corpo("porNaPautaDoTurno");
   /* MOVIDA no CB lote 2 (10/11): o canal era o do crime, emprestado; passou
      ao seu (`pautaDeUmTurno`, REFS_DA_PAUTA), e a junção é a do motor

@@ -68,6 +68,12 @@ const b=document.querySelector('button[aria-label="Agir"]');if(!b)return "sem bo
    escolhas em role=radio) — aberto ou não, e a escolha marcada (o rótulo, a primeira parte do aria-label) */
 export const LER_ENCONTRO = R`(()=>{const d=document.querySelector('section[role="dialog"][aria-label^="Na estrada"]');if(!d)return JSON.stringify(null);
 const m=d.querySelector('[role="radio"][aria-checked="true"]');return JSON.stringify({aberto:true,marcada:m?String(m.getAttribute("aria-label")||"").split(",")[0].trim():null})})()`;
+/* 03/12 (Pacote K do lote da 21.ª): confirma a escolha marcada no cartão do encontro (o único botão do diálogo) */
+export const CONFIRMAR_ENCONTRO = R`(()=>{const d=document.querySelector('section[role="dialog"][aria-label^="Na estrada"]');if(!d)return "sem cartão";const b=d.querySelector("button");if(!b||b.getAttribute("aria-disabled")==="true")return "sem escolha";b.click();return "clicou"})()`;
+/* 03/12 (Pacote K): a encruzilhada da quest (painel-encruzilhada.jsx) — aberta ou não, e a carta marcada
+   (a de aria-pressed, pelo aria-label dela); null quando a mesa das cartas não está aberta */
+export const LER_ESCOLHA = R`(()=>{const cs=Array.from(document.querySelectorAll("button.tv-carta-escolha"));if(!cs.length)return JSON.stringify(null);
+const m=cs.find(b=>b.getAttribute("aria-pressed")==="true");return JSON.stringify({aberta:true,marcada:m?String(m.getAttribute("aria-label")||"").replace(/\s+/g," ").trim():""})})()`;
 
 /* quem o jogo diz estar «em cena» (a gaveta) */
 export const LER_EM_CENA = R`(()=>{const b=Array.from(document.querySelectorAll("button")).map(b=>b.getAttribute("aria-label")||"").find(x=>/^Em cena:/.test(x));return JSON.stringify(b||"")})()`;

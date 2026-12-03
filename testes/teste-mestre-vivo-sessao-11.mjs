@@ -136,7 +136,9 @@ sec("4. T54, T56, T60: a carta da quest só pega a frase que escolhe um caminho 
   /* MOVIDA (03/12, Pacote D do lote da 21.ª), e o motivo: entre a carta e o partir entrou a linha que diz que a
      escolha da quest continua por decidir (aEscolhaQueContinua), e a janela passou dos 400 caracteres. A régua é a
      mesma: a frase que não é carta segue como sempre. */
-  t("a fiação: a frase que não é carta segue como sempre (proporAFrase e partirOTurno)", /const c = aEscolhaDaFrase\(entrada, lista\);[\s\S]{0,1200}if \(proporAFrase\(entrada\)\) return;\s*partirOTurno\(entrada\);/.test(app));
+  /* AJUSTADA em 03/12 (Pacote K do lote da 21.ª): entre a carta pelo verbo e o partirOTurno entraram a carta
+     pelo conteúdo (aCartaDaFrase) e o fato de ferro da escolha aberta. A intenção é a mesma; só a janela cresceu. */
+  t("a fiação: a frase que não é carta segue como sempre (proporAFrase e partirOTurno)", /const c = aEscolhaDaFrase\(entrada, lista\);[\s\S]{0,4000}if \(proporAFrase\(entrada\)\) return;\s*partirOTurno\(entrada\);/.test(app));
 }
 
 sec("5. T52, T33, T20: o fato da troca feita chega, e a rede corta a prosa que a desfaz");
@@ -237,7 +239,10 @@ sec("10. a carta da quest em «você» (PT-BR)");
   }
   t(`nenhum texto de carta ou de passo das ${BIBLIOTECA_DE_QUESTS.length} quests fala com «tu» (eram 192)`, comTu.length === 0, J(comTu.slice(0, 3)));
   const botas = questPorId("as_botas_na_estrada").escolhas.rapaz.opcoes;
-  t("a carta da sessão: «Não vai perdoar você», «conta a você onde», «Sessenta moedas da sua bolsa»", /Não vai perdoar você/.test(botas.forca.custa) && /conta a você onde/.test(botas.nome.ganha) && /Sessenta moedas da sua bolsa/.test(botas.comprar.custa));
+  /* AJUSTADA em 03/12 (Pacote K do lote da 21.ª, S5): o ganho do «nome» passou a prometer o que o sistema dá
+     de verdade — o nome de quem paga e onde o paga («diz a você o nome»). A intenção é a mesma: a carta fala
+     com «você», nunca com «tu». */
+  t("a carta da sessão: «Não vai perdoar você», «diz a você o nome», «Sessenta moedas da sua bolsa»", /Não vai perdoar você/.test(botas.forca.custa) && /diz a você o nome/.test(botas.nome.ganha) && /Sessenta moedas da sua bolsa/.test(botas.comprar.custa));
   t("o botão calado da carta: «Escolha uma carta» (era «Escolhe»)", /calado: "Escolha uma carta"/.test(lerSrc("estilo.js")));
 }
 

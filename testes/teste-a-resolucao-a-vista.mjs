@@ -286,7 +286,10 @@ sec("§5 a fiação no App");
 {
   const app = fs.readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
   const corpo = (a) => { const i = app.indexOf(a); if (i < 0) return ""; const f = app.indexOf("\n  };\n", i); return app.slice(i, f < 0 ? i + 4000 : f); };
-  t("o fato vai de ferro nos três sítios (a narração, a entrada na mesa, o trecho da estrada)", (app.match(/porNaPautaDoTurno\(oFatoDoEncontro\(/g) || []).length === 3 && !app.includes("pautaDoEncontro("));
+  /* 03/12 (Pacote K do lote da 21.ª), e o motivo: a narração e a entrada na mesa passam pelo
+     oFatoDoConfronto (o oFatoDoEncontro com a pessoa à frente, no confronto da quest; fora dele, byte a
+     byte o mesmo); o trecho da estrada continua no oFatoDoEncontro. Os três sítios são os mesmos. */
+  t("o fato vai de ferro nos três sítios (a narração, a entrada na mesa, o trecho da estrada)", (app.match(/porNaPautaDoTurno\(oFatoDoEncontro\(/g) || []).length === 1 && (app.match(/porNaPautaDoTurno\(oFatoDoConfronto\(e, quemDoConfrontoAgora\(e\)\)\)/g) || []).length === 2 && !app.includes("pautaDoEncontro("));
   const s = corpo("const seguirOEncontro = (e, p0) => {");
   t("o resolvido diz a linha da tela, em calou", /aLinhaDaResolucao\(e\)/.test(s) && /calou\("a linha da resolução"/.test(s));
   t("o sinal e a escolha pousam na bandeja com o grau do sistema", corpo("const lerOSinal").includes("aBandeja(oLancamentoDaResolucao(novo.percepcao))") && corpo("const escolherNoEncontro").includes("aBandeja(oLancamentoDaResolucao(r.teste))"));

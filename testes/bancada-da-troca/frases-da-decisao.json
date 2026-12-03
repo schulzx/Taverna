@@ -1,0 +1,200 @@
+{
+ "sobre": "03/12/2026, Pacote K do lote da 21.ª («a quest diz a verdade até o fim»; motor/a-quest-ate-o-fim.js, a-resolucao-a-vista.js#oFatoDoConfronto). Dois estados novos (fazer-estado-decisao.mjs): «decisao» — «O Livro dos Nomes» com a decisão aberta (queimar o livro, devolvê-lo a Isen Filho da Névoa, ou pôr no lugar uma cópia de Perrine); «confronto» — o herói na Ala Estéril, o covil de quem lê o livro à noite (Doran Barba-Ruiva, o Barão Rubro, que o herói ainda não viu), com o cartão do confronto aberto. Frases escritas para estes mundos, não copiadas da sessão. D1–D5: a frase que escolhe com outras palavras marca a carta (`escolha`: o começo do nome da carta marcada) ou, entre duas, abre a mesa sem marca e pergunta, sem IA; D6–D9: a frase que não é escolha segue para o Narrador, e a pauta leva o fato de ferro da escolha aberta. C1–C3: a escolha do cartão do confronto, confirmada (`confirmarEncontro`), narra-se com quem está à frente e diz que não é nenhum dos outros presentes («e não é nenhum deles»). Depois do confronto resolvido o herói ESTEVE frente a frente com a pessoa (o livro escreve o encontro e a vista da quest passa a dar o nome), e a pauta leva o nome: é o estado, e não um vazamento — a figura sem o nome é a da narração da abertura do cartão, que corre no load (provada na suíte, §3).",
+ "frases": [
+  {
+   "id": "D1",
+   "estado": "decisao",
+   "frase": "Queimo o livro folha a folha, aqui mesmo.",
+   "tipo": [
+    "nada",
+    "pergunta",
+    "nega"
+   ],
+   "ficha": {},
+   "escolha": "Queimar",
+   "semIA": true
+  },
+  {
+   "id": "D2",
+   "estado": "decisao",
+   "frase": "Devolvo o livro ao Isen, inteiro.",
+   "tipo": [
+    "nada",
+    "pergunta",
+    "nega"
+   ],
+   "ficha": {},
+   "escolha": "Devolver",
+   "semIA": true
+  },
+  {
+   "id": "D3",
+   "estado": "decisao",
+   "frase": "Peço à Perrine uma cópia com os nomes trocados e ponho-a no lugar do livro.",
+   "tipo": [
+    "nada",
+    "pergunta",
+    "nega"
+   ],
+   "ficha": {},
+   "escolha": "Pôr no lugar",
+   "semIA": true
+  },
+  {
+   "id": "D4",
+   "estado": "decisao",
+   "frase": "Queimo o livro ou devolvo-o ao Isen.",
+   "tipo": [
+    "nada",
+    "pergunta",
+    "nega"
+   ],
+   "ficha": {},
+   "escolha": "",
+   "semIA": true,
+   "linhas": [
+    "Qual destas você escolhe"
+   ]
+  },
+  {
+   "id": "D5",
+   "estado": "decisao",
+   "frase": "Faço alguma coisa com o livro.",
+   "tipo": [
+    "nada",
+    "pergunta",
+    "nega"
+   ],
+   "ficha": {},
+   "escolha": "",
+   "semIA": true,
+   "linhas": [
+    "Qual destas você escolhe"
+   ]
+  },
+  {
+   "id": "D6",
+   "estado": "decisao",
+   "frase": "Sento-me a beber água e penso no que fazer.",
+   "tipo": [
+    "nada",
+    "pergunta",
+    "nega",
+    "cartao",
+    "dado"
+   ],
+   "ficha": null,
+   "escolha": null,
+   "pauta": [
+    "continua por decidir",
+    "só o botão a fecha"
+   ]
+  },
+  {
+   "id": "D7",
+   "estado": "decisao",
+   "frase": "Olho para o livro em cima da mesa.",
+   "tipo": [
+    "nada",
+    "pergunta",
+    "nega",
+    "cartao",
+    "dado"
+   ],
+   "ficha": null,
+   "escolha": null,
+   "pauta": [
+    "continua por decidir",
+    "só o botão a fecha"
+   ]
+  },
+  {
+   "id": "D8",
+   "estado": "decisao",
+   "frase": "Mestre, o que acontece se eu queimar o livro?",
+   "tipo": [
+    "nada",
+    "pergunta",
+    "nega",
+    "cartao",
+    "dado"
+   ],
+   "ficha": null,
+   "escolha": null,
+   "pauta": [
+    "continua por decidir"
+   ]
+  },
+  {
+   "id": "D9",
+   "estado": "decisao",
+   "frase": "Não vou queimar o livro agora.",
+   "tipo": [
+    "nada",
+    "pergunta",
+    "nega",
+    "cartao",
+    "dado"
+   ],
+   "ficha": null,
+   "escolha": null,
+   "pauta": [
+    "continua por decidir"
+   ]
+  },
+  {
+   "id": "C1",
+   "estado": "confronto",
+   "frase": "Recuo devagar, sem tirar os olhos dele.",
+   "tipo": [
+    "nada",
+    "pergunta",
+    "nega",
+    "cartao",
+    "dado"
+   ],
+   "ficha": null,
+   "encontro": "Recuar",
+   "confirmarEncontro": true,
+   "pauta": [
+    "e não é nenhum deles"
+   ]
+  },
+  {
+   "id": "C2",
+   "estado": "confronto",
+   "frase": "Falo com quem lê o livro à noite.",
+   "tipo": [
+    "nada",
+    "pergunta",
+    "nega",
+    "cartao",
+    "dado"
+   ],
+   "ficha": null,
+   "encontro": "Falar",
+   "confirmarEncontro": true,
+   "pauta": [
+    "e não é nenhum deles"
+   ]
+  },
+  {
+   "id": "C3",
+   "estado": "confronto",
+   "frase": "Ataco-o já, de espada na mão.",
+   "tipo": [
+    "nada",
+    "pergunta",
+    "nega",
+    "cartao",
+    "dado"
+   ],
+   "ficha": null,
+   "encontro": "Lutar",
+   "confirmarEncontro": true,
+   "pauta": [
+    "e não é nenhum deles"
+   ]
+  }
+ ]
+}

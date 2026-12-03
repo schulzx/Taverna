@@ -262,6 +262,14 @@ export const SECOES = [
      da economia — cede a decoração, nunca o ferro. Na luta cede (`SECOES_QUE_CEDEM.luta`). */
   { id: "premissa", rotulo: "A HISTÓRIA", prio: 2.44, passo: 0.02, o: "o que a quest é: o começo do gancho, o passo de agora e quem é quem da gente dela que o herói conhece" },
   { id: "momento", rotulo: "MOMENTO", prio: 3, frente: [2.475, 2.48], o: "a batida da história" },
+  /* 03/12 (Pacote K, S7, a 23.ª sessão): O QUE FECHA — os caminhos do «ou» que fecham o passo
+     de agora («vencer ou ganhar a confiança de Ingrid»), quando o passo não tem caminho de ir
+     nem coisa única que falte (motor/quests-do-turno.js, `faltaDoOu`). Dentro da linha do
+     PASSO (frente 2,48) a linha crescia e tirava O CASO (2,486) da pauta cheia
+     (teste-quadro-fiacao §8): linha de prio baixa, numa secção só dela, que corta DEPOIS do
+     caso e da cauda do ONDE (2,49) e à frente da economia — cede antes de tirar o que já
+     estava. Canal por turno, dentro do TETO_DA_PAUTA; na luta cede. */
+  { id: "fecha", rotulo: "O QUE FECHA", prio: 2.495, o: "o que ainda falta para o passo de agora fechar, quando são caminhos à escolha" },
   { id: "forma", rotulo: "FORMA", prio: 5, o: "o formato desta cena" },
   { id: "gente", rotulo: "A GENTE", prio: 6, o: "o que cada um faz" },
   /* O Narrador só narra · E1 (12/10): NOMES À MÃO — dois nomes livres da
@@ -555,7 +563,8 @@ export const SECOES_QUE_CEDEM = {
   /* QQ · Q3 (14/11): e O CASO — o que se sabe do caso espera o fim da luta;
      o veto dele (NÃO PODE) fica. */
   /* 03/12 (Pacote H): e A HISTÓRIA — a premissa da quest espera o fim da luta, como o momento. */
-  luta: ["economia", "cidade", "daqui", "mundo", "momento", "quemE", "preco", "nomes", "emCena", "vetoDoJuiz", "boato", "quadro", "premissa"],
+  /* 03/12 (Pacote K, S7): e O QUE FECHA — o caminho do passo espera o fim da luta, como o momento. */
+  luta: ["economia", "cidade", "daqui", "mundo", "momento", "quemE", "preco", "nomes", "emCena", "vetoDoJuiz", "boato", "quadro", "premissa", "fecha"],
   masmorra: ["economia", "cidade", "preco"],
   arredores: ["economia", "cidade", "preco"],
   /* MM18: e a cena em que EU PERGUNTEI. Quem diz a condição não é o App:
@@ -585,7 +594,8 @@ export const SECOES_QUE_CEDEM = {
      é aí que fazem falta. */
   /* 29/10: e O BOATO — numa pergunta responde-se; a revelação espera pelo
      turno seguinte (o estado só muda quando a linha chega ao texto). */
-  pergunta: ["economia", "cidade", "daqui", "momento", "quemE", "coracao", "preco", "nomes", "boato"],
+  /* 03/12 (Pacote K, S7): e O QUE FECHA — numa pergunta responde-se; o passo fica (FICA_NA_PERGUNTA). */
+  pergunta: ["economia", "cidade", "daqui", "momento", "quemE", "coracao", "preco", "nomes", "boato", "fecha"],
 };
 
 /* ---------------- O QUE NÃO CEDE À PERGUNTA (12/10, a 8.ª sessão de prova) ----------------
