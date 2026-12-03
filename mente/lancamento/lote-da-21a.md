@@ -61,6 +61,23 @@ exata na 21.ª não foi reproduzida.
 uma opção nova no campo `escolhas` do save, que já existe, e isso um commit revertido não desfaz em quem já
 salvou. Por enquanto a carta virada deixou de prometer.
 
+## O segundo passo (03/12, depois da 22.ª sessão)
+
+A 22.ª sessão (`mestre-vivo-sessao-22.md`, v9.689, 18 turnos) jogou o portão: dez classes valem ao vivo e
+**o portão não passou**. Duas falhas são defeito novo do próprio lote (o balanço nega a gente da quest e o
+próprio herói; linhas falsas num movimento confirmado), e quatro são furos que a bancada não mediu. Três
+pacotes, dois de cada vez:
+
+| pacote | as classes da 22.ª | o que fica |
+|---|---|---|
+| **H — o balanço conhece a quest** | R1, R1b, R1c, R2, R3 | o elenco da quest ativa é gente conhecida; herói e grupo nunca são candidatos; assunto não é interlocutor; o balanço mede depois de o passo aplicar, pelo sítio; uma linha por fato; a premissa da quest chega ao Narrador quando se pergunta por ela ou se fala com a gente dela; o passo que fecha entrega o que tinha para dizer |
+| **I — a frase que a porta não lê** | R4, R5 | troca sem coisa e sem pessoa não é troca; o destino relativo se resolve pelo mapa e o movimento sem destino pergunta; o que está à venda em qualquer banca aberta (a carroça incluída) é uma fonte só, lida pelo painel e pelo ouvido; o regateio por frase chega ao «Pechinchar» |
+| **J — o teto e os miúdos** | R6 e os miúdos | a régua do pior caso mede o que o jogo manda; a luta de conjurador com quatro inimigos cabe no teto; os miúdos da lista |
+
+**A lição da bancada:** os estados gravados não tinham quest da biblioteca, e por isso nenhum dos dois
+defeitos novos apareceu sem IA. O pacote H grava um estado de mundo novo com quest ativa e põe nele as
+frases desta sessão e as irmãs delas.
+
 ## O que fica de fora, e por quê
 
 - Magia em combate, furto, Guilda, segunda quest, celular: não foram jogados na 21.ª; entram na sessão do
