@@ -86,6 +86,23 @@ pacote fez está no bloco «o segundo passo» de `mente/diario.md`. **O portão 
 agora com a quest inteira: o confronto e o dado do «Falar», a escolha final, a escolta que fecha na entrega,
 a pechincha na cidade e na carroça, a noite na estrada.
 
+## O terceiro passo (03/12, depois da 23.ª sessão)
+
+A 23.ª sessão (`mestre-vivo-sessao-23.md`, v9.690, duas campanhas, 44 turnos) jogou a quest inteira pela primeira
+vez. As oito classes da 22.ª valem, a quest termina e a ficha bate, e **o portão não passou**: a decisão, o
+confronto e a escolta, que nunca tinham sido jogados até o fim, têm seis falhas graves, e uma é regressão do
+segundo passo. Três pacotes, dois de cada vez:
+
+| pacote | as classes da 23.ª | o que fica |
+|---|---|---|
+| **K — a quest diz a verdade até o fim** | S4, S5, S6, S7, S11 | a frase que escolhe uma carta com outras palavras marca a carta, e a escolha aberta vai como fato de ferro; o ganho de uma escolha que é informação (um nome, um lugar, uma hora) é fato dado pelo sistema, sem veto que o contradiga; quem está à frente no confronto chega ao Narrador como pessoa; o que falta para o passo fechar está na tela e na pauta, sempre que há passo aberto; poupado não é morto |
+| **L — quem acompanha anda junto** | S13, S16, S14, S15 | uma fonte só para «onde está a pessoa»: quem acompanha está onde o herói está, para o paradeiro, o balanço, a cena e a prosa; a frase de dois pedidos faz os dois ou diz o que não fez; o cartão de partir avisa quando o passo pede alguém junto; a narração da partida vem antes da estrada; «Do seu jeito» volta a valer no encontro da estrada, com catraca na bancada |
+| **M — o conferente e os miúdos** | S2 e os miúdos | a coisa ou moeda que entra na mão do herói sem fato é cortada; os chips dizem o que há (gente em cena, quem vende); os rótulos não saem cortados; a linha do sistema entra depois da fala; os miúdos da lista |
+
+**A lição desta sessão:** as bancadas mediram a frase e o passo de ouvir; a decisão, o confronto e a escolta só
+tinham suíte da peça. Os pacotes K e L gravam estados de bancada na decisão aberta, no confronto e na estrada com
+alguém acompanhando.
+
 ## O que fica de fora, e por quê
 
 - Magia em combate, furto, Guilda, segunda quest, celular: não foram jogados na 21.ª; entram na sessão do
