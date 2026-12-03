@@ -552,6 +552,10 @@ export const ENVELOPES_DO_CAMINHO = {
   chegada: ({ dias, destino }) => `[CHEGADA — REGISTRADA PELO SISTEMA] A estrada acabou: ${dias} dias de marcha cobriram o trecho e eu ESTOU ${comPrep("em", destino)}, dentro dela. Narre a chegada — o que se vê do portão, o que muda no ar, quem repara em mim — e trate este lugar como o meu lugar a partir de agora. Não me ponha de volta na estrada.`,
   destinoNaoReconhecido: () => `[DESTINO NÃO RECONHECIDO — AVISO DO SISTEMA] Eu falei em ir a algum lugar e o sistema não reconheceu, no mapa que conhecemos, nenhuma cidade com esse nome. Ele NÃO me moveu, e continuo exatamente onde estava.
 REGRA DESTE ENVELOPE (obrigatória): trate o resto da minha frase normalmente — provavelmente ela não era sobre viajar. NÃO me ponha na estrada, NÃO invente uma cidade para o nome que eu disse e NÃO me faça chegar a lugar nenhum. Se de fato havia um destino ali e ele não existe no mundo, diga isso pela ficção, em uma frase, e siga.`,
+  /* 02/12 (a porta do lugar, motor/a-porta-do-lugar.js): no meio da estrada o rumo não se troca — a frase pediu
+     outro destino, e o sistema NÃO o tomou; e a meia-volta que o sistema registrou (a jornada voltou-se para a origem) */
+  rumoQueNaoMuda: ({ para, de, outro }) => `[RUMO — O SISTEMA NÃO MUDOU] Eu falei em ir ${comPrep("para", outro)}, mas estou no meio da estrada ${comPrep("para", para)} e o rumo não se troca a meio caminho: o sistema NÃO me pôs a caminho ${comPrep("de", outro)}. Continuo na mesma estrada, entre ${de} e ${para}. Narre a cena AQUI, na estrada; não me faça chegar a lugar nenhum nem tomar outro caminho.`,
+  meiaVolta: ({ de, deixou, estrada }) => `[MEIA-VOLTA — REGISTRADA PELO SISTEMA] Eu dei meia-volta na estrada ${comPrep("para", deixou)} e agora volto ${comPrep("para", de)}, pelo caminho que já andei (${estrada} de marcha). Narre a volta; quem registra a chegada é o sistema, e eu ainda não cheguei.`,
 };
 export function oEnvelopeDoCaminho(qual, dados) {
   return aFormaDe(ENVELOPES_DO_CAMINHO, qual, "do caminho")(dados || {});

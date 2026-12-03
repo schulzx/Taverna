@@ -227,8 +227,13 @@ export function comparar(f, r) {
      escolha responde pelo sistema). Só o lote que o declara o usa. */
   const chamouIA = f.semIA === true && Number(r.chamadasIA) > 0;
   if (chamouIA) motivos.push(`semIA: o turno fez ${r.chamadasIA} chamada(s) de IA`);
+  /* 02/12 (a porta do lugar): `cartaoDiz` — o que tem de estar escrito num cartão do turno medido («Voltar para
+     Rio do Martelo» e não «Seguir para…»): o tipo «viagem» sozinho não distingue o rumo. Só o lote que o declara o usa. */
+  const textoDosCartoes = norm((r.cartoes || []).map((c) => c.texto || "").join(" | "));
+  const faltamNoCartao = (Array.isArray(f.cartaoDiz) ? f.cartaoDiz : []).filter((s) => !textoDosCartoes.includes(norm(s)));
+  for (const s of faltamNoCartao) motivos.push(`cartaoDiz: esperava «${s}» num cartão`);
   return {
-    ok: tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !chamouIA, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
+    ok: tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !chamouIA && !faltamNoCartao.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
     deltaTexto: textoDoDelta(obs), motivos,
   };
 }

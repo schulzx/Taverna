@@ -246,10 +246,10 @@ export const VERBOS_DO_OUVIDO = Object.freeze({
   cobrar: V("trocar", "cobrar", ["cobr"], ["exijo", "exigir"]),
   usar: V("usar", null, ["us", "utiliz", "ench", "enrol", "segur", "ativ", "inger", "devor", "lustr", "poli", "unt", "engol", "prend", "acend", "beb", "equip", "empunh", "amarr", "pendur", "aplic", "guard", "calc", "consum", "mastig", "enfaix", "acion", "apag", "afi"], ["como", "comer", "comemos", "visto", "vestir", "veste", "saco", "sacar", "calco", "calcar", "tomo", "tomar", "ponho", "poe", "boto", "botar", "coloco", "colocar"]),
   olhar: V("olhar", null, ["olh", "observ", "examin", "investig", "vasculh", "revist", "procur", "busc", "escut", "espi", "repar", "inspecion", "analis", "folhe", "contempl", "farej", "vigi", "espreit", "chec", "confer", "estud", "sond", "rastre", "averigu", "fuc", "fuxic", "explor", "estud", "apalp", "cheir", "tate", "admir", "mir", "fit", "perscrut", "esquadrinh", "bisbilhot"], ["leio", "ler", "le", "lemos", "ouco", "ouvir", "ouve", "vejo", "ver", "vemos", "ve"]),
-  mover: V("mover", null, ["camin", "entr", "and", "volt", "corr", "viaj", "atravess", "vaz", "avanc", "aproxim", "afast", "retorn", "rum", "cavalg", "naveg", "adentr", "recu", "march", "percorr", "desc", "sub", "atalh", "passe", "galop", "trot", "escap", "retir"], ["caminho", "caminhar", "caminhamos", "vou", "ir", "vamos", "fui", "sigo", "seguir", "segue", "seguimos", "saio", "sair", "sai", "saimos", "fujo", "fugir", "foge", "subo", "subir", "desco", "descer", "chego", "chegar", "parto", "partir", "dirijo", "mando", "sumo", "sumir"]),
+  mover: V("mover", null, ["camin", "entr", "and", "volt", "corr", "viaj", "atravess", "vaz", "avanc", "aproxim", "afast", "retorn", "rum", "cavalg", "naveg", "adentr", "recu", "march", "percorr", "desc", "sub", "atalh", "passe", "galop", "trot", "escap", "retir", "regress"], ["caminho", "caminhar", "caminhamos", "vou", "ir", "vamos", "fui", "sigo", "seguir", "segue", "seguimos", "saio", "sair", "sai", "saimos", "fujo", "fugir", "foge", "subo", "subir", "desco", "descer", "chego", "chegar", "chegamos", "parto", "partir", "partimos", "dirijo", "mando", "sumo", "sumir"]),
   agir: V("agir", null, ["arranc", "arrebat", "acert", "escal", "esgueir", "escond", "arromb", "pul", "salt", "empurr", "abr", "fech", "quebr", "escav", "cav", "nad", "rastej", "trep", "forc", "destrav", "pux", "levant", "arrast", "mont", "consert", "equilibr", "gir", "tranc", "acocor", "agach", "abaix", "escor", "esfreg", "limp", "arrum", "constru", "cozinh", "pesc", "cac", "rabisc", "desenh", "escrev", "arremess", "desarm", "empilh", "rasg", "solt", "acord", "toc", "bat"], ["faco", "fazer", "faz", "abro", "abrir", "corto", "cortar", "monto", "trago", "trazer", "jogo", "jogar", "lanco", "lancar", "atiro", "atirar", "levo", "levar", "tiro", "tirar", "passo", "passar", "deixo", "deixar"]),
   lutar: V("lutar", null, ["atac", "soc", "dispar", "golpe", "chut", "esfaque", "lut", "apunhal", "flech", "mat", "invest", "espanc", "estrangul", "agred", "estoc", "desfer", "enfrent", "esmurr", "estap", "degol", "derrub", "arrebent", "mord", "trucid", "decapit", "apedrej", "espet", "perfur", "fustig", "chicote", "pisote", "aleij", "trespass", "estraçalh", "esgan", "sufoc"], ["firo", "ferir", "fere"]),
-  esperar: V("esperar", null, ["medit", "descans", "esper", "aguard", "acamp", "pernoit", "rez", "cochil", "repous", "relax"], ["durmo", "dormir", "dorme", "dormimos", "oro", "orar", "deito", "armo", "fico", "ficar", "ficamos", "sento", "sentar", "sentamos", "sentado"]),
+  esperar: V("esperar", null, ["medit", "descans", "esper", "aguard", "acamp", "pernoit", "rez", "cochil", "repous", "relax", "deit"], ["durmo", "dormir", "dorme", "dormimos", "oro", "orar", "deito", "armo", "fico", "ficar", "ficamos", "sento", "sentar", "sentamos", "sentado"]),
   convencer: V("convencer", null, ["convenc", "persuad", "intimid", "amea", "adul", "bajul", "engan", "blef", "seduz", "chantage", "pression", "lisonje", "ilud", "provoc", "negoci", "argument", "insist", "desenrol", "encar", "tranquiliz", "acalm", "ludibri", "encant", "lison", "xavec", "flert", "tape", "promet", "jur", "coag", "subjug", "aterroriz", "assust", "humilh", "embroma"], ["minto", "mentir", "mente", "convenco", "finjo", "fingir", "finge", "ameaco", "ameacar", "ameaca", "ameacamos"]),
   falar: V("falar", null, ["fal", "convers", "pergunt", "cont", "cumpriment", "cham", "grit", "explic", "avis", "agradec", "respond", "coment", "sussurr", "saud", "cochich", "question", "indag", "elogi", "brind", "desabaf", "confess", "apresent", "anunci", "cant", "conte", "narr", "relat"], ["digo", "dizer", "diz", "dizemos", "disse", "conto", "contar"]),
 });
@@ -1048,7 +1048,9 @@ function ler(L, frase, pedeTroca, forcada) {
       else if (/^(um|uma) (jeito|pulo|salto|empurrao|chute na porta)\b/.test(txtDps)) ctx("agir");
       else if (/^(uma|um) /.test(txtDps) && O_OUVIDO.olharDeGiria.includes(dps[1])) ctx("olhar");
       else if (/^(um|uma) (soco|chute|tapa|murro|golpe|cabecada|joelhada|cotovelada|facada|espadada|rasteira|bofetada|porrada|tiro|flechada)\b/.test(txtDps)) ctx("lutar");
-      else if (/^(uma|um) (volta|corrida|passeio|caminhada)\b/.test(txtDps)) ctx("mover");
+      /* 02/12 (a 21.ª sessão, a porta do lugar): «dou/damos meia-volta» é movimento em toda pessoa do verbo
+         (o jeito «dou meia volta» só pegava a primeira do singular, e o hífen nunca) */
+      else if (/^((uma|um) (volta|corrida|passeio|caminhada)|meia-volta|meia volta)\b/.test(txtDps)) ctx("mover");
       else if (/^(um|uma) (tempo|cochilo|descanso)\b/.test(txtDps)) ctx("esperar");
       else if (objEhMoeda && /\b(por|pelo|pela|pelos|pelas)\b/.test(txtDps) && coisaDepoisDe(depois, toks, marcaEm, O_OUVIDO.emTroca)) ctx("trocar", "comprar");
       else if (objEhMoeda && proposito) ctx("trocar", "subornar");
@@ -1114,7 +1116,10 @@ function ler(L, frase, pedeTroca, forcada) {
     else if (lema === "agir" && /^cort/.test(vs) && pessoaDepois) ctx("lutar");
     else if (lema === "lutar" && !pessoaDepois && objDepois && objDepois.tipo === "solta") ctx("agir");
     else if (lema === "lutar" && /^chut/.test(vs) && !pessoaDepois && /\b(porta|portao|caixote|barril|grade)\b/.test(txtDps)) ctx("agir");
-    else if (lema === "agir" && ["faco", "fazer", "faz"].includes(vs) && /\b(acampamento|fogueira)\b/.test(txtDps)) ctx(/acampamento/.test(txtDps) ? "esperar" : "agir");
+    /* 02/12 (a 21.ª sessão, a porta do lugar): montar o acampamento é o mesmo que fazê-lo — ficar, não agir */
+    else if (lema === "agir" && (["faco", "fazer", "faz"].includes(vs) || /^mont/.test(vs)) && /\b(acampamento|fogueira)\b/.test(txtDps)) ctx(/acampamento/.test(txtDps) ? "esperar" : "agir");
+    /* 02/12 (a porta do lugar): «faço o caminho de volta», «fazemos o trajeto» — fazer o caminho é andar */
+    else if (lema === "agir" && ["faco", "fazer", "faz", "fazemos"].includes(vs) && /^(o|um|todo o|esse|este|aquele) (caminho|trajeto|percurso|trecho)\b/.test(txtDps)) ctx("mover");
 
     /* o pedido a quem está: «me dá», «me vende», «me passa», «me empresta» */
     if (clitico === "me" && lema === "vender") ctx("trocar", "comprar");

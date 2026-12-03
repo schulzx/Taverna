@@ -747,7 +747,10 @@ sec("21 · o caminho: os casos percorrem o que o texto decide, e a prova morde")
   t("a chegada diz os dias e o destino", C.every((x, i) => x.includes("A estrada acabou: " + [0.5, 1, 3.5, 12][(i >> 1) % 4] + " dias de marcha") && x.includes("eu ESTOU em " + ["Vau", "Torre Funda"][i % 2] + ", dentro dela.")));
   const Dn = N("caminhoDestino");
   t("o destino que o mapa não tem: a mesma nota em todos os casos, com a regra na linha de baixo", new Set(Dn.map((x) => x.replace("[NOTA] já havia\n", ""))).size === 1 && Dn.every((x) => x.includes(" continuo exatamente onde estava.\nREGRA DESTE ENVELOPE (obrigatória): ")));
-  t("as quatro formas estão na tabela do caminho", Object.keys(ENVELOPES_DO_CAMINHO).length === 4 && ["movimentoRegistrado", "movimentoResolvido", "chegada", "destinoNaoReconhecido"].every((q) => Object.hasOwn(ENVELOPES_DO_CAMINHO, q)));
+  /* 02/12 (a porta do lugar): eram quatro; a recusa do rumo («rumoQueNaoMuda») e a meia-volta («meiaVolta») entraram
+     na tabela do caminho — os fatos da estrada que motor/a-porta-do-lugar.js decide e o App executa. A asserção
+     continua a fechar a lista inteira, para que uma forma nova não entre sem passar por aqui. */
+  t("as seis formas estão na tabela do caminho", Object.keys(ENVELOPES_DO_CAMINHO).length === 6 && ["movimentoRegistrado", "movimentoResolvido", "chegada", "destinoNaoReconhecido", "rumoQueNaoMuda", "meiaVolta"].every((q) => Object.hasOwn(ENVELOPES_DO_CAMINHO, q)));
   const P = oEnvelopeDoCaminho;
   const mordidas = [
     ["caminhoMovRegistrado", "o regresso sem o de onde", { oEnvelopeDoCaminho: (q, d) => P(q, { ...d, de: "?" }) }],

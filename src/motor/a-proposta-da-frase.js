@@ -42,6 +42,11 @@
          passo?:   { nome, onde, minutos, chamado }
          viagem?:  { destino, dias, falta: { diz } | null }
          seguir?:  { para, minutos, faltam }
+         volta?:   { para, minutos, faltam, estrada } — 02/12 (a porta do lugar,
+                    motor/a-porta-do-lugar.js): a meia-volta na estrada, com a
+                    estrada já andada como preço
+         viagem.linhas?: o que a porta do lugar diz da partida (a cidade
+                    achada por descrição, onde anda quem se procura)
          masmorra?:{ nome, linhas[], veredito?, alvo?, pers?, aBoca? }
                     — MC8: o veredito da porta (`vereditoDaMasmorra`, boca.js)
                     vem pronto em `veredito` (o de `idaAMasmorra`) ou é
@@ -90,9 +95,9 @@ export const A_PROPOSTA_DA_FRASE = Object.freeze({
      cena), depois o sono, depois a moeda; os outros efeitos vão nas linhas */
   /* a 2.ª leva (04/11): a luta e a habilidade vêm à frente (são o ato
      inteiro da frase); quem não está aqui e a espera só valem sozinhos */
-  ordem: Object.freeze(["agressao", "habilidade", "masmorra", "seguir", "viagem", "passo", "ausente", "espera", "sono", "pagar", "compra", "venda", "escambo"]),
+  ordem: Object.freeze(["agressao", "habilidade", "masmorra", "seguir", "volta", "viagem", "passo", "ausente", "espera", "sono", "pagar", "compra", "venda", "escambo"]),
   /* o glifo de cada um (ui.jsx; a forma é a da casa) */
-  glifo: Object.freeze({ agressao: "espada", habilidade: "faiscas", passo: "alfinete", ausente: "alfinete", viagem: "mapa", seguir: "mapa", masmorra: "mapa", espera: "ampulheta", sono: "ampulheta", pagar: "bolsa", compra: "bolsa", venda: "bolsa", escambo: "bolsa" }),
+  glifo: Object.freeze({ agressao: "espada", habilidade: "faiscas", passo: "alfinete", ausente: "alfinete", viagem: "mapa", seguir: "mapa", volta: "mapa", masmorra: "mapa", espera: "ampulheta", sono: "ampulheta", pagar: "bolsa", compra: "bolsa", venda: "bolsa", escambo: "bolsa" }),
   /* o que o botão faz, no App: «turno» é a frase pelo turno de sempre; os
      outros têm executor próprio (o veredito do crime já visto, a habilidade
      pela porta da ficha, o relógio, o «ir» da planta) */
@@ -104,6 +109,7 @@ export const A_PROPOSTA_DA_FRASE = Object.freeze({
     passo: "Ir até {L}",
     viagem: "Partir para {D}",
     seguir: "Seguir para {D}",
+    volta: "Voltar para {D}",
     masmorra: "Ir até {L}",
     masmorraSemNome: "Entrar",
     /* MC8: à boca, o verbo é entrar — «Entrar na Cripta do Sal» */
@@ -122,7 +128,7 @@ export const A_PROPOSTA_DA_FRASE = Object.freeze({
     escambo: "Trocar {I} por {O}",
   }),
   /* o botão que confirma — curto, o verbo de mesa */
-  confirmar: Object.freeze({ passo: "Ir", viagem: "Partir", seguir: "Seguir", masmorra: "Ir", masmorraNaBoca: "Entrar", sono: Object.freeze({ longo: "Dormir", curto: "Descansar" }), compra: "Comprar",
+  confirmar: Object.freeze({ passo: "Ir", viagem: "Partir", seguir: "Seguir", volta: "Voltar", masmorra: "Ir", masmorraNaBoca: "Entrar", sono: Object.freeze({ longo: "Dormir", curto: "Descansar" }), compra: "Comprar",
     agressao: "Atacar", habilidade: "Usar", ausente: "Ir", ausenteSemSitio: "Dizer na mesma", espera: "Esperar", pagar: "Pagar", venda: "Vender", escambo: "Trocar" }),
   linhas: Object.freeze({
     /* {M} é a gramática do «▸ ir» (aPeEmTexto, coordenadas.js): «5 min a pé» */
@@ -131,6 +137,8 @@ export const A_PROPOSTA_DA_FRASE = Object.freeze({
     comodo: "aqui dentro, a um passo",
     dias: "{X} de estrada",
     faltam: "faltam {F} na estrada",
+    /* 02/12: a meia-volta diz a estrada que já se andou, que é a que se anda de volta */
+    deVolta: "{H} de marcha de volta",
     compraTotal: "◉ {T} · a bolsa fica com ◉ {B}",
     /* um efeito que vem junto, dito depois do título */
     junto: "e {I}",
@@ -349,10 +357,18 @@ function osEfeitos(l, e) {
     ef.seguir = { verbo: tpl(V.seguir, { D: limpo(l.seguir.para) }), confirmar: C.seguir, preco: "", minutos: minutosDe(l.seguir.minutos),
       linhas: Number.isFinite(f) && f > 0 ? [tpl(LN.faltam, { F: f === 1 ? "1 avanço" : `${f} avanços` })] : [] };
   }
+  if (ehObj(l.volta) && limpo(l.volta.para)) {
+    const f = Number(l.volta.faltam);
+    const linhas = [];
+    if (limpo(l.volta.estrada)) linhas.push(tpl(LN.deVolta, { H: limpo(l.volta.estrada) }));
+    if (Number.isFinite(f) && f > 0) linhas.push(tpl(LN.faltam, { F: f === 1 ? "1 avanço" : `${f} avanços` }));
+    ef.volta = { verbo: tpl(V.volta, { D: limpo(l.volta.para) }), confirmar: C.volta, preco: "", minutos: minutosDe(l.volta.minutos), linhas };
+  }
   if (ehObj(l.viagem) && limpo(l.viagem.destino)) {
     const d = Number(l.viagem.dias);
     const linhas = [];
     if (Number.isFinite(d) && d > 0) linhas.push(tpl(LN.dias, { X: d === 1 ? "1 dia" : `${d} dias` }));
+    for (const x of arr(l.viagem.linhas)) if (limpo(x) && !linhas.includes(limpo(x))) linhas.push(limpo(x));
     if (ehObj(l.viagem.falta) && limpo(l.viagem.falta.diz)) linhas.push(limpo(l.viagem.falta.diz));
     /* 22/11 (a décima terceira sessão, T52): o cartão oferecia «Partir» e o clique devolvia
        «⚿ Não há caminho direto…». A trava da forma (lei-da-forma.js) vem antes do clique */
@@ -435,8 +451,10 @@ function osEfeitos(l, e) {
      o turno é desse ato (e a frase vai inteira ao Narrador) */
   for (const so of ["ausente", "espera"]) if (ef[so] && Object.keys(ef).some((k) => k !== so)) delete ef[so];
   /* a estrada e o passo não andam juntos: quem parte não passeia antes */
-  if (ef.masmorra || ef.seguir || ef.viagem) delete ef.passo;
-  if (ef.masmorra) { delete ef.seguir; delete ef.viagem; }
+  if (ef.masmorra || ef.seguir || ef.viagem || ef.volta) delete ef.passo;
+  if (ef.masmorra) { delete ef.seguir; delete ef.viagem; delete ef.volta; }
+  /* a meia-volta é o rumo da frase: não segue nem parte para outro lado junto */
+  if (ef.volta) { delete ef.seguir; delete ef.viagem; }
   return ef;
 }
 

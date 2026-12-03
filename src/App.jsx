@@ -299,6 +299,7 @@ import { oPedidoDoAtor, aRespostaDoAtor } from "./motor/pedido-do-ator.js";
 import { aFichaDeAtor } from "./motor/ficha-de-ator.js";
 import { asPistasDoPasso, perguntarPelaPista } from "./motor/a-pista-como-cartao.js";
 import { aPropostaDaFrase, aPessoaChamada, propostaAindaVale } from "./motor/a-proposta-da-frase.js";
+import { aPortaDoLugar, aJornadaDeVolta, aLeituraDaVolta, oCartaoDaPartidaInferida, A_PORTA_DO_LUGAR } from "./motor/a-porta-do-lugar.js";
 import { aTrocaDoOuvido, oRegistroDoOuvido, osPratosDaCasa } from "./motor/a-cena-do-ouvido.js";
 import { aPortaUnica, UMA_PORTA_SO } from "./motor/uma-porta-so.js";
 import { oPedidoDaLeitora, perguntarALeitora } from "./a-leitora.js";
@@ -6046,6 +6047,7 @@ export default function Taverna() {
   /* 21/11: o que o cartão «Pagar» já tirou neste turno ({ frase, total }) — o ouro da conta social não cobra outra vez (oQueAContaAindaCobra) */
   const pagoNaPropostaRef = useRef(null);
   const ladoDaPropostaRef = useRef(null);   // marca do "atacar mesmo assim" — não pergunta duas vezes
+  const portaConfirmadaRef = useRef(null);  // 02/12 (a porta do lugar): a frase cujo cartão de estrada o jogador clicou ({ frase, tipo }) — bilhete de um turno, nunca vai ao save
   const compradorDaVendaRef = useRef(null); // 22/11 (a décima sessão): quem a frase de vender diz que compra ({ item, rotulo }) — bilhete, nunca vai ao save
   /* 22/11 (a décima terceira sessão, E1): a bolsa da última vez que o Narrador foi chamado — bilhete, nunca vai ao save */
   const bolsaDoUltimoEnvioRef = useRef(null);
@@ -14626,6 +14628,13 @@ export default function Taverna() {
               const tvLei = travaDaFormaDaqui(nome);
               if (tvLei) recusarPartida(tvLei, nome);
               else {
+                /* 02/12 (a porta do lugar, A-T2): a cidade achada por descrição não parte sem o
+                   clique — o resolver «achei» vira o cartão «Partir para X», com o que o herói
+                   descreveu e o preço. O caminho de baixo só corre se o cartão calar. */
+                try {
+                  const pC = propostaDaPortaDoLugar(oCartaoDaPartidaInferida(r, acao));
+                  if (pC) { setPropostaDaFrase(pC); setPropostaAberta(false); return true; }
+                } catch (e) { calou("a porta do lugar: o cartão da cascata", e); }
                 destinoViagemRef.current = nome;
                 notaRef.current = `${notaRef.current ? notaRef.current + "\n" : ""}${envelopeDePartida(nome, cidadeAtualRef.current)}`;
                 return umaSoResposta(() => {
@@ -15340,6 +15349,49 @@ export default function Taverna() {
       return false;
     };
     setEntrada(""); apagarORascunho(); /* V6a: o turno partiu */
+    /* ---------------- A PORTA DO LUGAR (02/12, o lote da 21.ª sessão) ----------------
+       A frase de ir, voltar, partir, seguir ou parar para descansar acaba numa
+       de três coisas (motor/a-porta-do-lugar.js): o cartão, a recusa dita na
+       tela, ou nada — e a cascata segue. Aqui só se executa: a recusa vai com o
+       fato ao Narrador; a estrada do cartão só anda com o clique (portaConfirmadaRef);
+       o descanso fora dos muros chega ao mesmo executor do acampamento. */
+    let sonoDaPorta = null;
+    try {
+      const confP = portaConfirmadaRef.current;
+      portaConfirmadaRef.current = null;
+      if (!acao.startsWith("/") && !escolhaPendenteRef.current && !combateRef.current && !encontroPendenteRef.current) {
+        const rP = aPortaDoLugar({ frase: acao, lugar: retratoDaPortaDoLugar() });
+        const igual = (x) => String(x || "").replace(/\s+/g, " ").trim();
+        const confirmada = !!(confP && igual(confP.frase) === igual(acao));
+        if (rP && rP.caminho === "recusa") {
+          pushMsgs([{ autor: "jogador", texto: acao }, { autor: "sistema", texto: rP.linha }]);
+          try { if (rP.fato) notaRef.current = (notaRef.current ? notaRef.current + "\n" : "") + oEnvelopeDoCaminho(rP.fato.qual, rP.fato.dados); } catch (e) { calou("a porta do lugar: o fato da recusa", e); }
+          try { marcarTurnoDoMundo(); } catch (e) { calou("a porta do lugar: o turno do mundo", e); }
+          enviar(acao, fichaViva());
+          return;
+        }
+        if (rP && rP.caminho === "cartao" && rP.leitura) {
+          if (rP.tipo === "sono") sonoDaPorta = rP.leitura.sono || null;
+          else if (rP.tipo === "seguir" && jornadaRef.current) {
+            /* seguir na estrada já escolhida não é partida: anda um avanço, como o botão */
+            pushMsgs([{ autor: "jogador", texto: acao }]);
+            try { viajar((jornadaRef.current || {}).para || "", { origem: "frase" }); } catch (e) { calou("a porta do lugar: seguir", e); }
+            try { marcarTurnoDoMundo(); } catch (e) { calou("a porta do lugar: o turno do mundo", e); }
+            enviar(acao, fichaViva());
+            return;
+          } else if (rP.tipo === "volta" || rP.tipo === "viagem") {
+            if (confirmada) { executarAPortaDoLugar(rP, acao); return; }
+            /* sem o clique, a estrada nova não parte: o cartão (a partida pelo nome segue pela cascata de sempre) */
+            let peloNome = false;
+            if (rP.tipo === "viagem") { try { peloNome = !!detectarPartida(acao, ctxDoRastro()); } catch (e) { calou("a porta do lugar: a partida pelo nome", e); peloNome = false; } }
+            if (!peloNome) {
+              const pP = propostaDaPortaDoLugar(rP);
+              if (pP) { setPropostaDaFrase(pP); setPropostaAberta(false); return; }
+            }
+          }
+        }
+      }
+    } catch (e) { calou("a porta do lugar · o turno", e); sonoDaPorta = null; }
     /* ---------------- O SONO ESCRITO DORME (10.ª sessão, v9.456) ----------------
        "…e durmo até o amanhecer" ia ao Mestre como prosa: ele narrava a
        noite e o relógio, a cura e o "um longo por dia" ficavam onde estavam.
@@ -15347,7 +15399,8 @@ export default function Taverna() {
        MESMO caminho do botão — acampar e sair pelo descanso que ela diz —,
        antes das portas de movimento. A frase sobe ao Mestre na nota do turno. */
     try {
-      const dsc = (!acao.startsWith("/") && !escolhaPendenteRef.current) ? descansoDaFrase(acao, { emCombate: !!combateRef.current, sitios: sitiosDaFrase() }) : null;
+      /* 02/12: o descanso que a porta do lugar leu fora dos muros («montamos acampamento para dormir») é o mesmo sono */
+      const dsc = ((!acao.startsWith("/") && !escolhaPendenteRef.current) ? descansoDaFrase(acao, { emCombate: !!combateRef.current, sitios: sitiosDaFrase() }) : null) || sonoDaPorta;
       if (dsc && (dsc.tipo === "longo" || dsc.tipo === "curto")) {
         pushMsgs([{ autor: "jogador", texto: acao }]);
         if (!acampadoRef.current) acampar({ calado: true });
@@ -27918,6 +27971,21 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
                pode ter passado um turno, e quem anda e o destino de agora */
             aoClicar: () => viajar((jornadaRef.current || {}).para || "", { origem: "toque" }),
           });
+          /* 02/12 (a porta do lugar, A-T5): a meia-volta, na mesma forma do «Seguir» — o preço é
+             o avanço da volta, e o retorno a estrada já andada (aLeituraDaVolta) */
+          try {
+            const lv = aLeituraDaVolta(jornada, { mapa: mapaRef.current });
+            if (lv) filaB.push({
+              id: "viagem|voltar",
+              fila: "B",
+              verbo: "Voltar para " + lv.para,
+              preco: emTempo(lv.minutos),
+              retorno: A_PORTA_DO_LUGAR.linhas.deVolta.replace("{H}", lv.estrada),
+              tom: "preco",
+              precisaDoNarrador: true,
+              aoClicar: () => voltarNaEstrada("toque"),
+            });
+          } catch (e) { calou("o botão da meia-volta", e); }
         } else if (p && p.chegou && p.estado !== ESTADOS_VIAGEM.pausada) {
           /* conserto V7/V8 (19/11): a estrada acabou e a chegada espera um
              toque — sem esta casa, o jogador ficava a ler «chegando» */
@@ -28324,6 +28392,12 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
          estrada ganha. Dois botoes para o mesmo "o teu estado cobra" seria
          a doenca, nao a cura. */
       const B = filaB.slice(0, 1);
+      /* 02/12 (a porta do lugar, A-T5): a meia-volta vem COLADA ao «Seguir para» — não é um
+         segundo «o seu estado cobra», é o outro lado da mesma escolha da estrada (seguir ou
+         voltar), e um lado só à vista esconde que a escolha existe. Só ela tem esse lugar. */
+      try {
+        if (B[0] && B[0].id === "viagem|seguir") { const vB = filaB.find((x) => x && x.id === "viagem|voltar"); if (vB) B.push(vB); }
+      } catch (e) { calou("a soleira: a meia-volta", e); }
       return lista.length ? [lista[0], ...B, ...lista.slice(1)] : B;
     } catch (e) { calou("montar a soleira", e); return []; }
   };
@@ -28566,6 +28640,96 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
      Só a frase do campo propõe: o mapa, a soleira, a sala e a batalha já
      são toques, e entram direto. */
   const sitiosDaFrase = () => { try { return lugaresDaqui().map((l) => l && l.nome).filter(Boolean); } catch (e) { calou("os sítios da frase", e); return []; } };
+  /* ---------------- A PORTA DO LUGAR: o retrato e o executor (02/12) ----------------
+     O retrato é o que motor/a-porta-do-lugar.js precisa saber do mundo; o
+     executor aplica o cartão clicado. Nenhum número nem palavra mora aqui. */
+  const retratoDaPortaDoLugar = () => {
+    const p = fichaViva() || personagem || {};
+    const gente = new Set(); const presentes = []; let sitios = [];
+    try {
+      for (const n of Object.values(npcsRef.current || {})) if (n && n.nome && !n.morto) gente.add(n.nome);
+      try { const ab = aberturaMundoRef.current || {}; if (ab.pista && ab.pista.nome) gente.add(ab.pista.nome); if (ab.alvo && ab.alvo.quem) gente.add(ab.alvo.quem); } catch (e) { calou("a porta do lugar: os nomes da abertura", e); }
+      for (const m of (missoesRef.current || [])) if (m && m.status === "ativa") for (const et of (m.etapas || [])) if (et && !et.feito && et.alvo) gente.add(et.alvo);
+      try { for (const ps of passosDasQuestsAgora()) for (const c of ((ps && ps.candidatos && ps.candidatos.pessoa) || [])) if (c && c.nome) gente.add(c.nome); } catch (e) { calou("a porta do lugar: a gente da história", e); }
+    } catch (e) { calou("a porta do lugar: quem se conhece", e); }
+    try { for (const x of quemAgeAqui(quemAgora())) if (x && x.nome) presentes.push(x.nome); } catch (e) { calou("a porta do lugar: quem está à vista", e); }
+    for (const g of (p.grupo || [])) if (g && g.nome) presentes.push(g.nome);
+    try {
+      sitios = lugaresDaqui().filter((l) => l && l.nome && l.onde !== "comodo").map((l) => {
+        let minutos = null;
+        try { const ps = oPassoNaCidade({ cidadeAtual: cidadeAtualRef.current, lugar: lugarRef.current, dia: diaRef.current, mapa: mapaRef.current }, l); minutos = ps ? ps.minutos : null; } catch (e) { minutos = null; }
+        return { ...l, minutos };
+      });
+    } catch (e) { calou("a porta do lugar: os sítios", e); sitios = []; }
+    let longo = null;
+    try { const of = ofertaDoAcampamento(p, diaRef.current, {}); longo = of && of.tipo === "longo" ? { preco: of.preco, retorno: of.retorno } : null; } catch (e) { calou("a porta do lugar: a noite", e); longo = null; }
+    let retrato = null;
+    try { retrato = retratoDoOuvido(); } catch (e) { calou("a porta do lugar: o ouvido", e); retrato = null; }
+    let estado = {};
+    try { estado = estadoDoPedido(); } catch (e) { calou("a porta do lugar: o estado", e); estado = {}; }
+    let extra = [];
+    try { extra = pistasDoCanone() || []; } catch (e) { calou("a porta do lugar: as pistas", e); extra = []; }
+    const lg = lugarRef.current;
+    return {
+      cidade: cidadeAtualRef.current || "", lugar: lg || null, jornada: jornadaRef.current || null, mapa: mapaRef.current || null, extra,
+      emLuta: !!combateRef.current, encontro: !!encontroPendenteRef.current, masmorra: !!(masmorraRef.current && !masmorraRef.current.encerrada),
+      acampado: !!acampadoRef.current,
+      foraDosMuros: !jornadaRef.current && (!cidadeAtualRef.current || !!(lg && lg.distancia && lg.distancia !== "dentro")),
+      retratoDoOuvido: retrato, sitios, conhecidos: [...gente], presentes, estado,
+      sono: { longo, curto: { preco: VEREDITO_DO_DESCANSO.curto.preco, retorno: VEREDITO_DO_DESCANSO.curto.retorno } },
+    };
+  };
+  /* a viagem do cartão leva os dias da rota, a comida que falta e a lei da forma — as mesmas contas da partida pelo nome */
+  const comOPrecoDaPorta = (leitura) => {
+    if (!leitura || !leitura.viagem || !leitura.viagem.destino) return leitura;
+    const v = leitura.viagem;
+    const p = personagemRef.current || personagem || {};
+    let dias = null, falta = null, impedido = "";
+    try { const rota = rotaEntre(cidadeAtualRef.current, v.destino); dias = (rota && Number(rota.dias)) || null; } catch (e) { calou("a porta do lugar: a rota", e); dias = null; }
+    try { falta = faltaComidaParaPartir(p.suprimentos, 1 + ((p.grupo || []).length), dias || 1); } catch (e) { calou("a porta do lugar: a comida da estrada", e); falta = null; }
+    try { const tv = travaDaFormaDaqui(v.destino); if (tv) impedido = falaDaTrava(tv); } catch (e) { calou("a porta do lugar: a trava da forma", e); impedido = ""; }
+    return { ...leitura, viagem: { ...v, dias, falta, ...(impedido ? { impedido } : {}) } };
+  };
+  const propostaDaPortaDoLugar = (r) => {
+    if (!r || r.caminho !== "cartao" || !r.leitura) return null;
+    const leitura = comOPrecoDaPorta(r.leitura);
+    const p0 = aPropostaDaFrase(leitura, estadoDoPedido());
+    return p0 ? { ...p0, portaDoLugar: { tipo: r.tipo } } : null;
+  };
+  /* DAR MEIA-VOLTA: a jornada vira-se para a origem, do tamanho da estrada já
+     andada (aJornadaDeVolta), e anda o primeiro avanço. «frase»: quem chama
+     envia o turno; «toque»: o avanço chama o Mestre, como o «Seguir para». */
+  const voltarNaEstrada = (origem) => {
+    const j = jornadaRef.current;
+    if (!j || acampadoRef.current || combateRef.current) return false;
+    const v = aJornadaDeVolta(j, { mapa: mapaRef.current });
+    const lv = aLeituraDaVolta(j, { mapa: mapaRef.current });
+    if (!v || !lv) return false;
+    jornadaRef.current = v; setJornada(v);
+    try { jornadaInferidaRef.current = ""; } catch (e) { calou("a meia-volta: a marca da inferida", e); }
+    try { notaRef.current = (notaRef.current ? notaRef.current + "\n" : "") + oEnvelopeDoCaminho(A_PORTA_DO_LUGAR.fato.volta, { de: v.para, deixou: j.para, estrada: lv.estrada }); } catch (e) { calou("a meia-volta: o fato", e); }
+    viajar(v.para, { origem });
+    return true;
+  };
+  const executarAPortaDoLugar = (r, acao) => {
+    pushMsgs([{ autor: "jogador", texto: acao }]);
+    try {
+      if (r.tipo === "volta") voltarNaEstrada("frase");
+      else {
+        const destino = (r.leitura && r.leitura.viagem && r.leitura.viagem.destino) || "";
+        const tv = destino ? travaDaFormaDaqui(destino) : null;
+        if (tv) recusarPartida(tv, destino);
+        else if (destino) {
+          destinoViagemRef.current = destino;
+          notaRef.current = (notaRef.current ? notaRef.current + "\n" : "") + envelopeDePartida(destino, cidadeAtualRef.current);
+          /* o clique é a confirmação: a chegada não é «inferida» */
+          viajar(destino, { origem: "frase" });
+        }
+      }
+    } catch (e) { calou("a porta do lugar: o efeito", e); }
+    try { marcarTurnoDoMundo(); } catch (e) { calou("a porta do lugar: o turno do mundo", e); }
+    enviar(acao, fichaViva());
+  };
   const leituraDaFrase = (acao) => {
     const L = { frase: acao };
     const s = sinaisDoTurno(acao);
@@ -28631,6 +28795,12 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
         L.sono = of ? { tipo: of.tipo, preco: of.preco, retorno: of.retorno } : { tipo: dsc.tipo, preco: dsc.tipo === "curto" ? V.curto.preco : "", retorno: "" };
       }
     } catch (e) { calou("a proposta: o sono", e); }
+    /* 02/12 (a porta do lugar): o cartão dela fica por cima do que as leituras de cima acharam (a mesma estrada, com o rumo certo) */
+    try {
+      const rP = aPortaDoLugar({ frase: acao, lugar: retratoDaPortaDoLugar() });
+      if (rP && rP.caminho === "cartao" && rP.leitura) Object.assign(L, comOPrecoDaPorta(rP.leitura));
+      L.portaDoLugar = rP ? { caminho: rP.caminho, tipo: rP.tipo } : null;
+    } catch (e) { calou("a proposta: a porta do lugar", e); }
     /* a compra: as mesmas duas leituras da bolsa da frase (registarABolsaDaFrase) */
     try {
       const txt = acao, compras = [];
@@ -28880,7 +29050,11 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       }
       /* com o Mestre vivo, o cartão não cobra, não vende e não compra por lista: só o ouvido aplica a troca */
       const lf = leituraDaFrase(acao);
-      const p = aPropostaDaFrase(mestreVivoLigado() ? { ...lf, pagar: null, venda: null, compras: null } : lf, { ...estadoDoPedido(), passos: (() => { try { return passosDasQuestsAgora(); } catch (e) { calou("a proposta: os passos", e); return []; } })() });
+      /* 02/12 (a porta do lugar): a recusa dita é o turno (a linha e o fato), não um cartão */
+      if (lf && lf.portaDoLugar && lf.portaDoLugar.caminho === "recusa") { setPropostaDaFrase(null); setPropostaAberta(false); return false; }
+      const p0 = aPropostaDaFrase(mestreVivoLigado() ? { ...lf, pagar: null, venda: null, compras: null } : lf, { ...estadoDoPedido(), passos: (() => { try { return passosDasQuestsAgora(); } catch (e) { calou("a proposta: os passos", e); return []; } })() });
+      const pdl = lf && lf.portaDoLugar;
+      const p = p0 && pdl && pdl.caminho === "cartao" && p0.tipo === pdl.tipo ? { ...p0, portaDoLugar: { tipo: pdl.tipo } } : p0;
       if (!p) { setPropostaDaFrase(null); setPropostaAberta(false); return false; }
       setPropostaDaFrase(p); setPropostaAberta(false);
       setEntrada("");
@@ -28917,6 +29091,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       const ep = encontroPendenteRef.current;
       if (p.pedido && ep && ep.fase === "sinal" && ep.pedido && p.chave === ep.pedido.chave) { lerOSinal(false); return; }
     } catch (e) { calou("o d20 do sinal", e); }
+    /* 02/12 (a porta do lugar): o clique é a confirmação — o turno executa a estrada que o cartão mostrou */
+    try { portaConfirmadaRef.current = p.portaDoLugar ? { frase: p.frase, tipo: p.portaDoLugar.tipo } : null; } catch (e) { calou("a porta do lugar: o clique", e); }
     const d = p.dados || {};
     /* o que paga ou vende vai com o turno (ladoDaPropostaRef, em agirInterno) */
     const lado = (frase) => { ladoDaPropostaRef.current = d.pagar || d.venda ? { frase, pagar: d.pagar || null, venda: d.venda || null } : null; };

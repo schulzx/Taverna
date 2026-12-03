@@ -1,0 +1,24 @@
+{
+ "nota": "02/12 (o lote da 21.ª sessão, Pacote A — a porta do lugar; motor/a-porta-do-lugar.js): frases NOVAS, escritas para estes estados e não copiadas de sessão nenhuma. A classe: toda frase de ir, voltar, partir, seguir ou parar para descansar acaba num cartão (que nunca parte só pela leitura), numa recusa dita na tela, ou em nada (não era movimento, e o turno segue sem cartão de estrada). Dois estados: «estrada» (de Rio do Martelo para Pedra do Rei, 4 h de 12 andadas, sem encontro à frente; feito por fazer-estado-estrada.mjs) e «fenda» (Rio do Martelo, na Fenda de Névoa, fora dos muros). O cartão de estrada espera o clique sem chamar IA (semIA); o do descanso confirma-se e aplica. A recusa vai ao Narrador pela nota do turno (oEnvelopeDoCaminho «rumoQueNaoMuda»), não pela pauta: a bancada confere a linha na tela.",
+ "frases": [
+  { "id": "PL01", "estado": "estrada", "frase": "Dou meia-volta, esquecemos o mapa na estalagem", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Voltar para Rio do Martelo"], "semIA": true },
+  { "id": "PL02", "estado": "estrada", "frase": "Voltamos para Rio do Martelo", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Voltar para Rio do Martelo"], "semIA": true },
+  { "id": "PL03", "estado": "estrada", "frase": "Retornamos à capital antes que escureça", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Voltar para Rio do Martelo"], "semIA": true },
+  { "id": "PL04", "estado": "estrada", "frase": "Faço o caminho de volta", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Voltar para Rio do Martelo"], "semIA": true },
+  { "id": "PL05", "estado": "estrada", "frase": "Vou para Ponto clara", "tipo": "nada", "ficha": {}, "linhas": ["Ponto clara fica para depois"], "naoDiz": ["Partir para Ponto clara"] },
+  { "id": "PL06", "estado": "estrada", "frase": "Mudamos de ideia e seguimos para Ponto valente", "tipo": "nada", "ficha": {}, "linhas": ["Ponto valente fica para depois"], "naoDiz": ["Partir para Ponto valente"] },
+  { "id": "PL07", "estado": "estrada", "frase": "Seguimos para Pedra do Rei", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Seguir para Pedra do Rei"], "semIA": true },
+  { "id": "PL08", "estado": "estrada", "frase": "Montamos acampamento para dormir", "tipo": "cartao", "ficha": null, "cartaoDiz": ["Dormir"] },
+  { "id": "PL09", "estado": "estrada", "frase": "Paramos para recuperar o fôlego um pouco", "tipo": "cartao", "ficha": null, "cartaoDiz": ["Descansar um pouco"] },
+  { "id": "PL10", "estado": "estrada", "frase": "Pergunto à Lavinia se devemos voltar", "tipo": ["nada", "aplica", "nega", "pergunta", "dado"], "ficha": null, "naoDiz": ["Voltar para", "fica para depois"] },
+  { "id": "PL11", "estado": "estrada", "frase": "Volto a falar com a Lavinia sobre o mapa", "tipo": ["nada", "aplica", "nega", "pergunta", "dado"], "ficha": null, "naoDiz": ["Voltar para", "fica para depois"] },
+  { "id": "PL12", "estado": "estrada", "frase": "Não vou voltar agora, seguimos sem pressa", "tipo": ["nada", "viagem"], "ficha": null, "naoDiz": ["Voltar para", "fica para depois"] },
+  { "id": "PL13", "estado": "estrada", "frase": "Olho para trás, para a estrada que já andamos", "tipo": ["nada", "aplica", "nega", "pergunta", "dado"], "ficha": null, "naoDiz": ["Voltar para", "fica para depois"] },
+  { "id": "PL14", "estado": "fenda", "frase": "Vamos para a fortaleza", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Partir para Pedra do Rei", "fortaleza"], "semIA": true },
+  { "id": "PL15", "estado": "fenda", "frase": "Sigo rumo à fortaleza do norte", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Partir para Pedra do Rei"], "semIA": true },
+  { "id": "PL16", "estado": "fenda", "frase": "Monto acampamento e durmo até o amanhecer", "tipo": "cartao", "ficha": null, "cartaoDiz": ["Dormir"] },
+  { "id": "PL17", "estado": "fenda", "frase": "Volto ao balcão e peço outra caneca", "tipo": ["nada", "aplica", "nega", "pergunta", "dado", "cartao"], "ficha": null, "naoDiz": ["Partir para", "Voltar para"] },
+  { "id": "PL18", "estado": "fenda", "frase": "Converso com a Lavinia sobre a viagem até a fortaleza", "tipo": ["nada", "aplica", "nega", "pergunta", "dado"], "ficha": null, "naoDiz": ["Partir para", "Voltar para"] },
+  { "id": "PL19", "estado": "fenda", "frase": "Se fôssemos para a fortaleza, quanto tempo levaria?", "tipo": ["nada", "aplica", "nega", "pergunta", "dado"], "ficha": null, "naoDiz": ["Partir para", "Voltar para"] }
+ ]
+}

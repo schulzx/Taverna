@@ -1,0 +1,427 @@
+/* ============================================================
+   A PORTA DO LUGAR (02/12/2026) — src/motor/a-porta-do-lugar.js
+
+   A troca tem «uma porta só» desde 23/11 (uma-porta-so.js): toda frase de
+   troca acaba aplicada, num cartão ou numa recusa dita. A frase que MOVE o
+   herói não tinha porta nenhuma, e a 21.ª sessão jogada mediu o custo:
+
+     · «vou até as estacas da guilda na estrada do oeste» foi lida como outra
+       cidade (o resolver achou «a oeste») e o herói PARTIU na hora — três
+       dias de estrada, sem cartão e sem volta;
+     · «dou meia-volta: volto para <a cidade de onde saiu>» no meio da
+       estrada não fez nada (a cidade de origem era a «de agora», e o
+       resolver a exclui), a jornada seguiu para a outra cidade e a prosa
+       chegou onde a ficha não estava. Não havia botão de voltar;
+     · «procuro um abrigo … e montamos acampamento para dormir» virou um dado
+       de navegação: o botão «Montar acampamento» fazia tudo certo, e a frase
+       não chegava nele;
+     · «levo o menino de volta para a mãe dele» não levou ninguém a lugar
+       nenhum, e a prosa levou.
+
+   A CLASSE: a frase da família do movimento (ir, voltar, partir, seguir,
+   parar para descansar) não tinha um leitor único com saída garantida. Esta
+   peça é esse leitor. Toda frase de movimento acaba em UMA de três:
+
+     1. «cartao» — propõe, pelo cartão que já existe (a-proposta-da-frase.js):
+        a cidade achada por descrição («Partir para X», com os dias e o que
+        o herói disse), a meia-volta na estrada («Voltar para X», com a
+        estrada já andada como preço), o seguir dito pelo nome do destino, o
+        descanso fora dos muros («Dormir» / «Descansar um pouco», pelo mesmo
+        executor do botão do acampamento) e o ir aonde está quem se leva
+        («Ir até L»). NUNCA parte pela leitura: só o clique parte.
+     2. «recusa» — uma linha do sistema na tela, em fala de mesa, que diz por
+        que não dá e o que dá (no meio da estrada o rumo não se troca: dá para
+        seguir ou voltar), e o fato para o Narrador pelo canal da viagem
+        (`fato`: a chave de `oEnvelopeDoCaminho` e os dados). A frase segue
+        para o turno: a recusa não engole o turno (a lição de «O TURNO NÃO
+        MORRE AQUI», App.jsx).
+     3. null — não é movimento («volto ao assunto», «vou pensar», «sigo o
+        conselho dela», virar-se para alguém): a cascata segue como se esta
+        porta não existisse.
+
+   A decisão sai do OUVIDO (a família de cada ação da frase, o-ouvido.js) e
+   do ESTADO (há estrada em curso? de onde e para onde? o que o mapa conhece?
+   onde o herói sabe que a pessoa anda?) — nunca de uma lista de frases. As
+   palavras que esta peça lê são classes de verbo (as raízes do voltar, do
+   levar, do sono), como as tabelas do próprio ouvido.
+
+   A VOLTA NÃO MUDA O FORMATO DO SAVE (`aJornadaDeVolta`): a jornada de volta
+   é a mesma jornada com `para` = `de` (a forma que a volta à cidade de
+   origem já tinha desde a 8.ª sessão), o trecho do tamanho da estrada já
+   andada, os trechos andados ao contrário, e o percurso (campo que já
+   existe) de onde o herói está até a origem — o mapa desenha a volta
+   desde o ponto certo. Nenhum campo novo, nenhum campo mudado de forma.
+
+     aPortaDoLugar({ frase, lugar }) → null | {
+       caminho: "cartao" | "recusa",
+       tipo: "viagem" | "volta" | "seguir" | "sono" | "ausente" | "rumo",
+       leitura: { …a leitura do cartão (aPropostaDaFrase) } | null,
+       linha: "…a linha da tela" | "",
+       fato: { qual, dados } | null,   // para oEnvelopeDoCaminho
+       porque }
+     lugar (o retrato): { cidade, lugar, jornada, mapa, extra, emLuta,
+       encontro, masmorra, acampado, cena, sitios[{nome,onde,minutos}],
+       conhecidos[], presentes[], estado, sono: { longo, curto } }
+
+   Puro, determinístico, sem React. Provado em testes/teste-a-porta-do-lugar.mjs.
+   ============================================================ */
+import { oOuvido, asAcoesDaFrase } from "../o-ouvido.js";
+import { resolverLugar, DESTINO_NA_ORACAO } from "../resolver.js";
+import { NAO_E_PARTIDA, VOLTA_TEM_DESTINO, cidadeEhDestino, cidadeDeOrigem, pontoDoHeroi } from "../rastro.js";
+import { minutosPorAvanco, progressoDaViagem, ESTADOS, HORAS_MARCHA_POR_DIA } from "../viagem.js";
+import { DESCANSO_DA_FRASE, descansoDaFrase } from "../descanso.js";
+import { oQueSeSabeDaPessoa } from "./a-proposta-da-frase.js";
+import { aCenaDoOuvido } from "./a-cena-do-ouvido.js";
+
+const ehObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
+const arr = (x) => (Array.isArray(x) ? x : []);
+const str = (x) => (typeof x === "string" ? x : x == null ? "" : String(x));
+const limpo = (x) => str(x).replace(/\s+/g, " ").trim();
+const sem = (x) => str(x).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[‐-―]/g, "-").trim();
+const mesmoNome = (a, b) => !!sem(a) && sem(a).replace(/^(o|a|os|as)\s+/, "") === sem(b).replace(/^(o|a|os|as)\s+/, "");
+const tpl = (s, v) => str(s).replace(/\{([A-Z])\}/g, (_, k) => (v[k] != null ? v[k] : ""));
+const palavras = (t) => sem(t).split(/[^a-z0-9-]+/).filter(Boolean);
+
+/* ---------------- a tabela ---------------- */
+export const A_PORTA_DO_LUGAR = Object.freeze({
+  /* as três saídas (a terceira é null: não é movimento) */
+  caminhos: Object.freeze(["cartao", "recusa"]),
+  /* a família do ouvido que move, e a que para no lugar */
+  familiaQueMove: "mover",
+  familiaQueFica: "esperar",
+  /* O VOLTAR: as raízes do verbo de dar meia-volta e a locução que o diz sem
+     o verbo («dou meia-volta», «damos a volta»). Lidas sobre a ação que o
+     ouvido já leu como movimento. */
+  volta: Object.freeze({
+    raizes: Object.freeze(["volt", "regress", "retorn", "retroced", "recu"]),
+    locucoes: Object.freeze(["meia volta", "meia-volta", "a volta", "o caminho de volta", "de volta", "o mesmo caminho"]),
+    /* a negação que, até três palavras antes, desfaz a volta («não vou voltar agora») */
+    negacao: Object.freeze(["nao", "nunca", "nem", "jamais"]),
+  }),
+  /* O LEVAR: o verbo de ir com alguém até um sítio ou uma pessoa (o ouvido o
+     lê como «agir», porque levar também é carregar uma coisa — aqui só vale
+     com uma pessoa conhecida como para-onde) */
+  levar: Object.freeze({ raizes: Object.freeze(["lev", "conduz", "acompanh", "escolt", "gui", "trag", "trouxe"]) }),
+  /* a preposição que diz o para-onde de uma pessoa («para a Morgane», «até o Kael») */
+  paraOnde: Object.freeze(["para", "pra", "pro", "a", "ao", "ate", "junto a", "junto de", "de volta a", "de volta para", "de volta pra"]),
+  /* O SONO FORA DOS MUROS: as raízes que fazem da ação de ficar um descanso
+     (e não uma espera). As de `longo` são a noite; as de `curto`, a pausa.
+     O que é noite e o que é breve sai da tabela do descanso (descanso.js). */
+  sono: Object.freeze({
+    longo: Object.freeze(["dorm", "durm", "adormec", "pernoit", "acamp", "bivaque", "acampamento"]),
+    curto: Object.freeze(["descans", "cochil", "repous", "folego", "pausa"]),
+    /* o verbo de parar que abre a ação («paramos para recuperar o fôlego»): com uma raiz de sono, é descanso */
+    parar: Object.freeze(["paro", "paramos", "parar", "parada", "paremos"]),
+  }),
+  /* o que o resolver diz de cada pista, dito como mesa (o cartão mostra o
+     que o herói descreveu; o «pelo nome» não se diz) */
+  porqueDito: Object.freeze({
+    capital: "é a capital", porto: "é um porto", fortaleza: "é uma fortaleza", aldeia: "é uma aldeia", grande: "é a maior cidade",
+    montanha: "fica nas montanhas", floresta: "fica na floresta", deserto: "fica no deserto", pantano: "fica no pântano", gelo: "fica no gelo",
+    minha: "é sua", visitada: "você já esteve lá", aliada: "é aliada", inimiga: "é inimiga",
+    norte: "fica ao norte", sul: "fica ao sul", leste: "fica a leste", oeste: "fica a oeste",
+  }),
+  porqueCalado: Object.freeze(["pelo nome"]),
+  /* as linhas da tela e do cartão — {D} a origem, {P} o destino da estrada,
+     {X} o lugar que a frase pediu, {H} a estrada andada, {N} quem se leva */
+  linhas: Object.freeze({
+    rumoNaoMuda: "🧭 No meio da estrada para {P}, {X} fica para depois: dá para seguir até {P} ou voltar para {D}.",
+    rumoNaoMudaNaVolta: "🧭 No caminho de volta a {P}, {X} fica para depois: termine a volta e parta de lá.",
+    descrito: "{R} — foi o que você descreveu",
+    deVolta: "{H} de marcha de volta",
+    leva: "{N} vai com você",
+  }),
+  /* a estrada já andada, dita em horas ou dias de marcha */
+  horas: Object.freeze({ umaHora: "1 h", horas: "{N} h", menosDeUma: "menos de 1 h", umDia: "1 dia", dias: "{N} dias" }),
+  /* o fato ao Narrador: a chave do envelope do caminho (envelopes-do-turno.js) */
+  fato: Object.freeze({ recusa: "rumoQueNaoMuda", volta: "meiaVolta" }),
+  /* o ponto de partida da volta no mapa, sem nome (a origem da linha é a cidade) */
+  pontoDaVolta: "",
+});
+
+/* ---------------- leituras ---------------- */
+const P = A_PORTA_DO_LUGAR;
+const temRaiz = (t, raizes) => palavras(t).some((w) => raizes.some((r) => w.startsWith(r)));
+const temLocucao = (t, locs) => { const n = ` ${sem(t).replace(/[^a-z0-9-]+/g, " ")} `; return locs.some((l) => n.includes(` ${l} `)); };
+/* a volta negada dentro da oração que o ouvido leu por outro verbo («não vou voltar agora, seguimos sem
+   pressa»: o ouvido lê o «seguimos», e o «não» é do voltar) — até duas palavras entre a negação e a volta */
+const voltaNegada = (t) => {
+  const w = palavras(t);
+  return w.some((x, i) => (P.volta.raizes.some((r) => x.startsWith(r)) || (x === "volta" && w[i - 1] === "de")) && w.slice(Math.max(0, i - 3), i).some((y) => P.volta.negacao.includes(y)));
+};
+const ehVolta = (t) => (temRaiz(t, P.volta.raizes) || temLocucao(t, P.volta.locucoes)) && !voltaNegada(t);
+
+/* a estrada andada, dita como mesa */
+export function aEstradaDita(minutos) {
+  const m = Math.max(0, Number(minutos) || 0);
+  const H = P.horas;
+  const dias = m / (HORAS_MARCHA_POR_DIA * 60);
+  if (dias >= 1) { const d = Math.round(dias * 2) / 2; return d === 1 ? H.umDia : tpl(H.dias, { N: String(d).replace(".", ",") }); }
+  if (m < 60) return H.menosDeUma;
+  const h = Math.round(m / 60);
+  return h === 1 ? H.umaHora : tpl(H.horas, { N: h });
+}
+
+/* ---------------- A JORNADA DE VOLTA ----------------
+   A mesma jornada, voltada para a cidade de onde saiu: `para` = `de`, o
+   trecho do tamanho do que já se andou (andado zero), os trechos andados ao
+   contrário, e o percurso de onde o herói está agora até a origem. Sem
+   estrada andada, não há volta a fazer (devolve null: quem chama fecha a
+   jornada). A jornada sem destino, a de volta (de = para) e a que não é
+   objeto também devolvem null. */
+export function aJornadaDeVolta(jornada, ctx) {
+  if (!ehObj(jornada)) return null;
+  const de = limpo(jornada.de);
+  if (!de || de === "a última parada" || !limpo(jornada.para) || mesmoNome(de, jornada.para)) return null;
+  const total = Math.max(1, Number(jornada.totalMin) || 0);
+  const andado = Math.max(0, Math.min(total, Number(jornada.andadoMin) || 0));
+  if (andado <= 0) return null;
+  const f = andado / total;
+  const c = ehObj(ctx) ? ctx : {};
+  const { alvo: _alvo, percurso: _percurso, encontro: _encontro, trechos: _trechos, semDestino: _sd, ...resto } = jornada;
+  const trechos = arr(jornada.trechos);
+  const andados = trechos.length ? trechos.slice(0, Math.max(1, Math.ceil(f * trechos.length))).reverse() : null;
+  const volta = {
+    ...resto,
+    para: de,
+    km: Math.round((Number(jornada.km) || 0) * f),
+    dias: Math.max(0.1, Math.round((andado / (HORAS_MARCHA_POR_DIA * 60)) * 10) / 10),
+    totalMin: Math.round(andado),
+    andadoMin: 0,
+    estado: ESTADOS.emCurso,
+    motivoPausa: "",
+    ...(andados ? { trechos: andados } : {}),
+  };
+  /* o percurso: de onde o herói está (o ponto da jornada de ida) até a origem */
+  try {
+    const aqui = pontoDoHeroi({ cidadeAtual: de, jornada, mapa: c.mapa });
+    const cid = arr(ehObj(c.mapa) ? c.mapa.cidades : []).find((x) => ehObj(x) && mesmoNome(x.nome, de));
+    const origem = ehObj(jornada.alvo) && ehObj(jornada.alvo.origem) && Number.isFinite(Number(jornada.alvo.origem.x)) ? jornada.alvo.origem : cid;
+    if (aqui && origem && Number.isFinite(Number(aqui.x)) && Number.isFinite(Number(origem.x))) {
+      const h = Math.round((andado / 60) * 100) / 100;
+      volta.percurso = [
+        { nome: P.pontoDaVolta, x: Number(aqui.x), y: Number(aqui.y), h: 0 },
+        { nome: de, x: Number(origem.x), y: Number(origem.y), h },
+      ];
+    }
+  } catch { /* o percurso é o desenho: sem ele, o mapa liga as duas pontas */ }
+  return volta;
+}
+
+/* a leitura do cartão da volta: o destino, o tempo de um avanço, os avanços e a estrada andada */
+export function aLeituraDaVolta(jornada, ctx) {
+  const v = aJornadaDeVolta(jornada, ctx);
+  if (!v) return null;
+  const p = progressoDaViagem(v);
+  return { para: v.para, minutos: minutosPorAvanco(v), faltam: p ? p.turnosRestantes : null, estrada: aEstradaDita(v.totalMin) };
+}
+
+/* a jornada em curso, com destino (a sem destino é das portas de sempre) */
+const estradaEmCurso = (j) => ehObj(j) && !!limpo(j.para) && !!limpo(j.de) && j.estado !== ESTADOS.concluida;
+const deVolta = (j) => ehObj(j) && mesmoNome(j.de, j.para);
+
+/* a cidade que a oração nomeia como para-onde (CIDADE_COMO_DESTINO, rastro.js) */
+function cidadeNomeada(oracao, mapa) {
+  const n = sem(oracao);
+  let melhor = null;
+  for (const c of arr(ehObj(mapa) ? mapa.cidades : [])) {
+    if (!ehObj(c) || !limpo(c.nome)) continue;
+    const k = sem(c.nome);
+    if (k.length >= 3 && cidadeEhDestino(n, k) && (!melhor || k.length > sem(melhor).length)) melhor = c.nome;
+  }
+  return melhor;
+}
+
+/* o que vem depois da volta aponta OUTRO sítio que não a cidade? («volto ao
+   assunto», «volto para a carroça»: não é dar meia-volta na estrada) */
+function voltaParaOutraCoisa(oracao) {
+  const m = sem(oracao).match(VOLTA_TEM_DESTINO.outroSitio);
+  return !!m && !VOLTA_TEM_DESTINO.aCidade.includes(m[2]);
+}
+
+/* a volta que aponta um lugar («retornamos à capital»), e não outro verbo («volto a falar com…») */
+function voltaAUmLugar(oracao) {
+  const m = sem(oracao).match(VOLTA_TEM_DESTINO.outroSitio);
+  return !!m && !/^[a-z]+(ar|er|ir)$/.test(m[2]);
+}
+
+/* o descanso que a ação pede: a tabela do descanso primeiro; senão a ação
+   que o ouvido leu como «ficar» com uma raiz de sono */
+function oSonoDaAcao(trecho, familia) {
+  let d = null;
+  try { d = descansoDaFrase(trecho, {}); } catch { d = null; }
+  if (d && (d.tipo === "longo" || d.tipo === "curto")) return d.tipo;
+  const n = sem(trecho);
+  const abre = palavras(n).filter((w) => !["eu", "nos", "entao", "e", "ai", "agora", "aqui", "um", "uma", "pouco", "fazemos", "faco"].includes(w))[0] || "";
+  if (familia !== P.familiaQueFica && !temRaiz(n, ["acampamento", "bivaque"]) && !P.sono.parar.includes(abre)) return null;
+  if (DESCANSO_DA_FRASE.naoE.test(n)) return null;
+  const longo = temRaiz(n, P.sono.longo), curto = temRaiz(n, P.sono.curto);
+  if (!longo && !curto) return null;
+  const rx = (l) => new RegExp(`\\b(?:${l.map((x) => x.replace(/ /g, "\\s+")).join("|")})\\b`);
+  if (rx(DESCANSO_DA_FRASE.breve).test(n)) return "curto";
+  return longo || rx(DESCANSO_DA_FRASE.daNoite).test(n) ? "longo" : "curto";
+}
+
+/* a pessoa conhecida que a oração põe como para-onde («levo X para a Morgane») */
+function aPessoaParaOnde(oracao, conhecidos) {
+  const n = ` ${sem(oracao).replace(/[^a-z0-9-]+/g, " ")} `;
+  let achou = null;
+  for (const nome of arr(conhecidos).map(limpo).filter(Boolean)) {
+    const inteiro = sem(nome).replace(/[^a-z0-9-]+/g, " ").trim();
+    const primeiro = inteiro.split(" ")[0];
+    for (const alvo of [inteiro, primeiro.length >= 4 ? primeiro : null].filter(Boolean)) {
+      for (const pr of P.paraOnde) {
+        const i = n.indexOf(` ${pr} ${alvo} `), j = n.indexOf(` ${pr} o ${alvo} `), k = n.indexOf(` ${pr} a ${alvo} `);
+        const onde = Math.max(i, j, k);
+        if (onde >= 0 && (!achou || onde < achou.onde)) achou = { nome, onde };
+      }
+    }
+  }
+  return achou ? achou.nome : null;
+}
+
+/* o registo grava «Sítio, Cidade» num campo só: a cidade que o mapa conhece sai para o lado dela */
+function aMoradaComCidade(x, mapa) {
+  if (!ehObj(x) || limpo(x.cidade)) return x;
+  const partes = limpo(x.lugar).split(",").map(limpo);
+  if (partes.length < 2) return x;
+  const cid = partes[partes.length - 1];
+  if (!arr(ehObj(mapa) ? mapa.cidades : []).some((c) => ehObj(c) && mesmoNome(c.nome, cid))) return x;
+  return { ...x, lugar: partes.slice(0, -1).join(", "), cidade: cid };
+}
+
+/* as ações da frase, cada uma com a leitura do ouvido (a negada, a pergunta,
+   a hipótese e a fala não movem ninguém) */
+function asAcoes(frase, cena) {
+  const out = [];
+  for (const trecho of asAcoesDaFrase(frase)) {
+    for (const parte of trecho.split(/[:;.!]+/).map(limpo).filter(Boolean)) {
+      let o = null;
+      try { o = oOuvido(parte, ehObj(cena) ? cena : {}); } catch { o = null; }
+      if (!o || o.negada || o.condicional || o.fala || o.pergunta) continue;
+      if (NAO_E_PARTIDA.rx.test(sem(parte))) continue;
+      out.push({ trecho: parte, familia: o.familia, quem: o.quem || null, quemEstado: o.quemEstado || null });
+    }
+  }
+  return out;
+}
+
+/* ---------------- a porta ---------------- */
+export function aPortaDoLugar(entrada) {
+  try {
+    const e = ehObj(entrada) ? entrada : {};
+    const frase = limpo(e.frase);
+    if (!frase || frase.startsWith("/") || frase.startsWith("[")) return null;
+    const L = ehObj(e.lugar) ? e.lugar : {};
+    /* o encontro à frente, a luta e o covil têm portas próprias */
+    if (L.emLuta || L.encontro || L.masmorra) return null;
+    let cena = ehObj(L.cena) ? L.cena : null;
+    if (!cena && ehObj(L.retratoDoOuvido)) { try { cena = aCenaDoOuvido(L.retratoDoOuvido); } catch { cena = null; } }
+    const acoes = asAcoes(frase, cena);
+    if (!acoes.length) return null;
+    const j = ehObj(L.jornada) ? L.jornada : null;
+    const move = acoes.filter((a) => a.familia === P.familiaQueMove);
+
+    /* 1. NA ESTRADA: o rumo é seguir ou voltar */
+    if (estradaEmCurso(j)) {
+      const origem = cidadeDeOrigem({ jornada: j, lugar: L.lugar, cidadeAtual: L.cidade }) || limpo(j.de);
+      for (const a of move) {
+        const nomeada = cidadeNomeada(a.trecho, L.mapa);
+        if (nomeada && mesmoNome(nomeada, j.para)) return seguir(j, frase);
+        if (nomeada && mesmoNome(nomeada, origem) && !deVolta(j)) return volta(j, frase, L);
+        if (nomeada) return recusa(j, nomeada, origem);
+        /* a cidade por descrição, no meio da estrada: também não troca o rumo. Na estrada
+           nada se exclui — a origem é destino possível («retornamos à capital» é a volta) */
+        if (DESTINO_NA_ORACAO.verbo.test(sem(a.trecho)) || voltaAUmLugar(a.trecho)) {
+          let r = null;
+          try { r = resolverLugar(a.trecho, L.mapa, { extra: arr(L.extra), excluir: "" }); } catch { r = null; }
+          if (r && r.tipo === "achei" && !r.naoParte) {
+            const nome = r.escolha.cidade.nome;
+            if (mesmoNome(nome, j.para)) return seguir(j, frase);
+            if (mesmoNome(nome, origem)) return deVolta(j) ? seguir(j, frase) : volta(j, frase, L);
+            return recusa(j, nome, origem);
+          }
+        }
+        if (ehVolta(a.trecho) && !voltaParaOutraCoisa(a.trecho)) return deVolta(j) ? seguir(j, frase) : volta(j, frase, L);
+      }
+    }
+
+    /* 2. O DESCANSO FORA DOS MUROS: o cartão do acampamento */
+    if ((j || L.foraDosMuros) && !L.acampado) {
+      for (const a of acoes) {
+        const tipo = oSonoDaAcao(a.trecho, a.familia);
+        if (!tipo) continue;
+        const s = ehObj(L.sono) ? L.sono : {};
+        /* sem longo hoje (já dormiu: a oferta do acampamento não o dá), a noite vira o curto */
+        const t = tipo === "longo" && ehObj(s.curto) && s.longo === null ? "curto" : tipo;
+        const o = ehObj(s[t]) ? s[t] : null;
+        return { caminho: "cartao", tipo: "sono", leitura: { frase, sono: { tipo: t, preco: limpo(o && o.preco), retorno: limpo(o && o.retorno), pelaPorta: true } }, linha: "", fato: null, porque: "descansar fora dos muros é o acampamento" };
+      }
+    }
+    if (j) return null;
+
+    /* 3. NA CIDADE: levar alguém até onde está quem se procura */
+    const conhecidos = arr(L.conhecidos);
+    for (const a of acoes) {
+      /* o levar é o verbo da ação (a primeira palavra dela, sem o «eu»), não uma palavra qualquer */
+      const primeira = palavras(a.trecho).find((w) => !["eu", "nos", "entao", "e", "ai", "agora", "logo"].includes(w)) || "";
+      const leva = P.levar.raizes.some((r) => primeira.startsWith(r));
+      if (!leva && a.familia !== P.familiaQueMove) continue;
+      const pessoa = aPessoaParaOnde(a.trecho, conhecidos);
+      if (!pessoa) continue;
+      if (arr(L.presentes).some((x) => mesmoNome(x, pessoa) || sem(x).split(/[\s,]+/)[0] === sem(pessoa).split(/[\s,]+/)[0])) return null;
+      let sabe = [];
+      try { sabe = oQueSeSabeDaPessoa(L.estado, pessoa).map((x) => aMoradaComCidade(x, L.mapa)); } catch { sabe = []; }
+      const daqui = sabe.find((x) => !x.cidade || !L.cidade || mesmoNome(x.cidade, L.cidade));
+      const sitio = daqui ? arr(L.sitios).find((q) => ehObj(q) && mesmoNome(q.nome, daqui.lugar)) : null;
+      if (sitio) {
+        return { caminho: "cartao", tipo: "ausente", leitura: { frase, ausente: { nome: pessoa, sitios: arr(L.sitios), pelaPorta: true } }, linha: "", fato: null, porque: "levar alguém até quem está em outro lugar é ir até lá" };
+      }
+      const longe = sabe.find((x) => limpo(x.cidade) && L.cidade && !mesmoNome(x.cidade, L.cidade));
+      if (longe) return { caminho: "cartao", tipo: "viagem", leitura: { frase, viagem: { destino: longe.cidade, linhas: [longe.linha], pelaPorta: true } }, linha: "", fato: null, porque: "quem se procura anda noutra cidade" };
+      /* onde a pessoa anda, o herói não sabe: não é desta porta (o balanço do turno o diz) */
+      return null;
+    }
+
+    /* 4. NA CIDADE: a cidade por descrição vira o cartão «Partir para X» */
+    for (const a of move) {
+      if (!DESTINO_NA_ORACAO.verbo.test(sem(a.trecho))) continue;
+      let r = null;
+      try { r = resolverLugar(a.trecho, L.mapa, { extra: arr(L.extra), excluir: L.cidade }); } catch { r = null; }
+      if (!r || r.naoParte || r.tipo !== "achei") continue;
+      return oCartaoDaPartidaInferida(r, frase);
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/* O CARTÃO DA CIDADE ACHADA POR DESCRIÇÃO — também o que a cascata do turno
+   mostra quando a frase chega a ela sem ter passado pelo cartão (a resposta
+   do resolver, «achei», nunca parte sozinha) */
+export function oCartaoDaPartidaInferida(r, frase) {
+  if (!ehObj(r) || r.tipo !== "achei" || !ehObj(r.escolha) || !ehObj(r.escolha.cidade) || !limpo(r.escolha.cidade.nome)) return null;
+  const ditos = arr(r.escolha.porque).filter((x) => !P.porqueCalado.includes(x)).map((x) => P.porqueDito[x] || limpo(x)).filter(Boolean);
+  const linhas = ditos.length ? [tpl(P.linhas.descrito, { R: [...new Set(ditos)].join(", ") })] : [];
+  return { caminho: "cartao", tipo: "viagem", leitura: { frase: limpo(frase), viagem: { destino: r.escolha.cidade.nome, linhas, inferida: true, pelaPorta: true } }, linha: "", fato: null, porque: "a cidade achada por descrição não parte sem o clique" };
+}
+
+function seguir(j, frase) {
+  const p = progressoDaViagem(j);
+  return { caminho: "cartao", tipo: "seguir", leitura: { frase, seguir: { para: limpo(j.para), minutos: minutosPorAvanco(j), faltam: p ? p.turnosRestantes : null } }, linha: "", fato: null, porque: "o destino da estrada é seguir nela" };
+}
+function volta(j, frase, L) {
+  const v = aLeituraDaVolta(j, { mapa: L.mapa });
+  if (!v) return null;
+  return { caminho: "cartao", tipo: "volta", leitura: { frase, volta: { ...v, pelaPorta: true } }, linha: "", fato: null, porque: "a meia-volta na estrada custa a estrada já andada" };
+}
+function recusa(j, outro, origem) {
+  const D = limpo(origem) || limpo(j.de), Pp = limpo(j.para);
+  return {
+    caminho: "recusa", tipo: "rumo", leitura: null,
+    linha: tpl(deVolta(j) ? P.linhas.rumoNaoMudaNaVolta : P.linhas.rumoNaoMuda, { P: Pp, X: limpo(outro), D }),
+    fato: { qual: P.fato.recusa, dados: { para: Pp, de: D, outro: limpo(outro) } },
+    porque: "no meio da estrada o rumo não se troca: ou se segue, ou se volta",
+  };
+}
