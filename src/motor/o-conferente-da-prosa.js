@@ -314,6 +314,18 @@ export const O_CONFERENTE = Object.freeze({
      escuro». Com a troca negada que tem coisa, a frase em que a coisa (ou a família dela) é movida — tirada
      da carroça, alcançada, segura, embrulhada — sai, como sai a que a põe na mochila. */
   moveACoisa: /\b(alcanc\w*|alcanca\w*|peg(a|ou|am)|apanh\w*|segur(a|ou|am)|sopes\w*|embrulh\w*|enrol\w*|ergu\w*|levant(a|ou)|tir(a|ou|am)|pous(a|ou)|entreg\w*|estend\w*|deposit\w*)\b|\b(na|em) sua (mao|palma)\b|\bnas suas maos\b/,
+  /* 03/12 (Pacote G do lote da 21.ª): A COISA QUE VOLTA NÃO É ENTREGUE. Com a compra negada, «o velho guarda a
+     bússola de volta na vitrine» caía pela régua de guardar (vaiAMochila) — e é a narração certa da compra
+     negada. A DIREÇÃO decide: o verbo de guardar seguido do lugar do dono (a vitrine, a prateleira, o balcão,
+     o gancho, o bolso DELE), ou o «de volta» sem o herói no destino, leva a coisa para longe do herói, e as
+     réguas da coisa negada não a cortam. Rumo ao herói (a sua mão, a sua mochila, «para você», «lhe») é
+     entrega, e cai como antes. */
+  volta: Object.freeze({
+    guardar: "guard\\w*|recoloc\\w*|repo\\w*|devolv\\w*|deposit\\w*|pous\\w*|poe|pos|coloc\\w*|pendur\\w*|encost\\w*|tranc\\w*|volt\\w*|retorn\\w*|enfi\\w*|met\\w*",
+    lugarDoDono: "vitrines?|prateleiras?|balcao|bancas?|bancada|estantes?|caixas?|caixote|gaveta|bau|parede|ganchos?|tenda|expositor|mostruario|estojo|lugar|cesto|cesta|pano|veludo|almofada|vidro|armario|cofre|carroca|cesto",
+    doDono: "bolso|bolsa|mochila|algibeira|cinto|avental|manto|casaco|alforje|sacola|trouxa",
+    aoHeroi: /\b(?:sua|seu|suas|seus|minha|meu) (?:mao|maos|palma|bolsa|bolso|mochila|algibeira|alforje|cinto|sacola)\b|\b(?:para|pra|a|ate) (?:voce|mim)\b|\blhe\b|-lhe\b|\bvoce (?:guard|pega|recebe|embols|enfi|met)\w*/,
+  }),
   /* e com a compra negada, o outro que conta ou recolhe as moedas (a mesma régua do furto que não rendeu) */
   compraNegada: Object.freeze(["compra", "ouvido", "pagar"]),
   /* 03/12 (Pacote F, A-T29 e a 19.ª): O QUE SE SERVE SE COBRA, OU NÃO SE SERVE. «peço duas canecas e um prato
@@ -682,6 +694,20 @@ export function oQueEntrou(antes, agora) {
 const COMP = C.companheiro;
 const COMP_VERBO = new Set(COMP.verbos), COMP_SO_PAGA = new Set(COMP.soPaga), COMP_DA_COISA = new Set(COMP.daCoisa), COMP_FECHA = new Set(COMP.fecha), COMP_MAO = new Set(COMP.mao), COMP_ABRE_OUTRO = new Set(COMP.abreOutro);
 const raiz = (x) => x.replace(/s$/, "");
+/* 03/12 (Pacote G): a frase leva a coisa de volta ao dono ou ao lugar dela (C.volta) — nunca rumo ao herói */
+const RX_VOLTA = (() => {
+  const V = O_CONFERENTE.volta;
+  return Object.freeze({
+    aoLugar: new RegExp(`\\b(?:${V.guardar})\\b[^.!?;]{0,50}?\\b(?:na|no|nas|nos|ao|a|para a|para o|pra|pro|sobre a|sobre o|sob a|sob o|atras da|atras do|dentro da|dentro do|de volta)\\s+(?:(?:sua|seu|velha|velho|propria|proprio|mesma|mesmo)\\s+)?(?:${V.lugarDoDono})\\b`),
+    doDono: new RegExp(`\\b(?:${V.guardar})\\b[^.!?;]{0,50}?\\b(?:${V.doDono})\\s+(?:dele|dela|deles|delas|do (?!seu|sua)\\w+|da (?!seu|sua)\\w+)\\b`),
+    deVolta: new RegExp(`\\b(?:${V.guardar})\\b[^.!?;]{0,40}?\\bde volta\\b`),
+  });
+})();
+function voltaAoDono(nar) {
+  const s = sem(nar);
+  if (!s.trim() || O_CONFERENTE.volta.aoHeroi.test(s)) return false;
+  return RX_VOLTA.aoLugar.test(s) || RX_VOLTA.doDono.test(s) || RX_VOLTA.deVolta.test(s);
+}
 function companheiroQueDa(nar, comps, antes, coisas, outros) {
   const w = ws(nar);
   if (!w.length || !comps.length || negadoNa(w)) return "";
@@ -1067,19 +1093,21 @@ export function conferirAProsa(narrativa, ctx) {
       }
       if (!motivo && c.pagou === false && pagaNoPedaco(p.nar, heroiAntes)) motivo = "pagamento";
       /* 21/11 (a oitava sessão, T19, T57, T58): «A lâmina cabe na mochila», «a corda curta some no fundo da mochila», «o espelho desliza para o bolso» */
-      if (!motivo && coisaNegada.length && C.vaiAMochila.test(sem(p.nar)) && ws(p.nar).some((x) => coisaNegada.includes(raiz(x)))) motivo = "objeto";
+      /* 03/12 (Pacote G): a coisa que volta ao dono ou ao lugar dela (voltaAoDono) não é entrega — as réguas da coisa negada a deixam */
+      const volta = coisaNegada.length > 0 && voltaAoDono(p.nar);
+      if (!motivo && coisaNegada.length && !volta && C.vaiAMochila.test(sem(p.nar)) && ws(p.nar).some((x) => coisaNegada.includes(raiz(x)))) motivo = "objeto";
       /* a nona sessão (T21: «soltou a vela sobre o balcão… Torvald guardou-a na trouxa»; T17: «tirou o escudo das costas»): com a troca negada, a frase que estende, solta, entrega ou guarda a coisa negada sai */
-      if (!motivo && coisaNegada.length && !negadoNa(ws(p.nar)) && (C.daAoHeroi.test(sem(p.nar)) || C.vaiAMochila.test(sem(p.nar)) || C.fechaACoisa.test(sem(p.nar))) && ws(p.nar).some((x) => coisaNegada.includes(raiz(x)))) motivo = "objeto";
+      if (!motivo && coisaNegada.length && !volta && !negadoNa(ws(p.nar)) && (C.daAoHeroi.test(sem(p.nar)) || C.vaiAMochila.test(sem(p.nar)) || C.fechaACoisa.test(sem(p.nar))) && ws(p.nar).some((x) => coisaNegada.includes(raiz(x)))) motivo = "objeto";
       /* a nona sessão (T34): o suborno que não saiu da bolsa e a prosa em que o outro guarda as moedas */
       if (!motivo && c.pagou === false && subornoDaFrase && C.ficaComAMoeda.test(sem(p.nar)) && !negadoNa(ws(p.nar))) motivo = "pagamento";
       /* a coisa negada que a frase seguinte guarda pelo pronome («Torvald guarda-a na trouxa») */
-      if (!motivo && coisaNegada.length && cortouACoisa && /\b\w+-(a|o|as|os)\b|\b(a|o) (guard\w*|pe\w*|recolh\w*|enfi\w*)\b/.test(sem(p.nar)) && C.vaiAMochila.test(sem(p.nar).replace(/-(a|o|as|os)\b/g, " ")) && !negadoNa(ws(p.nar))) motivo = "objeto";
+      if (!motivo && coisaNegada.length && !volta && cortouACoisa && /\b\w+-(a|o|as|os)\b|\b(a|o) (guard\w*|pe\w*|recolh\w*|enfi\w*)\b/.test(sem(p.nar)) && C.vaiAMochila.test(sem(p.nar).replace(/-(a|o|as|os)\b/g, " ")) && !negadoNa(ws(p.nar))) motivo = "objeto";
       /* 21/11 (a oitava sessão, T37): sem troca nenhuma, alguém estende ao herói uma coisa («Fenna estende a você um alfinete de prata») */
       if (!motivo && semTroca && !trocaAplicada && C.daAoHeroi.test(sem(p.nar)) && daACoisa(p.nar) && !negadoNa(ws(p.nar)) && ws(p.nar).some((x) => x.length >= 4 && ehCoisa(x) && !temNaPosse(x, c.posses))) motivo = "objeto";
       /* 21/11 (a oitava sessão, T33): o furto que não rendeu e a prosa que guarda moedas */
       if (!motivo && furtoNegado && C.guardaMoeda.test(sem(p.nar)) && !negadoNa(ws(p.nar))) motivo = "objeto";
       /* 03/12 (Pacote F, A-T4): a coisa negada movida na prosa (alcançada, segura, tirada da carroça) */
-      if (!motivo && coisaNegada.length && !negadoNa(ws(p.nar)) && C.moveACoisa.test(sem(p.nar)) && ws(p.nar).some((x) => coisaNegada.includes(raiz(x)))) motivo = "objeto";
+      if (!motivo && coisaNegada.length && !volta && !negadoNa(ws(p.nar)) && C.moveACoisa.test(sem(p.nar)) && ws(p.nar).some((x) => coisaNegada.includes(raiz(x)))) motivo = "objeto";
       /* e a compra negada em que o outro conta ou recolhe as moedas da sua mão */
       if (!motivo && compraNegada && c.pagou !== true && C.guardaMoeda.test(sem(p.nar)) && !negadoNa(ws(p.nar))) motivo = "pagamento";
       /* 03/12 (Pacote F, A-T29): o que se serve se cobra — sem nada ter mudado de mão, a casa não serve */

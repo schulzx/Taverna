@@ -37,7 +37,7 @@ import { molduraDe } from "./moldura.js";
 import { efeitoDe, textoDoTraco } from "./tracos.js";
 import { imunidadesDe } from "./dadivas.js";
 import { resistenciasEquipadas, rotuloDano, iconeDano } from "./danos.js";
-import { CONDICOES } from "./condicoes.js";
+import { CONDICOES, condicaoNoGenero } from "./condicoes.js";
 import { deslocamentoDe } from "./movimento.js";
 
 const sinal = (n) => `${n >= 0 ? "+" : ""}${n}`;
@@ -534,7 +534,7 @@ export function FichaVisual({
               {condicoes.map((c, i) => (
                 <span key={`c${i}`} title={c.efeito || ""} className="tv-mono text-[10px] px-2 py-1 rounded-full"
                   style={{ background: T.panel, border: `1px solid ${c.tipo === "bom" ? T.ok : T.danger}`, color: c.tipo === "bom" ? T.ok : T.danger }}>
-                  {c.icone} {c.nome}{c.turnos ? ` ${c.turnos}t` : ""}
+                  {c.icone} {condicaoNoGenero(c.nome, p.genero)}{c.turnos ? ` ${c.turnos}t` : ""}
                 </span>
               ))}
               {efeitos.map((e, i) => (

@@ -251,6 +251,14 @@ export const VERBOS_DO_OUVIDO = Object.freeze({
   lutar: V("lutar", null, ["atac", "soc", "dispar", "golpe", "chut", "esfaque", "lut", "apunhal", "flech", "mat", "invest", "espanc", "estrangul", "agred", "estoc", "desfer", "enfrent", "esmurr", "estap", "degol", "derrub", "arrebent", "mord", "trucid", "decapit", "apedrej", "espet", "perfur", "fustig", "chicote", "pisote", "aleij", "trespass", "estraçalh", "esgan", "sufoc"], ["firo", "ferir", "fere"]),
   esperar: V("esperar", null, ["medit", "descans", "esper", "aguard", "acamp", "pernoit", "rez", "cochil", "repous", "relax", "deit"], ["durmo", "dormir", "dorme", "dormimos", "oro", "orar", "deito", "armo", "fico", "ficar", "ficamos", "sento", "sentar", "sentamos", "sentado"]),
   convencer: V("convencer", null, ["convenc", "persuad", "intimid", "amea", "adul", "bajul", "engan", "blef", "seduz", "chantage", "pression", "lisonje", "ilud", "provoc", "negoci", "argument", "insist", "desenrol", "encar", "tranquiliz", "acalm", "ludibri", "encant", "lison", "xavec", "flert", "tape", "promet", "jur", "coag", "subjug", "aterroriz", "assust", "humilh", "embroma"], ["minto", "mentir", "mente", "convenco", "finjo", "fingir", "finge", "ameaco", "ameacar", "ameaca", "ameacamos"]),
+  /* 03/12 (Pacote G do lote da 21.ª): O VERBO DE MENTE. «lembro do anel de ouro que minha mãe usava» não
+     tinha verbo nenhum na tabela, caía na estrutura sem verbo, e a coisa conhecida arrastava a leitura para
+     a troca («Comprar · Pedir · Furtar»). Lembrar, pensar, imaginar, sonhar: a coisa é o ASSUNTO da oração,
+     e não o objeto de um gesto (menção não é presença). A oração de mente situa e não age — a regra é a da
+     oração-moldura (abaixo, `ler`): a ação é a oração seguinte que abre por verbo («lembro que devo três
+     moedas e pago» paga); sem ela, a frase é do herói consigo, e nada muda de mão. «esquecer» fica fora:
+     «esqueço a adaga na mesa» é deixar, um gesto. */
+  lembrar: V("agir", null, ["lembr", "record", "rememor", "pens", "imagin", "sonh", "devane", "matut", "reflet", "reflit", "cogit"]),
   falar: V("falar", null, ["fal", "convers", "pergunt", "cont", "cumpriment", "cham", "grit", "explic", "avis", "agradec", "respond", "coment", "sussurr", "saud", "cochich", "question", "indag", "elogi", "brind", "desabaf", "confess", "apresent", "anunci", "cant", "conte", "narr", "relat"], ["digo", "dizer", "diz", "dizemos", "disse", "conto", "contar"]),
 });
 
@@ -543,6 +551,12 @@ function verboDe(s) {
     }
   }
   return null;
+}
+/* 03/12 (Pacote G): a palavra (já sem acento, minúscula) é verbo de mente (VERBOS_DO_OUVIDO.lembrar)? —
+   a porta única lê a mesma régua para não dar preço à coisa que só se lembra (uma-porta-so.js#oPrecoDaFrase) */
+export function ehDeMente(s) {
+  const v = verboDe(str(s));
+  return !!(v && v.lema === "lembrar");
 }
 const ehInfinitivo = (s) => O_OUVIDO.infinitivo.test(s) && !O_OUVIDO.naoInfinitivo.includes(s) && s.length > 3;
 
@@ -939,6 +953,14 @@ function ler(L, frase, pedeTroca, forcada) {
     for (let j = i; j < ks.length; j++) { const vv = verboDe(toks[ks[j]].s); if (vv && !marcaEm(ks[j])) { vk = ks[j]; v = vv; i = j; break; } }
   }
   if (!v) { const outra = aAcaoDepoisDaMoldura(); if (outra) return ler(L, frase, pedeTroca, outra); }
+  /* 03/12 (Pacote G): a oração de mente (VERBOS_DO_OUVIDO.lembrar) é moldura — a ação é a seguinte que abre
+     por verbo; sem ela, o herói pensa, e a coisa dita é assunto: nenhuma coisa, nenhuma troca */
+  if (v && v.lema === "lembrar" && !negada && !condicional && !pedeTroca) {
+    const i0 = cand.indexOf(ks);
+    const outra = i0 >= 0 ? cand.slice(i0 + 1).find(abrePorVerbo) : null;
+    if (outra) return ler(L, frase, pedeTroca, outra);
+    return sai({ familia: "agir", mente: true, ...quemDe(null), coisa: null, quantia: null, confianca: C.verbo });
+  }
   /* relida como troca: o verbo de troca da oração é a ação, ainda que outro venha antes («topa trocar») */
   if (pedeTroca && !(v && v.fam === "trocar")) {
     for (let j = 0; j < ks.length; j++) {

@@ -331,6 +331,31 @@ export const CONDICOES = {
 export const listaCondicoes = () => Object.values(CONDICOES);
 export const condicaoPorId = (id) => CONDICOES[String(id || "").toLowerCase()] || null;
 
+/* ---------------- A CONDIÇÃO NO GÊNERO (03/12, Pacote G do lote da 21.ª) ----------------
+   A regra do Pacote F (nomes.js#classeNoGenero): toda palavra flexionada que o
+   sistema escreve sobre uma pessoa sai do par lido pelo gênero dela. A heroína
+   lia «Exausto», «Caído», «Envenenado» na própria ficha. O rótulo do catálogo
+   é o masculino (o save guarda `nome` assim e continua igual); a tela diz o
+   par na hora de mostrar. A regra é a do fim: o adjetivo em «-o» vai a «-a»
+   («Caído» → «Caída»); o gerúndio («Sangrando», «Queimando») e o que está em
+   `invariante` não concordam. Só a mulher muda; o homem e o sem gênero ficam. */
+export const CONDICAO_NO_GENERO = Object.freeze({
+  fim: Object.freeze([["o", "a"]]),
+  /* o gerúndio é invariável */
+  naoConcorda: /ndo$/,
+  invariante: Object.freeze([]),
+  /* a nota do sonho (App) e outras condições fora do catálogo também passam pela regra: o rótulo é de pessoa */
+});
+export function condicaoNoGenero(rotulo, genero) {
+  const r = String(rotulo == null ? "" : rotulo);
+  const g = genero === "fem" ? "mulher" : String(genero || "");
+  if (!r || g !== "mulher") return r;
+  const [primeira, ...resto] = r.split(" ");
+  if (CONDICAO_NO_GENERO.naoConcorda.test(primeira) || CONDICAO_NO_GENERO.invariante.includes(primeira)) return r;
+  const par = CONDICAO_NO_GENERO.fim.find(([de]) => primeira.endsWith(de));
+  return [par ? primeira.slice(0, -par[0].length) + par[1] : primeira, ...resto].join(" ");
+}
+
 /* ---------------- NORMALIZAÇÃO ----------------
    "Envenenado gravemente", "envenenamento", "POISONED", "atordoada"…
    tudo vira o mesmo id. Sem isso, cada sinônimo do Mestre criava uma

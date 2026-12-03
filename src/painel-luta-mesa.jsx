@@ -27,6 +27,7 @@ import { retratoDe } from "./retratos.js";
 import { sementeDe, estadoDe } from "./semente.js";
 import { golpePorExtenso } from "./batalha-na-tela.js";
 import { metrosTxt } from "./grid.js";
+import { classeNoGenero } from "./nomes.js";
 import { MAO_DE_ACOES as MA, A_JOGADA as AJ, MESA_DA_LUTA as ML, O_QUE_RESTA_NA_VEZ as OR,
   TIRA_DA_RODADA as TR, FOLHA_DA_RODADA as FR, CUSTO_NA_CARTA_ESTREITA as CC, lacreDoRegistro } from "./luta-na-mesa.js";
 
@@ -411,7 +412,8 @@ export function OQueRestaNaVez({ vez = null }) {
   );
 }
 
-const legendaDe = (e) => [e.classe, e.nivel ? `nível ${e.nivel}` : ""].filter(Boolean).join(" · ");
+/* 03/12 (Pacote G): a classe sai no gênero de quem a carrega (nomes.js#classeNoGenero) */
+const legendaDe = (e) => [classeNoGenero(e.classe, e.genero), e.nivel ? `nível ${e.nivel}` : ""].filter(Boolean).join(" · ");
 export function ColunaDoGrupoNaLuta({ heroi = null, grupo = [], vez = null, aVez = true, aviso = null, selos = null }) {
   const G = ML.grupo;
   if (!heroi) return null;

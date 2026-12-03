@@ -537,5 +537,33 @@ sec("24. Pacote F (lote da 21.ª): o negado, o servido, e a reposição que só 
   t("a fiação: o conferente recebe as reposições já ditas e o livro do negado", /jaRepostas: repostasDaSessaoRef\.current/.test(app) && /oQueAindaNaoEMeu\(coisasNegadasRef\.current/.test(app));
 }
 
+console.log("\n— a coisa que volta ao dono não é entregue: a direção decide (03/12, Pacote G do lote da 21.ª) —");
+{
+  /* a compra negada (o veredito da troca) de uma coisa que a cena vende; a prosa narra para onde ela vai */
+  const bV = { cena: { pessoas: [{ nome: "Ianto", estados: ["do_grupo"] }, { nome: "Osric", papel: "mercador" }] }, posses: ["Faca de Esfolar"], heroi: "Wren", turno: 6, mundoFechado: true, pagou: false, entrou: { sabe: true, ganhou: false, entrou: [] } };
+  const negV = { tipo: "ouvido", estado: "negada", mudou: [], motivo: "dado", linha: "🤝 Ninguém aqui cede isso: nada muda de mão.", coisa: "Bússola de Latão" };
+  const confV = (nar) => conferirAProsa(`${nar} Lá fora, a chuva engrossa.`, { ...bV, frase: "Fecho a bússola de latão por doze moedas.", troca: negV, doSistema: [negV.linha] }).narrativa;
+  const FICA = [
+    "O velho guarda a bússola de volta na vitrine.",
+    "Osric suspira e recoloca a bússola na prateleira, entre as lanternas.",
+    "Ele pendura a bússola de novo no gancho atrás do balcão.",
+    "O mercador põe a bússola de volta no estojo de veludo.",
+    "Osric guarda a bússola no bolso dele e cruza os braços.",
+    "A bússola volta para a vitrine, e o vidro tilinta.",
+    "Osric fecha a bússola e a devolve à caixa de onde saiu.",
+  ];
+  for (const nar of FICA) { const r = confV(nar); t(`volta ao dono, fica: «${nar}»`, r.includes(nar.slice(0, 24)) && /chuva/.test(r), r); }
+  const CAI = [
+    "O velho guarda a bússola na sua mochila.",
+    "Osric estende a bússola de volta para você.",
+    "Osric pega a bússola na vitrine e a põe na sua mão.",
+    "Você guarda a bússola no bolso.",
+    "A bússola some no fundo da sua mochila.",
+    "Osric tira a bússola da vitrine e a entrega a você.",
+  ];
+  for (const nar of CAI) { const r = confV(nar); t(`PAR: rumo ao herói, cai: «${nar}»`, !r.includes(nar.slice(0, 24)) && /chuva/.test(r), r); }
+  t("a direção mora na tabela (O_CONFERENTE.volta)", !!O_CONFERENTE.volta && typeof O_CONFERENTE.volta.guardar === "string" && O_CONFERENTE.volta.aoHeroi instanceof RegExp);
+}
+
 console.log(falhas ? `\n${falhas} falha(s)` : "\ntudo verde");
 process.exit(falhas ? 1 : 0);

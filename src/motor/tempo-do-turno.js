@@ -29,7 +29,7 @@
    ============================================================ */
 import { definirLugar, pontoDoLugar, comEm, comDe } from "../lugar.js";
 import { expirarPorMinuto } from "../invocacoes.js";
-import { criarCondicao } from "../condicoes.js";
+import { criarCondicao, condicaoNoGenero, condicaoPorId } from "../condicoes.js";
 import { HORAS_AVISO_SONO, HORAS_EXAUSTO, MINUTOS_POR_TURNO } from "../calendario.js";
 import { oMundoAndaNoTurno } from "./antes-do-mestre.js";
 
@@ -95,7 +95,7 @@ export function oCorpoNoRelogio(ler, n) {
   const acordadoH = (abs - e.acordouAbs) / 60;
   const cansadoJa = ((ficha || {}).condicoes || []).some((c) => c.id === "exausto" || (c.nome || "").toLowerCase().includes("cansado"));
   if (acordadoH >= HORAS_EXAUSTO && !cansadoJa) {
-    return { fim, nota, exausto: true, aviso: false, acordadoH, linha: `🥱 Exaustão: ${Math.floor(acordadoH)}h acordado. Você está Exausto (desvantagem) até um descanso longo.` };
+    return { fim, nota, exausto: true, aviso: false, acordadoH, linha: `🥱 Exaustão: ${Math.floor(acordadoH)}h ${condicaoNoGenero("acordado", (ficha || {}).genero)}. Você está ${condicaoNoGenero(condicaoPorId("exausto").rotulo, (ficha || {}).genero)} (desvantagem) até um descanso longo.` };
   }
   if (acordadoH >= HORAS_AVISO_SONO && (acordadoH - fin(n) / 60) < HORAS_AVISO_SONO) {
     return { fim, nota, exausto: false, aviso: true, acordadoH, linha: `🌙 Você está acordado há ${Math.floor(acordadoH)}h. O corpo pede acampamento — além de ${HORAS_EXAUSTO}h vem a exaustão.` };

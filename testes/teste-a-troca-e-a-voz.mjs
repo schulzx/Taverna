@@ -16,9 +16,13 @@
       muros não é ermo (celulas.js);
    §6 o gênero: a palavra sobre a pessoa sai do par (m/f) — e a catraca
       varre os bancos de sobrenome, os povos, as classes e as subclasses;
-   §7 a soleira não mostra a mesma porta duas vezes.
+   §7 a soleira não mostra a mesma porta duas vezes;
+   §8 (Pacote G) o preço que o dado do regateio deixou é o preço da pauta;
+   §9 (Pacote G) a condição e a classe ditas de uma pessoa saem no gênero dela.
    ============================================================ */
-import { aPortaUnica, oPrecoDaFrase, oFatoDoPreco, UMA_PORTA_SO } from "../src/motor/uma-porta-so.js";
+import { aPortaUnica, oPrecoDaFrase, oFatoDoPreco, oPrecoQueODadoDeixou, UMA_PORTA_SO } from "../src/motor/uma-porta-so.js";
+import { condicaoNoGenero, CONDICAO_NO_GENERO, listaCondicoes } from "../src/condicoes.js";
+import { oCorpoNoRelogio } from "../src/motor/tempo-do-turno.js";
 import { aCenaDoOuvido } from "../src/motor/a-cena-do-ouvido.js";
 import { conferirAProsa, conferirOBalanco, semReposicaoSolta, O_CONFERENTE } from "../src/motor/o-conferente-da-prosa.js";
 import { aCoisaNegadaNoLivro, oQueAindaNaoEMeu, A_COISA_NEGADA } from "../src/motor/a-coisa-negada.js";
@@ -292,6 +296,66 @@ sec("§7 a soleira não mostra a mesma porta duas vezes; o fecho da quest acorda
   t("a fiação: a soleira passa por semPortaRepetida", /const vivas = semPortaRepetida\(ofertasDaSoleira\(\)/.test(app));
   t("a fiação: a quest que fecha chama o save (o formato é o de sempre)", /questsFechadasRef/.test(app) && /n > antes && faseRef\.current === "jogo" && salvarRef2\.current\) salvarRef2\.current\(\)/.test(app));
   t("a fiação: o livro da coisa negada vai à pauta em NÃO PODE e ao conferente", /oQueAindaNaoEMeu\(coisasNegadasRef\.current/.test(app) && /aCoisaNegadaNoLivro\(coisasNegadasRef\.current/.test(app) && /jaRepostas: repostasDaSessaoRef\.current/.test(app));
+}
+
+sec("§8 o preço no turno do dado chamado: o que o dado deixou é o preço (03/12, Pacote G)");
+{
+  const NB = UMA_PORTA_SO.precoNaFrase.naoBaixa;
+  const fatoCota = oFatoDoPreco({ coisa: "Cota de Malha", preco: 90, dono: "Bertolo", oferta: true });
+  const um = { fato: [fatoCota], naoPode: ["pôr para falar quem não está aqui"] };
+  const baixou = oPrecoQueODadoDeixou(um, { coisa: "Cota de Malha", antes: 90, preco: 78 });
+  t("o regateio que o dado baixou: a linha do preço passa ao preço novo", baixou.fato.length === 1 && /Cota de Malha custa ◉ 78/.test(baixou.fato[0]), baixou.fato);
+  t("e perde o «a conversa não baixa» (quem decidiu foi o dado)", !baixou.fato[0].includes(NB.trim()), baixou.fato[0]);
+  t("o resto da pauta de um turno fica como estava", JSON.stringify(baixou.naoPode) === JSON.stringify(um.naoPode));
+  const igual = oPrecoQueODadoDeixou(um, { coisa: "Cota de Malha", antes: 90, preco: 90 });
+  t("o dado que não baixou: o mesmo número, sem o «não baixa» repetido", /◉ 90/.test(igual.fato[0]) && !igual.fato[0].includes(NB.trim()), igual.fato[0]);
+  const fatoLuneta = oFatoDoPreco({ coisa: "Luneta", preco: 60, dono: "Odalric" });
+  const dois = oPrecoQueODadoDeixou({ fato: [fatoLuneta, fatoCota] }, { coisa: "Cota de Malha", antes: 90, preco: 81 });
+  t("par: só a linha da coisa regateada muda (a luneta continua a ◉ 60)", dois.fato[0] === fatoLuneta && /◉ 81/.test(dois.fato[1]), dois.fato);
+  const outra = oPrecoQueODadoDeixou({ fato: [fatoLuneta] }, { coisa: "Cota de Malha", antes: 90, preco: 81 });
+  t("par: sem a linha da coisa, a pauta fica igual (o regateio fala pelo canal dele)", outra.fato[0] === fatoLuneta && outra.fato.length === 1);
+  const semFato = { naoPode: ["x"] };
+  t("par: pauta sem fato fica a mesma (o mesmo objeto)", oPrecoQueODadoDeixou(semFato, { coisa: "Cota de Malha", antes: 90, preco: 81 }) === semFato);
+  const outroNumero = oPrecoQueODadoDeixou({ fato: [oFatoDoPreco({ coisa: "Cota de Malha", preco: 95, dono: "Bertolo" })] }, { coisa: "Cota de Malha", antes: 90, preco: 81 });
+  t("par: a linha com outro preço de partida não é a deste regateio — fica", /◉ 95/.test(outroNumero.fato[0]));
+  t("lixo dá o que entrou", oPrecoQueODadoDeixou(null, null) === null && oPrecoQueODadoDeixou(um, null) === um && oPrecoQueODadoDeixou(um, { coisa: "", antes: 90, preco: 1 }) === um);
+  t("nada que entra é mutado", um.fato[0] === fatoCota && um.fato.length === 1);
+  /* o verbo de mente da classe do ouvido não dá preço (a lembrança não está à venda) */
+  t("par: «penso na luneta do meu avô» — sem preço", !preco("Penso na luneta que meu avô tinha.", MERCADO));
+  t("par: «imagino a cota de malha no torneio» — sem preço", !preco("Imagino a cota de malha brilhando no torneio.", FORJA));
+  t("e a pergunta direta continua com preço", !!preco("Odalric, quanto pela luneta?", MERCADO));
+  /* a fiação: o regateio rolado reescreve o preço antes de pôr o dele; o «mudar de ideia» devolve a pauta de antes da frase */
+  const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
+  t("a fiação: aplicarORegateio passa a pauta de um turno por oPrecoQueODadoDeixou antes de pôr a do regateio", /pautaDeUmTurnoRef\.current = oPrecoQueODadoDeixou\(pautaDeUmTurnoRef\.current, reg\)[\s\S]{0,200}porNaPautaDoTurno\(reg\.pauta\)/.test(app));
+  t("a fiação: o turno digitado guarda a pauta de antes da frase, e o recuo do chamado a devolve", /pautaAntesDoTurnoRef\.current = \{ frase: acao, um: pautaDeUmTurnoRef\.current \}/.test(app) && /pautaDeUmTurnoRef\.current = ch\.pautaAntes\.um/.test(app));
+}
+
+sec("§9 o gênero na luta e no corpo: a condição e a classe ditas de uma pessoa (03/12, Pacote G)");
+{
+  t("«Exausto» para ela é «Exausta»; «Caído» → «Caída»; «Cego» → «Cega»", condicaoNoGenero("Exausto", "mulher") === "Exausta" && condicaoNoGenero("Caído", "fem") === "Caída" && condicaoNoGenero("Cego", "mulher") === "Cega");
+  t("«Envenenado», «Amedrontado», «Protegido» → no feminino", condicaoNoGenero("Envenenado", "mulher") === "Envenenada" && condicaoNoGenero("Amedrontado", "mulher") === "Amedrontada" && condicaoNoGenero("Protegido", "mulher") === "Protegida");
+  t("o gerúndio não concorda («Sangrando», «Queimando»)", condicaoNoGenero("Sangrando", "mulher") === "Sangrando" && condicaoNoGenero("Queimando", "mulher") === "Queimando");
+  t("par: para ele e sem gênero, o rótulo é o do catálogo", condicaoNoGenero("Exausto", "homem") === "Exausto" && condicaoNoGenero("Exausto", "") === "Exausto" && condicaoNoGenero("Exausto", undefined) === "Exausto");
+  t("já no feminino, não muda", condicaoNoGenero("Exausta", "mulher") === "Exausta");
+  t("lixo dá o vazio", condicaoNoGenero(null, "mulher") === "");
+  /* A CATRACA: todo rótulo do catálogo de condições dito de uma mulher sai sem a marca masculina */
+  const rotulos = listaCondicoes().map((c) => c.rotulo);
+  const ruins = rotulos.filter((r) => /o$/.test(condicaoNoGenero(r, "mulher").split(" ")[0]) && !CONDICAO_NO_GENERO.naoConcorda.test(r.split(" ")[0]));
+  t(`catraca: nenhuma das ${rotulos.length} condições dita de uma mulher fica no masculino`, rotulos.length >= 20 && ruins.length === 0, ruins);
+  t("catraca: o rótulo do catálogo continua o masculino (o save guarda o nome como sempre)", rotulos.includes("Exausto") && rotulos.includes("Caído"));
+  /* a linha do relógio do corpo: a heroína lê «Exausta» */
+  const ela = oCorpoNoRelogio({ dia: 2, minuto: 600, acordouAbs: 0, ficha: { genero: "mulher", condicoes: [] }, combate: null }, 0);
+  const ele = oCorpoNoRelogio({ dia: 2, minuto: 600, acordouAbs: 0, ficha: { genero: "homem", condicoes: [] }, combate: null }, 0);
+  t("o relógio do corpo: ela está «Exausta», acordada", !!ela.linha && /está Exausta/.test(ela.linha) && /h acordada\./.test(ela.linha), ela.linha);
+  t("par: ele continua «Exausto», acordado", !!ele.linha && /está Exausto/.test(ele.linha) && /h acordado\./.test(ele.linha), ele.linha);
+  /* a fiação: as telas que dizem a condição de uma pessoa leem o par; a luta diz a classe no gênero */
+  const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const ficha = readFileSync(new URL("../src/painel-ficha.jsx", import.meta.url), "utf8");
+  const luta = readFileSync(new URL("../src/painel-luta-mesa.jsx", import.meta.url), "utf8");
+  t("a fiação: «Você está …» e a linha do grupo dizem a condição no gênero", /Você está \$\{condicaoNoGenero\(cond\.nome, pers\.genero\)\}/.test(app) && /condicaoNoGenero\(cond\.nome, pers\.grupo\[idx\]\.genero\)/.test(app));
+  t("a fiação: os selos do estado e a lista de condições do App dizem o par", /texto: condicaoNoGenero\(c\.nome, pers\.genero\)/.test(app) && /condicaoNoGenero\(c\.nome, personagem\.genero\)/.test(app));
+  t("a fiação: «Agora mesmo» da ficha diz o par", /condicaoNoGenero\(c\.nome, p\.genero\)/.test(ficha));
+  t("a fiação: a legenda da luta diz a classe no gênero (heroína e companheiros)", /legendaDe = \(e\) => \[classeNoGenero\(e\.classe, e\.genero\)/.test(luta));
 }
 
 console.log(`\na troca e a voz: ${ok} ok, ${xx} XX`);

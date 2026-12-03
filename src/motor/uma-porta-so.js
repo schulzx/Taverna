@@ -48,7 +48,7 @@
    regra do improviso.
    ============================================================ */
 import { aCenaDoOuvido, oOuvidoNaTroca, oVereditoDoOuvido, aTrocaDoOuvido, A_CENA_DO_OUVIDO } from "./a-cena-do-ouvido.js";
-import { ligarACena, asAcoesDaFrase } from "../o-ouvido.js";
+import { ligarACena, asAcoesDaFrase, ehDeMente } from "../o-ouvido.js";
 import { asDividasDaCena, asTransacoesDoVeredito, aCobrancaDaLeitura, aTransacaoDoPedido, aplicarAsTransacoes, nomesDasTransacoes, oVereditoDaRecusa, oVereditoDoQueVeio } from "../a-troca-por-transacao.js";
 import { oQualComRotulos, aEscolhaDoQual } from "../quem-esta-aqui.js";
 import { aLeitoraDecide, oDesempate, aRelidaSoPerde } from "../a-leitora.js";
@@ -199,7 +199,8 @@ export function oPrecoDaFrase(frase, cena) {
     if (!f || !obj(cena)) return null;
     const L = ligarACena(f, cena);
     const toks = arr(L.toks).map((t) => str(t && t.s));
-    if (toks.some((w) => P.moldura.includes(w) || P.passado.includes(w))) return null;
+    /* 03/12 (Pacote G): e o verbo de mente da classe do ouvido (lembrar, pensar, imaginar, sonhar), em qualquer forma */
+    if (toks.some((w) => P.moldura.includes(w) || P.passado.includes(w) || ehDeMente(w))) return null;
     for (const m of arr(L.marcas)) {
       if (!m || m.tipo !== "COISA") continue;
       const ls = arr(m.leituras);
@@ -218,6 +219,31 @@ export function oPrecoDaFrase(frase, cena) {
 export function oFatoDoPreco(p) {
   if (!obj(p) || !(Number(p.preco) > 0)) return "";
   return tpl(UMA_PORTA_SO.fato.preco, { Coisa: maiuscula(p.coisa), Preco: Number(p.preco), Quem: semAposto(p.dono) || A_CENA_DO_OUVIDO.alguem }) + (p.oferta ? UMA_PORTA_SO.precoNaFrase.naoBaixa : "");
+}
+
+/* 03/12 (Pacote G do lote da 21.ª): O PREÇO QUE O DADO DEIXOU. O regateio que vai ao dado chega ao Narrador
+   depois da rolagem, e o fato do preço que a porta pôs ANTES do dado (o de tabela, às vezes com «a conversa
+   não baixa») contradizia o que o dado decidiu (a-ficha-da-cena.js#oRegateioNaBanca: «Adaga: ◉ 22 → ◉ 19»,
+   com o «não diga outro que não ◉ 19» na mesma pauta). Quem decide depois do dado é o regateio: a linha do
+   preço da mesma coisa passa ao preço dele, sem o «não baixa». Sem a linha (outra coisa, outro canal), a
+   pauta fica como está. `um`: a pauta de um turno ({ fato: [...] , ... }); `reg`: { coisa, antes, preco }. */
+export function oPrecoQueODadoDeixou(um, reg) {
+  try {
+    if (!obj(um) || !obj(reg) || !str(reg.coisa).trim() || !(Number(reg.preco) >= 0) || !(Number(reg.antes) > 0)) return um;
+    const fatos = arr(um.fato);
+    if (!fatos.length) return um;
+    const P = UMA_PORTA_SO;
+    const cabeca = sem(tpl(P.fato.preco.split("{Preco}")[0], { Coisa: maiuscula(reg.coisa) }));
+    const antes = "◉ " + Math.floor(Number(reg.antes));
+    let mudou = false;
+    const novos = fatos.map((l) => {
+      const s = str(l);
+      if (!sem(s).startsWith(cabeca) || !s.includes(antes)) return l;
+      mudou = true;
+      return s.replace(P.precoNaFrase.naoBaixa, "").replace(antes, "◉ " + Math.floor(Number(reg.preco)));
+    });
+    return mudou ? Object.freeze({ ...um, fato: Object.freeze(novos) }) : um;
+  } catch { return um; }
 }
 
 /* a pergunta com as opções fechadas e válidas: { texto, linha, opcoes, pendente } | null (um só: sem pergunta) */

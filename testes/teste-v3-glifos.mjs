@@ -217,7 +217,9 @@ sec("7. V3b · a tela principal");
   /* V5: o botão de ouvir saiu de `A voz` para a ponta da runa, e é uma peça
      (`BotaoDeOuvir`, ui.jsx); o glifo mede `RUNA.glifoDeOuvir` (14, o de sempre). */
   t("a voz desenha ouvir e pausa — o 🔊 e o ⏸ saíram do glifoDeOuvir", /<Glifo nome=\{estado === "lendo" \? "pausa" : "ouvir"\} tamanho=\{RUNA\.glifoDeOuvir\} \/>/.test(UI2) && /<BotaoDeOuvir /.test(RELATO) && !/"⏸"\) : "🔊"/.test(APP + RELATO));
-  t("os chips do estado deixaram o emoji de condicoes.js: a favor / contra pela forma", /glifo: c\.tipo === "bom" \? "favor" : "contra", texto: c\.nome/.test(APP) && !/c\.icone \|\| \(c\.tipo === "bom"/.test(APP) && /glifo: "faisca", texto: e\.nome/.test(APP));
+  /* 03/12 (Pacote G): o texto do chip passou a dizer a condição no gênero de quem a tem (condicaoNoGenero(c.nome, …));
+     a asserção aceita o nome dentro do par — a intenção (o chip é glifo + nome, sem o emoji) é a mesma */
+  t("os chips do estado deixaram o emoji de condicoes.js: a favor / contra pela forma", /glifo: c\.tipo === "bom" \? "favor" : "contra", texto: (?:condicaoNoGenero\()?c\.nome/.test(APP) && !/c\.icone \|\| \(c\.tipo === "bom"/.test(APP) && /glifo: "faisca", texto: e\.nome/.test(APP));
   /* V6: na tela principal o cartão do teste saiu — o teste é a linha do veredito
      (`linhaDoTeste`) e o d20 da casa está no DADO, ao lado; a batalha mantém o seu
      cartão (a tela de combate não se toca). Nenhum 🎲 voltou. */

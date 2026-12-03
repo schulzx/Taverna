@@ -252,7 +252,8 @@ sec("§4 a fiação, lida no App.jsx");
 {
   const APP = ler("../src/App.jsx");
   const corpo = (nome) => { const i = APP.indexOf(`  const ${nome} = `); if (i < 0) return ""; const j = APP.indexOf("\n  };\n", i); return APP.slice(i, j + 5); };
-  t("o App importa a porta única", /import \{ aPortaUnica, UMA_PORTA_SO \} from "\.\/motor\/uma-porta-so\.js";/.test(APP));
+  /* 03/12 (Pacote G): a linha ganhou oPrecoQueODadoDeixou; a asserção aceita nomes a mais (a intenção é a mesma) */
+  t("o App importa a porta única", /import \{ aPortaUnica, UMA_PORTA_SO(?:, \w+)* \} from "\.\/motor\/uma-porta-so\.js";/.test(APP));
   const pp = corpo("proporAFrase");
   const iU = pp.indexOf("aPortaDaFrase(acao0)"), iM = pp.indexOf("aMaoDaFrase(acao"), iP = pp.indexOf("aPropostaDaFrase(");
   t("com a chave, a porta única lê a frase antes da mão da frase e da proposta", iU > 0 && iM > iU && iP > iU);

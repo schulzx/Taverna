@@ -179,5 +179,34 @@ sec("8. A FIAÇÃO NO APP");
   t("os refs do balanço ficam só em memória (nenhum vai ao save)", !/balancoAntes[^R]|vetosDoBalanco[^R]|balancoDoTurno[^R]/.test(app.replace(/balancoAntesRef|vetosDoBalancoRef|balancoDoTurnoRef/g, "")));
 }
 
+sec("9. O NOME QUE DOIS TÊM (03/12, Pacote G) — quem está ganha; sem nenhuma, as duas pelo que as distingue");
+{
+  /* duas Nadia conhecidas: uma com posto que a presença conhece, outra sem paradeiro; um Bento a mais, só um */
+  const OUV2 = { ...OUVIDO, ausentes: [...OUVIDO.ausentes, { nome: "Nadia Brasa", onde: "o Moinho de Cima" }, { nome: "Nadia Ferro", onde: "" }] };
+  const b2 = (frase, o = {}) => bal(frase, { ouvido: OUV2, ...o });
+  const r = b2("Nadia, me conte o que você sabe da ponte");
+  t("o vocativo do nome que duas têm, nenhuma em cena: a linha DE FATO diz as duas", linhas(r).some((l) => /ninguém chamado Nadia está aqui: conheço Nadia Brasa \(no Moinho de Cima\) e Nadia Ferro \(não sei onde anda\)/.test(l)), tudo(r));
+  t("e não diz «X não está aqui» de nenhuma das duas (não adivinha qual)", !/Nadia (Brasa|Ferro) não está aqui/.test(tudo(r)), tudo(r));
+  t("o veto: ninguém com esse nome aparece ou responde nesta cena", vetos(r).some((v) => /alguém chamado Nadia aparecer ou responder/.test(v)), tudo(r));
+  t("a mesa diz que ninguém com esse nome está aqui (só com o sistema calado)", r.tela.some((l) => /^🤝 Ninguém chamado Nadia está aqui \(Nadia Brasa e Nadia Ferro\)\.$/.test(l)), J(r.tela));
+  t("a conferência recebe as duas como ausentes (a prosa não as põe a falar)", ["Nadia Brasa", "Nadia Ferro"].every((n) => r.conferir.ausentes.some((a) => a.nome === n)), J(r.conferir));
+  const com = b2("falo com Nadia sobre o moinho");
+  t("depois de «com» (o endereço) também", linhas(com).some((l) => /ninguém chamado Nadia/.test(l)), tudo(com));
+  const onde = b2("onde anda a Nadia?");
+  t("a pergunta pelo paradeiro: as duas, cada uma onde anda", linhas(onde).some((l) => /Nadia Brasa \(no Moinho de Cima\)/.test(l) && /Nadia Ferro/.test(l)), tudo(onde));
+  const calado = b2("Nadia, me ouça", { calado: false });
+  t("o par: o sistema já falou na tela — a linha da mesa não se repete, a pauta continua", calado && !calado.tela.length && linhas(calado).some((l) => /ninguém chamado Nadia/.test(l)), tudo(calado));
+  /* quem está ganha de quem não está: com a Nadia Brasa em cena, «Nadia» é ela */
+  const OUV3 = { ...OUV2, pessoas: [...OUVIDO.pessoas, { nome: "Nadia Brasa", papel: "moleira" }], ausentes: [...OUVIDO.ausentes, { nome: "Nadia Ferro", onde: "" }] };
+  const aqui = oRetratoDoMundo({ cidade: "Vau Claro", lugar: { nome: "Taverna do Sino" }, presentes: ["Tessa Ruiva", "Nadia Brasa"], grupo: ["Dario"], passos: PASSOS });
+  const r3 = bal("Nadia, me conte o que você sabe da ponte", { ouvido: OUV3, antes: aqui, depois: aqui });
+  t("o par: uma das duas em cena — é com ela que se fala, e nada se diz de ausência", !/Nadia/.test(tudo(r3)), tudo(r3));
+  t("o par: o nome que só um tem segue a regra de sempre («não está aqui», com o paradeiro)", linhas(b2("Teobaldo, me ouça")).some((l) => /Teobaldo Junco não está aqui/.test(l)), tudo(b2("Teobaldo, me ouça")));
+  t("o par: lembrar da Nadia não é falar com ela", b2("lembro da Nadia e da ponte velha") === null || !/ninguém chamado Nadia/.test(tudo(b2("lembro da Nadia e da ponte velha"))), tudo(b2("lembro da Nadia e da ponte velha")));
+  t("o par: a palavra com maiúscula que não é nome de ninguém conhecido não vira homônimo", !/ninguém chamado/.test(tudo(b2("Deuses, que dia!"))), tudo(b2("Deuses, que dia!")));
+  const dentro = linhas(r).every((l) => l.length <= B.teto.chars);
+  t("a linha cabe no teto da secção (o canal tem pouco ar)", dentro, J(linhas(r).map((l) => l.length)));
+}
+
 console.log(`\n${bons} ok, ${maus} falharam`);
 if (maus) process.exit(1);

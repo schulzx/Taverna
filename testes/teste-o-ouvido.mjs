@@ -23,7 +23,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { oOuvido, ligarACena, O_OUVIDO, VERBOS_DO_OUVIDO } from "../src/o-ouvido.js";
+import { oOuvido, ligarACena, O_OUVIDO, VERBOS_DO_OUVIDO, ehDeMente } from "../src/o-ouvido.js";
 import { aRespostaDoMestre, A_REGRA_DO_IMPROVISO } from "../src/a-regra-do-improviso.js";
 import { aIntencaoDaTroca, oVereditoDaTroca, aPortaFinalDaTroca } from "../src/o-veredito-da-troca.js";
 import { compraNaFrase, dadivaNaFrase } from "../src/bolsa-da-frase.js";
@@ -299,6 +299,40 @@ sec("§5 a régua — o leitor de hoje × o ouvido");
   const abertos = [...(treino.itens || []), ...itensDoCorpus];
   const silencios = abertos.filter((it) => { const l = oOuvido(it.frase, it.cena); if (!["trocar", "usar"].includes(l.familia)) return false; const r = aRespostaDoMestre(l, it.cena); return !A_REGRA_DO_IMPROVISO.vereditos.includes(r.veredito) || (r.veredito === "pergunta" && !(r.pergunta && r.pergunta.texto && r.pergunta.opcoes.length)) || (["nao", "pergunta"].includes(r.veredito) && !A_REGRA_DO_IMPROVISO.motivos.includes(r.motivo)); });
   t("nunca o silêncio: toda troca e todo uso lidos recebem resposta (" + abertos.length + " frases)", silencios.length === 0, silencios.length + " sem resposta");
+}
+
+sec("§6 o verbo de mente: a coisa lembrada é assunto, não troca (03/12, Pacote G do lote da 21.ª)");
+{
+  /* frases novas (nenhuma da sessão): a coisa conhecida da cena — a cerveja e o quarto do Ivo, a espada da Ana Cruz, a minha corda */
+  const MENTE = [
+    "lembro da espada que meu avô pendurava na parede",
+    "me lembro do quarto onde dormi quando era criança",
+    "penso na espada enquanto a chuva cai",
+    "imagino a cerveja gelada de casa",
+    "sonho com a espada brilhando na batalha",
+    "recordo o mapa rasgado e a noite em que o achei",
+    "fico pensando na cerveja do porto",
+  ];
+  for (const f of MENTE) {
+    const l = le(f);
+    t(`«${f}» → não é troca (a coisa é o assunto)`, l.familia !== "trocar" && !l.subtipo, `${l.familia}/${l.subtipo} coisa=${l.coisa}`);
+  }
+  const r0 = le("lembro da espada que meu avô pendurava na parede");
+  t("a leitura da mente não traz coisa nem quantia (nada muda de mão)", !r0.coisa && r0.quantia == null && r0.mente === true, JSON.stringify({ c: r0.coisa, q: r0.quantia, m: r0.mente }));
+  t("a oração de mente é verbo da tabela (lembrar, sem subtipo)", !!VERBOS_DO_OUVIDO.lembrar && VERBOS_DO_OUVIDO.lembrar.sub === null && O_OUVIDO.familias.includes(VERBOS_DO_OUVIDO.lembrar.fam));
+  /* os pares do outro lado: a oração de mente situa, e a ação que vem depois é a ação */
+  const paga = le("lembro que devo três moedas e pago");
+  t("par: «lembro que devo três moedas e pago» paga", paga.familia === "trocar" && paga.subtipo === "pagar", `${paga.familia}/${paga.subtipo}`);
+  const compra = le("penso um pouco e compro a espada");
+  t("par: «penso um pouco e compro a espada» compra a espada", compra.familia === "trocar" && compra.subtipo === "comprar" && /espada/.test(String(compra.coisa)), `${compra.familia}/${compra.subtipo} ${compra.coisa}`);
+  const pega = le("lembro do mapa rasgado e pego a corda");
+  t("par: a lembrança e depois o gesto — o gesto vale", pega.familia === "trocar" || pega.familia === "usar", `${pega.familia}/${pega.subtipo}`);
+  const pergunta = le("lembro de alguma coisa sobre a espada?");
+  t("par: «lembro de alguma coisa…?» é pergunta ao Mestre (o que eu sei)", pergunta.familia === "perguntar_ao_mestre", pergunta.familia);
+  t("par: «compro a espada» continua a ser compra (a tabela de mente não come o verbo de troca)", le("compro a espada").subtipo === "comprar");
+  t("par: «esqueço a corda no balcão» não é verbo de mente (é deixar) — fora da tabela", !VERBOS_DO_OUVIDO.lembrar.raizes.some((r) => "esqueco".startsWith(r)));
+  t("a régua que a porta única lê (ehDeMente): lembro, penso, imaginei, sonhava sim; compro, olho, esqueço não", ["lembro", "penso", "imaginei", "sonhava"].every(ehDeMente) && !["compro", "olho", "esqueco", ""].some(ehDeMente));
+  t(`${MENTE.length + 6} casos novos de mente (≥ 6, com os pares)`, MENTE.length >= 6);
 }
 
 console.log("\n" + bons + " ok, " + maus + " XX");

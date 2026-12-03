@@ -151,8 +151,17 @@ async function medir(pag, infra, f) {
   r.fichaDepois = await M.ficha(pag);
   /* 01/12 (Lote P da 19.ª): o cartão do encontro (um diálogo, sem data-momento) — a escolha marcada e se ele segue aberto */
   r.encontro = await M.encontro(pag);
+  /* 03/12 (Pacote G do lote da 21.ª): O TURNO DO DADO CHAMADO. Quando o Mestre chama o dado pela frase (o
+     cartão «chamado»), o turno espera o toque e o Narrador só fala depois da rolagem — o pedido e o resultado
+     são um turno só, e a pauta que ele lê é a desse momento. Para a frase que declara `pauta`/`semPauta`, a
+     bancada rola (como o jogador) e lê a pauta do resultado; sem a declaração, nada muda na medida. */
+  r.rolouOChamado = false;
+  if ((Array.isArray(f.pauta) || Array.isArray(f.semPauta)) && c1.tipo === "dado" && cartoes.some((c) => c.momento === "chamado")
+      && !infra.narrador.chamadas.slice(nPedidos0).some((x) => x.pedido && String(x.pedido).includes("[PAUTA DO TURNO"))) {
+    try { await M.rolar(pag); await M.esperarFim(pag); r.rolouOChamado = true; } catch { r.rolouOChamado = false; }
+  }
   /* 27/11 (Lote A da 18.ª): a PAUTA que o Narrador de mentira recebeu no turno medido (o último pedido dele) */
-  r.pauta = aPautaDoPedido(infra.narrador.chamadas.slice(nPedidos0).filter((x) => x.pedido).map((x) => x.pedido).pop() || "");
+  r.pauta =aPautaDoPedido(infra.narrador.chamadas.slice(nPedidos0).filter((x) => x.pedido).map((x) => x.pedido).pop() || "");
   /* 01/12 (a 20.ª sessão): quantas chamadas de IA o turno medido fez (o Narrador e a leitora) — o cartão que espera não chama nenhuma */
   r.chamadasIA = infra.narrador.chamadas.length - nPedidos0;
   r.chamadasIAQuais = infra.narrador.chamadas.slice(nPedidos0).map((x) => (x.url || "") + (x.tarefa ? " · " + x.tarefa : ""));

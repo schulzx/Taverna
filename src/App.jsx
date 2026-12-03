@@ -82,7 +82,7 @@ import { dadosDaCartaDoContinente } from "./carta-do-mapa.js";
 import { OBJETOS_NA_MESA as OBJETOS_QUE_ABREM } from "./objetos-abertos.js";
 import { objetoDaPorta } from "./objetos-abertos.js";
 import { PainelGrupo, SeletorCaminho } from "./painel-grupo.jsx";
-import { criarCondicao, limparPorDescanso, mecanicaDe, portaDeSaida, removerPelaPorta } from "./condicoes.js";
+import { criarCondicao, limparPorDescanso, mecanicaDe, portaDeSaida, removerPelaPorta, condicaoNoGenero } from "./condicoes.js";
 import { ESCONDIDO, nascerEscondido, oculto, revisarEscondido, revelarPorAto, custoDeEsconder, vereditoDoEsconder, notaDoEscondido } from "./escondido.js";
 import { luzDaLuta, aplicarGestoDaLuz } from "./luz.js";
 import { custoDaFalhaCritica, linhaDoCusto, notaDoCusto } from "./consequencias.js";
@@ -303,7 +303,7 @@ import { asPistasDoPasso, perguntarPelaPista } from "./motor/a-pista-como-cartao
 import { aPropostaDaFrase, aPessoaChamada, propostaAindaVale } from "./motor/a-proposta-da-frase.js";
 import { aPortaDoLugar, aJornadaDeVolta, aLeituraDaVolta, oCartaoDaPartidaInferida, A_PORTA_DO_LUGAR } from "./motor/a-porta-do-lugar.js";
 import { aTrocaDoOuvido, oRegistroDoOuvido, osPratosDaCasa } from "./motor/a-cena-do-ouvido.js";
-import { aPortaUnica, UMA_PORTA_SO } from "./motor/uma-porta-so.js";
+import { aPortaUnica, UMA_PORTA_SO, oPrecoQueODadoDeixou } from "./motor/uma-porta-so.js";
 import { oPedidoDaLeitora, perguntarALeitora } from "./a-leitora.js";
 import { aPessoaDoPasso } from "./motor/a-pessoa-do-passo.js";
 import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, ondeDaCena, falasDoMestreAqui, aPresencaUnica, comRotuloDoHomonimo, quemATelaPoeEmCena } from "./quem-esta-aqui.js";
@@ -1587,7 +1587,7 @@ function chipsDoEstado(pers) {
   try {
     const cs = (pers.condicoes || []).map((c, i) => ({
       id: "c" + i,
-      glifo: c.tipo === "bom" ? "favor" : "contra", texto: c.nome + (c.turnos ? " " + c.turnos + "t" : ""),
+      glifo: c.tipo === "bom" ? "favor" : "contra", texto: condicaoNoGenero(c.nome, pers.genero) + (c.turnos ? " " + c.turnos + "t" : ""),
       titulo: c.efeito || c.nota || "",
       bom: c.tipo === "bom",
     }));
@@ -2889,7 +2889,7 @@ function PainelLateral({ abasAbertas = [], estadoDasAbas = {}, portaoFechado = n
                 <div className="space-y-1.5">
                   {personagem.condicoes.map((c, i) => (
                     <div key={i} className="rounded-lg px-3 py-2 flex items-center justify-between" style={{ background: T.panelSoft, border: `1px solid ${c.tipo === "bom" ? T.ok : T.danger}` }}>
-                      <span className="tv-body text-sm" style={{ color: T.ink }}>{c.tipo === "bom" ? "✦" : "⚠"} {c.nome} <span className="tv-body text-xs italic" style={{ color: T.inkDim }}>{c.efeito}</span></span>
+                      <span className="tv-body text-sm" style={{ color: T.ink }}>{c.tipo === "bom" ? "✦" : "⚠"} {condicaoNoGenero(c.nome, personagem.genero)} <span className="tv-body text-xs italic" style={{ color: T.inkDim }}>{c.efeito}</span></span>
                       <span className="tv-mono text-[10px]" style={{ color: T.amberSoft }}>{c.turnos != null && !isNaN(Number(c.turnos)) ? `${c.turnos}t` : "∞"}</span>
                     </div>
                   ))}
@@ -6039,6 +6039,7 @@ export default function Taverna() {
   const leiRef = useRef(garantirLei(null));
   const crimeDoTurnoRef = useRef(null);       // as linhas do crime deste turno, para a pauta
   const pautaDeUmTurnoRef = useRef(null);
+  const pautaAntesDoTurnoRef = useRef(null);
   /* 01/12 (a 20.ª sessão, a-frase-do-sistema.js): a ficha da frase que o sistema escreveu e enviou (à espera
      do turno), e a deste turno — memória de sessão, nada disto vai ao save */
   const fraseDoSistemaRef = useRef(null);
@@ -9723,13 +9724,14 @@ export default function Taverna() {
     if (ehEu) {
       return {
         pers: { ...pers, condicoes: [...semRepetir(pers.condicoes), cond] },
-        texto: `${marca} ${cond.icone} Você está ${cond.nome}${cond.turnos ? ` (${cond.turnos}t)` : ""} — ${cond.efeito}`,
+        /* 03/12 (Pacote G): o rótulo dito de uma pessoa sai no gênero dela (condicaoNoGenero) */
+        texto: `${marca} ${cond.icone} Você está ${condicaoNoGenero(cond.nome, pers.genero)}${cond.turnos ? ` (${cond.turnos}t)` : ""} — ${cond.efeito}`,
       };
     }
     const idx = (pers.grupo || []).findIndex((g) => (g.nome || "").toLowerCase() === alvo);
     if (idx >= 0) {
       const grupo = pers.grupo.map((g, i) => (i !== idx ? g : { ...g, condicoes: [...semRepetir(g.condicoes), cond] }));
-      return { pers: { ...pers, grupo }, texto: `${marca} ${cond.icone} ${pers.grupo[idx].nome}: ${cond.nome}${cond.turnos ? ` (${cond.turnos}t)` : ""}` };
+      return { pers: { ...pers, grupo }, texto: `${marca} ${cond.icone} ${pers.grupo[idx].nome}: ${condicaoNoGenero(cond.nome, pers.grupo[idx].genero)}${cond.turnos ? ` (${cond.turnos}t)` : ""}` };
     }
     const comb = combateRef.current;
     if (comb && (comb.inimigos || []).some((e) => (e.nome || "").toLowerCase() === alvo)) {
@@ -10705,7 +10707,7 @@ export default function Taverna() {
           const ap = aplicarCondicaoEm(pers, "você", cond);
           pers = ap.pers;
           posta = cond.nome;
-          linhas.push(`${cond.icone} ${cond.nome}${cond.turnos ? ` (${cond.turnos}t)` : ""} — ${cond.efeito}`);
+          linhas.push(`${cond.icone} ${condicaoNoGenero(cond.nome, pers.genero)}${cond.turnos ? ` (${cond.turnos}t)` : ""} — ${cond.efeito}`);
         }
       }
     }
@@ -15177,6 +15179,8 @@ export default function Taverna() {
        for a porta que a seguir ganhe, o recibo (ou o veto) já viaja. */
     naoPodeDoTurnoRef.current = [];
     semFolgaDoTurnoRef.current = [];
+    /* 03/12 (Pacote G): a pauta de um turno como estava antes desta frase — o «mudar de ideia» do chamado volta a ela */
+    try { pautaAntesDoTurnoRef.current = { frase: acao, um: pautaDeUmTurnoRef.current }; } catch (e) { calou("a pauta antes do turno", e); }
     conferenteDoTurnoRef.current = null;
     trocaDoTurnoRef.current = null;
     fraseAnteriorRef.current = "";
@@ -21516,6 +21520,7 @@ export default function Taverna() {
     const ch = {
       n: nDoChamadoRef.current, chamado, mod: Number(op.mod) || 0, frase: String(op.frase || ""), rolagem: r,
       linhas: Array.isArray(op.linhas) ? op.linhas : [], notaAntes: op.notaAntes, texturaAntes: op.texturaAntes,
+      pautaAntes: pautaAntesDoTurnoRef.current && pautaAntesDoTurnoRef.current.frase === String(op.frase || "") ? pautaAntesDoTurnoRef.current : null,
       pedido: false, lance: null,
     };
     if (armado && armado.frase === ch.frase) {
@@ -21621,6 +21626,8 @@ export default function Taverna() {
     setRolagem(null);
     if (ch.notaAntes !== undefined) notaRef.current = ch.notaAntes;
     if (ch.texturaAntes) texturaRef.current = ch.texturaAntes;
+    /* 03/12 (Pacote G): e a pauta de um turno volta ao que era (o preço dito para a frase que não partiu não fica para a seguinte) */
+    try { if (ch.pautaAntes && ch.pautaAntes.frase === ch.frase) pautaDeUmTurnoRef.current = ch.pautaAntes.um; } catch (e) { calou("MC3 · a pauta antes do chamado", e); }
     return ch;
   };
   /* «MUDAR DE IDEIA»: o recuo, e a frase volta ao campo */
@@ -26015,6 +26022,8 @@ export default function Taverna() {
     mercadoRef.current = { ...(mercadoRef.current || {}), pechinchas: { ...((mercadoRef.current || {}).pechinchas || {}), [reg.id]: reg.registro } };
     setMercado(mercadoRef.current); salvar({ mercado: mercadoRef.current });
     pushMsgs([{ autor: "sistema", texto: reg.tela }]);
+    /* 03/12 (Pacote G): o preço que a porta pôs antes do dado passa ao que o dado deixou (oPrecoQueODadoDeixou) */
+    try { pautaDeUmTurnoRef.current = oPrecoQueODadoDeixou(pautaDeUmTurnoRef.current, reg); } catch (e) { calou("o regateio · o preço que o dado deixou", e); }
     porNaPautaDoTurno(reg.pauta);
   };
 

@@ -1,0 +1,14 @@
+{
+ "nota": "03/12 (Pacote G do lote da 21.ª, as pontas): o regateio que o Mestre manda ao dado chega ao Narrador depois da rolagem com o preço que o dado deixou, e nunca com o «a conversa não baixa» de antes do dado (uma-porta-so.js#oPrecoQueODadoDeixou; a bancada rola o chamado quando a frase declara pauta); a coisa que só se lembra, pensa ou imagina não abre troca nem ganha preço (o-ouvido.js, VERBOS_DO_OUVIDO.lembrar); o nome que duas pessoas conhecidas têm, nenhuma em cena, ganha a linha DE FATO com as duas (o-balanco-do-turno.js#osHomonimosLonge). Frases escritas para a classe, não tiradas da sessão; cada peça com o par. As coisas à venda no estado «balanca» são as do mercado dele (a adaga, os sais, o anel, o diário, o tônico); no estado «fenda» há duas Mercy conhecidas, nenhuma em cena.",
+ "frases": [
+  { "id": "PG01", "estado": "balanca", "frase": "essa adaga por quinze, que tal? é o que eu posso", "tipo": ["nada", "dado", "cartao", "nega"], "ficha": {}, "pauta": ["custa ◉"], "semPauta": ["A conversa não baixa o preço"] },
+  { "id": "PG02", "estado": "balanca", "frase": "regateio o tônico com o Cornelius: dez e fechamos", "tipo": ["nada", "dado", "cartao", "nega"], "ficha": {}, "semPauta": ["A conversa não baixa o preço"] },
+  { "id": "PG03", "estado": "balanca", "frase": "lembro do diário em língua morta que meu tio lia à noite", "tipo": "nada", "ficha": {}, "semPauta": ["Diário em língua morta custa ◉"] },
+  { "id": "PG04", "estado": "balanca", "frase": "penso nos sais aromáticos que minha avó guardava", "tipo": "nada", "ficha": {}, "semPauta": ["custa ◉"] },
+  { "id": "PG05", "estado": "balanca", "frase": "imagino a adaga presa no cinto de um cavaleiro", "tipo": "nada", "ficha": {} },
+  { "id": "PG06", "estado": "balanca", "frase": "quanto o Cornelius quer pela adaga?", "tipo": ["nada", "cartao"], "ficha": {}, "pauta": ["custa ◉"] },
+  { "id": "PG07", "estado": "fenda", "frase": "falo com Mercy sobre o caminho até a fenda", "tipo": ["nada", "nega", "pergunta"], "ficha": {}, "pauta": ["ninguém chamado Mercy está aqui"], "semPauta": ["Mercy Quintus não está aqui", "Mercy Ottoline não está aqui"] },
+  { "id": "PG08", "estado": "fenda", "frase": "Mercy, preciso da sua ajuda com a névoa", "tipo": ["nada", "nega", "pergunta"], "ficha": {}, "pauta": ["ninguém chamado Mercy está aqui"], "semPauta": ["Mercy Quintus não está aqui", "Mercy Ottoline não está aqui"] },
+  { "id": "PG09", "estado": "fenda", "frase": "lembro da Mercy contando histórias da névoa", "tipo": ["nada", "nega"], "ficha": {}, "semPauta": ["ninguém chamado Mercy"] }
+ ]
+}

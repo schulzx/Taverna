@@ -263,7 +263,10 @@ sec("§7 a fiação, lida no App.jsx");
      leitura só no console, a negativa e o que se aplica pela porta da troca de hoje, a pergunta que
      para o turno — e as que mudaram de forma dizem a forma nova; a fiação inteira tem prova própria
      em teste-mestre-vivo-sessao-16.mjs §4. */
-  t("o App importa a ponte do ouvido (o que ainda executa) e a porta única", /import \{ aTrocaDoOuvido, oRegistroDoOuvido, osPratosDaCasa \} from "\.\/motor\/a-cena-do-ouvido\.js";\nimport \{ aPortaUnica, UMA_PORTA_SO \} from "\.\/motor\/uma-porta-so\.js";/.test(APP));
+  /* 03/12 (Pacote G): a linha da porta única ganhou oPrecoQueODadoDeixou (o preço que o regateio rolado
+     deixou); a asserção aceita nomes a mais depois dos dois de sempre — a intenção (o App importa a porta
+     única logo depois da ponte) é a mesma */
+  t("o App importa a ponte do ouvido (o que ainda executa) e a porta única", /import \{ aTrocaDoOuvido, oRegistroDoOuvido, osPratosDaCasa \} from "\.\/motor\/a-cena-do-ouvido\.js";\nimport \{ aPortaUnica, UMA_PORTA_SO(?:, \w+)* \} from "\.\/motor\/uma-porta-so\.js";/.test(APP));
   const ag = corpo("agirInterno");
   const iO = ag.indexOf("ouvido = ouvirAFrase(acao)"), iB = ag.indexOf("registarABolsaDaFrase(acao)");
   t("no turno, o ouvido lê antes da bolsa da frase", iO > 0 && iB > iO);

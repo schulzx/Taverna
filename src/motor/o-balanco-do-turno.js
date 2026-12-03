@@ -59,6 +59,7 @@ import { oQueSeSabeDaPessoa } from "./a-proposta-da-frase.js";
 import { progressoDaViagem } from "../viagem.js";
 import { emOLugar } from "../a-ficha-da-cena.js";
 import { UMA_PORTA_SO } from "./uma-porta-so.js";
+import { quemONomeDiz } from "../quem-esta-aqui.js";
 
 /* ---------------- A TABELA ----------------
    `secao`: a secção da pauta de um turno (pauta.js, SECOES: «DE FATO», de
@@ -109,7 +110,11 @@ export const O_BALANCO_DO_TURNO = Object.freeze({
        a pessoa vai colado ao paradeiro, na mesma linha de ferro */
     paradeiroPasso: "{N}: {P}; o que tenho a fazer: {T}",
     paradeiroMorto: "{N} morreu",
+    /* 03/12 (Pacote G): o nome que dois têm, e nenhum dos dois está aqui — os dois, pelo que os distingue */
+    homonimos: "ninguém chamado {N} está aqui: conheço {Lista}",
   }),
+  /* cada um dos homônimos, pelo que o herói sabe de onde anda */
+  homonimo: Object.freeze({ sabe: "{Nome} ({L})", naoSabe: "{Nome} (não sei onde anda)", juntar: " e ", max: 3 }),
   paradeiro: Object.freeze({
     sabe: "pelo que sei, anda {L}",
     sabeLonge: "pelo que sei, anda {L}, em {C}",
@@ -134,6 +139,7 @@ export const O_BALANCO_DO_TURNO = Object.freeze({
     paradeiro: "pôr {N} noutro lugar que não {L}",
     paradeiroNao: "inventar onde {N} está",
     passo: "dar por feito o passo «{T}»",
+    homonimos: "alguém chamado {N} aparecer ou responder nesta cena: ninguém com esse nome está aqui",
   }),
   /* a linha de tela, só quando o sistema ficou calado neste turno: a família da troca («🤝 {Nome} não está aqui.») */
   tela: Object.freeze({
@@ -141,6 +147,7 @@ export const O_BALANCO_DO_TURNO = Object.freeze({
     morto: "🤝 {Nome} não está mais entre os vivos.",
     entrega: "🤝 {Nome} não está com você.",
     lugar: "🧭 Você continua {O}.",
+    homonimos: "🤝 Ninguém chamado {Nome} está aqui ({Lista}).",
   }),
   /* o que a conferência põe no lugar da prosa que sai inteira (fala de mesa, sem mecanismo) */
   reposicao: Object.freeze({
@@ -316,6 +323,40 @@ function osDesconhecidos(toks, marcas, conhecidos, prosa) {
     if ((vocativo || comEle) && !ws.some((w) => nomes.has(w)) && !lida.includes(` ${ws[0]} `)) out.push({ nome: toks.slice(k, j).map((x) => x.o).join(" "), vocativo });
     k = j - 1;
   }
+  return out;
+}
+/* 03/12 (Pacote G): o nome que responde por duas ou mais pessoas conhecidas e ausentes. O ouvido não marca
+   ninguém (quem-esta-aqui.js#quemONomeDiz devolve «longe» com opções); aqui se lê a mesma régua, sobre a
+   mesma cena, para a palavra com maiúscula que ficou sem marca e é a quem se fala (o vocativo, depois de uma
+   preposição de endereço) — ou, numa família que pergunta pelo paradeiro, onde estiver. → [{ dito, opcoes }] */
+function osHomonimosLonge(toks, marcas, cena, familia) {
+  const out = [];
+  try {
+    const cn = obj(cena) || {};
+    const idsA = arr(obj(cn.ids) && cn.ids.ausentes);
+    const longe = arr(cn.ausentes).map((n, i) => ({ nome: str(n), ...(str(idsA[i]) ? { id: str(idsA[i]) } : {}) })).filter((x) => x.nome.trim());
+    if (longe.length < 2) return out;
+    const aqui = [...arr(cn.pessoas).filter(obj).map((p) => (p.id ? { nome: str(p.nome), id: str(p.id) } : str(p.nome))), ...(obj(cn.heroi) && str(cn.heroi.companheiro).trim() ? [str(cn.heroi.companheiro)] : [])];
+    const marcado = (k) => arr(marcas).some((m) => k >= m.i && k < m.j);
+    const qualquerPapel = B.familias.paradeiro.includes(familia);
+    for (let k = 0; k < toks.length; k++) {
+      const t0 = toks[k];
+      if (marcado(k) || !/^\p{Lu}/u.test(str(t0.o)) || t0.s.length < B.teto.minPalavra) continue;
+      let j = k + 1;
+      while (j < toks.length && /^\p{Lu}/u.test(str(toks[j].o)) && !marcado(j)) j++;
+      const antes = k > 0 ? toks[k - 1].s : "", antes2 = k > 1 ? toks[k - 2].s : "";
+      const depois = j < toks.length ? toks[j].s : "";
+      const inicio = k === 0 || B.aspas.includes(antes);
+      const vocativo = (inicio && (!depois || B.pontuacao.includes(depois))) || (antes === "," && (!depois || [".", "!", "?"].includes(depois)));
+      const endereco = B.endereco.includes(antes) || B.aAmbigua.includes(antes) || (["o", "a"].includes(antes) && B.endereco.includes(antes2));
+      if (vocativo || endereco || qualquerPapel) {
+        const dito = toks.slice(k, j).map((x) => str(x.o)).join(" ");
+        const r = quemONomeDiz(dito, { aqui, longe });
+        if (r && r.estado === "longe" && arr(r.opcoes).length >= 2) out.push({ dito, opcoes: [...r.opcoes] });
+      }
+      k = j - 1;
+    }
+  } catch { return out; }
   return out;
 }
 const fraseForaDoAgora = (toks, leitura) => {
@@ -499,6 +540,26 @@ export function oBalancoDoTurno(ctx) {
             poeAusente(d.nome, false, null);
             conf.reposicao = conf.reposicao || tpl(B.reposicao.pessoa, { N: curto(d.nome) });
           }
+        }
+      }
+
+      /* 3b. O NOME QUE DOIS TÊM (03/12, Pacote G do lote da 21.ª) — «Mercy, me conte…» com duas Mercy
+         conhecidas e nenhuma em cena ficava sem resposta nenhuma. Quem está ganha de quem não está (a régua do
+         nome: com uma das duas em cena o ouvido já a marca, e nada aqui se diz). Sem nenhuma, a linha DE
+         FATO diz as duas pelo que as distingue — onde cada uma anda, pelo que o herói sabe —, sem secção nova. */
+      if ((!fora && B.familias.pessoa.includes(familia)) || (B.familias.paradeiro.includes(familia) && !l.negada)) {
+        for (const h of osHomonimosLonge(toks, arr(L.marcas), cena, familia)) {
+          const ops = h.opcoes.filter((n) => !presente(depois, n));
+          if (ditos.has(sem(h.dito)) || ops.length < h.opcoes.length) continue;
+          ditos.add(sem(h.dito));
+          const H = B.homonimo;
+          const N = curto(h.dito);
+          const Lista = ops.slice(0, H.max).map((n) => { const pp = P(n); return tpl(pp.lugar ? H.sabe : H.naoSabe, { Nome: curto(n), L: pp.lugar ? emOLugar(pp.lugar) : "" }); }).join(H.juntar);
+          linhas.push(tpl(B.linhas.homonimos, { N, Lista }));
+          if (!jaVetado(N)) naoPode.push(tpl(B.vetos.homonimos, { N }));
+          for (const n of ops) poeAusente(n, false, P(n), !B.familias.pessoa.includes(familia));
+          conf.reposicao = conf.reposicao || tpl(B.reposicao.pessoa, { N });
+          if (c.calado) tela.push(tpl(B.tela.homonimos, { Nome: N, Lista: ops.slice(0, H.max).map(curto).join(H.juntar) }));
         }
       }
 
