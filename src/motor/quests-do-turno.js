@@ -170,7 +170,7 @@ import { consumivelPorId } from "../pocoes.js";
 import { aplicarNivel } from "../regras-jogo.js";
 import { xpDoFeito, grauValido } from "../juiz.js";
 import { cenaDoChao } from "./antes-do-mestre.js";
-import { comOAcompanhante, semOsAcompanhantesDe } from "../o-acompanhante.js";
+import { comOAcompanhante, semOsAcompanhantesDe, osQueAcompanham, comOLugarDeQuemFica } from "../o-acompanhante.js";
 
 /* ---------------- OS ESPÓLIOS NO TURNO (09/11/2026, Fase TE · TE9) ----------------
    A TE6 deu a conta (espolios.js: a paga do fecho, os achados da etapa, o
@@ -729,7 +729,22 @@ function correr(E0, opcoes, antes) {
   escreverNoLivro(favores, quemE);
   /* 03/12: quem acompanhava o herói por uma quest que fechou (a entrega feita,
      a quest perdida) fica onde a quest o deixou */
-  try { personagem = semOsAcompanhantesDe(personagem, registos.filter((R) => R.estado !== "aberta").map((R) => R.id)); } catch { /* nunca custa o turno */ }
+  try {
+    const antesDeSair = personagem;
+    personagem = semOsAcompanhantesDe(personagem, registos.filter((R) => R.estado !== "aberta").map((R) => R.id));
+    /* 03/12 (Pacote L): enquanto acompanhava, a pessoa estava onde o herói está (aCompanhiaDe); ao sair, o
+       registo passa a dizer onde ela ficou — onde o herói está agora —, e não a casa de onde partiu */
+    if (personagem !== antesDeSair) {
+      const ficam = osQueAcompanham(antesDeSair).filter((n) => !osQueAcompanham(personagem).includes(n));
+      const ondeFica = { cidade: E0.jornada ? "" : E0.cidadeAtual, lugar: E0.lugar };
+      for (const nome of ficam) {
+        const k = chaveNoRegisto(npcs, nome);
+        if (!k) continue;
+        const n1 = comOLugarDeQuemFica(npcs[k], ondeFica);
+        if (n1 !== npcs[k]) npcs = { ...npcs, [k]: n1 };
+      }
+    }
+  } catch { /* nunca custa o turno */ }
 
   /* 4. O ARCO: a quest do tipo 1 do ato de agora fechou → o ato vira
      (PESO_DA_QUEST, historia.js). A de um ato que já passou só se marca. */

@@ -225,8 +225,18 @@ sec("§2 cada predicado ativo fecha com o mundo que o produz — e só com ele")
     avaliarCondicao(["tem", "item:carta"], { estado: C2, papeis: PAPEIS }) && !avaliarCondicao(["tem", "item:carta"], { estado: { ...C2, personagem: { ...C2.personagem, inventario: ["Cartaz selado"] } }, papeis: PAPEIS }));
   t("tem: o equipado também conta", avaliarCondicao(["tem", "item:carta"], { estado: { ...C2, personagem: { ...C2.personagem, inventario: [], equipados: { mao: { nome: "carta selada" } } } }, papeis: PAPEIS }));
   t("esta_com: na cidade dele, fora do sítio dele, não conta (a entrega é na casa)", !avaliarCondicao(["esta_com", "papel:informante"], { estado: { ...C2, lugar: { nome: "Covil de Espinhos", cidade: CIDADE } }, papeis: PAPEIS }));
-  t("esta_com: sem casa sabida, não fecha (o sistema não adivinha onde alguém está)", !avaliarCondicao(["esta_com", "papel:protegido"], { estado: C2, papeis: PAPEIS }));
-  t("acompanha: quem a quest manda levar e acompanha (o-acompanhante.js) conta, pelo id do papel", avaliarCondicao(["acompanha", "papel:tenente"], { estado: { ...C2, personagem: { ...C2.personagem, acompanham: [{ nome: "Brás", id: "npc|Brás", quest: "x" }] } }, papeis: PAPEIS }));
+  /* 03/12 (Pacote L, S16): a asserção usava a Lia, que no mundo cheio ANDA NO GRUPO — e quem anda com o herói
+     está onde ele está, para todo leitor (esta_com incluído). A intenção (sem casa sabida, o sistema não adivinha)
+     continua, agora com a Lia fora do grupo. */
+  t("esta_com: sem casa sabida, não fecha (o sistema não adivinha onde alguém está)", !avaliarCondicao(["esta_com", "papel:protegido"], { estado: { ...C2, personagem: { ...C2.personagem, grupo: [] } }, papeis: PAPEIS }));
+  /* 03/12 (Pacote L, S16): quem acompanha está onde o herói está, para todo leitor — a entrega fecha com ele ao lado */
+  {
+    const longeDeTodos = { ...C2, lugar: { nome: "Trilha sem nome", cidade: "" }, cidadeAtual: "", jornada: { de: CIDADE, para: "Foz do Meio" } };
+    const comBras = { ...longeDeTodos, personagem: { ...C2.personagem, acompanham: [{ nome: "Brás", id: "npc|Brás", quest: "x" }] } };
+    t("esta_com: quem acompanha está onde o herói está (a casa do papel ficou para trás); sem acompanhar, longe não conta",
+      avaliarCondicao(["esta_com", "papel:tenente"], { estado: comBras, papeis: PAPEIS }) && !avaliarCondicao(["esta_com", "papel:tenente"], { estado: longeDeTodos, papeis: PAPEIS }));
+  }
+  t("acompanha: quem a quest manda levar e acompanha (o-acompanhante.js) conta, pelo id do papel",avaliarCondicao(["acompanha", "papel:tenente"], { estado: { ...C2, personagem: { ...C2.personagem, acompanham: [{ nome: "Brás", id: "npc|Brás", quest: "x" }] } }, papeis: PAPEIS }));
   t("acompanha: a invocação não é companhia", !avaliarCondicao(["acompanha", "papel:protegido"], { estado: { ...C2, personagem: { ...C2.personagem, grupo: [{ nome: "Lia", invocada: true }] } }, papeis: PAPEIS }));
 }
 

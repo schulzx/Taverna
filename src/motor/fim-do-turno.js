@@ -29,6 +29,7 @@ import { detectarChegada, descobrirCidade, notaDaChegada } from "../geografia.js
 import { violacoesDoTurno } from "../portao.js";
 import { elencoDaCena } from "../cena.js";
 import { aRespostaPelaPorta, portaAberta } from "./portas-do-narrador.js";
+import { aCompanhiaDe } from "../o-acompanhante.js";
 
 const objeto = (x) => (x && typeof x === "object" ? x : {});
 const mundoDe = (op) => objeto(typeof op.mundo === "function" ? op.mundo() : op.mundo);
@@ -224,8 +225,8 @@ export function oPortaoDoTurno(estado, resposta) {
       grade: (c && c.grade) || null,
       heroi: (c && c.heroi) || null,
       npcs: e0.npcs, cidadeAtual: e0.cidadeAtual, mapa: e0.mapa,
-      comGrupo: pers.grupo || [], confidencias: e0.confidencias,
-      presentes: elencoDaCena(e0.npcs, e0.cidadeAtual, e0.mapa, { comGrupo: pers.grupo || [] }).aqui,
+      comGrupo: aCompanhiaDe(pers), confidencias: e0.confidencias,
+      presentes: elencoDaCena(e0.npcs, e0.cidadeAtual, e0.mapa, { comGrupo: aCompanhiaDe(pers) }).aqui,
       divindade: e0.divindade, nivel: pers.nivel || 1,
       mortosBase: (e0.base || {}).mortos || [], nemesis: e0.nemesis,
       /* v9.39: o lugar e o que EU pedi. O cão de guarda da volta forçada só

@@ -67,7 +67,9 @@ sec("§3 o convite pela frase: o veredito do convite de sempre");
   const iLaco = ag.indexOf("for (let i = 0; i < cascata.atalhos.length;)");
   const iSono = ag.indexOf('calou("o sono escrito", e)');
   t("o convite lê-se antes das portas (o oráculo comeria a pergunta) e depois do sono escrito", iConv > 0 && iSono > 0 && iSono < iConv && iConv < iLaco);
-  t("com quem está em cena e o grupo (quem já anda comigo não é convidado)", /conviteNaFrase\(acao, \{ presentes: aquiC, grupo: pC\.grupo \|\| \[\] \}\)/.test(ag));
+  /* MOVIDA (03/12, Pacote L — S16), E O MOTIVO: «quem já anda comigo» é o grupo E quem acompanha
+     (o-acompanhante.js#aCompanhiaDe); a Hilda que escolta não é convidada de novo. A intenção é a mesma. */
+  t("com quem está em cena e o grupo (quem já anda comigo não é convidado)", /conviteNaFrase\(acao, \{ presentes: aquiC, grupo: aCompanhiaDe\(pC\) \}\)/.test(ag));
   t("vai pelo caminho do botão, marcado como da frase, e o turno acaba aí", /convidarNpc\(cv\.nome, \{ daFrase: true \}\);\s*return;/.test(ag));
   t("a frase do jogador sobe ao Mestre na nota (oQueEuEscrevi)", /if \(cv\) \{\s*pushMsgs\(\[\{ autor: "jogador", texto: acao \}\]\);\s*notaRef\.current = \[notaRef\.current, oEnvelopeDoJogador\("oQueEuEscrevi", \{ acao \}\)\]\.filter\(Boolean\)\.join\("\\n"\);/.test(ag));
   t("fora da luta, fora de comando e de escolha pendente", /if \(!acao\.startsWith\("\/"\) && !escolhaPendenteRef\.current\) \{/.test(ag) && /if \(!combateRef\.current\) \{\s*const pC = /.test(ag));

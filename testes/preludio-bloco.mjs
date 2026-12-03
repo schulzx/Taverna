@@ -289,7 +289,10 @@ export function fotoDaCadeia(f) {
     /* S4e: as portas sem a foto dos refs do pushMsgs e sem o calou dos nomes à mão — o
        que o bloco dos nomes calado ainda deixa comparar (teste-motor-preludio-do-turno §4) */
     refsSemNomes: sha(Object.fromEntries(Object.entries(fotoDosRefs(f.valores)).filter(([k]) => !["nomesPendentes", "nomesOferecidos", "elencoCache", "emCena", "relevancia", "genteNaPauta"].includes(k)))),
-    portasSemNomes: sha(f.log.portas.filter((p) => JSON.stringify(p) !== JSON.stringify(["calou", "nomesAMao"])).map((p) => (Array.isArray(p) && p[0] === "pushMsgs" ? p.slice(0, 2) : p))) };
+    portasSemNomes: sha(f.log.portas.filter((p) => JSON.stringify(p) !== JSON.stringify(["calou", "nomesAMao"])).map((p) => (Array.isArray(p) && p[0] === "pushMsgs" ? p.slice(0, 2) : p))),
+    /* 03/12 (Pacote L): e o mesmo hash sem o calou do grupo torto, que a fonte única de quem anda comigo
+       (o-acompanhante.js#aCompanhiaDe) já não deixa soar (teste-motor-preludio-do-turno §4) */
+    portasSemGrupoTorto: sha(f.log.portas.filter((p) => JSON.stringify(p) !== JSON.stringify(["calou", "nomesAMao"]) && JSON.stringify(p) !== JSON.stringify(["calou", "EM CENA · quem anda comigo"])).map((p) => (Array.isArray(p) && p[0] === "pushMsgs" ? p.slice(0, 2) : p))) };
 }
 export const mesmaCadeia = (a, b) => a.rede === b.rede && a.saida === b.saida && a.refs === b.refs && a.portas === b.portas && a.erro === b.erro && JSON.stringify(a.faltas) === JSON.stringify(b.faltas);
 export const cadeiaGuardada = (f) => { const { redeInteira, ...resto } = f; void redeInteira; return resto; };

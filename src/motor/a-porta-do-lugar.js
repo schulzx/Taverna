@@ -103,6 +103,16 @@ export const A_PORTA_DO_LUGAR = Object.freeze({
     locucoes: Object.freeze(["meia volta", "meia-volta", "a volta", "o caminho de volta", "de volta", "o mesmo caminho"]),
     /* a negação que, até três palavras antes, desfaz a volta («não vou voltar agora») */
     negacao: Object.freeze(["nao", "nunca", "nem", "jamais"]),
+    /* 03/12 (Pacote L): as formas do voltar que são do herói (a primeira pessoa, o infinitivo, o «vamos») */
+    doHeroi: Object.freeze(["volto", "voltamos", "voltar", "voltemos", "voltando", "regresso", "regressamos", "regressar", "regressemos", "regressando", "retorno", "retornamos", "retornar", "retornemos", "retornando",
+      "recuo", "recuamos", "recuar", "recuemos", "recuando", "retrocedo", "retrocedemos", "retroceder", "retrocedamos"]),
+    /* a volta com finalidade: o verbo de voltar, «para»/«pra», e a palavra seguinte inteira */
+    paraFinalidade: /\b(?:volto|voltamos|voltar|voltemos|voltando|regresso|regressamos|regressar|retorno|retornamos|retornar)\s+(?:para|pra)\s+([a-z]+(?:-[a-z]+)?)/,
+    /* a palavra depois do «para» que é verbo: o infinitivo, ou a forma com o pronome («busca-la») */
+    finalidade: Object.freeze([/^[a-z]{2,}(ar|er|ir|or)$/, /^[a-z]{2,}-(lo|la|los|las|me|te|nos|lhe|lhes)$/]),
+    /* 03/12 (Pacote L): a dúvida que, antes do voltar na mesma ação, faz dele pergunta e não decisão
+       («pergunto à Lavinia SE devemos voltar», «SERÁ que voltamos?») — e a ação que termina em «?» */
+    duvida: Object.freeze(["se", "sera"]),
   }),
   /* O LEVAR: o verbo de ir com alguém até um sítio ou uma pessoa (o ouvido o
      lê como «agir», porque levar também é carregar uma coisa — aqui só vale
@@ -147,6 +157,15 @@ export const A_PORTA_DO_LUGAR = Object.freeze({
   fato: Object.freeze({ recusa: "rumoQueNaoMuda", volta: "meiaVolta" }),
   /* o ponto de partida da volta no mapa, sem nome (a origem da linha é a cidade) */
   pontoDaVolta: "",
+  /* 03/12 (Pacote L, S13): O OUTRO PEDIDO DA FRASE. As famílias do ouvido que têm porta própria e que o cartão
+     de movimento não faz (a troca, a espera): ditas junto de uma partida, ficam por fazer — e a tela diz. O
+     convite («venha comigo») não está aqui: quem chama o faz antes do cartão. */
+  outroPedido: Object.freeze({
+    familias: Object.freeze(["trocar", "esperar"]),
+    linha: "⚑ «{X}» fica para depois: diga de novo quando quiser.",
+    /* o veto do turno (NÃO PODE): a prosa não faz o que o sistema não fez */
+    veto: "narrar «{X}» como feito: não aconteceu neste turno",
+  }),
 });
 
 /* ---------------- leituras ---------------- */
@@ -247,9 +266,19 @@ function cidadeNomeada(oracao, mapa) {
 /* o que vem depois da volta aponta OUTRO sítio que não a cidade? («volto ao
    assunto», «volto para a carroça»: não é dar meia-volta na estrada) */
 function voltaParaOutraCoisa(oracao) {
-  const m = sem(oracao).match(VOLTA_TEM_DESTINO.outroSitio);
-  return !!m && !VOLTA_TEM_DESTINO.aCidade.includes(m[2]);
+  const n = sem(oracao);
+  const m = n.match(VOLTA_TEM_DESTINO.outroSitio);
+  if (!m || VOLTA_TEM_DESTINO.aCidade.includes(m[2])) return false;
+  /* 03/12 (Pacote L): a oração de finalidade («voltar para buscá-la», «volto pra avisar») diz POR QUE se volta,
+     e não PARA ONDE — a palavra depois do «para» é um verbo (o infinitivo, ou a forma com o pronome). O
+     «voltar a falar» não: é o fazer de novo, e continua outra coisa. */
+  const fin = n.match(P.volta.paraFinalidade);
+  return !(fin && P.volta.finalidade.some((rx) => rx.test(fin[1])));
 }
+/* a volta do herói: o verbo de voltar na primeira pessoa ou no infinitivo («volto», «voltamos», «melhor
+   voltar»), e não o de outra pessoa («Halvard volta para a fogueira») */
+const voltaDoHeroi = (t) => !/\?/.test(String(t || "")) && palavras(t).some((w, i, ws) => P.volta.doHeroi.includes(w)
+  && !voltaNegada(ws.slice(Math.max(0, i - 3), i + 1).join(" ")) && !ws.slice(0, i).some((x) => P.volta.duvida.includes(x)));
 
 /* a volta que aponta um lugar («retornamos à capital»), e não outro verbo («volto a falar com…») */
 function voltaAUmLugar(oracao) {
@@ -333,15 +362,19 @@ export function aPortaDoLugar(entrada) {
     if (!acoes.length) return null;
     const j = ehObj(L.jornada) ? L.jornada : null;
     const move = acoes.filter((a) => a.familia === P.familiaQueMove);
+    /* 03/12 (Pacote L, S13): a saída leva o trecho que a decidiu e AS OUTRAS ações da frase — a frase de dois
+       pedidos («Hilda, venha comigo: partimos agora») não perde o segundo em silêncio: quem chama faz o outro,
+       ou diz na tela que ficou por fazer */
+    const com = (a, r) => (ehObj(r) ? { ...r, trecho: a ? a.trecho : "", outros: acoes.filter((x) => x !== a).map((x) => ({ trecho: x.trecho, familia: x.familia, quem: x.quem })) } : r);
 
     /* 1. NA ESTRADA: o rumo é seguir ou voltar */
     if (estradaEmCurso(j)) {
       const origem = cidadeDeOrigem({ jornada: j, lugar: L.lugar, cidadeAtual: L.cidade }) || limpo(j.de);
       for (const a of move) {
         const nomeada = cidadeNomeada(a.trecho, L.mapa);
-        if (nomeada && mesmoNome(nomeada, j.para)) return seguir(j, frase);
-        if (nomeada && mesmoNome(nomeada, origem) && !deVolta(j)) return volta(j, frase, L);
-        if (nomeada) return recusa(j, nomeada, origem);
+        if (nomeada && mesmoNome(nomeada, j.para)) return com(a, seguir(j, frase));
+        if (nomeada && mesmoNome(nomeada, origem) && !deVolta(j)) return com(a, volta(j, frase, L));
+        if (nomeada) return com(a, recusa(j, nomeada, origem));
         /* a cidade por descrição, no meio da estrada: também não troca o rumo. Na estrada
            nada se exclui — a origem é destino possível («retornamos à capital» é a volta) */
         if (DESTINO_NA_ORACAO.verbo.test(sem(a.trecho)) || voltaAUmLugar(a.trecho)) {
@@ -349,12 +382,22 @@ export function aPortaDoLugar(entrada) {
           try { r = resolverLugar(a.trecho, L.mapa, { extra: arr(L.extra), excluir: "" }); } catch { r = null; }
           if (r && r.tipo === "achei" && !r.naoParte) {
             const nome = r.escolha.cidade.nome;
-            if (mesmoNome(nome, j.para)) return seguir(j, frase);
-            if (mesmoNome(nome, origem)) return deVolta(j) ? seguir(j, frase) : volta(j, frase, L);
-            return recusa(j, nome, origem);
+            if (mesmoNome(nome, j.para)) return com(a, seguir(j, frase));
+            if (mesmoNome(nome, origem)) return com(a, deVolta(j) ? seguir(j, frase) : volta(j, frase, L));
+            return com(a, recusa(j, nome, origem));
           }
         }
-        if (ehVolta(a.trecho) && !voltaParaOutraCoisa(a.trecho)) return deVolta(j) ? seguir(j, frase) : volta(j, frase, L);
+        /* 03/12 (Pacote L): a volta é a do HERÓI (a primeira pessoa, o infinitivo, a locução «meia-volta») —
+           «Halvard volta para perto da fogueira» é o Halvard, e virava a meia-volta da estrada inteira */
+        if (ehVolta(a.trecho) && !voltaParaOutraCoisa(a.trecho) && (voltaDoHeroi(a.trecho) || temLocucao(a.trecho, P.volta.locucoes))) return com(a, deVolta(j) ? seguir(j, frase) : volta(j, frase, L));
+      }
+      /* 03/12 (Pacote L, a 23.ª B9): A VOLTA DITA SEM SER O VERBO DA ORAÇÃO. «Melhor a gente voltar para buscá-la»
+         na estrada é lida como «agir» (o «melhor» abre a oração), e a meia-volta só vinha com «Volto para…». A
+         ação que diz o voltar na primeira pessoa ou no infinitivo (o herói, e não «Halvard volta»), com a volta
+         a apontar a cidade ou uma finalidade («para buscá-la»), é a meia-volta: o cartão, nunca a partida. */
+      for (const a of acoes) {
+        if (move.includes(a) || !voltaDoHeroi(a.trecho) || voltaParaOutraCoisa(a.trecho)) continue;
+        if (!deVolta(j)) { const v = volta(j, frase, L); if (v) return com(a, v); }
       }
     }
 
@@ -367,7 +410,7 @@ export function aPortaDoLugar(entrada) {
         /* sem longo hoje (já dormiu: a oferta do acampamento não o dá), a noite vira o curto */
         const t = tipo === "longo" && ehObj(s.curto) && s.longo === null ? "curto" : tipo;
         const o = ehObj(s[t]) ? s[t] : null;
-        return { caminho: "cartao", tipo: "sono", leitura: { frase, sono: { tipo: t, preco: limpo(o && o.preco), retorno: limpo(o && o.retorno), pelaPorta: true } }, linha: "", fato: null, porque: "descansar fora dos muros é o acampamento" };
+        return com(a, { caminho: "cartao", tipo: "sono", leitura: { frase, sono: { tipo: t, preco: limpo(o && o.preco), retorno: limpo(o && o.retorno), pelaPorta: true } }, linha: "", fato: null, porque: "descansar fora dos muros é o acampamento" });
       }
     }
     if (j) return null;
@@ -387,10 +430,10 @@ export function aPortaDoLugar(entrada) {
       const daqui = sabe.find((x) => !x.cidade || !L.cidade || mesmoNome(x.cidade, L.cidade));
       const sitio = daqui ? arr(L.sitios).find((q) => ehObj(q) && mesmoNome(q.nome, daqui.lugar)) : null;
       if (sitio) {
-        return { caminho: "cartao", tipo: "ausente", leitura: { frase, ausente: { nome: pessoa, sitios: arr(L.sitios), pelaPorta: true } }, linha: "", fato: null, porque: "levar alguém até quem está em outro lugar é ir até lá" };
+        return com(a, { caminho: "cartao", tipo: "ausente", leitura: { frase, ausente: { nome: pessoa, sitios: arr(L.sitios), pelaPorta: true } }, linha: "", fato: null, porque: "levar alguém até quem está em outro lugar é ir até lá" });
       }
       const longe = sabe.find((x) => limpo(x.cidade) && L.cidade && !mesmoNome(x.cidade, L.cidade));
-      if (longe) return { caminho: "cartao", tipo: "viagem", leitura: { frase, viagem: { destino: longe.cidade, linhas: [longe.linha], pelaPorta: true } }, linha: "", fato: null, porque: "quem se procura anda noutra cidade" };
+      if (longe) return com(a, { caminho: "cartao", tipo: "viagem", leitura: { frase, viagem: { destino: longe.cidade, linhas: [longe.linha], pelaPorta: true } }, linha: "", fato: null, porque: "quem se procura anda noutra cidade" });
       /* onde a pessoa anda, o herói não sabe: não é desta porta (o balanço do turno o diz) */
       return null;
     }
@@ -404,8 +447,19 @@ export function aPortaDoLugar(entrada) {
       if (!DESTINO_NA_ORACAO.verbo.test(sem(a.trecho))) continue;
       let r = null;
       try { r = resolverLugar(a.trecho, L.mapa, { extra: arr(L.extra), excluir: L.cidade }); } catch { r = null; }
+      /* 03/12 (Pacote L, a 23.ª A-T23): A MAIS PERTO É A QUE SE ALCANÇA. No mundo-torre «a cidade mais próxima»
+         saía da distância no mapa e dava um andar que o portal não alcança. A cidade que a lei do mundo fecha
+         (`L.fechadas`, a trava da forma) só vale quando a frase a NOMEIA; achada por descrição, o mapa resolve
+         de novo entre as que se alcançam. */
+      const fechadas = new Set(arr(L.fechadas).map(sem));
+      if (r && r.tipo === "achei" && fechadas.has(sem(r.escolha.cidade.nome)) && !arr(r.escolha.porque).some((x) => P.porqueCalado.includes(x))) {
+        const abertas = { ...(ehObj(L.mapa) ? L.mapa : {}), cidades: arr(ehObj(L.mapa) ? L.mapa.cidades : []).filter((c) => !(ehObj(c) && fechadas.has(sem(c.nome)))) };
+        let r2 = null;
+        try { r2 = resolverLugar(a.trecho, abertas, { extra: arr(L.extra), excluir: L.cidade }); } catch { r2 = null; }
+        r = r2 && (r2.tipo === "achei" || r2.tipo === "ambiguo") ? r2 : r;
+      }
       if (!r || r.naoParte) continue;
-      if (r.tipo === "achei") return oCartaoDaPartidaInferida(r, frase);
+      if (r.tipo === "achei") return com(a, oCartaoDaPartidaInferida(r, frase));
       if (r.tipo === "ambiguo") return aPergunta(perguntaDeAmbiguidade(r, frase), r.candidatos, frase, "a descrição serve a mais de uma cidade: escolher é do jogador");
       if (!P.destinoDeCidade.test(sem(a.trecho))) continue;
       if (r.tipo === "vago") return aPergunta(perguntaDeVaguidade(r, frase), null, frase, "a descrição é vaga demais para uma lista");
@@ -427,6 +481,18 @@ export function oCartaoDaPartidaInferida(r, frase) {
   const ditos = arr(r.escolha.porque).filter((x) => !P.porqueCalado.includes(x)).map((x) => P.porqueDito[x] || limpo(x)).filter(Boolean);
   const linhas = ditos.length ? [tpl(P.linhas.descrito, { R: [...new Set(ditos)].join(", ") })] : [];
   return { caminho: "cartao", tipo: "viagem", leitura: { frase: limpo(frase), viagem: { destino: r.escolha.cidade.nome, linhas, inferida: true, pelaPorta: true } }, linha: "", fato: null, porque: "a cidade achada por descrição não parte sem o clique" };
+}
+
+/* 03/12 (Pacote L, S13): O OUTRO PEDIDO DA FRASE, dito na tela. A saída da porta leva `outros` (as demais
+   ações da frase); a que é de uma família com porta própria que o cartão não faz (P.outroPedido) vira uma
+   linha «fica para depois» — nunca o silêncio. O convite e a fala não entram: o convite quem chama já fez. */
+export function asLinhasDoOutroPedido(saida, qual) {
+  if (!ehObj(saida)) return [];
+  const F = P.outroPedido;
+  const molde = qual === "veto" ? F.veto : F.linha;
+  return arr(saida.outros)
+    .filter((x) => ehObj(x) && F.familias.includes(x.familia) && limpo(x.trecho))
+    .map((x) => molde.replace("{X}", limpo(x.trecho).replace(/^(e|eu|depois|antes|entao|então)\s+/i, "")));
 }
 
 /* a pergunta do destino: a linha da tela e a escolha pendente (o App a guarda; a resposta é respostaDaEscolha) */

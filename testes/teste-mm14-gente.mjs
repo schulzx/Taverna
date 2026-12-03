@@ -323,7 +323,10 @@ sec("6. a fiação — App.jsx");
      da conta única, e a rede do catch continua a levar a masmorra. */
   t("pessoasDaCena (A GENTE do Intérprete) idem — a conta única, e a rede com a masmorra",
     app.includes("aqui = presencaAgora(\"age\").age;") && app.includes("const q = quemAgora();\n    if (parte === \"age\") return { age: quemAgeAqui(q) };") &&
-    app.includes("aqui = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: p0.grupo || [], masmorra: masmorraRef.current }).aqui;"));
+    /* MOVIDA (03/12, Pacote L — S16), E O MOTIVO: a rede do catch lê quem anda comigo da fonte única
+       (o-acompanhante.js#aCompanhiaDe: o grupo e quem acompanha). A intenção é a mesma: a conta única, e a
+       rede com a masmorra. */
+    app.includes("aqui = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: aCompanhiaDe(p0), masmorra: masmorraRef.current }).aqui;"));
   // retirada (trilha A, 29/10): «o rodapé (resumoCenaPrompt) idem» — o trecho de `enviar` da pauta ao system mudou-se para src/motor/pedido-do-turno.js (oPedidoDoTurno); o mesmo código à letra está provado lá, byte a byte contra o recorte do App, em teste-motor-pedido-do-turno.mjs (275 casos)
 
   /* ---- 9b: viuAntes em pessoasDaCena ---- */

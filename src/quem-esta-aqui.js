@@ -172,7 +172,11 @@ export function quemEstaAqui(estado) {
     && (!L || (semArtigo(l.nome) !== semArtigo(L.nome) && semArtigo(l.nome) !== semArtigo(L.dentroDe))));
   /* o catálogo desta cena: a gente da base, o registo, o grupo — os ids saem dele */
   let cat = null;
-  try { cat = catalogoDoElenco({ gente: arr(e.gente), npcs: ehObj(e.npcs) ? e.npcs : {}, grupo, cidade, heroi: nomeDe(pers) }, e.pessoas); } catch { cat = null; }
+  /* 03/12 (Pacote L): quem ACOMPANHA (o-acompanhante.js#aCompanhiaDe, `acompanha: true`) está onde o herói
+     está — entra no `noGrupo` e no elenco como «viaja com você» —, mas a ficha dele é a do registo, e não a de
+     um companheiro: o catálogo de ids não o lê como do grupo */
+  const grupoDeVerdade = grupo.filter((g) => g.acompanha !== true);
+  try { cat = catalogoDoElenco({ gente: arr(e.gente), npcs: ehObj(e.npcs) ? e.npcs : {}, grupo: grupoDeVerdade, cidade, heroi: nomeDe(pers) }, e.pessoas); } catch { cat = null; }
   const fim = (id) => (id && cat && cat.alias && cat.alias[id]) || id;
   /* 01/12 (Lote P, 19.ª sessão, T24): UMA PESSOA, UM ID NA PRESENÇA. O chip disse «Wystan, Wystan, de O
      Posto Partido…»: a pessoa do passo chegou com um id que o catálogo não conhece (o do papel da quest),
@@ -331,7 +335,7 @@ export function quemEstaAqui(estado) {
   return {
     aqui: aquiI, longe: longe2.map((n) => comId(n, idDoRegisto(n))), doPasso: doPasso.map((x) => comId(x)), doSitio: doSitio.map((x) => comId(x)),
     noSitio, fora, grupo: grupo.map((g) => nomeDe(g)), postosLonge, porId,
-    gruposIds: grupo.map((g) => fim(idDe(g, "grupo"))),
+    gruposIds: grupo.map((g) => (g.acompanha === true ? (g.id ? fim(g.id) : idNaPresenca(nomeDe(g), cat, { usados: new Set() })) : fim(idDe(g, "grupo")))),
   };
 }
 

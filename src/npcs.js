@@ -832,6 +832,11 @@ export const PARENTESCO_NO_GRUPO = {
   lacosDeSangue: ["familia"],
   relacoesDeSangue: ["familia", "conjuge"],
   frase: "não é parente do herói",
+  /* 03/12 (Pacote L, a 23.ª S16): ONDE ANDA quem anda comigo. A linha das PESSOAS CONHECIDAS dizia
+     «Hilda Punho-de-Pedra (taverneira, em O Monge Mudo, em Casa clara)» com ela ao lado do herói em Monte
+     das Velas — o registo guarda a casa de onde ela saiu. Quem anda no grupo (ou acompanha) está onde o
+     herói está: a linha diz isto, e não a casa. */
+  onde: "anda comigo",
 };
 const ehDeSangue = (n, l) => (l && PARENTESCO_NO_GRUPO.lacosDeSangue.includes(l.tipo))
   || PARENTESCO_NO_GRUPO.relacoesDeSangue.includes(semAcento(n.relacao));
@@ -861,7 +866,7 @@ export function resumoNPCsParaPrompt(npcs, limite = TETO_DAS_PESSOAS.pessoas, co
   const linhaDe = (n) => {
     /* onda 3: "neutro" é o "desconhecido" de quem já se viu — o registo
        cala-o como cala o outro (FIGURANTE.relacoesSemPeso) */
-    const partes = [n.papel, n.relacao && !FIGURANTE.relacoesSemPeso.includes(String(n.relacao).toLowerCase()) ? `relação: ${n.relacao}` : "", n.genero, n.local ? `em ${n.local}` : "", n.status && n.status !== "vivo" ? n.status : "", marcaDoDito(n.dito) ? MARCA_DO_DITO : "", n.conhecidoEm != null ? (n.conhecidoEm > 0 ? `entrou na história no DIA ${n.conhecidoEm}` : "entrou antes do registro de dias") : ""].filter(Boolean);
+    const partes = [n.papel, n.relacao && !FIGURANTE.relacoesSemPeso.includes(String(n.relacao).toLowerCase()) ? `relação: ${n.relacao}` : "", n.genero, noGrupo(n) ? PARENTESCO_NO_GRUPO.onde : n.local ? `em ${n.local}` : "", n.status && n.status !== "vivo" ? n.status : "", marcaDoDito(n.dito) ? MARCA_DO_DITO : "", n.conhecidoEm != null ? (n.conhecidoEm > 0 ? `entrou na história no DIA ${n.conhecidoEm}` : "entrou antes do registro de dias") : ""].filter(Boolean);
     /* ---------------- O LAÇO SOBE (v9.98) ----------------
        O Mestre sabia que Marta era um amor rompido e a IA não — ela só
        recebia o nome dentro do envelope da onda, e só no turno em que a

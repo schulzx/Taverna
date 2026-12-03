@@ -113,6 +113,8 @@ export const O_BALANCO_DO_TURNO = Object.freeze({
     paradeiroMorto: "{N} morreu",
     /* 03/12 (Pacote G): o nome que dois têm, e nenhum dos dois está aqui — os dois, pelo que os distingue */
     homonimos: "ninguém chamado {N} está aqui: conheço {Lista}",
+    /* 03/12 (Pacote L, S13): quem o passo pede ao meu lado e não veio, com o herói longe de onde a deixou */
+    naoVeio: "{N} não veio comigo ({P})",
   }),
   /* cada um dos homônimos, pelo que o herói sabe de onde anda */
   homonimo: Object.freeze({ sabe: "{Nome} ({L})", naoSabe: "{Nome} (não sei onde anda)", juntar: " e ", max: 3 }),
@@ -149,6 +151,7 @@ export const O_BALANCO_DO_TURNO = Object.freeze({
     paradeiroNao: "inventar onde {N} está",
     passo: "dar por feito o passo «{T}»",
     homonimos: "alguém chamado {N} aparecer ou responder nesta cena: ninguém com esse nome está aqui",
+    naoVeio: "pôr {N} ao meu lado, na partida ou na estrada: não veio comigo",
   }),
   /* a linha de tela, só quando o sistema ficou calado neste turno: a família da troca («🤝 {Nome} não está aqui.») */
   tela: Object.freeze({
@@ -502,7 +505,8 @@ export function oQueAindaVale(vivos, turno, depois) {
      conhecidos — os nomes que existem no mundo (quem nunca é «desconhecido»);
      calado   — o sistema não escreveu nenhuma linha desde a frase;
      um       — o canal de um turno como está (o veto que já lá está não se repete);
-     turno, vivos — o turno de registro de agora e o livro do balanço }
+     turno, vivos — o turno de registro de agora e o livro do balanço;
+     aoLado   — [{ nome, passo }]: quem o passo aberto pede ao lado e não anda com o herói (Pacote L) }
    ============================================================ */
 export function oBalancoDoTurno(ctx) {
   try {
@@ -769,6 +773,24 @@ export function oBalancoDoTurno(ctx) {
           const G = !conta1 ? comeco(pq.gancho, PR.gancho) : "";
           if (G) premissa.push(corta(tpl(PR.historia, { G }), PR.chars));
         }
+      }
+    }
+
+    /* 4b. 03/12 (Pacote L, S13): QUEM O PASSO PEDE AO LADO E NÃO VEIO. A 23.ª partiu sem a Hilda (o passo
+       pedia que fosse junto) e a prosa a pôs ao lado na partida e na estrada: o balanço só a conhecia pela
+       família da entrega («levo W a V»), e o turno da partida é um clique. Aqui não há frase nem cartão que
+       cale: com o herói na estrada, ou num lugar que não é o de antes, quem o passo aberto pede ao lado
+       (aoLado, quemOPassoPedeAoLado) e não está com ele vai ao DE FATO, ao veto e à conferência da prosa. */
+    if (depois && (depois.estrada || (antes && antes.chave !== depois.chave))) {
+      for (const a of arr(c.aoLado).filter(obj).slice(0, 2)) {
+        const N = curto(a.nome);
+        if (!N || ehHeroi(N) || presente(depois, N) || ditos.has(sem(N))) continue;
+        const pp = P(N);
+        linhas.push(tpl(B.linhas.naoVeio, { N, P: pp.linha }));
+        const v = tpl(B.vetos.naoVeio, { N });
+        if (!naoPode.includes(v) && !jaVetado(N)) naoPode.push(v);
+        if (!conf.companhia.some((x) => mesmaPessoa(x.nome, N))) conf.companhia.push({ nome: N, onde: pp.lugar });
+        ditos.add(sem(N));
       }
     }
 

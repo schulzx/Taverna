@@ -25,7 +25,7 @@ import { VINCULO_INICIAL, VINCULO_MAX, MARCOS_VINCULO, marcoDe, proximoMarco, ga
 import { RARIDADES_FORJAVEIS, RARIDADE_ROTULO, CUSTO_FORJA, gerarEspolioItem, gerarLoot, essenciaDe, essenciaDeEspolio, valorDe } from "./loot.js";
 import { gerarMasmorra, aSaidaDaMasmorra, chefeDesgastado, desgasteDoChefe, acenderTochas, ROTULO_SALA, ICONE_SALA, saidasDe, saidasDeRecuo, entrarNaSala, marcarResolvida, progressoMasmorra, noEscuro, RITMOS, ritmoPorId, percepcaoPassiva, checarPassiva, resultadoBusca, armadilhaDispara, custoBusca, enigmaDaSala, dificuldadeDoEnigma, tentarEnigma, falaDoEnigma, envelopeDoEnigma, MINUTOS_POR_TENTATIVA, viradaAoCruzar, aplicarVirada, falaDaViradaDoChefe, envelopeDaViradaDoChefe, fasesDoChefe, voltarASalaLimpa, abreLuta, linhaDaLuta as linhaDaLutaDaSala, envelopeDaLuta, desfechoDaLuta, notarArmadilha, opcoesDaArmadilha, fecharArmadilha, armadilhaNoCaminho, ARMADILHA_DA_SALA, grupoNaArmadilha } from "./masmorras.js";
 import { ofertasDaqui, propostaDaOferta, envelopeDoCartaz, ICONE_OFERTA, genteDaHistoria, cartazVencido, objetoDoCartaz, aOfertaEstaAqui } from "./ofertas.js";
-import { O_ACOMPANHANTE, comOAcompanhante, quemOPassoMandaLevar, osQueAcompanham, aLinhaDoAcompanhante } from "./o-acompanhante.js";
+import { O_ACOMPANHANTE, comOAcompanhante, quemOPassoMandaLevar, osQueAcompanham, aLinhaDoAcompanhante, aCompanhiaDe, quemOPassoPedeAoLado, aLinhaDeQuemFalta, quemAFraseLeva } from "./o-acompanhante.js";
 import { vereditoDoCartaz, etapaDoDador } from "./veredito-do-cartaz.js";
 import { TIPOS_DECRETO, tipoDecreto, recompensaJusta, criarDecreto, tentarAceite, resolverDecreto, ROTULO_DESFECHO, ditosDoBando } from "./decretos.js";
 import { fatorMedioReino, fatorFelicidade, processarDiaReino } from "./reino.js";
@@ -301,7 +301,7 @@ import { oPedidoDoAtor, aRespostaDoAtor } from "./motor/pedido-do-ator.js";
 import { aFichaDeAtor } from "./motor/ficha-de-ator.js";
 import { asPistasDoPasso, perguntarPelaPista } from "./motor/a-pista-como-cartao.js";
 import { aPropostaDaFrase, aPessoaChamada, propostaAindaVale } from "./motor/a-proposta-da-frase.js";
-import { aPortaDoLugar, aJornadaDeVolta, aLeituraDaVolta, oCartaoDaPartidaInferida, A_PORTA_DO_LUGAR } from "./motor/a-porta-do-lugar.js";
+import { aPortaDoLugar, aJornadaDeVolta, aLeituraDaVolta, oCartaoDaPartidaInferida, A_PORTA_DO_LUGAR, asLinhasDoOutroPedido } from "./motor/a-porta-do-lugar.js";
 import { aTrocaDoOuvido, oRegistroDoOuvido, osPratosDaCasa } from "./motor/a-cena-do-ouvido.js";
 import { aPortaUnica, UMA_PORTA_SO, oPrecoQueODadoDeixou, oFatoDoPreco } from "./motor/uma-porta-so.js";
 import { oPedidoDaLeitora, perguntarALeitora } from "./a-leitora.js";
@@ -2952,7 +2952,7 @@ function PainelLateral({ abasAbertas = [], estadoDasAbas = {}, portaoFechado = n
           </button>
         )}
         {aba === "ascensao" && <PainelAscensao divindade={divindade} nivel={personagem.nivel || 1} onDespertar={onDespertar} onRecalibrar={onRecalibrarAsc} recalibrando={recalAscState === "pedindo"}  onMilagre={onMilagreUI} mapa={mapa} devocao={devocao} onEncararProva={onEncararProva} onDesistirRito={onDesistirRito} />}
-        {aba === "mapa" && !objetoV7 && <PainelMapa mapa={mapa} faccaoJogador={faccaoJogador} cidadeAtual={cidadeAtual} devocao={devocao} divindade={divindade} jornada={jornada} masmorra={masmorra} molde={molde} semente={sementeMundo} genero={generoMundo} lex={lexicoMundo} lugar={lugar} aoIrAoLugar={aoIrAoLugar} aoViajar={aoViajar} npcs={npcs} grupo={personagem.grupo || []} heroi={personagem.nome} />}
+        {aba === "mapa" && !objetoV7 && <PainelMapa mapa={mapa} faccaoJogador={faccaoJogador} cidadeAtual={cidadeAtual} devocao={devocao} divindade={divindade} jornada={jornada} masmorra={masmorra} molde={molde} semente={sementeMundo} genero={generoMundo} lex={lexicoMundo} lugar={lugar} aoIrAoLugar={aoIrAoLugar} aoViajar={aoViajar} npcs={npcs} grupo={aCompanhiaDe(personagem)} heroi={personagem.nome} />}
         {aba === "codex" && <PainelCodex conquistas={conquistas} tituloAtivo={tituloAtivo} escolherTitulo={escolherTitulo} descobertas={descobertas} contadores={contadores} mundo={mundo} npcs={npcs} mapa={mapa} personagem={personagem} nomeCampanha={nomeCampanha} guilda={guilda} reino={reino} dia={dia} nemesis={nemesis} faccaoJogador={faccaoJogador} onExportarCronica={onExportarCronica} onExportarSave={onExportarSave} paginas={paginasDoCodice} aoApontar={aoApontarPagina} />}
         {aba === "gestao" && subGestao === "mural" && !heroiNaMesa && <PainelMural fechado={(portaoFechado && portaoFechado.mural) || ""} mural={mural} quests={quests} aceitarContrato={aceitarContrato} abandonarContrato={abandonarContrato} garantirMural={garantirMural} acampado={acampado} decretos={decretos} pregarDecreto={pregarDecreto} cancelarDecreto={cancelarDecreto} moedas={personagem.moedas} cofre={guilda && guilda.cofre} nivel={personagem.nivel} cidadeAtual={cidadeAtual} vereditoDeCartaz={vereditoDeCartaz} recusaDeCartaz={recusaDeCartaz} aoVerNoDiario={aoVerNoDiario} />}
         {aba === "gestao" && subGestao === "pessoas" && !heroiNaMesa && <PainelPessoas semente={sementeMundo} npcs={npcs} grupo={personagem.grupo || []} onConvidar={convidarNpc} onBancar={onBancarConvite} vereditoConvite={vereditoConvite} grupoCheio={(personagem.grupo || []).filter((g) => !g.invocada).length >= MAX_COMPANHEIROS} onDefinirRelacao={definirRelacao} mortosBase={mortosBase} />}
@@ -3813,7 +3813,7 @@ function PainelLateral({ abasAbertas = [], estadoDasAbas = {}, portaoFechado = n
               <LimiteDasFichas key="carta-escada">
                 <ObjetoAberto objeto="livro" titulo="A carta" aoPousar={fecharCarta}>
                   <div className="flex-1 min-h-0 overflow-y-auto tv-scroll" style={{ padding: 28 }}>
-                    <PainelMapa mapa={mapa} faccaoJogador={faccaoJogador} cidadeAtual={cidadeAtual} devocao={devocao} divindade={divindade} jornada={jornada} masmorra={masmorra} molde={molde} semente={sementeMundo} genero={generoMundo} lex={lexicoMundo} lugar={lugar} aoIrAoLugar={aoIrAoLugar} aoViajar={aoViajar} npcs={npcs} grupo={personagem.grupo || []} heroi={personagem.nome} />
+                    <PainelMapa mapa={mapa} faccaoJogador={faccaoJogador} cidadeAtual={cidadeAtual} devocao={devocao} divindade={divindade} jornada={jornada} masmorra={masmorra} molde={molde} semente={sementeMundo} genero={generoMundo} lex={lexicoMundo} lugar={lugar} aoIrAoLugar={aoIrAoLugar} aoViajar={aoViajar} npcs={npcs} grupo={aCompanhiaDe(personagem)} heroi={personagem.nome} />
                   </div>
                 </ObjetoAberto>
               </LimiteDasFichas>
@@ -6442,7 +6442,8 @@ export default function Taverna() {
      aqui — a mesma conta do EM CENA. O coracao (QUEM CARREGA) e o QUEM E
      leem-na para nao trazer a resposta quem a historia sabe noutra cidade. */
   const elencoDoCoracao = () => {
-    const grupo = ((personagemRef.current || personagem || {}).grupo) || [];
+    /* 03/12 (Pacote L): quem acompanha está onde eu estou (o-acompanhante.js#aCompanhiaDe) */
+    const grupo = aCompanhiaDe(personagemRef.current || personagem);
     try {
       const el = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: grupo, masmorra: masmorraRef.current }) || {};
       return { longe: el.longe || [], presentes: el.aqui || [], grupo };
@@ -7415,7 +7416,7 @@ export default function Taverna() {
   const fichasDaMesa = (frase = "", presentes = null) => {
     if (!Array.isArray(presentes)) {
       try {
-        presentes = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: (personagemRef.current || personagem || {}).grupo || [], masmorra: masmorraRef.current }).aqui;
+        presentes = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: aCompanhiaDe(personagemRef.current || personagem), masmorra: masmorraRef.current }).aqui;
       } catch (e) { calou("elencoDaCena em fichasDaMesa", e); presentes = []; }
     }
     /* MM14: os nomes que a mesa ja conhece — a gente em cena e o lugar onde
@@ -7535,7 +7536,8 @@ export default function Taverna() {
     const est = vale("QUEM ESTÁ · o estado", () => estadoDoPedido(), {});
     const passo = vale("QUEM ESTÁ · a pessoa do passo", () => aPessoaDoPasso(est).filter((x) => x && x.nome), []);
     return quemEstaAqui({
-      npcs: npcsRef.current, cidadeAtual: cidadeAtualRef.current, mapa: mapaRef.current, grupo: p0.grupo || [],
+      /* 03/12 (Pacote L): quem acompanha está onde eu estou — uma fonte só para «onde está a pessoa» */
+      npcs: npcsRef.current, cidadeAtual: cidadeAtualRef.current, mapa: mapaRef.current, grupo: aCompanhiaDe(p0),
       masmorra: masmorraRef.current, jornada: jornadaRef.current, lugar: lugarRef.current,
       lugares: vale("QUEM ESTÁ · os lugares", () => lugaresDaqui(), []),
       doPasso: passo.filter((x) => x.aqui),
@@ -7577,7 +7579,7 @@ export default function Taverna() {
     const aus = vale("quem o sistema sabe noutro lugar", () => osAusentes(q, { gente: genteA, npcs: npcsRef.current, heroi: pA, lugar: lugarRef.current, ...semSitioAgora(), protegidos }), []);
     const conhecidos = vale("quem o sistema conhece", () => [...Object.keys(npcsRef.current || {}), ...genteA.map((g) => g && g.nome).filter(Boolean)], []);
     if (parte === "ausentes") return { aus, conhecidos, protegidos };
-    const P = vale("a conta única", () => aPresencaUnica(q, { npcs: npcsRef.current, gente: genteA, grupo: pA.grupo || [], cidade: cidA, heroi: pA, pessoas: pessoasRef.current, ausentes: aus, tela: tela(), naCidade: naCidade(), factos: factosRef.current }), null);
+    const P = vale("a conta única", () => aPresencaUnica(q, { npcs: npcsRef.current, gente: genteA, grupo: aCompanhiaDe(pA), cidade: cidA, heroi: pA, pessoas: pessoasRef.current, ausentes: aus, tela: tela(), naCidade: naCidade(), factos: factosRef.current }), null);
     return { ...(P || {}), aus, conhecidos, protegidos };
   };
   /* 02/12 (Pacote B do lote da 21.ª): O RETRATO DO MUNDO para o balanço do turno — onde estou (a cidade, o
@@ -7586,7 +7588,7 @@ export default function Taverna() {
   const retratoDoMundoAgora = (ouv) => {
     try {
       const o = ouv || retratoDoOuvido() || {};
-      return oRetratoDoMundo({ cidade: cidadeAtualRef.current || "", lugar: lugarRef.current, jornada: jornadaRef.current, masmorra: masmorraRef.current, presentes: (o.pessoas || []).map((p) => p && p.nome).filter(Boolean), grupo: o.grupo || [], passos: passosDasQuestsAgora() });
+      return oRetratoDoMundo({ cidade: cidadeAtualRef.current || "", lugar: lugarRef.current, jornada: jornadaRef.current, masmorra: masmorraRef.current, presentes: (o.pessoas || []).map((p) => p && p.nome).filter(Boolean), grupo: [...(o.grupo || []), ...aCompanhiaDe(personagemRef.current || personagem).filter((g) => g && g.acompanha === true)], passos: passosDasQuestsAgora() });
     } catch (e) { calou("o balanço · o retrato do mundo", e); return null; }
   };
   /* os nomes de lugar que a frase pode pedir: as cidades do mapa e os sítios daqui */
@@ -7619,8 +7621,9 @@ export default function Taverna() {
       semente: sementeMundo(),
       turno: turnoDeRegistroRef.current + 1,
       cidade: cidadeAtualRef.current || "",
-      grupo: p0.grupo || [],
-      comigo: vale("EM CENA · quem anda comigo", () => quemAndaComigo(p0.grupo), []),
+      /* 03/12 (Pacote L): quem acompanha anda comigo (o-acompanhante.js#aCompanhiaDe) */
+      grupo: aCompanhiaDe(p0),
+      comigo: vale("EM CENA · quem anda comigo", () => quemAndaComigo(aCompanhiaDe(p0)), []),
       emCena: nucleo ? vale("EM CENA · o núcleo em cena", () => nucleoEmCena(nucleo), []) : [],
       nucleo,
       /* S7b · o retrato preso: só as falas ditas NESTE sítio (quem-esta-aqui.js#falasDoMestreAqui) */
@@ -7660,7 +7663,7 @@ export default function Taverna() {
     const vale = (rotulo, f, seNao) => { try { return f(); } catch (e) { calou(rotulo, e); return seNao; } };
     /* S4: a mesma conta que a pauta (quem-esta-aqui.js) */
     const quem = vale("FICHAS · quem está aqui", () => quemAgora(), null);
-    const presentes = quem ? quem.aqui : vale("FICHAS · quem está aqui (cidade)", () => elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: p.grupo || [], masmorra: masmorraRef.current }).aqui || [], []);
+    const presentes = quem ? quem.aqui : vale("FICHAS · quem está aqui (cidade)", () => elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: aCompanhiaDe(p), masmorra: masmorraRef.current }).aqui || [], []);
     const crime = vale("FICHAS · o contexto do crime", () => ({
       /* 01/12 (Lote P): as testemunhas do cartão são as da porta (testemunhasAgora): quem age aqui */
       ctx: { npcs: npcsRef.current, presentes: quem ? vale("FICHAS · as testemunhas", () => quemAgeAqui(quem), presentes) : presentes, grupo: p.grupo || [], hostis: [], elenco: nomesDoElenco() },
@@ -8317,7 +8320,7 @@ export default function Taverna() {
          procura, o alvo e quem responde leem daqui; fora dos muros a cidade
          fica lá, num sítio está quem o posto põe nele (e o passo) */
       let aqui;
-      try { aqui = presencaAgora("age").age; if (!Array.isArray(aqui)) throw new Error("a presença não respondeu"); } catch (e) { calou("quem age aqui", e); aqui = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: p0.grupo || [], masmorra: masmorraRef.current }).aqui; }
+      try { aqui = presencaAgora("age").age; if (!Array.isArray(aqui)) throw new Error("a presença não respondeu"); } catch (e) { calou("quem age aqui", e); aqui = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: aCompanhiaDe(p0), masmorra: masmorraRef.current }).aqui; }
       const quantos = aqui.length;
       const daBase = oQueExisteAqui(sementeMundo(), mapaRef.current, cidadeAtualRef.current, baseMundoRef.current, generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico);
       const confid = confidenciasRef.current || [];
@@ -11783,6 +11786,8 @@ export default function Taverna() {
           calado: caladoB, um: pautaDeUmTurnoRef.current, turno: turnoDeRegistroRef.current, vivos: vetosDoBalancoRef.current,
           /* 03/12 (Pacote H): o herói nunca é candidato (a gente da quest vem nos passos: oPassoDaQuest.elenco) */
           heroi: ((fichaViva() || persAtual || personagem || {}).nome) || "",
+          /* 03/12 (Pacote L, S13): quem o passo aberto pede ao lado e não anda com o herói — na estrada, a prosa não o põe ao lado */
+          aoLado: (() => { try { return quemOPassoPedeAoLado(passosDasQuestsAgora(), fichaViva() || persAtual || personagem); } catch (e) { calou("o balanço: quem falta ao lado", e); return []; } })(),
         });
         if (bl) {
           porNaPautaDoTurno(bl.pauta);
@@ -15033,7 +15038,7 @@ export default function Taverna() {
          adjudicador o atendia — a decisão e o ato discordavam. */
       ehAgressao: ler(() => {
         let nomes = [];
-        try { nomes = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: (fichaViva() || personagem).grupo || [] }).aqui.map((n) => n.nome).filter(Boolean); } catch (e) { calou("nomes do elenco para ehAgressao", e); }
+        try { nomes = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: aCompanhiaDe(fichaViva() || personagem) }).aqui.map((n) => n.nome).filter(Boolean); } catch (e) { calou("nomes do elenco para ehAgressao", e); }
         return ehDeclaracaoDeAtaque(acao, { nomes });
       }),
       ehDesafio: ler(() => !!veredictoDaAcao(acao)),
@@ -15317,7 +15322,7 @@ export default function Taverna() {
     try {
       if (!acao.startsWith("/")) {
         const pP = fichaViva() || personagem || {};
-        const aquiP = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: pP.grupo || [] }).aqui || [];
+        const aquiP = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: aCompanhiaDe(pP) }).aqui || [];
         const sp = sementeDaPalavra(acao, { presentes: aquiP, grupo: pP.grupo || [] });
         if (sp) prometidoRef.current = guardarSementes(prometidoRef.current, [sp]).estado;
       }
@@ -15539,6 +15544,7 @@ export default function Taverna() {
           else if (rP.tipo === "seguir" && jornadaRef.current) {
             /* seguir na estrada já escolhida não é partida: anda um avanço, como o botão */
             pushMsgs([{ autor: "jogador", texto: acao }]);
+            try { juntarQuemAFraseChama(acao); } catch (e) { calou("a porta do lugar: quem vem junto no seguir", e); }
             try { viajar((jornadaRef.current || {}).para || "", { origem: "frase" }); } catch (e) { calou("a porta do lugar: seguir", e); }
             try { marcarTurnoDoMundo(); } catch (e) { calou("a porta do lugar: o turno do mundo", e); }
             enviar(acao, fichaViva());
@@ -15596,11 +15602,15 @@ export default function Taverna() {
       try {
         if (!combateRef.current) {
           const pC = fichaViva() || personagem || {};
-          const aquiC = [...(elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: pC.grupo || [] }).aqui || [])];
+          const aquiC = [...(elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: aCompanhiaDe(pC) }).aqui || [])];
           /* os dois becos da quest (17/11): quem está EM CENA (a pessoa do passo, a do posto) também ouve o convite — antes só o registo, e a Ylva do passo ficava de fora */
           try { const qC = quemAgora() || {}; for (const x of [...(qC.doPasso || []), ...(qC.doSitio || [])]) if (x && x.nome) aquiC.push(x); } catch (e) { calou("o convite pela frase: quem está em cena", e); }
-          const cv = conviteNaFrase(acao, { presentes: aquiC, grupo: pC.grupo || [] });
-          if (cv) {
+          const cv = conviteNaFrase(acao, { presentes: aquiC, grupo: aCompanhiaDe(pC) });
+          /* 03/12 (Pacote L, S13): «Hilda, venha comigo: partimos para Monte das Velas» — o convite comia a partida.
+             Com uma partida pelo nome na mesma frase, quem a frase chama junta-se sem turno próprio e a partida segue. */
+          const partidaJunto = (() => { try { return !!cv && !!detectarPartida(acao, ctxDoRastro()); } catch (e) { return false; } })();
+          if (cv && partidaJunto) { juntarQuemAFraseChama(acao); }
+          else if (cv) {
             pushMsgs([{ autor: "jogador", texto: acao }]);
             notaRef.current = [notaRef.current, oEnvelopeDoJogador("oQueEuEscrevi", { acao })].filter(Boolean).join("\n");
             convidarNpc(cv.nome, { daFrase: true });
@@ -15645,7 +15655,7 @@ export default function Taverna() {
     try {
       const contar = /\b(conto|contar|revelo|revelar|confesso|confessar|digo|dizer|falo|falar|explico|explicar|admito|confidencio)\b/i;
       if (contar.test(acao)) {
-        const presentes = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: (personagem && personagem.grupo) || [] }).aqui;
+        const presentes = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: aCompanhiaDe(personagem) }).aqui;
         const ouvintes = presentes.filter((n) => n.nome && n.nome.length >= 3 && acao.toLowerCase().includes(n.nome.toLowerCase())).map((n) => n.nome);
         if (ouvintes.length) {
           const m = acao.match(/\b(que|sobre|de)\s+(.{8,80})/i);
@@ -18766,7 +18776,7 @@ export default function Taverna() {
             const ns = nascerEscondido(baseEsc, {
               total, grade: combEsc?.grade, heroi: combEsc?.heroi, inimigos: combEsc?.inimigos,
               luz: combEsc ? luzDaLutaAgora(combEsc) : null, /* 06/10: o mesmo mapa do veredito */
-              presentes: combEsc ? null : elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: baseEsc.grupo || [] }).aqui,
+              presentes: combEsc ? null : elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: aCompanhiaDe(baseEsc) }).aqui,
             });
             if (ns.ok) {
               personagemRef.current = ns.pers; setPersonagem(ns.pers);
@@ -19120,7 +19130,7 @@ export default function Taverna() {
     try {
       const t = String(texto || "");
       if (!t.trim()) return null;
-      const { aqui } = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: (personagem && personagem.grupo) || [] });
+      const { aqui } = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: aCompanhiaDe(personagem) });
       const vivos = aqui.filter((n) => n && n.nome && n.nome.length >= 3);
       if (!vivos.length) return null;
       /* MM15 (5): nomeProcurado casa um primeiro nome solto ("Lina,") com
@@ -21117,7 +21127,7 @@ export default function Taverna() {
      de agir, agora numa função — a proposta e a porta leem a mesma coisa */
   const leituraDaAgressao = (acao) => {
     const p = fichaViva() || personagem;
-    const elenco = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: p.grupo || [] });
+    const elenco = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: aCompanhiaDe(p) });
     /* MM: as últimas falas da própria conversa — jogador e Mestre — para o
        pronome sem nome ("avanço para socá-lo") achar de quem se fala.
        `mensagensRef` já existe e já guarda isto; não é estado novo. */
@@ -22617,7 +22627,7 @@ export default function Taverna() {
       const cidades = mapa.cidades || [];
       const aqui = cidades.find((c) => c.nome === cidadeAtualRef.current) || null;
       const p0 = fichaViva() || {};
-      const el = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: p0.grupo || [] });
+      const el = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: aCompanhiaDe(p0) });
       /* a vizinha conhecida mais perto, em dias de estrada. Só conta o que
          o jogador JÁ descobriu: um caminho que ele não conhece não é uma
          saída, é névoa. */
@@ -22646,7 +22656,7 @@ export default function Taverna() {
   const elencoDaOnda = () => {
     try {
       const p0 = fichaViva() || {};
-      const el = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: p0.grupo || [] });
+      const el = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: aCompanhiaDe(p0) });
       const lacos = { rompidos: comLaco(npcsRef.current, { rompido: true }) };
       for (const t of TIPOS_DE_LACO) lacos[t.id] = comLaco(npcsRef.current, { tipo: t.id, rompido: false });
       /* e os PARES que já existem entre gente do registro: é o que permite
@@ -22663,7 +22673,7 @@ export default function Taverna() {
     const nEt = Math.max(1, (est.etapas || []).length - 1);
     const v = nemesisRef.current;
     const vivo = v && v.status !== "derrotada";
-    const daqui = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: p0.grupo || [] }).aqui || [];
+    const daqui = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: aCompanhiaDe(p0) }).aqui || [];
     /* ---------------- O HISTORICO E DO SISTEMA (v9.86) ----------------
        Tres formas dependem de haver passado nesta campanha, e ate aqui quem
        decidia se havia era a IA: o `evite` mandava escolher outra forma se
@@ -22778,7 +22788,7 @@ export default function Taverna() {
            primeira versão desta linha copiou o acesso errado que morava no
            vizinho (`npcs[cidade].gente`), e com ele herdou o defeito: o fio
            do nome esquecido nasceu tão mudo quanto o que ele imitou. */
-        const longe = elencoDaCena(npcsRef.current, cid, mapaRef.current, { comGrupo: p0.grupo || [] }).longe || [];
+        const longe = elencoDaCena(npcsRef.current, cid, mapaRef.current, { comGrupo: aCompanhiaDe(p0) }).longe || [];
         const cic = (p0.cicatrizes || [])[0];
         const lug = ((mapaRef.current || {}).cidades || []).filter((c) => c.descoberta && c.nome !== cid);
         const mv = fioDaMemoria({
@@ -22825,7 +22835,7 @@ export default function Taverna() {
          É o irmão do `m.ativa` consertado na v9.71, achado na mesma
          varredura: não quebra nada, não aparece em teste de módulo, só não
          acontece. Duas das seis vozes do mundo estavam mudas. */
-      const daqui = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: (personagemRef.current || personagem || {}).grupo || [] }).aqui;
+      const daqui = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: aCompanhiaDe(personagemRef.current || personagem) }).aqui;
       const alguem = daqui.find((n) => n && n.nome && n.vontade);
       const mv = iniciativaDoMundo({
         desdeUltima: desdeMundoRef.current,
@@ -24778,7 +24788,7 @@ export default function Taverna() {
      pela mesma porta da agressão declarada. */
   const contextoDaLutaPrometida = () => {
     let presentes = [], mostrado = [];
-    try { presentes = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: (fichaViva() || personagem || {}).grupo || [] }).aqui || []; } catch (e) { calou("o elenco da luta prometida", e); }
+    try { presentes = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: aCompanhiaDe(fichaViva() || personagem) }).aqui || []; } catch (e) { calou("o elenco da luta prometida", e); }
     try { mostrado = falasDoMestre(mensagensRef.current); } catch (e) { calou("o mostrado da luta prometida", e); }
     return { presentes, mostrado, modoDoNarrador: MODO_DA_MESA };
   };
@@ -25798,7 +25808,7 @@ export default function Taverna() {
      que se leva de volta à mãe virava companheiro com classe, nível e poder;
      agora entra em «acompanham» (o-acompanhante.js, campo novo da ficha) e
      não na luta. O sim é da história: não passa pela balança do convite. */
-  const levarOAcompanhante = (nome, daFrase) => {
+  const levarOAcompanhante = (nome, daFrase, semTurno) => {
     try {
       const passos = (() => { try { return passosDasQuestsAgora(); } catch (e) { calou("o acompanhante: os passos", e); return []; } })();
       const quem = quemOPassoMandaLevar(passos, nome, (q, p) => { const Fq = questPorId(q); return Fq && Fq.papeis ? Fq.papeis[p] : null; });
@@ -25811,7 +25821,10 @@ export default function Taverna() {
       personagemRef.current = np; setPersonagem(np);
       pushMsgs([{ autor: "sistema", texto: aLinhaDoAcompanhante(quem.nome) }]);
       salvar({ personagem: np });
-      enviar(envelopeDoConvite(quem.nome, { resposta: "aceita", porques: [O_ACOMPANHANTE.porque.replace(/\{nome\}/g, quem.nome)] }), np);
+      const envA = envelopeDoConvite(quem.nome, { resposta: "aceita", porques: [O_ACOMPANHANTE.porque.replace(/\{nome\}/g, quem.nome)] });
+      /* 03/12 (Pacote L, S13): dentro de uma frase de dois pedidos o turno é o do outro pedido — o fato vai junto */
+      if (semTurno) notaRef.current = (notaRef.current ? notaRef.current + "\n" : "") + envA;
+      else enviar(envA, np);
       return true;
     } catch (e) { calou("o acompanhante", e); return false; }
   };
@@ -25833,6 +25846,37 @@ export default function Taverna() {
       pushMsgs([{ autor: "sistema", texto: `⚑ ${nome} recusou.` }]);
     }
     enviar(envelopeDoConvite(nome, v), personagem);
+  };
+
+  /* 03/12 (Pacote L, S13): A FRASE DE DOIS PEDIDOS — «Hilda, venha comigo: partimos agora», «levo a Hilda e
+     partimos». Quem a frase chama (o convite de sempre, ou o levar/vir-com de quemAFraseLeva) entre quem está
+     à vista; e juntá-lo SEM turno próprio, antes da partida que o turno faz: o acompanhante da quest entra na
+     ficha, o convite passa pelo veredito de sempre, e o fato vai na nota do turno da partida. Nunca o silêncio:
+     a recusa e a exigência ficam na tela. */
+  const quemAFraseChama = (acao) => {
+    try {
+      const pC = personagemRef.current || personagem || {};
+      const comigo = aCompanhiaDe(pC);
+      const aquiC = [...(elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: comigo }).aqui || [])];
+      try { const qC = quemAgora() || {}; for (const x of [...(qC.doPasso || []), ...(qC.doSitio || [])]) if (x && x.nome) aquiC.push(x); } catch (e) { calou("quem a frase chama: quem está em cena", e); }
+      const cv = conviteNaFrase(acao, { presentes: aquiC, grupo: comigo });
+      return (cv && cv.nome) || quemAFraseLeva(acao, aquiC, comigo) || "";
+    } catch (e) { calou("quem a frase chama", e); return ""; }
+  };
+  const juntarQuemAFraseChama = (acao) => {
+    const nome = quemAFraseChama(acao);
+    if (!nome) return "";
+    try {
+      if (levarOAcompanhante(nome, true, true)) return nome;
+      const v = vereditoDoConvite(nome);
+      if (v.resposta === "aceita") {
+        const r = porNoGrupo(nome);
+        if (!r.ok) pushMsgs([{ autor: "sistema", texto: `⛔ ${r.motivo}.` }]);
+      } else if (v.resposta === "exige") pushMsgs([{ autor: "sistema", texto: `⚑ ${nome} quer ${v.exigencia.o}.` }]);
+      else pushMsgs([{ autor: "sistema", texto: `⚑ ${nome} recusou.` }]);
+      notaRef.current = (notaRef.current ? notaRef.current + "\n" : "") + envelopeDoConvite(nome, v);
+      return v.resposta === "aceita" ? nome : "";
+    } catch (e) { calou("juntar quem a frase chama", e); return ""; }
   };
 
   /* PAGAR O QUE ELA PEDIU. Três condições, e só uma se banca no clique: moeda
@@ -27431,7 +27475,10 @@ export default function Taverna() {
     const ultimoTrechoCidade = (() => { try { return !!paraCidade && !!(progressoDaViagem(jornadaRef.current) || {}).chegou; } catch (e) { calou("o último trecho até à cidade", e); return false; } })();
     /* CB3: o encontro de perigo tem UMA chamada própria (QUEM_RESPONDE.encontro),
        e ela vem agora, antes de qualquer mesa — nunca na fila da próxima frase */
-    try { if (encontroDaEstrada && !qr.chamadas && quemResponde("encontro").chamadas) qr = quemResponde("encontro"); } catch (e) { calou("quem responde ao encontro", e); }
+    /* 03/12 (Pacote L, a 23.ª S14): pela FRASE, o turno da frase já chama o Mestre logo a seguir — o encontro
+       com chamada própria saía antes dele, e a partida era narrada depois do encontro. Pela frase o trecho e o
+       encontro vão na nota desse turno: uma narração, na ordem do tempo. */
+    try { if (encontroDaEstrada && !qr.chamadas && quemResponde("encontro").chamadas && !(opcoes && opcoes.origem === "frase")) qr = quemResponde("encontro"); } catch (e) { calou("quem responde ao encontro", e); }
     const textoDaViagem = oEnvelopeDaViagem("trecho", {
       local: localAtualTxt(), clima: c, encontro: { tipo: enc.tipo, detalhe: encV.detalhe }, meio: jornadaRef.current.meio,
       paraBoca, ultimoTrecho, alvo: paraBoca ? jornadaRef.current.alvo.nome : null, paraCidade, ultimoTrechoCidade, destino,
@@ -28248,11 +28295,15 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
           filaB.push({
             id: "viagem|seguir",
             fila: "B",
-            verbo: `Seguir para ${jornada.para}`,
-            /* 03/12 (Pacote E): o tempo que o relógio vai cobrar, e o corpo antes do clique */
-            preco: emTempo(oAvancoNaTela(jornada).minutos),
-            /* S6 (15/11): «faltam 1 avanco», sem cedilha e sem concordância — a contagem é a da tela (plural.js) */
-            retorno: [falta(p.turnosRestantes, "avanço"), oAvancoNaTela(jornada).aviso].filter(Boolean).join(" · "),
+            /* 03/12 (Pacote L, a 23.ª S17): o rótulo, o tempo e o aviso saem da MESMA conta do cartão da frase
+               (comOAvanco + aPropostaDaFrase) — dois botões para o mesmo avanço com duas contas eram duas verdades */
+            ...(() => {
+              try {
+                const cS = aPropostaDaFrase(comQuemVai(comOAvanco({ frase: "", seguir: { para: jornada.para, faltam: p.turnosRestantes } })), {});
+                if (cS && cS.verbo) return { verbo: cS.verbo, preco: emTempo(cS.minutos), retorno: (cS.linhas || []).join(" · ") };
+              } catch (e) { calou("o botão da estrada: o rótulo do cartão", e); }
+              return { verbo: `Seguir para ${jornada.para}`, preco: emTempo(oAvancoNaTela(jornada).minutos), retorno: [falta(p.turnosRestantes, "avanço"), oAvancoNaTela(jornada).aviso].filter(Boolean).join(" · ") };
+            })(),
             tom: "preco",
             precisaDoNarrador: true,
             /* do ref e nao do estado: entre montar a lista e o dedo cair
@@ -28945,7 +28996,10 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       try { for (const ps of passosDasQuestsAgora()) for (const c of ((ps && ps.candidatos && ps.candidatos.pessoa) || [])) if (c && c.nome) gente.add(c.nome); } catch (e) { calou("a porta do lugar: a gente da história", e); }
     } catch (e) { calou("a porta do lugar: quem se conhece", e); }
     try { for (const x of quemAgeAqui(quemAgora())) if (x && x.nome) presentes.push(x.nome); } catch (e) { calou("a porta do lugar: quem está à vista", e); }
-    for (const g of (p.grupo || [])) if (g && g.nome) presentes.push(g.nome);
+    for (const g of aCompanhiaDe(p)) if (g && g.nome) presentes.push(g.nome);
+    /* 03/12 (Pacote L, a 23.ª A-T23): as cidades que a trava da forma fecha daqui («a mais próxima» é a que se alcança) */
+    let fechadas = [];
+    try { if (!jornadaRef.current) fechadas = ((mapaRef.current && mapaRef.current.cidades) || []).filter((c) => c && c.nome && c.nome !== cidadeAtualRef.current && travaDaFormaDaqui(c.nome)).map((c) => c.nome); } catch (e) { calou("a porta do lugar: as cidades fechadas", e); fechadas = []; }
     try {
       sitios = lugaresDaqui().filter((l) => l && l.nome && l.onde !== "comodo").map((l) => {
         let minutos = null;
@@ -28967,7 +29021,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       emLuta: !!combateRef.current, encontro: !!encontroPendenteRef.current, masmorra: !!(masmorraRef.current && !masmorraRef.current.encerrada),
       acampado: !!acampadoRef.current,
       foraDosMuros: !jornadaRef.current && (!cidadeAtualRef.current || !!(lg && lg.distancia && lg.distancia !== "dentro")),
-      retratoDoOuvido: retrato, sitios, conhecidos: [...gente], presentes, estado,
+      retratoDoOuvido: retrato, sitios, conhecidos: [...gente], presentes, estado, fechadas,
       sono: { longo, curto: { preco: VEREDITO_DO_DESCANSO.curto.preco, retorno: VEREDITO_DO_DESCANSO.curto.retorno } },
     };
   };
@@ -28995,8 +29049,29 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       return l;
     } catch (e) { calou("o avanço no cartão", e); return leitura; }
   };
-  const comOPrecoDaPorta = (leitura0) => {
-    const leitura = comOAvanco(leitura0);
+  /* 03/12 (Pacote L, S13): QUEM VAI E QUEM FALTA, antes do clique — quem a frase chama vem (a linha da porta),
+     quem o passo aberto pede ao lado e não vem é dito (aLinhaDeQuemFalta), e o outro pedido da frase que o
+     cartão não faz (asLinhasDoOutroPedido). As linhas vão em `quem` do cartão de estrada (aPropostaDaFrase). */
+  const comQuemVai = (leitura, saida) => {
+    try {
+      if (!leitura) return leitura;
+      const k = leitura.viagem ? "viagem" : leitura.volta ? "volta" : leitura.seguir ? "seguir" : "";
+      if (!k) return leitura;
+      const p = personagemRef.current || personagem || {};
+      const chamado = leitura.frase ? quemAFraseChama(leitura.frase) : "";
+      const um = (x) => String(x || "").toLowerCase().split(/[\s,]+/)[0];
+      let falta = [];
+      try { falta = quemOPassoPedeAoLado(passosDasQuestsAgora(), p); } catch (e) { calou("o cartão: quem falta ao lado", e); falta = []; }
+      const quem = [
+        ...(chamado ? [A_PORTA_DO_LUGAR.linhas.leva.replace("{N}", chamado)] : []),
+        ...falta.filter((x) => !(chamado && um(x.nome) === um(chamado))).map(aLinhaDeQuemFalta).filter(Boolean),
+        ...asLinhasDoOutroPedido(saida),
+      ];
+      return quem.length ? { ...leitura, [k]: { ...leitura[k], quem } } : leitura;
+    } catch (e) { calou("o cartão: quem vai junto", e); return leitura; }
+  };
+  const comOPrecoDaPorta = (leitura0, saida) => {
+    const leitura = comQuemVai(comOAvanco(leitura0), saida);
     if (!leitura || !leitura.viagem || !leitura.viagem.destino) return leitura;
     const v = leitura.viagem;
     const p = personagemRef.current || personagem || {};
@@ -29008,7 +29083,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
   };
   const propostaDaPortaDoLugar = (r) => {
     if (!r || r.caminho !== "cartao" || !r.leitura) return null;
-    const leitura = comOPrecoDaPorta(r.leitura);
+    const leitura = comOPrecoDaPorta(r.leitura, r);
     const p0 = aPropostaDaFrase(leitura, estadoDoPedido());
     return p0 ? { ...p0, portaDoLugar: { tipo: r.tipo } } : null;
   };
@@ -29029,6 +29104,17 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
   };
   const executarAPortaDoLugar = (r, acao) => {
     pushMsgs([{ autor: "jogador", texto: acao }]);
+    /* 03/12 (Pacote L, S13): quem a frase chama vem junto ANTES da estrada; o outro pedido que o cartão não faz é dito e vetado */
+    try { juntarQuemAFraseChama(acao); } catch (e) { calou("a porta do lugar: quem vem junto", e); }
+    try {
+      /* sem o Mestre vivo a compra da frase foi paga pelo cartão (ladoDaPropostaRef): essa não fica por fazer */
+      const rO = mestreVivoLigado() ? r : { ...r, outros: (r.outros || []).filter((x) => x && x.familia !== "trocar") };
+      const ditas = asLinhasDoOutroPedido(rO);
+      if (ditas.length) {
+        pushMsgs(ditas.map((texto) => ({ autor: "sistema", texto })));
+        naoPodeDoTurnoRef.current = [...(naoPodeDoTurnoRef.current || []), ...asLinhasDoOutroPedido(rO, "veto")];
+      }
+    } catch (e) { calou("a porta do lugar: o outro pedido", e); }
     try {
       if (r.tipo === "volta") voltarNaEstrada("frase");
       else {
@@ -29114,7 +29200,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
     /* 02/12 (a porta do lugar): o cartão dela fica por cima do que as leituras de cima acharam (a mesma estrada, com o rumo certo) */
     try {
       const rP = aPortaDoLugar({ frase: acao, lugar: retratoDaPortaDoLugar() });
-      if (rP && rP.caminho === "cartao" && rP.leitura) Object.assign(L, comOPrecoDaPorta(rP.leitura));
+      /* 03/12 (Pacote L): a compra da frase vai no próprio cartão sem o Mestre vivo — aí não fica por fazer */
+      if (rP && rP.caminho === "cartao" && rP.leitura) Object.assign(L, comOPrecoDaPorta(rP.leitura, mestreVivoLigado() ? rP : { ...rP, outros: (rP.outros || []).filter((x) => x && x.familia !== "trocar") }));
       L.portaDoLugar = rP ? { caminho: rP.caminho, tipo: rP.tipo } : null;
     } catch (e) { calou("a proposta: a porta do lugar", e); }
     /* a compra: as mesmas duas leituras da bolsa da frase (registarABolsaDaFrase) */

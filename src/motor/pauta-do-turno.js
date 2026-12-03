@@ -102,7 +102,7 @@ import { osPassosDasQuests } from "../a-quest-manda.js";
 import { garantirQuadro, osQuadrosDoEstado, oQuadroNaPauta } from "../quadro-da-quest.js";
 import { aPessoaDoPasso } from "./a-pessoa-do-passo.js";
 import { aPonteDoPasso, quemSabeDoCaso } from "./a-ponte-do-passo.js";
-import { osQueAcompanham } from "../o-acompanhante.js";
+import { osQueAcompanham, aCompanhiaDe } from "../o-acompanhante.js";
 import { vetosDoMesmoNome } from "../o-mesmo-nome.js";
 import { oCativeiroNaPauta } from "../cativeiro.js";
 import { oSocorroNaPauta } from "../socorro.js";
@@ -461,7 +461,7 @@ export function aPautaDoTurno(estado, entrada, portas) {
      aqui — a mesma conta do EM CENA. O coracao (QUEM CARREGA) e o QUEM E
      leem-na para nao trazer a resposta quem a historia sabe noutra cidade. */
   const elencoDoCoracao = () => {
-    const grupo = (($ref.personagem || $render.personagem || {}).grupo) || [];
+    const grupo = aCompanhiaDe($ref.personagem || $render.personagem);
     try {
       const el = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: grupo, masmorra: $ref.masmorra }) || {};
       return { longe: el.longe || [], presentes: el.aqui || [], grupo };
@@ -750,7 +750,7 @@ export function aPautaDoTurno(estado, entrada, portas) {
   const fichasDaMesa = (frase = "", presentes = null) => {
     if (!Array.isArray(presentes)) {
       try {
-        presentes = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: ($ref.personagem || $render.personagem || {}).grupo || [], masmorra: $ref.masmorra }).aqui;
+        presentes = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe($ref.personagem || $render.personagem), masmorra: $ref.masmorra }).aqui;
       } catch (e) { calou("elencoDaCena em fichasDaMesa", e); presentes = []; }
     }
     /* MM14: os nomes que a mesa ja conhece — a gente em cena e o lugar onde
@@ -880,7 +880,8 @@ export function aPautaDoTurno(estado, entrada, portas) {
     const vale = (rotulo, f, seNao) => { try { return f(); } catch (e) { calou(rotulo, e); return seNao; } };
     const passo = vale("EM CENA · a pessoa do passo", () => aPessoaDoPasso({ ...$E, ...escritas }).filter((x) => x && x.nome), []);
     return quemEstaAqui({
-      npcs: $ref.npcs, cidadeAtual: $ref.cidadeAtual, mapa: $ref.mapa, grupo: p0.grupo || [],
+      /* 03/12 (Pacote L): quem acompanha está onde eu estou (o-acompanhante.js#aCompanhiaDe) */
+      npcs: $ref.npcs, cidadeAtual: $ref.cidadeAtual, mapa: $ref.mapa, grupo: aCompanhiaDe(p0),
       masmorra: $ref.masmorra, jornada: $ref.jornada, lugar: $ref.lugar,
       lugares: vale("QUEM ESTÁ · os lugares", () => lugaresDaqui(), []),
       doPasso: passo.filter((x) => x.aqui),
@@ -908,8 +909,8 @@ export function aPautaDoTurno(estado, entrada, portas) {
       semente: sementeMundo(),
       turno: $ref.turnoDeRegistro + 1,
       cidade: $ref.cidadeAtual || "",
-      grupo: p0.grupo || [],
-      comigo: vale("EM CENA · quem anda comigo", () => quemAndaComigo(p0.grupo), []),
+      grupo: aCompanhiaDe(p0),
+      comigo: vale("EM CENA · quem anda comigo", () => quemAndaComigo(aCompanhiaDe(p0)), []),
       emCena: nucleo ? vale("EM CENA · o núcleo em cena", () => nucleoEmCena(nucleo), []) : [],
       nucleo,
       /* S7b · o retrato preso: só as falas ditas NESTE sítio, a mesma conta da tela */
@@ -954,7 +955,7 @@ export function aPautaDoTurno(estado, entrada, portas) {
     /* S4 (16/11): o LONGE e o EM CENA da mesma conta (quem-esta-aqui.js) */
     let quem = null;
     try { quem = quemAgora(); } catch (e) { calou("QUEM ESTÁ", e); quem = null; }
-    const { longe, aqui } = quem || elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: ($ref.personagem || $render.personagem || {}).grupo || [], masmorra: $ref.masmorra });
+    const { longe, aqui } = quem || elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe($ref.personagem || $render.personagem), masmorra: $ref.masmorra });
     const g = paraPauta({
       ...contextoDoEspaco(),
       espaco: espacoDaMesa(),
@@ -1656,11 +1657,11 @@ export function aPautaDoTurno(estado, entrada, portas) {
          dos portões, A GENTE ainda fazia os moradores falarem ao herói. */
       let aqui;
       try {
-        aqui = quemAgeAqui(quemEstaAqui({ npcs: $ref.npcs, cidadeAtual: $ref.cidadeAtual, mapa: $ref.mapa, grupo: p0.grupo || [], masmorra: $ref.masmorra,
+        aqui = quemAgeAqui(quemEstaAqui({ npcs: $ref.npcs, cidadeAtual: $ref.cidadeAtual, mapa: $ref.mapa, grupo: aCompanhiaDe(p0), masmorra: $ref.masmorra,
           jornada: $ref.jornada, lugar: $ref.lugar, lugares: lugaresDaqui(), gente: (daBase && daBase.gente) || [], nomes: { semente: sementeMundo(), genero: generoMundo(), lex: (mundoAtual() || {}).lexico },
           /* identidade · etapa 3: com a chave do Mestre vivo, o homônimo fica (porId) */
           porId: $E.porId === true }));
-      } catch (e) { calou("quem age aqui", e); aqui = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: p0.grupo || [], masmorra: $ref.masmorra }).aqui; }
+      } catch (e) { calou("quem age aqui", e); aqui = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe(p0), masmorra: $ref.masmorra }).aqui; }
       const quantos = aqui.length;
       const confid = $ref.confidencias || [];
       /* identidade · etapa 3: dois de mesmo primeiro nome são ditos pelo rótulo
@@ -1789,7 +1790,7 @@ export function aPautaDoTurno(estado, entrada, portas) {
       const cidades = mapa.cidades || [];
       const aqui = cidades.find((c) => c.nome === $ref.cidadeAtual) || null;
       const p0 = fichaViva() || {};
-      const el = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: p0.grupo || [] });
+      const el = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe(p0) });
       /* a vizinha conhecida mais perto, em dias de estrada. Só conta o que
          o jogador JÁ descobriu: um caminho que ele não conhece não é uma
          saída, é névoa. */
@@ -1817,7 +1818,7 @@ export function aPautaDoTurno(estado, entrada, portas) {
   const elencoDaOnda = () => {
     try {
       const p0 = fichaViva() || {};
-      const el = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: p0.grupo || [] });
+      const el = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe(p0) });
       const lacos = { rompidos: comLaco($ref.npcs, { rompido: true }) };
       for (const t of TIPOS_DE_LACO) lacos[t.id] = comLaco($ref.npcs, { tipo: t.id, rompido: false });
       /* e os PARES que já existem entre gente do registro: é o que permite
@@ -1833,7 +1834,7 @@ export function aPautaDoTurno(estado, entrada, portas) {
     const nEt = Math.max(1, (est.etapas || []).length - 1);
     const v = $ref.nemesis;
     const vivo = v && v.status !== "derrotada";
-    const daqui = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: p0.grupo || [] }).aqui || [];
+    const daqui = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe(p0) }).aqui || [];
     /* ---------------- O HISTORICO E DO SISTEMA (v9.86) ----------------
        Tres formas dependem de haver passado nesta campanha, e ate aqui quem
        decidia se havia era a IA: o `evite` mandava escolher outra forma se

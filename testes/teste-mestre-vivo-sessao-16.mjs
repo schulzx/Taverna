@@ -463,6 +463,11 @@ sec("§7 a bancada da troca — o que o jogo jogado mostrou");
   t("«pago… e compro…»: a primeira aplica (◉ 28), e a segunda é o cartão com a bolsa que a primeira deixou", duas.caminho === "aplicado" && duas.veredito.ficha.moedas === 28 && duas.seguinte && duas.seguinte.agora && cartao(duas.seguinte.r, "compra", 2) && duas.seguinte.r.cartao.leitura.compras[0].bolsa === 28, J([duas.caminho, duas.seguinte && duas.seguinte.r.caminho]));
   const depois = P("compro uma corda e dou o símbolo sagrado riscado ao Cornelius");
   t("a primeira é um cartão: a segunda não some — é dita numa linha («uma coisa de cada vez»)", cartao(depois, "compra", 2) && depois.seguinte && !depois.seguinte.agora && /Uma coisa de cada vez/.test(depois.seguinte.linha) && depois.frase === "compro uma corda", J([depois.caminho, depois.seguinte && depois.seguinte.linha]));
+  /* 03/12 (Pacote L, a 23.ª S13): a segunda ação que é de OUTRA porta (a partida, a espera) também não some */
+  const parte = P("compro uma corda e partimos para a capital");
+  t("«compro… e partimos…»: o cartão da compra, e a partida dita numa linha («fica para depois»)", cartao(parte, "compra", 2) && parte.seguinte && !parte.seguinte.agora && /partimos para a capital/.test(parte.seguinte.linha) && parte.frase === "compro uma corda", J([parte.caminho, parte.seguinte && parte.seguinte.linha]));
+  const espera = P("compro uma corda e espero a chuva passar");
+  t("«compro… e espero…»: idem com a espera", cartao(espera, "compra", 2) && espera.seguinte && /espero a chuva passar/.test(espera.seguinte.linha), J([espera.caminho, espera.seguinte && espera.seguinte.linha]));
   const mesma = P("compro uma corda e pago duas moedas");
   t("«compro… e pago…» é a mesma ação (o pagamento da primeira): uma resposta só", !mesma.seguinte && mesma.caminho === "aplicado" && mesma.veredito.ficha.moedas === 28, J([mesma.caminho, linhaOuFato(mesma)]));
   /* 9. o suborno à companheira vai à regra do grupo; o que vai ao dado rola no App (o «acontece» não o paga de graça) */

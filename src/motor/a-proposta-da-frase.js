@@ -73,6 +73,7 @@ import { garantirAbertura } from "../abertura.js";
 import { aPeEmTexto } from "../coordenadas.js";
 import { oSitioDoRegisto, aHoraDita } from "./a-pessoa-do-passo.js";
 import { contrair } from "../lugar.js";
+import { falta } from "../plural.js";
 import { vereditoDaMasmorra } from "../boca.js";
 
 const ehObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
@@ -138,7 +139,8 @@ export const A_PROPOSTA_DA_FRASE = Object.freeze({
     arredores: "fora dos muros, a {M}",
     comodo: "aqui dentro, a um passo",
     dias: "{X} de estrada",
-    faltam: "faltam {F} na estrada",
+    /* 03/12 (Pacote L, a 23.ª): «faltam 1 avanço» — {F} é a contagem que concorda (falta, plural.js) */
+    faltam: "{F} na estrada",
     /* 02/12: a meia-volta diz a estrada que já se andou, que é a que se anda de volta */
     deVolta: "{H} de marcha de volta",
     compraTotal: "◉ {T} · a bolsa fica com ◉ {B}",
@@ -338,6 +340,16 @@ export function aPessoaChamada(frase, ctx) {
   return { nome: achado.nome };
 }
 
+/* 03/12 (Pacote L): os avanços que faltam, no singular e no plural (a mesma linha nos dois cartões da estrada) */
+export function aFaltaDaEstrada(f) {
+  const n = Number(f);
+  if (!Number.isFinite(n) || n <= 0) return "";
+  return tpl(A_PROPOSTA_DA_FRASE.linhas.faltam, { F: falta(n, "avanço") });
+}
+/* 03/12 (Pacote L, S13): QUEM VAI E QUEM FALTA, antes do clique — as linhas que quem chama pôs em `quem`
+   (quem a frase chamou e vem; quem o passo aberto pede ao lado e não vem). Vêm cedo, para o teto não as cortar. */
+const quemVai = (x) => arr(ehObj(x) ? x.quem : null).map(limpo).filter(Boolean);
+
 /* os efeitos da leitura, cada um com o verbo, o botão, o preço e as linhas */
 function osEfeitos(l, e) {
   const P = A_PROPOSTA_DA_FRASE;
@@ -364,13 +376,14 @@ function osEfeitos(l, e) {
   if (ehObj(l.seguir) && limpo(l.seguir.para)) {
     const f = Number(l.seguir.faltam);
     ef.seguir = { verbo: tpl(V.seguir, { D: limpo(l.seguir.para) }), confirmar: C.seguir, preco: "", minutos: minutosDe(l.seguir.minutos),
-      linhas: [...(Number.isFinite(f) && f > 0 ? [tpl(LN.faltam, { F: f === 1 ? "1 avanço" : `${f} avanços` })] : []), ...(limpo(l.seguir.aviso) ? [limpo(l.seguir.aviso)] : [])] };
+      linhas: [...quemVai(l.seguir), ...(Number.isFinite(f) && f > 0 ? [aFaltaDaEstrada(f)] : []), ...(limpo(l.seguir.aviso) ? [limpo(l.seguir.aviso)] : [])] };
   }
   if (ehObj(l.volta) && limpo(l.volta.para)) {
     const f = Number(l.volta.faltam);
     const linhas = [];
     if (limpo(l.volta.estrada)) linhas.push(tpl(LN.deVolta, { H: limpo(l.volta.estrada) }));
-    if (Number.isFinite(f) && f > 0) linhas.push(tpl(LN.faltam, { F: f === 1 ? "1 avanço" : `${f} avanços` }));
+    linhas.push(...quemVai(l.volta));
+    if (Number.isFinite(f) && f > 0) linhas.push(aFaltaDaEstrada(f));
     /* Pacote E (03/12): o veredito do corpo antes do clique (oAvisoDoAvanco) */
     if (limpo(l.volta.aviso)) linhas.push(limpo(l.volta.aviso));
     ef.volta = { verbo: tpl(V.volta, { D: limpo(l.volta.para) }), confirmar: C.volta, preco: "", minutos: minutosDe(l.volta.minutos), linhas };
@@ -379,6 +392,7 @@ function osEfeitos(l, e) {
     const d = Number(l.viagem.dias);
     const linhas = [];
     if (Number.isFinite(d) && d > 0) linhas.push(tpl(LN.dias, { X: d === 1 ? "1 dia" : `${d} dias` }));
+    for (const x of quemVai(l.viagem)) if (!linhas.includes(x)) linhas.push(x);
     for (const x of arr(l.viagem.linhas)) if (limpo(x) && !linhas.includes(limpo(x))) linhas.push(limpo(x));
     if (ehObj(l.viagem.falta) && limpo(l.viagem.falta.diz)) linhas.push(limpo(l.viagem.falta.diz));
     /* 22/11 (a décima terceira sessão, T52): o cartão oferecia «Partir» e o clique devolvia

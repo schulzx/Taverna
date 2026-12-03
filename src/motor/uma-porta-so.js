@@ -107,6 +107,11 @@ export const UMA_PORTA_SO = Object.freeze({
   seguinteAgora: Object.freeze({ primeira: Object.freeze(["aplicado", "nao", "desiste", "recolher", "dado"]), segunda: Object.freeze(["aplicado", "nao", "cartao"]) }),
   /* a segunda que é só o pagamento da primeira («compro uma ração e pago sete moedas»): a mesma ação */
   mesmaAcao: Object.freeze({ primeira: Object.freeze(["comprar", "pedir"]), segunda: "pagar" }),
+  /* 03/12 (Pacote L, a 23.ª S13): A TROCA E A PARTIDA NA MESMA FRASE. «compro um pão e partimos para Casa
+     clara»: a primeira é troca com cartão, a segunda não é troca — e a porta devolvia a frase inteira como
+     troca, com a partida calada. A segunda ação de uma destas famílias (as que têm porta própria e não são
+     troca: ir, esperar) fica para depois, dita na tela e no fato, quando a primeira espera o clique. */
+  outraPorta: Object.freeze({ familias: Object.freeze(["mover", "esperar"]), primeira: Object.freeze(["cartao", "pergunta"]) }),
   /* quantas ações encadeadas a porta lê numa frase */
   maxAcoes: 3,
   /* 03/12 (Pacote I): o gesto de tomar que, sem coisa, sem moeda e sem pessoa, não é troca (aPortaDeUmaAcao) */
@@ -433,6 +438,9 @@ export function aPortaUnica(frase, retrato, ctx) {
     const r0 = obj(retrato) || {};
     const ret2 = r1.caminho === "aplicado" && r1.veredito && obj(r1.veredito.ficha) ? { ...r0, ficha: r1.veredito.ficha } : r0;
     const r2 = aPortaUnica(resto, ret2, { ...semLeitora, profundidade: (Number(c.profundidade) || 0) + 1 });
+    if ((!r2.troca || !r2.caminho) && R.outraPorta.primeira.includes(r1.caminho) && R.outraPorta.familias.includes(str(obj(r2.leitura) && r2.leitura.familia))) {
+      return Object.freeze({ ...r1, frase: primeira, seguinte: Object.freeze({ frase: resto, r: null, agora: false, linha: tpl(R.tela.depois, { frase: resto }), fato: tpl(R.fato.depois, { frase: resto }) }) });
+    }
     if (!r2.troca || !r2.caminho) return inteira;
     const s1 = r1.leitura && r1.leitura.subtipo, l2 = r2.leitura || {};
     if (R.mesmaAcao.primeira.includes(s1) && l2.subtipo === R.mesmaAcao.segunda && (!l2.coisa || l2.coisaTipo === "moeda")) return inteira;

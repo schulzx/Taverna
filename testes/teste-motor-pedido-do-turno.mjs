@@ -63,6 +63,15 @@ t(`o dourado tem as ${N_DA_PAUTA} fotos, de um commit`, D.fotos.length === N_DA_
    pedido de antes e o de agora têm o mesmo tamanho, são iguais sem caixa, e a
    pauta, a nota, os refs e as portas não mudaram. As outras 275 fotos ficaram
    byte a byte. */
+/* 03/12 (Pacote L, S16 — quem anda comigo), E O MOTIVO: nas PESSOAS CONHECIDAS
+   quem está no grupo diz «anda comigo», e não a casa de onde saiu (npcs.js,
+   PARENTESCO_NO_GRUPO.onde) — a 23.ª pôs a Hilda «em O Monge Mudo, em Casa
+   clara» com ela ao lado do herói. 46 casos têm um NPC do registo no grupo
+   (174–193, 195…283); as fotos deles (rede, tamRede, refs.system) foram
+   refeitas com o MESMO recorte guardado, depois de provar caso a caso, contra
+   a árvore de HEAD, que a única linha diferente é essa («, em Ponte do Sul» →
+   «, anda comigo»). A pauta, a nota, a saída, os outros refs e as portas não
+   mudaram; as outras 241 fotos ficaram byte a byte. */
 t("o recorte corre de novo e dá as mesmas fotos (o dourado não é de outra árvore)", conta(R) === N_DA_PAUTA, `${conta(R)}/${N_DA_PAUTA}`);
 t("o escopo do recorte não achou nome sem dublê (faltas: 0)", R.every((f) => f.faltas.length === 0), R.flatMap((f) => f.faltas).slice(0, 5).join());
 const comRede = R.filter((f) => f.redeInteira);
@@ -118,7 +127,16 @@ const soAIda = (i) => temAIda(pautaDe(P[i])) && (semAIda(pautaDe(P[i])) === paut
 t("S4c: a cena muda só onde há sítio, fora dos muros, masmorra ou estrada (na rua, só os nomes à mão que calaram, ou a ida sem o sistema)", comCena.every((i) => soNomes(i) || soAIda(i) || !!(CASOS[i].estado && (CASOS[i].estado.lugar || CASOS[i].estado.jornada || CASOS[i].estado.masmorra || !CASOS[i].estado.cidadeAtual))));
 /* S4e: e onde a única diferença é o calou("nomesAMao") que já não pode soar (o bloco dos nomes calou) */
 const soAPortaDosNomes = (i) => { const x = fotoGuardada(P[i], i), y = D.fotos[i]; return Object.keys(x).every((k) => k === "portas" || k === "nPortas" || JSON.stringify(x[k]) === JSON.stringify(y[k])) && JSON.stringify(semCena(P[i].portas)) === JSON.stringify(semCena(R[i].portas)); };
-const iguais = P.reduce((a, f, i) => a + ((cenaMudou(i) || soOSystem(i) || soAPortaDosNomes(i) || (DE_S4(i) ? fotoS4(f) === fotoS4(R[i]) : mesmaFoto(fotoGuardada(f, i), D.fotos[i]))) ? 1 : 0), 0);
+/* 03/12 (Pacote L, S16), E O MOTIVO: quem anda comigo sai de uma fonte só
+   (o-acompanhante.js#aCompanhiaDe), que lê o grupo torto ({ torto: true }) como
+   ninguém — antes, quemAndaComigo estourava nele e o calou("EM CENA · quem anda
+   comigo") soava. Nos casos de ficha torta (e só neles) essa porta cala; o
+   pedido à rede, a saída, a pauta, a nota e os refs são os do dourado, byte a byte. */
+const PORTA_DO_GRUPO_TORTO = "EM CENA · quem anda comigo";
+const soAPortaDoGrupoTorto = (i) => { const e = CASOS[i].estado || {}; const g = e.personagem && e.personagem.grupo; if (g == null || Array.isArray(g)) return false;
+  const x = fotoGuardada(P[i], i), y = D.fotos[i]; const sem = (ps) => semCena((ps || []).filter((p) => !(p[0] === "calou" && p[1] === PORTA_DO_GRUPO_TORTO)));
+  return Object.keys(x).every((k) => k === "portas" || k === "nPortas" || JSON.stringify(x[k]) === JSON.stringify(y[k])) && JSON.stringify(sem(P[i].portas)) === JSON.stringify(sem(R[i].portas)); };
+const iguais = P.reduce((a, f, i) => a + ((cenaMudou(i) || soOSystem(i) || soAPortaDosNomes(i) || soAPortaDoGrupoTorto(i) ||(DE_S4(i) ? fotoS4(f) === fotoS4(R[i]) : mesmaFoto(fotoGuardada(f, i), D.fotos[i]))) ? 1 : 0), 0);
 t(`peça = recorte em ${iguais}/${N_DA_PAUTA} — o pedido à rede byte a byte, a saída, os refs do fim e as portas`, iguais === N_DA_PAUTA);
 t("os que estouram estouram igual (e entregam ao App o que já tinham escrito)", P.every((f, i) => (f.erro === null) === (D.fotos[i].erro === null)));
 {

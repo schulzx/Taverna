@@ -626,6 +626,8 @@ const LEITURAS = {
        nasceu para o papel ainda não está no registo, e o nome não se resolve) */
     || c.acompanham.some((x) => obj(x) && typeof x.nome === "string" && ((typeof x.id === "string" && x.id === p.id) || idDaPessoa(x.nome, c.el).id === p.id)) }),
   esta_com: (c, [p]) => {
+    /* 03/12 (Pacote L): quem acompanha está onde o herói está — a casa do papel ficou para trás */
+    if (LEITURAS.acompanha(c, [p]).v) return { v: true };
     const onde = ondeEstaAPessoa(c, p);
     return { v: !!onde && idsDeAqui(c).includes(onde) };
   },

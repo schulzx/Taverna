@@ -42,6 +42,7 @@ import { comOSeuJeito, O_SEU_JEITO } from "../encontro-na-estrada.js";
 import { osAdversariosDoEncontro, oAlvoDaLeitura } from "../a-luta-e-a-cena.js";
 import { aFraseApontaPara, aFraseNomeia, semOArmamento } from "../o-que-o-heroi-empunha.js";
 import { O_OUVIDO } from "../o-ouvido.js";
+import { menteDaCriatura } from "../adversario.js";
 import { periciaPorId } from "../pericias.js";
 import { lancamento, comOVeredito } from "./a-bandeja.js";
 
@@ -57,6 +58,19 @@ export const A_RESOLUCAO_A_VISTA = Object.freeze({
      artigo), com ou sem artigo no meio, e o gesto se dirige a ele («estendo a mão aberta para a serpe») */
   aoAdversario: Object.freeze(["para", "pra", "pro", "pros", "pras", "ao", "aos", "à", "às", "contra", "rumo"]),
   artigos: Object.freeze(["o", "a", "os", "as", "esse", "essa", "esses", "essas", "aquele", "aquela", "aqueles", "aquelas"]),
+  /* 03/12 (Pacote L, a 23.ª S15): O ADVERSÁRIO PELO QUE ELE É. Diante do «Zumbi» a frase dizia «o morto»
+     («jogo uma pedra longe, para o morto ir atrás do barulho») e não nomeava ninguém: o cartão respondia
+     «primeiro, o que você faz?». A natureza da criatura (menteDaCriatura, adversario.js: morto, besta, pensa)
+     dá as palavras com que se fala dela — só as da natureza DELA (diante de um lobo, «o morto» não é ele). */
+  peloQueE: Object.freeze({
+    morto: Object.freeze(["morto", "mortos", "morta", "mortas", "cadaver", "cadaveres", "defunto", "defuntos", "carcaca", "morto-vivo", "mortos-vivos", "assombracao"]),
+    besta: Object.freeze(["animal", "animais", "bicharoco", "fera", "feras"]),
+    pensa: Object.freeze(["sujeito", "sujeitos", "homem", "homens", "mulher", "mulheres", "cara", "tipo", "estranho", "estranhos", "desconhecido", "desconhecidos", "bandido", "bandidos"]),
+  }),
+  /* … e o pronome que o retoma (sujeito, ou colado ao verbo: «para ele se afastar», «distraí-lo»). A guarda
+     da companheira continua: com ela dita e o adversário não, o pronome é dela. */
+  pronomes: Object.freeze(["ele", "ela", "eles", "elas"]),
+  encliticos: Object.freeze(["lo", "la", "los", "las"]),
   /* a linha que diz ao jogador que a frase dele é a escolha marcada, com o preço à vista */
   linha: "✦ Do seu jeito: o cartão do encontro marca a sua maneira — o dado e o preço estão nele, antes do lance.",
   porque: "a 21.ª sessão: «ou escreva o que você faz» era porta pintada — a frase escrita voltava às escolhas do cartão",
@@ -106,12 +120,15 @@ export function oSeuJeitoDaFrase(estado, turno) {
     const resto = semOArmamento(frase, T.armamento);
     const nomes = arr(e.inimigos).map((x) => limpo(obj(x) ? x.nome : x)).filter(Boolean);
     const rotulo = limpo(e.criatura);
-    const nomeiaAdv = nomes.some((n) => aFraseNomeia(resto, n)) || (!!rotulo && aFraseApontaPara(resto, [rotulo])) || O_OUVIDO.adversario.genericos.some((g) => aFraseNomeia(resto, g));
+    const natureza = (() => { try { return A.peloQueE[menteDaCriatura(rotulo || nomes[0] || "")] || []; } catch { return []; } })();
+    const nomeiaAdv = nomes.some((n) => aFraseNomeia(resto, n)) || (!!rotulo && aFraseApontaPara(resto, [rotulo])) || O_OUVIDO.adversario.genericos.some((g) => aFraseNomeia(resto, g)) || natureza.some((g) => aFraseNomeia(resto, g));
     /* o alvo do lado de cá (a companheira, outra pessoa) que a frase DIZ, sem dizer o adversário: é com ele;
        e, nas famílias em que se fala ou se dá a alguém, dito o do lado de cá, é com ele mesmo citando o adversário */
     const alvo = oAlvoDaLeitura(leitura) || (limpo(leitura.companheiro) ? { nome: limpo(leitura.companheiro), id: "" } : null);
-    if (alvo && !eDoOutroLado(e, alvo) && aFraseNomeia(resto, alvo.nome) && (!nomeiaAdv || (A.comQuemSeDirige.includes(familia) && !seDirigeA(resto, [...nomes, rotulo, ...O_OUVIDO.adversario.genericos].filter(Boolean))))) return null;
-    const aponta = nomeiaAdv || aFraseApontaPara(resto, []) || (!!alvo && eDoOutroLado(e, alvo));
+    if (alvo && !eDoOutroLado(e, alvo) && aFraseNomeia(resto, alvo.nome) && (!nomeiaAdv || (A.comQuemSeDirige.includes(familia) && !seDirigeA(resto, [...nomes, rotulo, ...O_OUVIDO.adversario.genericos, ...natureza].filter(Boolean))))) return null;
+    const toks = sem(resto).split(/[^a-z-]+/).filter(Boolean);
+    const retoma = toks.some((w) => A.pronomes.includes(w) || A.encliticos.some((p) => w.endsWith("-" + p)));
+    const aponta = nomeiaAdv || aFraseApontaPara(resto, []) || retoma || (!!alvo && eDoOutroLado(e, alvo));
     if (!aponta) return null;
     const novo = comOSeuJeito(e, { frase, familia, pericia: limpo(T.pericia) });
     if (!novo) return null;

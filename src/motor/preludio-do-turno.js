@@ -150,6 +150,7 @@ import { HORAS_MARCHA_POR_DIA, jornadaSemDestino, linhaDaViagem, progressoDaViag
 import { TOTAL_DE_PASSOS, avancarPlano, envelopeDaQueda, envelopeDaQuedaCedoDemais, envelopeDoAvanco, escolherAlvo, faseDe, garantirVilao, levaForma, linhaDaQueda, linhaDoAvanco as linhaDoVilao, podeAvancar, podeCair } from "../vilao.js";
 import { VINCULO_INICIAL, linhaDoVinculo } from "../vinculos.js";
 import { comSorte } from "../semente.js";
+import { aCompanhiaDe } from "../o-acompanhante.js";
 
 /* OS REFS QUE O PRELÚDIO TOCA — um por campo, como na pauta e no pedido: o
    nome do ref no App, se o save o guarda (o campo é o do save; senão é o do
@@ -648,11 +649,11 @@ export async function oPreludioDoTurno(estado, entrada, portas) {
          dos portões, A GENTE ainda fazia os moradores falarem ao herói. */
       let aqui;
       try {
-        aqui = quemAgeAqui(quemEstaAqui({ npcs: $ref.npcs, cidadeAtual: $ref.cidadeAtual, mapa: $ref.mapa, grupo: p0.grupo || [], masmorra: $ref.masmorra,
+        aqui = quemAgeAqui(quemEstaAqui({ npcs: $ref.npcs, cidadeAtual: $ref.cidadeAtual, mapa: $ref.mapa, grupo: aCompanhiaDe(p0), masmorra: $ref.masmorra,
           jornada: $ref.jornada, lugar: $ref.lugar, lugares: lugaresDaqui(), gente: (daBase && daBase.gente) || [], nomes: { semente: sementeMundo(), genero: generoMundo(), lex: (mundoAtual() || {}).lexico },
           /* identidade · etapa 3: com a chave do Mestre vivo, o homônimo fica (porId) */
           porId: $E.porId === true }));
-      } catch (e) { calou("quem age aqui", e); aqui = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: p0.grupo || [], masmorra: $ref.masmorra }).aqui; }
+      } catch (e) { calou("quem age aqui", e); aqui = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe(p0), masmorra: $ref.masmorra }).aqui; }
       const quantos = aqui.length;
       const confid = $ref.confidencias || [];
       /* identidade · etapa 3: dois de mesmo primeiro nome são ditos pelo rótulo
@@ -2000,7 +2001,7 @@ export async function oPreludioDoTurno(estado, entrada, portas) {
       const cidades = mapa.cidades || [];
       const aqui = cidades.find((c) => c.nome === $ref.cidadeAtual) || null;
       const p0 = fichaViva() || {};
-      const el = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: p0.grupo || [] });
+      const el = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe(p0) });
       /* a vizinha conhecida mais perto, em dias de estrada. Só conta o que
          o jogador JÁ descobriu: um caminho que ele não conhece não é uma
          saída, é névoa. */
@@ -2028,7 +2029,7 @@ export async function oPreludioDoTurno(estado, entrada, portas) {
   const elencoDaOnda = () => {
     try {
       const p0 = fichaViva() || {};
-      const el = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: p0.grupo || [] });
+      const el = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe(p0) });
       const lacos = { rompidos: comLaco($ref.npcs, { rompido: true }) };
       for (const t of TIPOS_DE_LACO) lacos[t.id] = comLaco($ref.npcs, { tipo: t.id, rompido: false });
       /* e os PARES que já existem entre gente do registro: é o que permite
@@ -2044,7 +2045,7 @@ export async function oPreludioDoTurno(estado, entrada, portas) {
     const nEt = Math.max(1, (est.etapas || []).length - 1);
     const v = $ref.nemesis;
     const vivo = v && v.status !== "derrotada";
-    const daqui = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: p0.grupo || [] }).aqui || [];
+    const daqui = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe(p0) }).aqui || [];
     /* ---------------- O HISTORICO E DO SISTEMA (v9.86) ----------------
        Tres formas dependem de haver passado nesta campanha, e ate aqui quem
        decidia se havia era a IA: o `evite` mandava escolher outra forma se

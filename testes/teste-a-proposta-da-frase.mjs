@@ -103,7 +103,9 @@ t("fora dos muros: «fora dos muros, a 40 min a pé»", sA && sA.linhas[0] === "
 const pV = aPropostaDaFrase({ frase: "Parto para Vale Verde", viagem: { destino: "Vale Verde", dias: 1, falta: { diz: "A bolsa não tem comida para a estrada." } } }, BASE);
 t("a estrada: «Partir para Vale Verde», «Partir», «1 dia de estrada» e a falta de comida", !!pV && pV.verbo === "Partir para Vale Verde" && pV.confirmar === "Partir" && J(pV.linhas) === J(["1 dia de estrada", "A bolsa não tem comida para a estrada."]), J(pV));
 const pS = aPropostaDaFrase({ frase: "Sigo pela estrada", seguir: { para: "Vale Verde", minutos: 240, faltam: 1 } }, BASE);
-t("seguir: «Seguir para Vale Verde», 240 min, «faltam 1 avanço na estrada»", !!pS && pS.verbo === "Seguir para Vale Verde" && pS.minutos === 240 && pS.linhas[0] === "faltam 1 avanço na estrada", J(pS));
+/* 03/12 (Pacote L): a asserção dizia «faltam 1 avanço na estrada» — o texto que a 23.ª sessão apontou como
+   erro de concordância. A contagem passa a ser a da tela (falta, plural.js): «falta 1 avanço na estrada». */
+t("seguir: «Seguir para Vale Verde», 240 min, «falta 1 avanço na estrada»", !!pS && pS.verbo === "Seguir para Vale Verde" && pS.minutos === 240 && pS.linhas[0] === "falta 1 avanço na estrada", J(pS));
 const pM = aPropostaDaFrase({ frase: "Vou ao Templo Afogado", masmorra: { nome: "O Templo Afogado", linhas: ["2 h de caminhada"] } }, BASE);
 t("a masmorra: «Ir até o Templo Afogado», com as linhas da porta dela", !!pM && pM.verbo === "Ir até o Templo Afogado" && J(pM.linhas) === J(["2 h de caminhada"]));
 const pN = aPropostaDaFrase({ frase: "Pago um quarto e durmo até de manhã", sono: { tipo: "longo", preco: "8 h · 1 ração e 1 água", retorno: "cura o cansaço" } }, BASE);

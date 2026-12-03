@@ -85,7 +85,11 @@ sec("3. a narração antes da mesa");
   t("a pauta vai pelo canal de um turno que a pauta consome e limpa", p.includes("pautaDeUmTurnoRef.current = juntarNaPautaDeUmTurno(pautaDeUmTurnoRef.current, pa);") && !p.includes("crimeDoTurnoRef") && APP.includes("const pautaDeUmTurnoRef = useRef(null);") && /nucleoCacheRef, pautaDeUmTurnoRef,/.test(APP));
   /* a linha do envio fica a de sempre (o recorte dos envelopes corta por ela): é o
      `qr` do trecho que cede à chamada própria do encontro, antes do envelope */
-  t("a viagem com encontro chama o Mestre agora", APP.includes('if (encontroDaEstrada && !qr.chamadas && quemResponde("encontro").chamadas) qr = quemResponde("encontro");') && APP.includes("    if (qr.chamadas) enviar(textoDaViagem, persV);"));
+  /* MOVIDA (03/12, Pacote L — S14 da 23.ª), E O MOTIVO: pela frase («viajo para…» escrito), o turno da frase já
+     é a chamada; o encontro com chamada própria saía ANTES dele, e a 23.ª leu duas narrações fora de ordem. A
+     intenção é a mesma — o encontro da estrada chama o Mestre agora — e pelo botão continua a chamada dele;
+     pela frase (opcoes.origem === "frase"), vai na nota do turno da frase. */
+  t("a viagem com encontro chama o Mestre agora", APP.includes('if (encontroDaEstrada && !qr.chamadas && quemResponde("encontro").chamadas && !(opcoes && opcoes.origem === "frase")) qr = quemResponde("encontro");') && APP.includes("    if (qr.chamadas) enviar(textoDaViagem, persV);"));
   const s = corpo("seguirOEncontro");
   /* MOVIDAS (V6, 16/11), E O MOTIVO: o F4 (formas.md §1 nº 1) põe o tapete na
      mesa JÁ — eram ~30 s de espera muda entre «Lutar» e o tabuleiro. A descida

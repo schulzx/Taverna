@@ -107,6 +107,7 @@ import { resumoSintoniaPrompt } from "../sintonia.js";
 import { pagaDoFecho } from "../tarefas-antigas.js";
 import { VINCULO_INICIAL, linhaDoVinculo } from "../vinculos.js";
 import { comSorte } from "../semente.js";
+import { aCompanhiaDe } from "../o-acompanhante.js";
 
 /* OS REFS QUE OS ÓRGÃOS DO DEPOIS TOCAM — um por campo, como no prelúdio:
    o nome do ref no App, se o save o guarda (o campo é o do save; senão é o
@@ -366,7 +367,7 @@ export function osOrgaosDoDepois(estado, portas) {
   const pessoasDaCena = () => {
     try {
       const p0 = fichaViva() || $render.personagem || {};
-      const { aqui } = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: p0.grupo || [], masmorra: $ref.masmorra });
+      const { aqui } = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe(p0), masmorra: $ref.masmorra });
       const quantos = aqui.length;
       const daBase = oQueExisteAqui(sementeMundo(), $ref.mapa, $ref.cidadeAtual, $ref.baseMundo, generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico);
       const confid = $ref.confidencias || [];

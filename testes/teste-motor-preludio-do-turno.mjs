@@ -152,7 +152,14 @@ sec("4. A cadeia: o prelúdio e o pedido, encadeados, dão o pedido à rede dos 
     const pedacos = (t) => t.split(/\n| • | · /).map((x) => x.trim()).filter(Boolean);
     const soTiraPedacos = (a, b) => { const B = new Set(b); return a.every((x) => B.has(x) || b.some((y) => y.length > x.length && soTira(palavras(x), palavras(y)))); };
     const soALuta = !cena && !soAIda && !soOsSuprimentos && /TERRENO DA LUTA/.test(msgs(C[i])) && sys(C[i]) === sys(r) && msgs(C[i]).length < msgs(r).length && soTiraPedacos(pedacos(msgs(C[i])), pedacos(msgs(r)));
-    if (cena || soAIda || soOsSuprimentos || soALuta) daCenaC.push(i); else orfaosC.push(i);
+    /* 03/12 (Pacote L, S16), E O MOTIVO: quem anda comigo sai de uma fonte só (o-acompanhante.js#aCompanhiaDe),
+       que lê o grupo torto ({ torto: true }) como ninguém — antes quemAndaComigo estourava nele e o
+       calou("EM CENA · quem anda comigo") soava. Nos casos de ficha torta (e só neles) essa porta cala; o resto
+       da cadeia (a rede, a saída, os refs, as outras portas, o erro) é o do recorte. */
+    const gT = CASOS[i] && CASOS[i].estado && CASOS[i].estado.personagem && CASOS[i].estado.personagem.grupo;
+    const soOGrupoTorto = gT != null && !Array.isArray(gT) && C[i].portasSemGrupoTorto === r.portasSemGrupoTorto
+      && Object.keys({ ...C[i], ...r }).filter((k) => JSON.stringify(C[i][k]) !== JSON.stringify(r[k])).every((k) => ["portas", "nPortas", "portasSemNomes", "portasSemGrupoTorto", "refs"].includes(k)) && C[i].refsSemNomes === r.refsSemNomes;
+    if (cena || soAIda || soOsSuprimentos || soALuta || soOGrupoTorto) daCenaC.push(i); else orfaosC.push(i);
   });
   const iguais = N_PRELUDIO - falham.length + daCenaC.length;
   console.log(`      a cadeia: ${N_PRELUDIO - falham.length} à régua de sempre, ${daCenaC.length} pela cena, ${orfaosC.length} sem causa`);

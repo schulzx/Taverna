@@ -1,0 +1,17 @@
+{
+ "nota": "03/12 (o lote da 21.ª sessão, Pacote L — quem acompanha anda junto; o-acompanhante.js#aCompanhiaDe, motor/a-porta-do-lugar.js, motor/o-balanco-do-turno.js): frases NOVAS, escritas para estes estados e não copiadas de sessão nenhuma. A classe: quem acompanha está onde o herói está, para todo leitor (o balanço não diz «não está aqui», o paradeiro não a põe na casa que ficou para trás), a meia-volta dita sem ser o verbo da oração vira o cartão, e a frase de dois pedidos diz o que o cartão não faz. Dois estados: «monte» (o save real do fim da 23.ª, campanha B: Monte das Velas, Hilda a acompanhar, o registo dela ainda em Casa clara) e «escolta» (de «monte», a estrada para Forte clara com 240 de 480 min andados e a Hilda na ficha; feito por fazer-estado-escolta.mjs).",
+ "frases": [
+  { "id": "ES01", "estado": "monte", "frase": "Hilda, fique de olho na praça por um instante", "tipo": ["nada", "nega"], "ficha": {}, "semPauta": ["Hilda Punho-de-Pedra não está aqui", "nada do que eu disse ou fiz chegou a Hilda"] },
+  { "id": "ES02", "estado": "monte", "frase": "Pergunto à Hilda se ela já esteve em Monte das Velas antes", "tipo": ["nada", "nega"], "ficha": {}, "semPauta": ["Hilda Punho-de-Pedra não está aqui", "em O Monge Mudo, em Casa clara"] },
+  { "id": "ES03", "estado": "monte", "frase": "Onde está a Hilda agora?", "tipo": ["nada", "nega", "pergunta"], "ficha": {}, "semPauta": ["Hilda Punho-de-Pedra: pelo que sei", "Hilda Punho-de-Pedra não está aqui"] },
+  { "id": "ES04", "estado": "monte", "frase": "viajo para Casa clara", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Partir para Casa clara"], "naoDiz": ["não vem com você"], "semIA": true },
+  { "id": "ES05", "estado": "monte", "frase": "compro um pão e partimos para Casa clara", "tipo": ["cartao", "viagem"], "ficha": null, "linhas": ["partimos para Casa clara» fica para depois"] },
+  { "id": "ES06", "estado": "escolta", "frase": "Hilda, está tudo bem com você? A estrada está pesada", "tipo": ["nada", "nega"], "ficha": {}, "semPauta": ["Hilda Punho-de-Pedra não está aqui", "Hilda Punho-de-Pedra não veio comigo"] },
+  { "id": "ES07", "estado": "escolta", "frase": "Pergunto à Hilda se ela conhece algum atalho por aqui", "tipo": ["nada", "nega"], "ficha": {}, "semPauta": ["Hilda Punho-de-Pedra não está aqui", "em O Monge Mudo, em Casa clara"] },
+  { "id": "ES08", "estado": "escolta", "frase": "Acho melhor a gente voltar para buscar mantimentos", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Voltar para Monte das Velas"], "semIA": true },
+  { "id": "ES09", "estado": "escolta", "frase": "Voltemos para avisá-los do que vimos", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Voltar para Monte das Velas"], "semIA": true },
+  { "id": "ES10", "estado": "escolta", "frase": "Halvard volta para perto da fogueira e eu fico de guarda", "tipo": ["nada", "nega", "dado"], "ficha": {}, "naoDiz": ["Voltar para Monte das Velas"] },
+  { "id": "ES11", "estado": "escolta", "frase": "Seguimos para Forte clara", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Seguir para Forte clara"], "naoDiz": ["faltam 1 avanço"], "semIA": true },
+  { "id": "ES12", "estado": "escolta", "frase": "não vamos voltar agora, seguimos com cuidado", "tipo": ["viagem", "nada"], "ficha": {}, "naoDiz": ["Voltar para Monte das Velas"] }
+ ]
+}
