@@ -160,7 +160,11 @@ sec("4. fora da masmorra, nada muda");
   /* as portas: TODAS as combinações das bandeiras que a etapa toca, com
      emMasmorra falso — as portas abertas são as de antes. A regra de antes
      do ermo, escrita aqui como era em HEAD v9.357. */
-  const ERMO_DE_ANTES = (c) => !c.emCidade || !!c.emViagem;
+  /* MOVIDA em 03/12 (Pacote J, R6 da 22.ª — o teto do pedido): na luta, o ermo inteiro (CELULAS_PROMPT) deu
+     lugar à sua linha de luta (a porta ermoNaLuta: só o veto de não fundar povoado). A regra de antes ganha o
+     «fora da luta»; e a porta nova, na luta, abre exatamente onde o ermo abria — a soma das duas é a de HEAD. */
+  const ERMO_DE_ANTES = (c) => !c.emCombate && (!c.emCidade || !!c.emViagem);
+  const NA_LUTA_DE_ANTES = (c) => !!c.emCombate && (!c.emCidade || !!c.emViagem);
   const BAND = ["emCidade", "emViagem", "emCombate", "temMercado", "dentroDeUmLocal", "temChao"];
   let combos = 0, iguais = 0, ermoIgual = 0;
   for (let k = 0; k < 1 << BAND.length; k++) {
@@ -169,7 +173,7 @@ sec("4. fora da masmorra, nada muda");
       const c = emM === undefined ? cena : { ...cena, emMasmorra: emM };
       combos++;
       if (JSON.stringify(portasAbertas(S.cenaNaMasmorra(c))) === JSON.stringify(portasAbertas(c))) iguais++;
-      if (portasAbertas(c).ermo === ERMO_DE_ANTES(c)) ermoIgual++;
+      if (portasAbertas(c).ermo === ERMO_DE_ANTES(c) && portasAbertas(c).ermoNaLuta === NA_LUTA_DE_ANTES(c)) ermoIgual++;
     }
   }
   t(`as portas, ${combos} combinações fora da masmorra: as mesmas com e sem a etapa`, iguais === combos);
@@ -369,7 +373,9 @@ sec("8. a fiação no App e no system (por texto)");
   t("a cena do system passa por cenaNaMasmorra (num try que devolve a cena crua)", /try \{ return cenaNaMasmorra\(cena\); \} catch \(e\) \{ calou\("cenaNaMasmorra", e\); return cena; \}/.test(app));
   // retirada (trilha A, 29/10): «a ficha entra na seção MASMORRA da pauta, num try» — a pauta do turno mudou-se para src/motor/pauta-do-turno.js (aPautaDoTurno), e o App já não tem este texto; é a mesma pauta à letra, provada byte a byte contra o recorte do App em teste-motor-pauta-do-turno.mjs (275 casos), e o texto do motor não se lê (teste-assercoes-de-texto).
   // retirada (trilha A, 29/10): «o horizonte é a quarta ficha da mesa (e o sinal do oráculo a lê)» — a pauta do turno mudou-se para src/motor/pauta-do-turno.js (aPautaDoTurno), e o App já não tem este texto; é a mesma pauta à letra, provada byte a byte contra o recorte do App em teste-motor-pauta-do-turno.mjs (275 casos), e o texto do motor não se lê (teste-assercoes-de-texto).
-  t("a porta do ermo, no system, não abre lá dentro", /\{ id: "ermo", quando: \(c\) => !c\.emMasmorra && \(!c\.emCidade \|\| !!c\.emViagem\)/.test(pr));
+  /* MOVIDA em 03/12 (Pacote J): a porta do ermo ganhou o «!c.emCombate» (a luta tem a porta ermoNaLuta); o
+     que se guarda é o mesmo — nenhuma das duas abre lá dentro. */
+  t("a porta do ermo, no system, não abre lá dentro", /\{ id: "ermo", quando: \(c\) => !c\.emMasmorra && !c\.emCombate && \(!c\.emCidade \|\| !!c\.emViagem\)/.test(pr) && /\{ id: "ermoNaLuta", quando: \(c\) => !c\.emMasmorra && /.test(pr));
 }
 
 console.log(`\nmasmorra sem a cidade (MM17 C2): ${ok} passaram, ${mal} falharam`);

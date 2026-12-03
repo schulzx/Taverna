@@ -645,12 +645,42 @@ export function temRegraPropria(pers) {
   return habs.some((h) => !!(guardaDe(h) || formaDe(h) || limiarDe(h) || pressaDe(h) || ignoraDoGolpe(h) || reerguerDe(h) || metamagiaDe(h) || ehReescrever(h) || poderDe(h)));
 }
 
-export const HABILIDADES_PROMPT = `HABILIDADES DE REGRA PRÓPRIA (v9.54 — o sistema resolve, você narra):
-- IGNORAR: alguns golpes atravessam o que normalmente protege — a armadura do alvo, ou a cobertura e a distância. O sistema já rolou assim; narre a passagem e não descreva o alvo se defendendo com aquilo que o golpe atravessou.
-- PRESSA: algumas habilidades dão DUAS ações por rodada durante alguns turnos. Quem declara as duas sou eu — narre a velocidade e espere; não aja no meu lugar.
-- GUARDA: algumas habilidades erguem uma defesa que dura alguns turnos. O sistema soma o número à minha defesa e conta o prazo — narre o corpo que mudou e os golpes que resvalam, sem inventar valor nem estender a duração.
-- METAMAGIA arma a PRÓXIMA magia (mais alcance, ou um segundo alvo) e o sistema a consome sozinho quando ela sai. Você não escolhe qual magia recebe o efeito nem o aplica duas vezes.
-- FORMAS (animal, ancestral) trocam o CORPO do herói: outro fôlego, outro golpe, e — na forma animal — nenhuma conjuração e nenhuma fala articulada. Trate-o como a criatura enquanto durar, inclusive no que ele deixa de conseguir fazer. O prazo é do sistema; não o devolva ao corpo antigo por conta própria.
-- REERGUER põe um aliado caído de pé com uma fração do PV. O número já está aplicado: narre o retorno, não o milagre genérico.
-- REESCREVER O INSTANTE desfaz o dano da última rodada no corpo do herói — e só isso. Os inimigos lembram do que fizeram, o mundo não volta atrás, e nada mais é desfeito.
-- LIMIAR: algumas habilidades cobram o ESTADO do alvo — abaixo de uma fração dos PV, o dano dobra ou o inimigo simplesmente CAI, sem rolagem. Quem mede o PV e decide quem tomba é o sistema, e o envelope traz os nomes prontos. Narre a queda de quem o sistema derrubou e NÃO derrube mais ninguém: quem não estava fraco o bastante continua de pé, mesmo que a cena peça o contrário.`;
+/* 03/12 (Pacote J, R6 da 22.ª): A REGRA QUE A FICHA TEM. O bloco explicava
+   as oito famílias a todo herói que tivesse UMA delas: o Druida da 22.ª, com
+   as formas, levava pressa, metamagia, reescrever e limiar — 1,5 mil
+   caracteres de regra sobre poderes que ninguém na mesa tem, na luta, que é
+   a cena mais cara. Cada linha passa a ser da família dela (`tem`), e o
+   bloco leva só as famílias que a ficha do herói ou do grupo tem
+   (`regrasPropriasDe`). Sem a lista (quem monta o prompt fora de um turno),
+   o bloco inteiro — HABILIDADES_PROMPT continua a ser ele, letra por letra. */
+export const CABECA_DA_REGRA_PROPRIA = "HABILIDADES DE REGRA PRÓPRIA (v9.54 — o sistema resolve, você narra):";
+export const LINHAS_DA_REGRA_PROPRIA = Object.freeze([
+  Object.freeze({ id: "ignorar", tem: (h) => !!ignoraDoGolpe(h), linha: "- IGNORAR: alguns golpes atravessam o que normalmente protege — a armadura do alvo, ou a cobertura e a distância. O sistema já rolou assim; narre a passagem e não descreva o alvo se defendendo com aquilo que o golpe atravessou." }),
+  Object.freeze({ id: "pressa", tem: (h) => !!pressaDe(h), linha: "- PRESSA: algumas habilidades dão DUAS ações por rodada durante alguns turnos. Quem declara as duas sou eu — narre a velocidade e espere; não aja no meu lugar." }),
+  Object.freeze({ id: "guarda", tem: (h) => !!guardaDe(h), linha: "- GUARDA: algumas habilidades erguem uma defesa que dura alguns turnos. O sistema soma o número à minha defesa e conta o prazo — narre o corpo que mudou e os golpes que resvalam, sem inventar valor nem estender a duração." }),
+  Object.freeze({ id: "metamagia", tem: (h) => !!metamagiaDe(h), linha: "- METAMAGIA arma a PRÓXIMA magia (mais alcance, ou um segundo alvo) e o sistema a consome sozinho quando ela sai. Você não escolhe qual magia recebe o efeito nem o aplica duas vezes." }),
+  Object.freeze({ id: "forma", tem: (h) => !!formaDe(h), linha: "- FORMAS (animal, ancestral) trocam o CORPO do herói: outro fôlego, outro golpe, e — na forma animal — nenhuma conjuração e nenhuma fala articulada. Trate-o como a criatura enquanto durar, inclusive no que ele deixa de conseguir fazer. O prazo é do sistema; não o devolva ao corpo antigo por conta própria." }),
+  Object.freeze({ id: "reerguer", tem: (h) => !!reerguerDe(h), linha: "- REERGUER põe um aliado caído de pé com uma fração do PV. O número já está aplicado: narre o retorno, não o milagre genérico." }),
+  Object.freeze({ id: "reescrever", tem: (h) => !!ehReescrever(h), linha: "- REESCREVER O INSTANTE desfaz o dano da última rodada no corpo do herói — e só isso. Os inimigos lembram do que fizeram, o mundo não volta atrás, e nada mais é desfeito." }),
+  Object.freeze({ id: "limiar", tem: (h) => !!limiarDe(h), linha: "- LIMIAR: algumas habilidades cobram o ESTADO do alvo — abaixo de uma fração dos PV, o dano dobra ou o inimigo simplesmente CAI, sem rolagem. Quem mede o PV e decide quem tomba é o sistema, e o envelope traz os nomes prontos. Narre a queda de quem o sistema derrubou e NÃO derrube mais ninguém: quem não estava fraco o bastante continua de pé, mesmo que a cena peça o contrário." }),
+]);
+
+export const HABILIDADES_PROMPT = [CABECA_DA_REGRA_PROPRIA, ...LINHAS_DA_REGRA_PROPRIA.map((l) => l.linha)].join("\n");
+
+/* As famílias de regra própria que estas fichas têm (o herói e quem anda
+   com ele), na ordem da tabela. O poder de classe não tem linha aqui: ele
+   abre a porta (`temRegraPropria`) e o bloco dele mora noutro lado. */
+export function regrasPropriasDe(fichas) {
+  const habs = (Array.isArray(fichas) ? fichas : [fichas]).flatMap((f) => (f && typeof f === "object" && Array.isArray(f.habilidades) ? f.habilidades : []));
+  return LINHAS_DA_REGRA_PROPRIA.filter((l) => habs.some((h) => { try { return h && l.tem(h); } catch { return false; } })).map((l) => l.id);
+}
+
+/* O bloco para esta lista de famílias. `ids` não é lista (fora de um
+   turno): o bloco inteiro. Lista sem nenhuma família que a tabela conheça
+   (só o poder de classe): o bloco inteiro também — regra pela metade é pior
+   do que regra a mais. */
+export function habilidadesDaFicha(ids) {
+  if (!Array.isArray(ids)) return HABILIDADES_PROMPT;
+  const linhas = LINHAS_DA_REGRA_PROPRIA.filter((l) => ids.includes(l.id)).map((l) => l.linha);
+  return linhas.length ? [CABECA_DA_REGRA_PROPRIA, ...linhas].join("\n") : HABILIDADES_PROMPT;
+}

@@ -147,7 +147,7 @@ const TETO = {
   "src/batidas.js": 9,
   "src/fichas.js": 9,
   "src/acampamento.js": 8,
-  "src/encontro-na-estrada.js": 8,
+  "src/encontro-na-estrada.js": 5,
   "src/motor/envelopes-do-turno.js": 8,
   "src/abertura.js": 4, /* 22/11 (a décima segunda sessão): as tabelas da abertura em PT-BR */
   "src/boatos.js": 7,

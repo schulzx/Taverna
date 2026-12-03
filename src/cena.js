@@ -376,6 +376,18 @@ function comTeto(itens, teto, texto, protegido = () => false) {
 export const LUGAR_NAO_E_CENA = {
   fecho: " — e mais ninguém do registro",
   naCidade: "- NA CIDADE (vivem em {cidade}; NÃO estão nesta cena — só entram se o jogador os procurar ou a cena os chamar): ",
+  /* 03/12 (Pacote J, 22.ª sessão): NA ESTRADA o registo ainda guarda a
+     cidade de partida, e o bloco dizia «PRESENTES em Rio valente: … Wystan
+     (vive em Rio valente)» com o herói a meio do trecho — um paradeiro que o
+     próprio sistema afirmava e era falso, e a cidade inteira listada em NA
+     CIDADE, convidando a praça para a vala. Na estrada, PRESENTES é o
+     trecho, e só quem anda com o herói ou quem a cena já pôs ali (o mercador
+     da carroça, o capanga citado); quem vive na cidade de partida ficou nela. */
+  naEstrada: "na estrada ({trecho})",
+  /* e NA LUTA (onde for) a linha NA CIDADE cala: ela diz quem pode ser
+     CHAMADO, e no meio de um golpe ninguém é chamado — a lista de PRESENTES
+     fecha («e mais ninguém do registro») e é ela o veto. Volta ao fim da luta. */
+  calaNaLuta: true,
   /* o prédio com menos letras do que isto casaria com pedaço de qualquer
      `local`; e o prédio que é a própria cidade não é prédio */
   lugarMinimo: 4,
@@ -389,7 +401,7 @@ const encherCidade = (s, cidade) => s.replace("{cidade}", String(cidade || "").t
    (as PESSOAS CONHECIDAS com o lugar, o LONGE e o veto), e às vezes com dois
    tempos diferentes ("a 1 dia" aqui, "a 4 h" na pauta). O veto fica, que
    vetos nunca saem; o LONGE fica com quem a pauta não disse. */
-export function resumoCenaPrompt(npcs, cidadeAtual, mapa, { comGrupo = [], confidencias = [], emCena = [], elenco = [], missao = [], vistos = null, masmorra = null, naPauta = [], lugar = null } = {}) {
+export function resumoCenaPrompt(npcs, cidadeAtual, mapa, { comGrupo = [], confidencias = [], emCena = [], elenco = [], missao = [], vistos = null, masmorra = null, naPauta = [], lugar = null, estrada = null, luta = false } = {}) {
   /* MM14 · 9: numa masmorra aberta, PRESENTES é a masmorra, e a gente da
      cidade vai para o LONGE, com o mesmo teto dele (o pior caso não sobe) */
   const mm = masmorraAberta(masmorra);
@@ -418,9 +430,10 @@ export function resumoCenaPrompt(npcs, cidadeAtual, mapa, { comGrupo = [], confi
   const P = LUGAR_NAO_E_CENA;
   const lugares = (Array.isArray(lugar) ? lugar : [lugar]).map((x) => norm(String(x || "")).replace(/^(o|a|os|as) /, "").trim()).filter((x) => x.length >= P.lugarMinimo && x !== norm(String(cidadeAtual || "")).trim());
   const noPredio = (n) => { const l = norm(n.local || ""); return lugares.some((x) => l.includes(x)); };
-  const naMesa = (n) => !!mm || protegido(n) || noPredio(n);
+  const trecho = !mm && typeof estrada === "string" && estrada.trim() ? estrada.trim() : "";
+  const naMesa = (n) => !!mm || protegido(n) || (!trecho && noPredio(n));
   const ta = comTeto(aqui.filter(naMesa), { ...TETO_DO_QUEM.aqui, chars: TETO_DO_QUEM.aqui.chars - P.fecho.length }, (n) => `${n.nome} (${n.motivo})`, protegido);
-  const daCidade = aqui.filter((n) => !naMesa(n));
+  const daCidade = trecho || (luta === true && P.calaNaLuta) ? [] : aqui.filter((n) => !naMesa(n));
   const gastoAqui = ta.linhas.reduce((a, l) => a + l.length + 3, 0);
   const cabeca = encherCidade(P.naCidade, cidadeAtual);
   const tc = daCidade.length
@@ -436,7 +449,7 @@ export function resumoCenaPrompt(npcs, cidadeAtual, mapa, { comGrupo = [], confi
     ? segredos.map((c) => `"${c.assunto}" — sabem disso: ${c.ouvintes.join(", ")}`).join(" · ")
     : "";
   return `QUEM ESTÁ EM CENA (do sistema — obedeça):
-- PRESENTES em ${mm || cidadeAtual || "onde estou"}: ${linhaAqui}.
+- PRESENTES ${trecho ? P.naEstrada.replace("{trecho}", trecho) : `em ${mm || cidadeAtual || "onde estou"}`}: ${linhaAqui}.
 ${linhaCidade}${linhaLonge ? `- LONGE (NÃO podem aparecer nesta cena; no máximo mandam carta ou recado, e mesmo assim só se fizer sentido): ${linhaLonge}.\n` : ""}${linhaSegredo ? `- O QUE FOI DITO EM PARTICULAR (só estas pessoas sabem — ninguém mais pode mencionar, nem de leve): ${linhaSegredo}.\n` : ""}`;
 }
 

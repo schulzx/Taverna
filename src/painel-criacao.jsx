@@ -25,6 +25,7 @@ import { MesaDaNoite, MarcaDaCasa, BotaoDaMesa, Vinculo, CartaDoHeroi, GlifoDaMe
 import {
   sortearMesa, trocarNoHeroi, trocarNoMundo, outroNome, vizinho, noSexo, racasDaCriacao, generosDaCriacao, espinhasDaCriacao, generoPorId,
   ajustarPonto, razaoDoPonto, porOsQueFaltam, pontosRestantes, atributosComRaca, antecedenteDaMesa, razaoDeNaoComecar, POR_PONTO, conceitoDoSistema, textoNoSexo,
+  ROTULOS_DA_FICHA,
 } from "./criacao-da-mesa.js";
 
 const ROTULO = { ...letraDaMesa("rotulo"), textTransform: "uppercase", letterSpacing: ".1em" };
@@ -111,7 +112,7 @@ function Sorteio({ mesa, telefone, ir, aoComecar, aoSortearDeNovo, aoOutroNome }
             {!telefone ? (
               <>
                 <div style={FIO} />
-                <BlocoDaFicha rotulo="Do que é feita" aoTrocar={() => ir("atributos")}>
+                <BlocoDaFicha rotulo={textoNoSexo(ROTULOS_DA_FICHA.doQueEFeito, h.sexo)} aoTrocar={() => ir("atributos")}>
                   <div style={{ display: "flex", gap: 12, marginTop: 4 }}>{ATRIBUTOS.map((a) => <DiscoDeAtributo key={a.id} valor={finais[a.id]} nome={a.nome} />)}</div>
                 </BlocoDaFicha>
               </>
@@ -199,7 +200,7 @@ function HeroiEmCartas({ mesa, telefone, mudar, aoOutroNome, ir }) {
             </div>
           ) : null}
         </div>
-        <PeDaEscolha telefone={telefone} secundario="Do que é feita" aoSecundario={() => ir("atributos")} aoPronto={() => ir("sorteio")} />
+        <PeDaEscolha telefone={telefone} secundario={textoNoSexo(ROTULOS_DA_FICHA.doQueEFeito, h.sexo)} aoSecundario={() => ir("atributos")} aoPronto={() => ir("sorteio")} />
       </div>
     </div>
   );
@@ -234,7 +235,7 @@ function PecaDeAtributo({ atributo, valor, pontos, aoMudar, deitada }) {
   );
 }
 
-/* 5b · DO QUE É FEITA: os atributos, o antecedente, o conceito */
+/* 5b · DO QUE É FEITO(A): os atributos, o antecedente, o conceito — o rótulo no sexo do herói (ROTULOS_DA_FICHA) */
 function Atributos({ mesa, telefone, mudar, mudarPontos, ir, aoConceitoDoMestre }) {
   const h = mesa.heroi;
   const finais = atributosComRaca(h.pontos, h.raca);
@@ -262,7 +263,7 @@ function Atributos({ mesa, telefone, mudar, mudarPontos, ir, aoConceitoDoMestre 
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 16, alignItems: "center" }}>
           <div>
-            <h2 style={{ ...letraDaMesa("tituloObjeto"), color: T.ink, margin: 0, textTransform: "uppercase" }}>Do que é feita</h2>
+            <h2 style={{ ...letraDaMesa("tituloObjeto"), color: T.ink, margin: 0, textTransform: "uppercase" }}>{textoNoSexo(ROTULOS_DA_FICHA.doQueEFeito, h.sexo)}</h2>
             <p style={{ ...letraDaMesa("notaDoMestre"), color: T.inkMeio, margin: "4px 0 0" }}>Seis pontos para pôr; nenhum atributo passa de +3 na criação. O bônus da raça já está somado.</p>
           </div>
           <div aria-live="polite" style={{ display: "flex", alignItems: "center", gap: 10, minWidth: telefone ? "100%" : PECA_DE_ATRIBUTO.bandeja.largura, height: PECA_DE_ATRIBUTO.bandeja.altura, padding: "0 14px", boxSizing: "border-box", borderRadius: PECA_DE_ATRIBUTO.bandeja.raio, background: T.couro, border: `1px solid ${T.latao}` }}>

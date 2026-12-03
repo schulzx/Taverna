@@ -251,7 +251,12 @@ sec("§3 o campo aberto é verdade: «Do seu jeito»");
   const negociar = escolhasDoEncontro(OGRO, {}).find((x) => x.id === "negociar");
   const subir = (cd) => { const i = DIFICULDADES.findIndex((d, k) => cd >= d.dc && (!DIFICULDADES[k + 1] || cd < DIFICULDADES[k + 1].dc)); return Math.max(cd + 1, DIFICULDADES[Math.min(DIFICULDADES.length - 1, i + 1)].dc); };
   t("a dificuldade: a da escolha mais perto da família (Falar), um degrau acima", sj.seuJeito.perto === "negociar" && sj.seuJeito.cd === subir(negociar.cd) && sj.seuJeito.cd > negociar.cd, J({ sj: sj.seuJeito, neg: negociar.cd }));
-  t("a perícia: a da família (trocar → Persuasão), ou a que o catálogo leu", sj.seuJeito.pericia === "persuasao" && M.comOSeuJeito(OGRO, { frase: "x", familia: "agir", pericia: "intimidacao" }).seuJeito.pericia === "intimidacao" && M.comOSeuJeito(OGRO, { frase: "x", familia: "agir", pericia: "nada-disso" }).seuJeito.pericia === "atletismo");
+  /* MOVIDA em 03/12 (Pacote J, 22.ª sessão): a família «agir» caía em Atletismo, e a 22.ª viu «imito o pio de um
+     pássaro ferido» rolar Atletismo. A perícia sai agora do GESTO da frase (O_GESTO_DO_SEU_JEITO,
+     encontro-na-estrada.js); sem gesto, o catálogo; sem catálogo, a família — e «agir» sem gesto é Sobrevivência.
+     O que esta asserção guarda continua: a família e o catálogo, nessa ordem, quando a frase não diz gesto («x»).
+     Os 22 casos e os pares do gesto estão em teste-o-teto-e-os-miudos.mjs (M2). */
+  t("a perícia: a da família (trocar → Persuasão), ou a que o catálogo leu", sj.seuJeito.pericia === "persuasao" && M.comOSeuJeito(OGRO, { frase: "x", familia: "agir", pericia: "intimidacao" }).seuJeito.pericia === "intimidacao" && M.comOSeuJeito(OGRO, { frase: "x", familia: "agir", pericia: "nada-disso" }).seuJeito.pericia === "sobrevivencia");
   const ganhou = M.resolverEscolha(sj, "doSeuJeito", { d20: 20, bonus: BONUS });
   const perdeu = M.resolverEscolha(sj, "doSeuJeito", { d20: 1, bonus: BONUS });
   t("sucesso: o melhor desfecho sem luta; falha: a da escolha mais perto (no confronto, luta)", ganhou.desfecho.id === "doSeuJeito" && !ganhou.desfecho.luta && perdeu.desfecho.id === "palavraQuebrada" && perdeu.desfecho.luta);

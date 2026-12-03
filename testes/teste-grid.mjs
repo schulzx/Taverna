@@ -9,7 +9,7 @@ import {
   detectarAlcanceImpossivel, notaAlcanceImpossivel, METROS_PARA_MORDER, DESLOCAMENTO_PADRAO,
   ESPECIES, QUALIFICADORES, ESCADA, degrauDeTamanho,
   PASSO_NA_RODADA, passoQueResta, podeDarUmPasso, passoAposAndar,
-  ABERTURA_DA_LUTA, situacaoDaAbertura,
+  ABERTURA_DA_LUTA, situacaoDaAbertura, GRID_PROMPT,
 } from "../src/grid.js";
 import {
   deslocamentoDe, passoEfetivo, velocidadeDaRaca, deslocamentoDeCriatura,
@@ -275,9 +275,16 @@ sec("13. os textos não vazam número nem jargão");
   t("o mapa não traz coordenada", !/\d+,\d+/.test(mapa));
   t("o grandão vem marcado como grande", /grande/i.test(mapa));
   const prompt = resumoGridPrompt(campo, oc);
-  t("o prompt proíbe a palavra quadrado", /nunca a palavra quadrado/.test(prompt));
-  t("o prompt proíbe a palavra grid", /nunca a palavra grid/.test(prompt));
-  t("o prompt manda usar nome de lugar", /NOMES dos lugares/.test(prompt));
+  /* MOVIDAS em 03/12 (Pacote J, R6 da 22.ª): o TERRENO DA LUTA repetia, em
+     parágrafo próprio, a terceira linha do TERRENO E POSIÇÃO (GRID_PROMPT), e
+     os dois só sobem juntos, na luta. O parágrafo saiu do resumo; a regra
+     continua no pedido, dita uma vez, e é lá que estas três a procuram agora.
+     O que guardam é o mesmo: o Narrador não cita quadrado nem grade, e usa o
+     nome do lugar. O resumo guarda só o FATO (a linha abaixo). */
+  t("o prompt proíbe a palavra quadrado", /sem citar quadrado/.test(GRID_PROMPT));
+  t("o prompt proíbe a palavra grid", /grade/.test(GRID_PROMPT));
+  t("o prompt manda usar nome de lugar", /nomes dos lugares/.test(GRID_PROMPT));
+  t("o resumo diz que as posições são FATO", prompt.includes(ROTULOS_DO_TABULEIRO.fato));
 }
 
 sec("14. deslocamento por raça — os números do 5e");

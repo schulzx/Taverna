@@ -41,7 +41,7 @@ import { sortearMesa, mundoDaMesa, nomeDaCampanhaDaMesa, escolhasDaMesa } from "
 import { montarFicha } from "../src/ficha-da-criacao.js";
 import { aFichaAberta, comACidadePisada } from "../src/abrir-o-save.js";
 import { lexicoDoMundo } from "../src/lexico-do-mundo.js";
-import { moldePorId } from "../src/moldes.js";
+import { moldePorId, moldesDoGenero } from "../src/moldes.js";
 import { mapaDaCriacao, mapaDaCampanhaNova, espinhaNaRegiao } from "../src/regiao.js";
 import { gerarGeografia, descobrirCidade } from "../src/geografia.js";
 import { readFileSync } from "node:fs";
@@ -275,7 +275,11 @@ sec(`§4 cada passo de cada quest que o esqueleto abre tem caminho do sistema ($
   for (const [k, ss] of Object.entries(mentiras)) console.log(`      o rumo mente: ${k} (${ss.length}) ex.: ${ss.slice(0, 2).join(" ")}`);
   for (const [k, ss] of Object.entries(tems)) console.log(`      só a IA põe o item na bolsa (tem): ${k} (${ss.length})`);
   t("as campanhas nascem (nenhuma estoura)", !mundos.some((c) => c.erro), mundos.filter((c) => c.erro).slice(0, 2).map((c) => c.s + " " + c.erro).join(" | "));
-  t("os quatro moldes", moldes.length === 4, moldes.join(","));
+  /* MOVIDA em 03/12 (Pacote J, miúdo 5 da 22.ª): o estelar (ficção científica) já não sai numa mesa de
+     «Fantasia medieval» — era o defeito (moldes.js#moldesDoGenero). A mesa nova é sempre fantasia; saem os
+     moldes dela, todos, e só eles. A catraca (toda quest de todo molde sorteado fecha) continua. */
+  const daFantasia = moldesDoGenero("Fantasia medieval").map((m) => m.id).sort();
+  t("os moldes do gênero, todos e só eles", JSON.stringify(moldes) === JSON.stringify(daFantasia), moldes.join(","));
   t("nenhum passo sem caminho do sistema (fora o `tem`, listado)", Object.keys(faltas).length === 0, Object.keys(faltas).slice(0, 6).join(" | "));
   t("nenhum rumo «Ir até» um sítio de outra cidade", Object.keys(mentiras).length === 0, Object.keys(mentiras).slice(0, 4).join(" | "));
 }

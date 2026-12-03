@@ -9,6 +9,11 @@ import { gerarGeografia } from "../src/geografia.js";
 import { moldePorId, MOLDES } from "../src/moldes.js";
 import { temRegraPropria } from "../src/habilidades.js";
 import { CLASSES } from "../src/classes.js";
+import { OFERTAS_PROMPT } from "../src/ofertas.js";
+import { MAGIAS_PROMPT } from "../src/magias.js";
+import { VIAGEM_PROMPT } from "../src/viagem.js";
+import { PROFISSOES_PROMPT } from "../src/profissoes.js";
+import { RESOLVER_PROMPT } from "../src/resolver.js";
 
 let ok = 0, mal = 0;
 const t = (nome, cond) => { if (cond) { ok++; console.log("  ok  " + nome); } else { mal++; console.log("  XX  " + nome); } };
@@ -63,7 +68,13 @@ sec("1. o prompt encolhe conforme a cena");
      mesma régua — dentro de uma luta não abrem. Entram no par pelo mesmo
      motivo das mães; o texto deles continua a ser descontado pelo bloco
      fora-da-luta (que ainda vai de "TURNO DO MUNDO" a "- DIPLOMACIA:"). */
-  const SE_EXCLUEM = ["descanso", "porte", "foraDaLuta", "ermo", "governo", "fimDoAcampamento"];
+  /* MOVIDA em 03/12 (Pacote J, R6 da 22.ª — o teto do pedido): mais seis portas entram no par, pela régua do
+     descanso. Na luta não se lê o MURAL (mural), não se prepara magia (preparo), não se viaja (viagem) nem se
+     anda pela cidade (cidade); e o ermo ganhou a sua linha de luta (ermoNaLuta: o veto de não fundar lugar,
+     que é a única coisa do ermo que a luta precisa), que fecha com a masmorra como o ermo fecha. O fora-da-luta
+     levou ainda DIVERSIDADE VIVA, as PROFISSÕES e o RESOLVER. A asserção de baixo continua nos MESMOS 1500:
+     cada bloco destas portas é descontado pelo seu próprio texto, como os de antes. */
+  const SE_EXCLUEM = ["descanso", "porte", "foraDaLuta", "ermo", "governo", "fimDoAcampamento", "mural", "preparo", "cidade", "viagem", "ermoNaLuta"];
   const abertas = portasAbertas(Object.fromEntries(["emCombate", "emMasmorra", "temChao", "emCidade", "temMercado", "temBancada", "temMissao", "conjura", "temGrupo", "temLegado", "temSintonia", "temEspecializacao", "despertou", "invoca", "temGatilho", "temDadiva", "temRegraPropria", "emViagem", "dentroDeUmLocal", "acampado", "emMasmorra", "temGente", "temVilao", "temCobranca", "emRaid", "temTrama", "emSala"].map((k) => [k, true])));
   const fechadas = Object.entries(abertas).filter(([, v]) => !v).map(([k]) => k);
   t("o contexto do teste abre todas as portas que não se excluem (senão a lista acima envelheceu)",
@@ -76,8 +87,11 @@ sec("1. o prompt encolhe conforme a cena");
   t("o bloco da porta fora-da-luta existe no prompt cheio e some na luta", blocoForaDaLuta > 0 && !tudo.includes("TURNO DO MUNDO (o mundo AGE"));
   const blocoDoErmo = cheio.includes(CELULAS_PROMPT) && !tudo.includes(CELULAS_PROMPT) ? CELULAS_PROMPT.length + 1 : 0;
   t("o bloco do ermo existe no prompt cheio e some com a masmorra aberta", blocoDoErmo > 0);
+  const linhaDe = (ini) => { const i = cheio.indexOf(ini); return i >= 0 && !tudo.includes(ini) ? cheio.indexOf("\n", i) - i + 1 : 0; };
+  const blocosDoTeto = [OFERTAS_PROMPT, MAGIAS_PROMPT, VIAGEM_PROMPT, PROFISSOES_PROMPT, RESOLVER_PROMPT].reduce((n, b) => n + (cheio.includes(b) && !tudo.includes(b) ? b.length + 1 : 0), 0) + linhaDe("- DIVERSIDADE VIVA:") + linhaDe("- ONDE EU ESTOU É FATO");
+  t("os blocos que o teto tirou da luta existem no prompt cheio e somem com tudo ligado", blocosDoTeto > 0);
   t("com tudo ligado, o prompt fica perto do cheio, menos o que se exclui",
-    cheio.length - tudo.length > 0 && cheio.length - tudo.length - blocoForaDaLuta - blocoDoErmo < 1500);
+    cheio.length - tudo.length > 0 && cheio.length - tudo.length - blocoForaDaLuta - blocoDoErmo - blocosDoTeto < 1500);
 }
 
 sec("2. o que sai e o que NUNCA sai");

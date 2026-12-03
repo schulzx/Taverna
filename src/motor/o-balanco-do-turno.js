@@ -137,6 +137,11 @@ export const O_BALANCO_DO_TURNO = Object.freeze({
     lugar: "narrar que cheguei {D}, ou qualquer cena de lá",
     lugarLivro: "narrar que cheguei {D}: não cheguei",
     pessoa: "{N} aparecer, falar ou agir nesta cena ({P})",
+    /* 03/12 (Pacote J, 22.ª sessão, T3): o DE FATO dizia «Lucan não está aqui (pelo que sei, anda na
+       Sala dos Espelhos)», o veto proibia só Lucan em cena — e a prosa deu-lhe um SEGUNDO paradeiro
+       («desceu pro Arquivo das Cartas») ao lado do certo. O paradeiro que o sistema afirmou é um só:
+       com lugar sabido, o mesmo veto proíbe também o outro lugar (uma linha, o teto de vetos não sobe) */
+    pessoaLugar: "{N} aparecer, falar ou agir nesta cena, ou estar em outro lugar que não {L}",
     morto: "{N} aparecer ou falar: morreu",
     desconhecido: "pôr alguém chamado {N} nesta cena",
     entrega: "narrar {W} comigo ou entregue {V}",
@@ -653,7 +658,7 @@ export function oBalancoDoTurno(ctx) {
           }
           const pp = P(N);
           linhas.push(tpl(B.linhas.pessoa, { N, M: primeiroDito(N), P: pp.linha }));
-          if (!jaVetado(N)) naoPode.push(tpl(B.vetos.pessoa, { N, P: pp.lugar ? `está ${emOLugar(pp.lugar)}` : "está noutro lugar" }));
+          if (!jaVetado(N)) naoPode.push(pp.lugar ? tpl(B.vetos.pessoaLugar, { N, L: emOLugar(pp.lugar) }) : tpl(B.vetos.pessoa, { N, P: "está noutro lugar" }));
           poeAusente(N, false, pp);
           conf.reposicao = conf.reposicao || tpl(B.reposicao.pessoa, { N });
           if (c.calado) tela.push(tpl(B.tela.pessoa, { Nome: N }));

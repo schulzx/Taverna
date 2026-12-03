@@ -54,7 +54,11 @@ sec("1. O FIXO SOBE PARA O TEXTO EM CACHE");
   t("e a FICHA DE CAMINHO, com a profissão", /FICHA DE CAMINHO: .*Guerreiro.*Ferreiro/.test(fixo));
   t("e as regras que só mudam com o nível (o `fixo` do App)", fixo.includes("ECONOMIA DE AÇÃO (5e") && fixo.includes("FORMA DESTE MUNDO"));
   t("e as DUAS PROIBIÇÕES, uma vez só no pedido", fixo.includes(H.PROIBICOES_DO_ARCO) && s.split("DUAS PROIBIÇÕES").length === 2);
-  t("e as regras de missão e do mural, pela mesma porta", fixo.includes(MIS.MISSOES_PROMPT) && /TRABALHO DO MUNDO/.test(fixo));
+  /* MOVIDA em 03/12 (Pacote J, R6 da 22.ª): o MURAL (TRABALHO DO MUNDO) passou a calar na luta — ninguém
+     lê o mural com a espada na mão, e eram ~600 chars no pior pedido. Texto que vira com a luta não pode
+     morar antes da MARCA (quebraria o cache a cada luta: teste-cache.mjs), então o mural desceu para a
+     zona da cena aberta. As MISSÕES continuam no fixo, pela porta de sempre; o mural, fora da luta, no vivo. */
+  t("e as regras de missão no fixo, e o mural na cena aberta (cala na luta)", fixo.includes(MIS.MISSOES_PROMPT) && /TRABALHO DO MUNDO/.test(vivo) && !/TRABALHO DO MUNDO/.test(monta({ emCidade: true, temMissao: true, emCombate: true })));
   t("e QUEM ANDA COMIGO, pela porta do grupo", /QUEM ANDA COMIGO/.test(fixo));
   t("o ESTADO fica com o que muda: o título, os suprimentos, os vínculos", /COMO O MUNDO O CHAMA: Desconhecida \(mortal\)\. SUPRIMENTOS/.test(vivo) && /VÍNCULOS DO GRUPO/.test(vivo));
   t("e não repete a ficha, o patamar nem as regras", !/PERSONAGEM DO JOGADOR|PATAMAR DE COMBATE:|ECONOMIA DE AÇÃO|DUAS PROIBIÇÕES|QUEM ANDA COMIGO|MISSÕES \(v9\.119/.test(vivo));

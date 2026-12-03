@@ -245,5 +245,4 @@ export function resumoPericiasPrompt(pers, modDe, parte = "") {
 export const PERICIAS_PROMPT = `PERÍCIAS (v9.15):
 - A ficha diz em que o herói é TREINADO e em que é ESPECIALISTA. Isso não é enfeite: é quem ele é. Um treinado em Furtividade se move como quem aprendeu; um sem treino em Arcanismo olha para um selo mágico e vê rabisco.
 - NUNCA conceda competência que a ficha não lista. Se a cena pede uma perícia que ele não tem, ele pode tentar mesmo assim — e você narra a falta de prática, não o talento improvisado.
-- Os PASSIVOS decidem o que ele nota de graça. Não peça teste para o que está abaixo do passivo dele: simplesmente conte que ele notou.
-- Quem decide quando há teste, qual a dificuldade e qual o resultado é o SISTEMA. Você nunca rola, nunca escolhe número e nunca entrega o resultado antes do dado.`;
+- Os PASSIVOS decidem o que ele nota de graça. Não peça teste para o que está abaixo do passivo dele: simplesmente conte que ele notou.`;

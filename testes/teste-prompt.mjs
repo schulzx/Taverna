@@ -10,6 +10,13 @@ import { montarSystemPrompt, formatarCanone, TETO_DO_CANONE } from "../src/promp
 import { resumoNPCsParaPrompt, TETO_DAS_PESSOAS } from "../src/npcs.js";
 import { registoSimulado, CENARIOS } from "./registo-simulado.mjs";
 import { TETO_DO_BLOCO, TETO_DA_CENA, lerLexico, COISAS, SISTEMAS } from "../src/lexico.js";
+/* 03/12 (Pacote J, R6 da 22.ª): o 82 mil deixou de ser literal solto nas
+   asserções abaixo — é TETO_DO_PEDIDO.chars (src/o-teto-do-pedido.js), e o
+   mesmo número guarda o pedido INTEIRO pela régua do pior caso
+   (testes/o-pior-pedido.mjs), no fim deste arquivo. As asserções do system
+   continuam: são o pedaço, e o pedaço sempre cabe se o todo cabe. */
+import { TETO_DO_PEDIDO } from "../src/o-teto-do-pedido.js";
+import { oPiorPedido, LUGARES_DO_PIOR } from "./o-pior-pedido.mjs";
 
 /* um léxico no TETO de todos os campos: é o pior caso, e o pior caso é o
    que se projeta */
@@ -140,7 +147,7 @@ sec("1. o tamanho — a razao da faxina");
        — 95% do texto — agora sobrevive à troca de cena a um décimo do
        preço. Pagar 2% a mais de bruto para cachear 95% é o negócio da
        leva inteira. */
-    t("a PIOR CENA REAL cabe abaixo de 82 mil caracteres", pior.length < 82000);
+    t("a PIOR CENA REAL cabe abaixo de 82 mil caracteres", pior.length < TETO_DO_PEDIDO.chars);
     /* a soma sintética continua sendo olhada, com folga declarada para os
        quatro sistemas que ainda faltam do conselho (Vilão, Aliado,
        Adversário, Cobrador — uns quinhentos caracteres cada) */
@@ -369,11 +376,11 @@ sec("7. o pior caso COM GENTE (Fase MM, MM8c-1)");
     maior = Math.max(maior, depois);
     console.log(`      ${c.id} (${Object.keys(r.npcs).length} pessoas, ${Object.keys(r.canone).length} no cânone): ${antes} → ${depois}`);
     t(`${c.id}: o pior caso com gente nunca passa do sem gente + o orçamento das pessoas`, depois <= vazio + orcamento);
-    t(`${c.id}: a PIOR CENA REAL com gente cabe abaixo de 82 mil (${depois})`, depois <= 82000);
+    t(`${c.id}: a PIOR CENA REAL com gente cabe abaixo de 82 mil (${depois})`, depois <= TETO_DO_PEDIDO.chars);
   }
   t("a gente deixou de crescer com a campanha: 180 pessoas custam o mesmo teto que 50", maior <= vazio + orcamento);
   /* a prova que não depende da simulação: o orçamento das pessoas CHEIO */
-  t(`e mesmo com o orçamento das pessoas cheio, a pior cena cabe em 82 mil (${vazio + orcamento})`, vazio + orcamento <= 82000);
+  t(`e mesmo com o orçamento das pessoas cheio, a pior cena cabe em 82 mil (${vazio + orcamento})`, vazio + orcamento <= TETO_DO_PEDIDO.chars);
   /* MM8c-0: o que só vale fora da luta desceu para a porta `foraDaLuta` —
      logo a cena de paz mais cheia que existe (cidade, mercado, bancada,
      prédio, missão, trama, gente, grupo, vilão, cobrança, e a ficha
@@ -386,7 +393,18 @@ sec("7. o pior caso COM GENTE (Fase MM, MM8c-1)");
   const solto = registoSimulado("solto");
   const paz = montarSystemPrompt("C", mundo, pers20, solto.canone, banco, "", "", "", resumoNPCsParaPrompt(solto.npcs), "", "", "Mortal", pazCheia, { npcs: solto.npcs }).length;
   console.log(`      a cena de paz mais cheia, com a campanha solta: ${paz}`);
-  t("a cena de paz mais cheia, com a campanha solta, também cabe em 82 mil", paz <= 82000);
+  t("a cena de paz mais cheia, com a campanha solta, também cabe em 82 mil", paz <= TETO_DO_PEDIDO.chars);
+}
+
+/* 03/12 (Pacote J, R6 da 22.ª): O PEDIDO INTEIRO. A 22.ª mandou 83.338
+   quando esta suíte dizia ~77 mil — ela media só o system. A régua do pior
+   caso monta o corpo que vai à rede pela peça do jogo (oPedidoDoTurno), na
+   luta da estrada, na da masmorra e na da cidade; as três cabem no teto. A suíte dedicada
+   (teste-o-teto-e-os-miudos.mjs) prova o resto. */
+for (const onde of LUGARES_DO_PIOR) {
+  const r = oPiorPedido({ onde });
+  console.log(`      o pedido inteiro, na pior luta da ${onde}: ${r.tamanho} (system ${r.system}, a última mensagem ${r.ultima}, o histórico ${r.historico})`);
+  t(`o pedido inteiro da pior luta da ${onde} cabe no teto (${r.tamanho} ≤ ${TETO_DO_PEDIDO.chars})`, r.tamanho <= TETO_DO_PEDIDO.chars);
 }
 
 console.log(`\nprompt v9.50: ${ok} passaram, ${mal} falharam`);

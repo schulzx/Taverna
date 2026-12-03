@@ -71,12 +71,19 @@ sec("2. O PROMPT NÃO ENSINA MAIS O QUE ELE PROÍBE");
 }
 
 sec("3. O QUE SÓ EXISTE DENTRO DA LUTA FICA DENTRO DA LUTA");
+/* MOVIDAS em 03/12 (Pacote J, R6 da 22.ª): «ATAQUES MÚLTIPLOS DO HERÓI»
+   saiu — dizia o mesmo que a AÇÃO DE TURNO DO HERÓI logo abaixo (narre a
+   quantidade de golpes que o envelope traz), duas vezes no pedido mais caro;
+   e «mantenha a narrativa CURTA (2-4 frases)» saiu porque contradizia a
+   linha do tamanho da etiqueta de todo turno («Responda em 80 a 140
+   palavras», tamanho-da-resposta.js), que é quem manda no tamanho. A prova de
+   que saíram de toda cena está em teste-o-teto-e-os-miudos.mjs (R6 · 4). */
+const SAIRAM_DA_LUTA = [/ATAQUES MÚLTIPLOS DO HERÓI/, /mantenha a narrativa CURTA/];
+for (const rx of SAIRAM_DA_LUTA) t(`saiu da luta e da taverna: ${rx.source}`, !rx.test(LUTA) && !rx.test(TAVERNA));
 const SO_NA_LUTA = [
-  ["ATAQUES MÚLTIPLOS DO HERÓI", /ATAQUES MÚLTIPLOS DO HERÓI/],
   ["COMBATE RESOLVIDO PELO SISTEMA", /- COMBATE RESOLVIDO PELO SISTEMA/],
   ["INTENSIDADE FIEL", /INTENSIDADE FIEL/],
   ["AÇÃO DE TURNO DO HERÓI", /AÇÃO DE TURNO DO HERÓI/],
-  ["narrativa curta em combate", /mantenha a narrativa CURTA/],
   ["competência implícita do inimigo", /competência implícita/],
   /* E4 (12/10), MOVIDAS: "DANO DE GOLPE NÃO PASSA POR VOCÊ" e o "Use
      combate_atualizar" eram licenças de canal (o dano "que nenhum ataque

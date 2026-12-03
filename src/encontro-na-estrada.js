@@ -156,7 +156,13 @@ const tabelaDe = (estado) => (estado && estado.tabela === "confronto" ? ESCOLHAS
 export const O_SEU_JEITO = Object.freeze({
   id: "doSeuJeito",
   rotulo: "Do seu jeito",
-  porFamilia: Object.freeze({ falar: "persuasao", convencer: "persuasao", trocar: "persuasao", agir: "atletismo", usar: "atletismo", mover: "furtividade" }),
+  /* 03/12 (Pacote J): agir e usar caíam em Atletismo — a 22.ª viu «imito o
+     pio de um pássaro ferido» rolar Atletismo. A perícia agora sai do GESTO
+     (O_GESTO_DO_SEU_JEITO, abaixo); a família só responde quando a frase não
+     diz gesto nenhum, e então o que age sobre a criatura sem força nem
+     palavra é o saber do ermo (Sobrevivência: como ela reage, o que ela
+     quer). Força é Atletismo só quando a frase empurra, ergue ou derruba. */
+  porFamilia: Object.freeze({ falar: "persuasao", convencer: "persuasao", trocar: "persuasao", agir: "sobrevivencia", usar: "sobrevivencia", mover: "furtividade" }),
   perto: Object.freeze({
     confronto: Object.freeze({ falar: "negociar", convencer: "negociar", trocar: "negociar", agir: "capturar", usar: "capturar", mover: "espreitar" }),
     estrada: Object.freeze({ falar: "negociar", convencer: "negociar", trocar: "negociar", agir: "evitar", usar: "evitar", mover: "esconder" }),
@@ -166,6 +172,47 @@ export const O_SEU_JEITO = Object.freeze({
   tetoDaManeira: 90,
   porque: "a 21.ª sessão: o cartão prometia o campo aberto, e a frase escrita voltava às escolhas dele",
 });
+/* O GESTO DO SEU JEITO (03/12, Pacote J, 22.ª sessão). A perícia da jogada
+   própria sai do que a frase FAZ a quem está do outro lado — enganar,
+   esconder-se, intimidar, convencer, forçar, a destreza do corpo e a das
+   mãos —, e não da família do ouvido, que junta «empurro a carroça» e
+   «imito o pio de um pássaro» no mesmo «agir». Cada gesto é uma perícia e as
+   formas do verbo que o dizem (raízes sem acento, como VERBOS_DO_OUVIDO, e
+   formas inteiras onde a raiz curta casaria com outra palavra: «atrai» e
+   não «atra», que é «atrás»). O PRIMEIRO verbo da frase que a tabela
+   conhece decide — a oração principal antes da de finalidade: em «jogo uma
+   pedra longe para distrair os capangas» o «jogo» não é gesto, e o
+   «distrair» é. Nenhum gesto: a perícia que o catálogo leu, e depois a da
+   família (porFamilia). */
+export const O_GESTO_DO_SEU_JEITO = Object.freeze({
+  gestos: Object.freeze([
+    Object.freeze({ id: "enganar", pericia: "enganacao", raizes: Object.freeze(["imit", "fing", "finj", "disfarc", "blef", "ment", "engan", "ludibri", "simul", "dissimul", "distra", "despist", "engod", "trapac", "ilud"]), formas: Object.freeze(["atraio", "atrair", "atrai", "atraimos", "atraindo", "minto", "mentimos"]) }),
+    Object.freeze({ id: "esconder", pericia: "furtividade", raizes: Object.freeze(["escond", "esgueir", "rastej", "ocult", "agach", "camufl", "sorrateir", "furtiv", "embosc"]), formas: Object.freeze([]) }),
+    Object.freeze({ id: "intimidar", pericia: "intimidacao", raizes: Object.freeze(["amea", "intimid", "rosn", "urr", "encar", "assust", "amedront", "aterroriz", "brandi", "afugent", "espant"]), formas: Object.freeze([]) }),
+    Object.freeze({ id: "convencer", pericia: "persuasao", raizes: Object.freeze(["convenc", "persuad", "implor", "suplic", "acalm", "tranquiliz", "negoci", "argument", "ofere", "promet", "explic", "rog", "apazigu", "barganh"]), formas: Object.freeze(["peco", "pedir", "pedimos", "peca", "pede"]) }),
+    Object.freeze({ id: "forcar", pericia: "atletismo", raizes: Object.freeze(["empurr", "derrub", "arromb", "levant", "pux", "arrast", "agarr", "forc", "tomb", "ergu", "carreg", "escal", "trep"]), formas: Object.freeze(["nado", "nadar", "nadamos"]) }),
+    Object.freeze({ id: "corpo", pericia: "acrobacia", raizes: Object.freeze(["salt", "pul", "equilibr", "esquiv", "cambalh", "acrobac", "rodopi"]), formas: Object.freeze([]) }),
+    Object.freeze({ id: "maos", pericia: "prestidigitacao", raizes: Object.freeze(["desamarr", "desat", "surrupi", "furt", "afan", "cort", "solt"]), formas: Object.freeze([]) }),
+  ]),
+  /* a raiz mais curta que a tabela aceita: menos que isto casaria com meia língua */
+  raizMinima: 3,
+  porque: "a 22.ª sessão: «imito o pio de um pássaro ferido para atrair os capangas» rolou Atletismo, porque agir caía nele",
+});
+
+const semAcento = (x) => limpo(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+/* aPericiaDoGesto(frase) → { gesto, pericia } | null: o primeiro verbo da
+   frase que a tabela conhece. Lixo e frase sem gesto: null. */
+export function aPericiaDoGesto(frase) {
+  const G = O_GESTO_DO_SEU_JEITO;
+  const toks = semAcento(frase).split(/[^a-z]+/).filter(Boolean);
+  for (const tk of toks) {
+    for (const g of G.gestos) {
+      if (g.formas.includes(tk) || g.raizes.some((r) => r.length >= G.raizMinima && tk.startsWith(r))) return { gesto: g.id, pericia: g.pericia };
+    }
+  }
+  return null;
+}
+
 /* a escolha da tabela, ou a do seu jeito quando o estado a traz */
 function escolhaDe(estado, id) {
   if (id === O_SEU_JEITO.id) {
@@ -195,7 +242,9 @@ export function comOSeuJeito(estado, o) {
   const tab = estado.tabela === "confronto" ? "confronto" : "estrada";
   const pertoId = O_SEU_JEITO.perto[tab][familia];
   if (!frase || !pertoId) return null;
-  const pericia = PERICIAS_DO_JOGO.includes(limpo(op.pericia)) ? limpo(op.pericia) : O_SEU_JEITO.porFamilia[familia];
+  /* Pacote J (03/12): o gesto da frase primeiro, o catálogo depois, a família por último */
+  const doGesto = aPericiaDoGesto(frase);
+  const pericia = doGesto ? doGesto.pericia : PERICIAS_DO_JOGO.includes(limpo(op.pericia)) ? limpo(op.pericia) : O_SEU_JEITO.porFamilia[familia];
   const P = tabelaDe(estado).escolhas[pertoId];
   const ameaca = ameacaDe(estado.ameaca);
   let cd = P.cd === "passiva" ? PERCEPCAO_PASSIVA[ameaca] + (P.maisCd || 0) : P.cd[ameaca];
@@ -221,15 +270,21 @@ export function comOSeuJeito(estado, o) {
    quem está frente a frente com ela —, e a criatura nunca entrou em cena. O
    veto mora no desfecho; a suíte prova que nenhum veto proíbe o que o fato
    afirma (testes/teste-a-resolucao-a-vista.mjs). */
+/* 03/12 (Pacote J, 22.ª sessão): a `frase` também é o «se falhar:» do
+   cartão (batalha-na-tela.js), e a 22.ª leu nele «fui visto, e a luta vem
+   direita a mim» — PT-PT, e torto até lá. As quatro irmãs com ênclise de
+   Portugal («escondi-me», «deixaram-me», «cheguei-me») saíram junto: o
+   jogador lê PT-BR. A suíte varre a tabela inteira
+   (testes/teste-o-teto-e-os-miudos.mjs). */
 export const DESFECHOS_DO_ENCONTRO = {
   desfechos: {
     contornou: { luta: false, frase: "contornei por fora da estrada, sem ser visto", tela: "você contorna por fora da estrada, sem ser visto", mostra: [], veto: "volta" },
-    passou: { luta: false, frase: "escondi-me até o caminho ficar livre", tela: "você se esconde até o caminho ficar livre", mostra: [], veto: "volta" },
-    pagou: { luta: false, frase: "paguei a passagem, e deixaram-me seguir", tela: "você paga a passagem, e deixam você seguir", mostra: ["criatura", "fala"], veto: "pago" },
+    passou: { luta: false, frase: "me escondi até o caminho ficar livre", tela: "você se esconde até o caminho ficar livre", mostra: [], veto: "volta" },
+    pagou: { luta: false, frase: "paguei a passagem, e me deixaram seguir", tela: "você paga a passagem, e deixam você seguir", mostra: ["criatura", "fala"], veto: "pago" },
     fugiu: { luta: false, recuo: true, frase: "voltei para trás antes de ser alcançado", tela: "você volta atrás antes de ser alcançado", mostra: [], veto: "volta" },
-    descoberto: { luta: true, situacao: "encontro", iniciativa: "inimigos", frase: "fui visto, e a luta vem direita a mim", tela: "você é visto, e a luta vem direto a você", mostra: ["criatura", "luta"], veto: "golpes" },
+    descoberto: { luta: true, situacao: "encontro", iniciativa: "inimigos", frase: "fui visto, e a luta vem direto para cima de mim", tela: "você é visto, e a luta vem direto a você", mostra: ["criatura", "luta"], veto: "golpes" },
     palavraQuebrada: { luta: true, situacao: "declarada", iniciativa: null, frase: "a conversa acabou em aço, cara a cara", tela: "a conversa acaba em aço, cara a cara", mostra: ["criatura", "fala", "luta"], veto: "golpes" },
-    emboscadaAFavor: { luta: true, situacao: "emboscada", iniciativa: "heroi", frase: "cheguei-me sem ser visto, e o primeiro golpe é meu", tela: "você chega sem ser visto, e o primeiro golpe é seu", mostra: ["criatura", "luta"], veto: "golpes" },
+    emboscadaAFavor: { luta: true, situacao: "emboscada", iniciativa: "heroi", frase: "cheguei sem ser visto, e o primeiro golpe é meu", tela: "você chega sem ser visto, e o primeiro golpe é seu", mostra: ["criatura", "luta"], veto: "golpes" },
     emboscadaContra: { luta: true, situacao: "emboscada", iniciativa: "inimigos", frase: "não vi a tempo, e a investida já vem", tela: "você não vê a tempo, e a investida já vem", mostra: ["criatura", "luta"], veto: "golpes" },
     alcancado: { luta: true, situacao: "emboscada", iniciativa: "inimigos", frase: "fui alcançado na fuga", tela: "você é alcançado na fuga", mostra: ["criatura", "luta"], veto: "golpes" },
     frenteAFrente: { luta: true, situacao: "encontro", iniciativa: null, frase: "fui ao encontro, de frente", tela: "você vai ao encontro, de frente", mostra: ["criatura", "luta"], veto: "golpes" },

@@ -1793,6 +1793,12 @@ export const ROTULOS_DO_TABULEIRO = {
   juntaRotulos: "; ",
   coberturaMinha: "Eu estou atrás de cobertura.",
   ordemDaRodada: "Ordem da rodada:",
+  /* 03/12 (Pacote J, R6 da 22.ª): a linha do FATO. Ela trazia mais um
+     parágrafo (não mover ninguém, não pôr a golpe quem está longe, os nomes
+     dos lugares e não coordenada) que é a terceira linha do TERRENO E
+     POSIÇÃO (GRID_PROMPT), e os dois só sobem na luta: o mesmo fato dito
+     duas vezes no pedido mais caro. Fica o fato. */
+  fato: "Estas posições são FATO: quem se move, se move pelo sistema.",
   /* MM6: QUEM ME VÊ, quando estou escondido — "Estou escondido: Orc e
      Goblin não me veem; Ogro me vê." A conta é de `escondido.js`
      (`quemMeVe`); aqui só a voz. */
@@ -1891,7 +1897,7 @@ export function resumoGridPrompt(grade, ocupantes = {}) {
      linha sai letra por letra a de antes */
   const escTxt = linhaDoEscondido(oc.quemMeVe);
   return `TERRENO DA LUTA (do sistema — obedeça): ${mapaEmTexto(grade, oc)}.${distancias ? ` Distâncias até mim: ${distancias}.${minha}` : ""}${escTxt}${ordemTxt}
-Estas posições são FATO. Você não move ninguém, não faz um inimigo "cruzar o salão" para alcançar quem está longe e não põe alguém a golpe de espada de quem está a dez metros. Quem se move, se move pelo sistema, e você recebe o movimento pronto para narrar. Use os NOMES dos lugares na prosa — "ele recua para o pé da escada" —, nunca coordenada, nunca a palavra quadrado e nunca a palavra grid.`;
+${R.fato}`;
 }
 
 export const GRID_PROMPT = `TERRENO E POSIÇÃO (v9.34):

@@ -150,7 +150,14 @@ export function recuperarExaustao(nivel, comeuEBebeu) {
 }
 
 /* ---------------- RESUMO PARA O PROMPT ---------------- */
-export function resumoErmos(sup, exaustao, ritmoId, tamanhoGrupo) {
+/* 03/12 (Pacote J, R6 da 22.ª): NA LUTA, SÓ O CORPO. Rações, água, tochas,
+   dias de marcha e o ritmo da estrada não decidem um golpe; a exaustão, sim
+   (o tremor, o erro bobo). Com `opcoes.luta`, só ela — e nada, sem exaustão. */
+export function resumoErmos(sup, exaustao, ritmoId, tamanhoGrupo, opcoes = null) {
+  if (opcoes && typeof opcoes === "object" && opcoes.luta === true) {
+    const ex0 = efeitoExaustao(exaustao);
+    return ex0.nivel ? `EXAUSTÃO nível ${ex0.nivel}: ${ex0.efeito} — mostre isso na ficção (tremor, respiração curta, erros bobos).` : "";
+  }
   const s = garantirSuprimentos(sup);
   const c = consumoDiario(tamanhoGrupo);
   const dias = Math.min(Math.floor(s.racoes / c.racoes), Math.floor(s.agua / c.agua));

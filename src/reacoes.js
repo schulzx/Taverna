@@ -169,7 +169,7 @@ export function revideNoCampo(inimigos, revide) {
 export function resumoReacoesPrompt(pers) {
   const rs = reacoesDe(pers);
   if (!rs.length) return "";
-  return `REAÇÕES DISPONÍVEIS (uma por rodada, decididas e roladas pelo SISTEMA fora do meu turno — você nunca as invoca nem inventa): ${rs.map((r) => `${r.icone} ${r.nome} (${r.desc})`).join(" · ")}.`;
+  return `REAÇÕES DISPONÍVEIS (do sistema, uma por rodada): ${rs.map((r) => `${r.icone} ${r.nome} (${r.desc})`).join(" · ")}.`;
 }
 
 export const REACOES_PROMPT = `REAÇÕES (v9.5 — o sistema decide, você narra):

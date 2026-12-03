@@ -1104,7 +1104,9 @@ sec("9k. LEI 7 — o Narrador descobre junto: nada de bloco novo no prompt");
      ver. Os números medidos ficam no relato desta versão. */
   const TP = readFileSync("./teste-prompt.mjs", "utf8");
   t("a catraca do teto de prompt continua de pé (teste-prompt.mjs: PIOR CENA REAL < 82000)",
-    /PIOR CENA REAL/.test(TP) && /pior\.length < 82000/.test(TP));
+    /* MOVIDA em 03/12 (Pacote J, R6 da 22.ª): o 82000 do teste-prompt virou tabela (TETO_DO_PEDIDO.chars,
+       src/o-teto-do-pedido.js) — se é número, é tabela. A catraca é a mesma; o que se procura agora é o nome. */
+    /PIOR CENA REAL/.test(TP) && /pior\.length < TETO_DO_PEDIDO\.chars/.test(TP));
   t("e a da soma de todas as portas também (< 92000)", /tetoComLex\.length < 92000/.test(TP));
   const TG = readFileSync("./teste-geografo.mjs", "utf8");
   t("a catraca do teto da PAUTA continua de pé (teste-geografo.mjs: TETO_DA_PAUTA)",

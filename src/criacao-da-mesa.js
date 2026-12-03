@@ -23,7 +23,7 @@
 import { CLASSES, PROFISSOES, racasDoGenero } from "./classes.js";
 import { ANTECEDENTES } from "./antecedentes.js";
 import { VOZES } from "./vozes.js";
-import { moldesDisponiveis } from "./moldes.js";
+import { moldesDisponiveis, moldesDoGenero } from "./moldes.js";
 import { ESTRUTURAS } from "./historia.js";
 import { GENEROS, ATRIBUTOS, PONTOS_TOTAIS, ATRIBUTO_MAX_CRIACAO } from "./constantes.js";
 import { nomePessoa } from "./nomes.js";
@@ -213,7 +213,7 @@ export function sortearMesa(semente) {
   const espinhas = espinhasDaCriacao();
   const mundo = {
     generoId,
-    molde: tirar(fio(s, "molde"), moldesDisponiveis()).id,
+    molde: tirar(fio(s, "molde"), moldesDoGenero(generoPorId(generoId).label)).id, /* Pacote J (03/12): o molde do gênero (moldes.js#moldesDoGenero) */
     estrutura: tirar(fio(s, "estrutura"), espinhas).id,
     voz: tirar(fio(s, "voz"), VOZES).id,
   };
@@ -247,6 +247,9 @@ export function trocarNoMundo(mesa, campo, valor) {
     const racas = racasDaCriacao(valor);
     if (!racas.some((r) => r.nome === mesa.heroi.raca)) m = trocarNoHeroi(m, "raca", racas[0].nome);
     if (!m.heroi.nomeEscrito) m = { ...m, heroi: { ...m.heroi, nome: nomeSorteado(m.semente, valor, m.heroi.sexo, m.heroi.vezDoNome) } };
+    /* Pacote J (03/12): o molde que não é deste gênero volta a ser sorteado entre os dele, pela mesma semente */
+    const doGenero = moldesDoGenero(generoPorId(valor).label);
+    if (!doGenero.some((x) => x.id === m.mundo.molde)) m = { ...m, mundo: { ...m.mundo, molde: tirar(fio(m.semente, "molde"), doGenero).id } };
   }
   return m;
 }
@@ -345,6 +348,15 @@ export function sementeSeguinte(semente) {
   const m = /#(\d+)$/.exec(s);
   return m ? s.replace(/#\d+$/, `#${Number(m[1]) + 1}`) : `${s}#1`;
 }
+
+/* OS RÓTULOS DA FICHA (03/12, Pacote J, 22.ª sessão): a tela de criação
+   dizia «DO QUE É FEITA» com um homem na carta — o rótulo era um literal no
+   feminino (de «a ficha»), e quem lê o lê do herói. O rótulo é tabela, na
+   forma das tabelas de texto da casa («feito(a)»), e a tela o diz no sexo
+   do herói por textoNoSexo, como diz o antecedente. */
+export const ROTULOS_DA_FICHA = Object.freeze({
+  doQueEFeito: "Do que é feito(a)",
+});
 
 /* o texto das tabelas no sexo do herói: «calado(a)» → «calada» ou «calado»,
    «o(a)» → «a» ou «o», «senhor(a)» → «senhora» ou «senhor» */

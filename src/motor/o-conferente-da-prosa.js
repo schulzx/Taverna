@@ -1289,6 +1289,63 @@ export function conferirAProsa(narrativa, ctx) {
    reposição do balanço (a linha na voz da mesa) entra no lugar.
    ctx: { outros: [nomes em cena], heroi }
    ============================================================ */
+/* O SEGUNDO PARADEIRO (03/12, Pacote J, 22.ª sessão, T3). O balanço disse
+   onde a pessoa anda («pelo que sei, anda na Sala dos Espelhos»), e a prosa
+   disse outro lugar: «Lucan? Desceu pro Arquivo das Cartas.» Sai a frase que
+   AFIRMA um paradeiro — um verbo de estar ou de ir dito da pessoa (com o nome
+   na frase, ou na frase seguinte sem sujeito), e um lugar com nome próprio —
+   que não é o que o sistema sabe. Citar outro lugar não é paradeiro: «Lucan
+   fala muito do Arquivo das Cartas» fica, «ele foi ao Arquivo ontem, e agora
+   está na Sala dos Espelhos» fica (o certo está na frase). */
+export const O_SEGUNDO_PARADEIRO = Object.freeze({
+  verbos: Object.freeze(["esta", "estava", "anda", "andava", "fica", "ficou", "foi", "desceu", "subiu", "saiu", "voltou", "partiu", "seguiu", "trabalha", "mora", "vive", "dorme", "sumiu", "correu", "entrou", "escondeu", "escondido", "escondida", "metido", "metida", "enfiado", "enfiada"]),
+  preposicoes: Object.freeze(["pro", "pra", "para", "ao", "a", "à", "no", "na", "nos", "nas", "em", "do", "da", "rumo"]),
+  /* quantas palavras entre o verbo e o lugar (o artigo, «o velho», «lá no») */
+  folga: 3,
+  porque: "a 22.ª sessão, T3: o sistema disse onde Lucan anda e a prosa inventou um segundo lugar ao lado do certo",
+});
+const semAc = (x) => txt(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+/* oSegundoParadeiro(prosa, nome, onde) → { texto, frases }: as frases que dão a `nome` outro lugar que não `onde` */
+export function oSegundoParadeiro(prosa, nome, onde) {
+  const texto = txt(prosa);
+  const nada = { texto, frases: [] };
+  const n = semAc(primeiro(nome));
+  const certo = semAc(onde).replace(/^(n?[oa]s?|em|d[oa]s?) /, "").trim();
+  if (!texto.trim() || n.length < 3 || certo.length < 3) return nada;
+  const S = O_SEGUNDO_PARADEIRO;
+  const frases = texto.match(/[^.!?…]+[.!?…]*["”»]?\s*/g) || [texto];
+  const fora = [];
+  let anterior = false;
+  for (const f of frases) {
+    const sf = semAc(f);
+    const toks = sf.split(/[^a-z0-9-]+/).filter(Boolean);
+    const comNome = toks.includes(n);
+    /* sem sujeito: a frase seguinte à que nomeia, abrindo pelo verbo («Desceu pro Arquivo.») */
+    const semSujeito = anterior && S.verbos.includes(toks[0] || "");
+    anterior = comNome;
+    if (!comNome && !semSujeito) continue;
+    if (sf.includes(certo)) continue;
+    const pal = f.split(/\s+/).filter(Boolean);
+    const ps = pal.map((w) => semAc(w).replace(/[^a-z0-9-]/g, ""));
+    let achou = false;
+    for (let i = 0; i < ps.length && !achou; i++) {
+      if (!S.verbos.includes(ps[i])) continue;
+      for (let j = i + 1; j <= i + 1 + S.folga && j < ps.length; j++) {
+        if (!S.preposicoes.includes(ps[j])) continue;
+        const prox = (pal[j + 1] || "").replace(/^["«“(]+/, "");
+        const prox2 = (pal[j + 2] || "").replace(/^["«“(]+/, "");
+        /* um lugar com nome próprio: a maiúscula logo depois (ou depois do artigo) */
+        if (/^\p{Lu}/u.test(prox) || (["o", "a", "os", "as"].includes(semAc(prox)) && /^\p{Lu}/u.test(prox2))) { achou = true; break; }
+      }
+    }
+    if (achou) fora.push(f);
+  }
+  if (!fora.length) return nada;
+  let out = texto;
+  for (const f of fora) out = out.split(f).join(" ");
+  return { texto: out.replace(/[ \t]{2,}/g, " ").replace(/ +\n/g, "\n").trim(), frases: fora.map((f) => f.trim()) };
+}
+
 export function conferirOBalanco(narrativa, conferir, ctx) {
   const texto = typeof narrativa === "string" ? narrativa : "";
   const nada = { narrativa: texto, podadas: [] };
@@ -1316,6 +1373,13 @@ export function conferirOBalanco(narrativa, conferir, ctx) {
         for (const f of pp.frases) podadas.push({ motivo: "ausente", frase: f });
         if (pp.frases.length) prosa = pp.texto;
       }
+    }
+    /* a2. Pacote J (03/12): o paradeiro que o sistema afirmou é um só — a prosa não lhe dá um segundo */
+    for (const a of aus) {
+      if (a.morto || !a.onde || !prosa.trim()) continue;
+      const sp = oSegundoParadeiro(prosa, a.nome, a.onde);
+      for (const f of sp.frases) podadas.push({ motivo: "paradeiro", frase: f });
+      if (sp.frases.length) prosa = sp.texto;
     }
     /* b. o destino a que o herói não chegou */
     if (arr(cf.chegadas).length && prosa.trim()) {

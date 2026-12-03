@@ -201,7 +201,10 @@ const pTodo = montarSystemPrompt("C", M, ficha(20), {}, banco, "", "", "", "", "
     ["o PATAMAR DE COMBATE", /PATAMAR DE COMBATE DO HERÓI/],
     ["O QUE É FATO (o começo de uma luta vem do sistema)", /e o começo de uma luta/],
     ["o COMBATE RESOLVIDO PELO SISTEMA", /COMBATE RESOLVIDO PELO SISTEMA/],
-    ["a narrativa curta na luta", /mantenha a narrativa CURTA \(2-4 frases\)\./],
+    /* MOVIDA em 03/12 (Pacote J, R6 da 22.ª): «mantenha a narrativa CURTA
+       (2-4 frases)» saiu — contradizia a linha do tamanho que a etiqueta de
+       todo turno leva («Responda em 80 a 140 palavras», tamanho-da-resposta.js);
+       o tamanho é dela. A prova de que saiu: teste-o-teto-e-os-miudos.mjs. */
     ["o formato JSON, com mudancas", /"mudancas": null/],
     /* MOVIDA em 13/11 (NE5): O CHAMADO saiu do prompt — a raid abre pela
        frase do herói (raids.js#chamadoNaFrase), não pelo sinal da IA. */

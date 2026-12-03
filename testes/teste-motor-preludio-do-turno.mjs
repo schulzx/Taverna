@@ -134,7 +134,25 @@ sec("4. A cadeia: o prelúdio e o pedido, encadeados, dão o pedido à rede dos 
       const a = semAIda(msgs(C[i])).split("\n"), b = msgs(r).split("\n");
       return a.every((l) => b.includes(l)) && b.filter((l) => !a.includes(l)).every((l) => /^[A-ZÀ-Ú][A-ZÀ-Ú ]*\s{2,}\S/.test(l));
     })();
-    if (cena || soAIda) daCenaC.push(i); else orfaosC.push(i);
+    /* MOVIDA (03/12, Pacote J — R6 da 22.ª, o teto do pedido), E O MOTIVO: na luta, o título vivo deixou de
+       levar a linha dos ermos (SUPRIMENTOS: rações, água, tochas, a marcha, o «ATENÇÃO» da fome) — fica só a
+       EXAUSTÃO (ermos.js, resumoErmos com { luta }). Ninguém conta rações com a espada na mão, e eram ~200
+       chars no pedido mais caro. O recorte (df17ea4) ainda a tinha. A folga cobre só ela: a peça não tem a
+       linha, o recorte tem, e tirada do recorte as duas mensagens são a mesma; o system não muda. */
+    const semSup = (t) => t.replace(/ ?SUPRIMENTOS: [^\n]*?(?= VÍNCULOS DO GRUPO|\n|$)/g, "").replace(/\.\s+/g, ". ");
+    const soOsSuprimentos = !/SUPRIMENTOS: /.test(msgs(C[i])) && /SUPRIMENTOS: /.test(msgs(r)) && sys(C[i]) === sys(r) && semSup(msgs(C[i])) === semSup(msgs(r));
+    /* E na luta, o resto do mesmo teto: com a espada na mão a mensagem do turno deixou de levar o que é da cidade
+       em paz — NA CIDADE, GENTE POR CONHECER, A FORMA DAQUI, FORA DOS MUROS, as BANCAS, o O QUE EXISTE EM
+       (a-luta-na-estrada.js, EM_QUALQUER_LUTA; cena.js, resumoCenaPrompt com { luta }). A folga é estreita: só
+       caso de luta (o TERRENO DA LUTA na mensagem), o mesmo system, e a peça SÓ TIRA — cada pedaço dela (linha,
+       ou item de lista) está no recorte, inteiro ou com palavras a menos, nunca a mais. A ordem de uma lista pode
+       mudar: na luta a relevância já não tem cidade (cidadeDaRelevancia), e as PESSOAS CONHECIDAS vêm noutra ordem. */
+    const palavras = (t) => t.split(/\s+/).filter(Boolean);
+    const soTira = (a, b) => { let j = 0; for (const w of a) { while (j < b.length && b[j] !== w) j++; if (j >= b.length) return false; j++; } return true; };
+    const pedacos = (t) => t.split(/\n| • | · /).map((x) => x.trim()).filter(Boolean);
+    const soTiraPedacos = (a, b) => { const B = new Set(b); return a.every((x) => B.has(x) || b.some((y) => y.length > x.length && soTira(palavras(x), palavras(y)))); };
+    const soALuta = !cena && !soAIda && !soOsSuprimentos && /TERRENO DA LUTA/.test(msgs(C[i])) && sys(C[i]) === sys(r) && msgs(C[i]).length < msgs(r).length && soTiraPedacos(pedacos(msgs(C[i])), pedacos(msgs(r)));
+    if (cena || soAIda || soOsSuprimentos || soALuta) daCenaC.push(i); else orfaosC.push(i);
   });
   const iguais = N_PRELUDIO - falham.length + daCenaC.length;
   console.log(`      a cadeia: ${N_PRELUDIO - falham.length} à régua de sempre, ${daCenaC.length} pela cena, ${orfaosC.length} sem causa`);

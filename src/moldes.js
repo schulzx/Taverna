@@ -412,6 +412,23 @@ export const MOLDE_PADRAO = "sobremundo";
 export function moldePorId(id) { return MOLDES.find((m) => m.id === id) || MOLDES[0]; }
 export function moldesDisponiveis() { return MOLDES.map((m) => ({ id: m.id, nome: m.nome, desc: m.desc, icone: m.icone })); }
 
+/* OS MOLDES DO GÊNERO (03/12, Pacote J, 22.ª sessão). A 22.ª nasceu
+   «Fantasia medieval · O Braço Estelar»: a cidade chamava-se Kepler IX, a
+   estrada era «salto» e havia uma IA de manutenção — o molde dá os nomes
+   (NOMES_ESTELAR, os locais, as rotas), e o sorteio da mesa
+   (criacao-da-mesa.js) tirava o molde entre TODOS, sem ler o gênero. O
+   campo `generoPadrao` de cada molde existia e ninguém o lia. Agora o
+   sorteio tira entre os moldes do gênero sorteado; um gênero que nenhum
+   molde declara (Cyberpunk, Horror cósmico…) fica com todos, como antes. A
+   escolha do jogador pelas setas continua livre: isto é o que o SISTEMA
+   propõe, não um veto. */
+export function moldesDoGenero(genero) {
+  const todos = moldesDisponiveis();
+  const g = String(genero == null ? "" : genero).trim();
+  const casam = MOLDES.filter((m) => g && m.generoPadrao === g).map((m) => m.id);
+  return casam.length ? todos.filter((m) => casam.includes(m.id)) : todos;
+}
+
 /* ---------------- CONSULTAS ----------------
    Os sistemas de ermo perguntam pelo bioma e recebem o que precisam,
    com um fallback razoável: um bioma que o molde não conhece não pode

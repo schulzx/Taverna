@@ -250,8 +250,15 @@ export function oErmoAqui(onde) {
   return !!(l && typeof l.distancia === "string" && l.distancia && l.distancia !== "dentro");
 }
 
+/* 03/12 (Pacote J, R6 da 22.ª): o VETO de fundar povoado mora numa linha
+   própria, porque ele fica de pé na luta do ermo e da estrada (a porta
+   ermoNaLuta de prompt.js), quando o resto do bloco — o trecho, a feição, a
+   distância — cala: na luta quem diz o chão é o TERRENO DA LUTA, e veto
+   nunca sai. */
+export const NAO_SE_FUNDA_NO_ERMO = "- É TERMINANTEMENTE PROIBIDO fundar povoado, estalagem ou comunidade no ermo por conta própria. Gente de passagem, ermitão, acampamento de caçadores: sim. Um lugar habitado que o mapa não tem: não.";
+
 export const CELULAS_PROMPT = `O ESPAÇO ENTRE OS LUGARES (v9.54):
 - O caminho entre dois assentamentos não é vazio: o sistema conhece cada trecho dele — que terreno é, quão longe da gente está e o que há nele de notável. Você recebe o trecho ATUAL pronto e o narra.
 - A feição de um trecho é PERMANENTE. Se o herói voltar por aqui, encontra a mesma coisa no mesmo lugar. Nunca a mude, nunca a substitua por outra e nunca a trate como cenário descartável.
 - Quanto mais longe do assentamento mais próximo, mais perigoso — e o sistema diz quanto. Longe de tudo, nada de patrulha, taverna ou socorro chegando a tempo.
-- É TERMINANTEMENTE PROIBIDO fundar povoado, estalagem ou comunidade no ermo por conta própria. Gente de passagem, ermitão, acampamento de caçadores: sim. Um lugar habitado que o mapa não tem: não.`;
+${NAO_SE_FUNDA_NO_ERMO}`;

@@ -29,7 +29,7 @@ import { sortearMesa, mundoDaMesa, nomeDaCampanhaDaMesa, escolhasDaMesa } from "
 import { montarFicha } from "../src/ficha-da-criacao.js";
 import { aFichaAberta, comACidadePisada } from "../src/abrir-o-save.js";
 import { lexicoDoMundo } from "../src/lexico-do-mundo.js";
-import { moldePorId } from "../src/moldes.js";
+import { moldePorId, moldesDoGenero } from "../src/moldes.js";
 import { mapaDaCriacao, mapaDaCampanhaNova, espinhaNaRegiao } from "../src/regiao.js";
 import { gerarGeografia, descobrirCidade } from "../src/geografia.js";
 import { readFileSync } from "node:fs";
@@ -180,7 +180,13 @@ sec(`§1 a catraca: a quest de abertura nasce onde o herói começa (${N} campan
   }
   for (const [k, v] of Object.entries(porMolde)) console.log(`      ${k.padEnd(12)} ${String(v.n).padStart(4)} campanhas · passo 1 na cidade de partida ${pct(v.aqui, v.n)}`);
   for (const [k, v] of Object.entries(porQuest)) console.log(`      ${k.padEnd(26)} ${String(v.n).padStart(4)} · ${pct(v.aqui, v.n)}`);
-  t("os quatro moldes saem do sorteio", Object.keys(porMolde).length === 4, Object.keys(porMolde).join(","));
+  /* MOVIDA em 03/12 (Pacote J, miúdo 5 da 22.ª): «os quatro moldes saem do sorteio» contava o estelar (o
+     molde de ficção científica) entre as campanhas de «Fantasia medieval» — e era esse o defeito: a 22.ª
+     abriu uma fantasia medieval com estação e nave. O molde sai agora do gênero (moldes.js#moldesDoGenero),
+     e o sorteio da mesa nova é sempre fantasia; logo saem os moldes dela, todos, e o estelar nunca. O que a
+     asserção guardava (o sorteio cobre os moldes, e a catraca da abertura vale para cada um) continua. */
+  const daFantasia = moldesDoGenero("Fantasia medieval").map((m) => m.id);
+  t("os moldes do gênero saem do sorteio, todos, e só eles", daFantasia.every((id) => porMolde[id]) && Object.keys(porMolde).every((id) => daFantasia.includes(id)), Object.keys(porMolde).join(","));
   t("100% das quests de abertura têm o 1.º passo na cidade de partida", falhas.length === 0, falhas.join(" | "));
   const casaFora = comQuest.filter((c) => c.a0.cidade && norm(c.a0.cidade) !== norm(c.cidade));
   t("e o ato 0 diz a cidade de partida", casaFora.length === 0, casaFora.slice(0, 3).map((c) => `${c.s}: ${c.a0.cidade} ≠ ${c.cidade}`).join(" | "));

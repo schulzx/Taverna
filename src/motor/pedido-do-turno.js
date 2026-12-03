@@ -73,7 +73,7 @@ import { regioesDoMapa, saidasDeUmPassoPrompt } from "../geografia.js";
 import { dominiosDe } from "../gestao.js";
 import { resumoGridPrompt } from "../grid.js";
 import { ehMagiaDoGrimorio, resumoGrimorioPrompt } from "../grimorio.js";
-import { temRegraPropria } from "../habilidades.js";
+import { temRegraPropria, regrasPropriasDe } from "../habilidades.js";
 import { resumoHeroismoPrompt } from "../heroismo.js";
 import { garantirHistoria, resumoHistoria, resumoQuests } from "../historia.js";
 import { jaMeViuAntes } from "../interprete.js";
@@ -86,6 +86,8 @@ import { luzDaLuta } from "../luz.js";
 import { resumoMagiasPrompt, temCaderno } from "../magias.js";
 import { resumoDiplomacia, resumoMapaParaPrompt } from "../mapa.js";
 import { aquiDoTurno, calaNaMasmorra, cenaNaMasmorra } from "../masmorra-sem-cidade.js";
+import { calaNaLuta, calaNaLutaDaEstrada, cidadeDaRelevancia } from "../a-luta-na-estrada.js";
+import { TETO_DO_PEDIDO, tamanhoDoPedido } from "../o-teto-do-pedido.js";
 import { mapasAVenda, mercadoresDaCidade, resumoMercadoPrompt } from "../mercado.js";
 import { ativas as missoesAtivas, resumoMissoesPrompt, tipoDef as tipoMissao } from "../missoes.js";
 import { MOLDE_PADRAO, moldePorId, resumoMoldePrompt } from "../moldes.js";
@@ -573,6 +575,8 @@ export function oPedidoDoTurno(estado, entrada, portas) {
       temGatilho: (p.efeitos || []).some((e) => gatilhosDe(e).length > 0),
       temDadiva: ((p.dadivas || []).length > 0) || (p.nivel || 1) >= 20,
       temRegraPropria: temRegraPropria(p),
+      /* Pacote J (03/12): e QUAIS famílias de regra própria a mesa tem (o herói e o grupo) — o bloco leva só essas */
+      regrasProprias: (() => { try { return regrasPropriasDe([p, ...(Array.isArray(p.grupo) ? p.grupo : [])]); } catch (e) { calou("as regras próprias da ficha", e); return null; } })(),
       emViagem: !!$ref.jornada, acampado: !!$ref.acampado, genteNaPauta: $ref.genteNaPauta, /* onda 3 do custo: `acampado` nunca vinha, e a porta do acampamento (ACAMPAMENTO_PROMPT) nunca abria — o defeito que a onda 2 achou; `genteNaPauta` abre o bloco da GENTE EM CENA só com a linha A GENTE na pauta (null fora de um turno = a porta de antes) */
     };
     /* MM17 C2: lá dentro fecham o mercado, a cidade, a estrada e o prédio
@@ -704,7 +708,7 @@ export function oPedidoDoTurno(estado, entrada, portas) {
     const acao = resumoAcaoDeTurno(p.classe, p.nivel || 1);
     const vinc = infoVinculos();
     const bocas = 1 + (p.grupo || []).length;
-    const ermos = resumoErmos(p.suprimentos, p.exaustao, p.ritmoViagem, bocas);
+    const ermos = resumoErmos(p.suprimentos, p.exaustao, p.ritmoViagem, bocas, { luta: !!$ref.combate }); /* Pacote J (03/12): na luta, só a exaustão */
     const bonus = acoesBonusDe(p.classe, p.nivel || 1);
     /* ONDA 2 DO CUSTO: o título, os suprimentos e os vínculos mudam com o
        jogo e vão ao ESTADO (`vivo`); a economia de ação, a ação de turno e a
@@ -714,7 +718,7 @@ export function oPedidoDoTurno(estado, entrada, portas) {
     try { const f = fixoDaFicha(); if (f) fixo = `${regras}\n${f}`; } catch (e) { calou("o fixo da ficha", e); }
     let epico = "";
     try { epico = infoEpico(); } catch (e) { calou("o estado épico", e); }
-    return { vivo: `${base}. ${ermos}${epico}${vinc ? ` ${vinc}` : ""}`, fixo };
+    return { vivo: `${base}.${ermos ? ` ${ermos}` : ""}${epico}${vinc ? ` ${vinc}` : ""}`, fixo };
   };
   /* ---------------- O ARCO CASADO COM O MOTOR (v9.28) ----------------
      O arco corria por opinião do Mestre ("historia_avancar") e o motor corria
@@ -997,7 +1001,7 @@ export function oPedidoDoTurno(estado, entrada, portas) {
       try { const fio = (($ref.espinha || {}).fio || {}).antagonista; if (fio) chefesNomes.push(String(fio)); } catch (e) { calou("o antagonista do sinal", e); }
       $ref.genteDaqui = []; try { const q = ($ref.cidadeAtual && !$ref.masmorra) ? oQueExisteAqui(sementeMundo(), $ref.mapa, $ref.cidadeAtual, $ref.baseMundo, generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico) : null; masmorrasNomes = ((q && q.masmorras) || []).map((m) => m && m.nome).filter(Boolean); $ref.genteDaqui = ((q && q.gente) || []).map((g) => g && g.nome).filter(Boolean); } catch (e) { calou("as masmorras do sinal", e); }
       try { missoesTxt = resumoMissoesPrompt($ref.missoes) || ""; } catch (e) { calou("as missões do sinal", e); }
-      $ref.sinaisDoTurno = emJogoNoTurno({ frase: conteudo, nota: `${nota}\n${missoesTxt}`, recentes, chefes: chefesNomes, masmorras: masmorrasNomes }); try { $ref.genteNaPauta = /^A GENTE\s/m.test(String(pauta || "")); } catch (e) { calou("a linha A GENTE da pauta", e); $ref.genteNaPauta = null; } try { /* ONDA 3: em jogo é o grupo, quem está aqui, quem a missão pede, o núcleo e o fio; o texto é a frase, a pauta, as missões, as duas últimas narrações, o arco e o fio; os lugares, a cidade, o prédio e a masmorra */ const pR = persAtual || $ref.personagem || $render.personagem || {}; const lugarR = $ref.lugar || {}; let presentesR = [], nucleoR = []; try { presentesR = ((elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: pR.grupo || [], masmorra: $ref.masmorra }) || {}).aqui || []).map((x) => (typeof x === "string" ? x : x && x.nome)); } catch (e) { calou("quem está aqui, para a relevância", e); } try { nucleoR = ((nucleoAgora() || {}).pessoas || []).map((x) => x && x.nome); } catch (e) { calou("o núcleo, para a relevância", e); } const fioR = [(($ref.espinha || {}).fio || {}).antagonista]; const missaoR = ($ref.missoes || []).filter((m) => m && m.status === "ativa").flatMap((m) => [m.dador, ...(m.etapas || []).map((e) => e && e.alvo)]); let arcoR = ""; try { arcoR = resumoDoArco(); } catch (e) { calou("o arco, para a relevância", e); } $ref.relevancia = relevanciaDoTurno({ frase: conteudo, nota, missoes: missoesTxt, recentes, arco: arcoR, fio: fioR, emJogo: [...(pR.grupo || []), ...presentesR, ...missaoR, ...nucleoR, ...fioR], lugares: [$ref.cidadeAtual, lugarR.nome, lugarR.dentroDe, $ref.masmorra && $ref.masmorra.nome], carrega: (pR.inventario || []).map((it) => it && it.nome) }); } catch (e) { calou("a relevância do turno", e); $ref.relevancia = null; }
+      $ref.sinaisDoTurno = emJogoNoTurno({ frase: conteudo, nota: `${nota}\n${missoesTxt}`, recentes, chefes: chefesNomes, masmorras: masmorrasNomes }); try { $ref.genteNaPauta = /^A GENTE\s/m.test(String(pauta || "")); } catch (e) { calou("a linha A GENTE da pauta", e); $ref.genteNaPauta = null; } try { /* ONDA 3: em jogo é o grupo, quem está aqui, quem a missão pede, o núcleo e o fio; o texto é a frase, a pauta, as missões, as duas últimas narrações, o arco e o fio; os lugares, a cidade, o prédio e a masmorra */ const pR = persAtual || $ref.personagem || $render.personagem || {}; const lugarR = $ref.lugar || {}; let presentesR = [], nucleoR = []; try { presentesR = ((elencoDaCena($ref.npcs, cidadeDaRelevancia({ cidadeAtual: $ref.cidadeAtual, jornada: $ref.jornada, masmorra: $ref.masmorra, combate: $ref.combate }), $ref.mapa, { comGrupo: pR.grupo || [], masmorra: $ref.masmorra }) || {}).aqui || []).map((x) => (typeof x === "string" ? x : x && x.nome)); } catch (e) { calou("quem está aqui, para a relevância", e); } try { nucleoR = ((nucleoAgora() || {}).pessoas || []).map((x) => x && x.nome); } catch (e) { calou("o núcleo, para a relevância", e); } const fioR = [(($ref.espinha || {}).fio || {}).antagonista]; const missaoR = ($ref.missoes || []).filter((m) => m && m.status === "ativa").flatMap((m) => [m.dador, ...(m.etapas || []).map((e) => e && e.alvo)]); let arcoR = ""; try { arcoR = resumoDoArco(); } catch (e) { calou("o arco, para a relevância", e); } $ref.relevancia = relevanciaDoTurno({ frase: conteudo, nota, missoes: missoesTxt, recentes, arco: arcoR, fio: fioR, emJogo: [...(pR.grupo || []), ...presentesR, ...missaoR, ...nucleoR, ...fioR], lugares: [cidadeDaRelevancia({ cidadeAtual: $ref.cidadeAtual, jornada: $ref.jornada, masmorra: $ref.masmorra, combate: $ref.combate }), lugarR.nome, lugarR.dentroDe, $ref.masmorra && $ref.masmorra.nome], carrega: (pR.inventario || []).map((it) => it && it.nome) }); } catch (e) { calou("a relevância do turno", e); $ref.relevancia = null; }
     } catch (e) { calou("os sinais do turno", e); $ref.sinaisDoTurno = SINAIS_ABERTOS; $ref.relevancia = null; $ref.genteNaPauta = null; }
     /* RODAPÉ DO SISTEMA (v7.0.2): lembrete curto colado SÓ na mensagem atual
        (não fica no histórico — custo ~zero) reforçando as regras que o
@@ -1017,7 +1021,7 @@ export function oPedidoDoTurno(estado, entrada, portas) {
       const p = persAtual || $ref.personagem || $render.personagem || {};
       const cond = resumoCondicoesPrompt(p, p.grupo || []);
       const nem = infoNemesis();
-      const merc = $ref.masmorra ? "" : resumoMercadoPrompt(mercadoAqui); /* MM16 nº 4: na masmorra não há banca aberta */
+      const merc = ($ref.masmorra || (() => { try { return calaNaLuta("mercado", { combate: $ref.combate }); } catch (e) { calou("as bancas na luta", e); return false; } })()) ? "" : resumoMercadoPrompt(mercadoAqui); /* MM16 nº 4: na masmorra não há banca aberta; Pacote J (03/12): nem no meio de uma luta (EM_QUALQUER_LUTA) */
       const grp = resumoGrupoPrompt(p.grupo || []);
       const rea = $ref.combate ? resumoReacoesPrompt(p) : "";
       /* v9.20: o terreno é fato, e o Mestre precisa dele para não teleportar
@@ -1125,7 +1129,9 @@ export function oPedidoDoTurno(estado, entrada, portas) {
       const daquiTxt = calaNaMasmorra("daqui", $ref.masmorra) ? "" : resumoDaqui(sementeMundo(), $ref.mapa, $ref.cidadeAtual, $ref.baseMundo, generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico, { semMasmorras: !($ref.sinaisDoTurno || SINAIS_ABERTOS).masmorraEmJogo, relevancia: $ref.relevancia, onde: (() => { try { return ondeSeProcura(); } catch (e) { calou("onde se procura, para o rodapé", e); return null; } })(), jaDitos: (() => { try { return linhasJaDitas(npcsDoTurno || ""); } catch (e) { calou("as linhas já ditas, para o rodapé", e); return null; } })() }); /* onda 3 do custo: a gente, os esconderijos e as masmorras pela relevância (resumoDaqui, mundo-base.js) */
       let aqui = "";
       try {
-        aqui = aquiDoTurno({ forma, ondeEstou, comodos: comodosAqui, daqui: daquiTxt, formaDaCidade: shape, viagem: viag, ermo: ermoAqui, arredores: fora, saidas }, $ref.masmorra);
+        /* Pacote J (03/12, R6 da 22.ª): na luta da estrada a cidade de partida cala, por tabela (NA_LUTA_DA_ESTRADA, a-luta-na-estrada.js) */
+        const naEstrada = (id, txt) => { try { const ee = { combate: $ref.combate, jornada: $ref.jornada, masmorra: $ref.masmorra }; return calaNaLuta(id, ee) || calaNaLutaDaEstrada(id, ee) ? "" : txt; } catch (e) { calou("a luta na estrada", e); return txt; } }; /* Pacote J (03/12): o que cala em qualquer luta, e o que cala só na da estrada */
+        aqui = aquiDoTurno({ forma, ondeEstou, comodos: comodosAqui, daqui: naEstrada("daqui", daquiTxt), formaDaCidade: naEstrada("formaDaCidade", shape), viagem: viag, ermo: ermoAqui, arredores: naEstrada("arredores", fora), saidas: naEstrada("saidas", saidas) }, $ref.masmorra);
       } catch (e) { calou("aquiDoTurno", e); aqui = [forma, ondeEstou, comodosAqui, daquiTxt, shape, viag, ermoAqui, fora, saidas].filter(Boolean).join("\n\n"); }
       const chefes = chefesDoFio(!($ref.sinaisDoTurno || SINAIS_ABERTOS).chefeEmJogo);
       /* QUEM ESTÁ EM CENA (v9.9): presentes, ausentes com a distância em dias,
@@ -1139,7 +1145,7 @@ export function oPedidoDoTurno(estado, entrada, portas) {
         const citadosAgora = ($ref.mensagens || []).filter((m) => m && m.autor === "mestre").slice(-2).map((m) => m.texto).join(" ");
         emCenaAgora = Object.keys($ref.npcs || {}).filter((nome) => citadosAgora.includes(nome));
       } catch { emCenaAgora = []; }
-      const cena = resumoCenaPrompt($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: p.grupo || [], confidencias: $ref.confidencias, emCena: emCenaAgora, masmorra: $ref.masmorra, elenco: nomesDoElenco(), vistos: $ref.elenco.vistos, missao: (() => { try { return ($ref.missoes || []).filter((m) => m && m.status === "ativa").flatMap((m) => [m.dador, ...(m.etapas || []).map((e) => e && e.alvo)]).filter(Boolean); } catch (e) { calou("missao do rodape", e); return []; } })(), naPauta: (() => { try { return Object.keys($ref.npcs || {}).filter((n) => n && pauta.includes(`${n} está em `)); } catch (e) { calou("quem a pauta já veta", e); return []; } })(), lugar: (() => { try { const l = $ref.lugar || {}; return [l.nome].filter(Boolean); } catch (e) { calou("o prédio da cena", e); return []; } })(), });
+      const cena = resumoCenaPrompt($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: p.grupo || [], confidencias: $ref.confidencias, emCena: emCenaAgora, masmorra: $ref.masmorra, elenco: nomesDoElenco(), vistos: $ref.elenco.vistos, missao: (() => { try { return ($ref.missoes || []).filter((m) => m && m.status === "ativa").flatMap((m) => [m.dador, ...(m.etapas || []).map((e) => e && e.alvo)]).filter(Boolean); } catch (e) { calou("missao do rodape", e); return []; } })(), naPauta: (() => { try { return Object.keys($ref.npcs || {}).filter((n) => n && pauta.includes(`${n} está em `)); } catch (e) { calou("quem a pauta já veta", e); return []; } })(), lugar: (() => { try { const l = $ref.lugar || {}; return [l.nome].filter(Boolean); } catch (e) { calou("o prédio da cena", e); return []; } })(), estrada: (() => { try { const j = $ref.jornada; return j && typeof j === "object" && j.de && j.para ? `${j.de} → ${j.para}` : null; } catch (e) { calou("o trecho da cena", e); return null; } })(), /* Pacote J (03/12): na estrada, PRESENTES é o trecho */ luta: !!$ref.combate, /* e na luta, NA CIDADE cala (LUGAR_NAO_E_CENA.calaNaLuta) */ });
       /* PROFICIÊNCIA (v9.11): o que o herói sabe usar, e o que está pesando */
       const eqp = resumoProficienciaPrompt(p, ranksDoPersonagem(p));
       /* PERÍCIAS (v9.15): em que ele é treinado, em que é leigo, e os passivos —
@@ -1197,10 +1203,10 @@ export function oPedidoDoTurno(estado, entrada, portas) {
        muda sem haver turno (recalibrar, carregar save). */
     $ref.system = montarSystemPrompt(
       $ref.nomeCampanha || $render.nomeCampanha, mundoAtual(), persAtual || $ref.personagem || $render.personagem,
-      $ref.canone, { ...$ref.bancoNomes, elenco: (() => { try { if (calaNaMasmorra("povoar", $ref.masmorra)) return []; /* MM17 C2: a gente por conhecer é a da cidade */ const povo = elencoParaPovoar(sementeMundo(), $ref.mapa, { ...contextoDoElenco(), dia: $ref.dia, cidade: $ref.cidadeAtual, npcs: $ref.npcs }); /* onda 3: só quem é daqui (ou o turno cita), e sem repetir a gente da cidade */ try { return genteParaPovoarAqui(povo, $ref.relevancia, $ref.cidadeAtual, $ref.genteDaqui); } catch (e) { calou("a gente por conhecer daqui", e); return povo; } } catch (e) { calou("elencoParaPovoar", e); return []; } })() },
+      $ref.canone, { ...$ref.bancoNomes, elenco: (() => { try { if (calaNaMasmorra("povoar", $ref.masmorra)) return []; if (calaNaLuta("povoar", { combate: $ref.combate })) return []; /* Pacote J: e em qualquer luta (EM_QUALQUER_LUTA) */ /* MM17 C2: a gente por conhecer é a da cidade */ const povo = elencoParaPovoar(sementeMundo(), $ref.mapa, { ...contextoDoElenco(), dia: $ref.dia, cidade: $ref.cidadeAtual, npcs: $ref.npcs }); /* onda 3: só quem é daqui (ou o turno cita), e sem repetir a gente da cidade */ try { return genteParaPovoarAqui(povo, $ref.relevancia, $ref.cidadeAtual, $ref.genteDaqui); } catch (e) { calou("a gente por conhecer daqui", e); return povo; } } catch (e) { calou("elencoParaPovoar", e); return []; } })() },
       (resumoMapaParaPrompt($ref.mapa, $ref.faccaoJogador) + "\n" + resumoDiplomacia($ref.mapa, $ref.faccaoJogador)).trim(),
       resumoDoArco(), resumoQuests($ref.quests), npcsDoTurno != null ? npcsDoTurno : resumoNPCsParaPrompt($ref.npcs, undefined, { grupo: (persAtual || $ref.personagem || $render.personagem || {}).grupo || [], elenco: nomesDoElenco(), vistos: $ref.elenco.vistos, emCena: (() => { try { const c = ($ref.mensagens || []).filter((m) => m && m.autor === "mestre").slice(-2).map((m) => m.texto).join(" "); return Object.keys($ref.npcs || {}).filter((n) => c.includes(n)); } catch (e) { calou("emCena das pessoas", e); return []; } })(), missao: (() => { try { return ($ref.missoes || []).filter((m) => m && m.status === "ativa").flatMap((m) => [m.dador, ...(m.etapas || []).map((e) => e && e.alvo)]).filter(Boolean); } catch (e) { calou("missao das pessoas", e); return []; } })() }),
-      tempoInfoPrompt(), infoDivindade(), infoTitulo(), cenaDoPrompt(),
+      tempoInfoPrompt(), infoDivindade(), infoTitulo(), (() => { const c = cenaDoPrompt(); try { return c && typeof c === "object" ? { ...c, temPresenca: /\[PRESENÇA DIVINA/.test(String(nota || "") + "\n" + String(corpo || "")) } : c; } catch (e) { calou("a presença divina do turno", e); return c; } })(), /* Pacote J (03/12): a porta da presença divina abre no turno em que o envelope dela chega */
       /* MM8c-1: o cânone lê a recência do registo para decidir quem sai do teto; MM8c-2: e o elenco, para pesar igual */
       { npcs: $ref.npcs, elenco: nomesDoElenco(), relevancia: $ref.relevancia }, /* onda 3: e o cânone pela relevância do turno */
     );
@@ -1213,5 +1219,11 @@ export function oPedidoDoTurno(estado, entrada, portas) {
   const system = $ref.system;
   let pedido = { system, messages: janelaAncorada(saida.novoHist) };
   try { pedido = pedidoNaOrdemDoCache(system, pedido.messages); } catch (e) { calou("o pedido na ordem do cache", e); }
-  return { pedido: { system: pedido.system, messages: pedido.messages, ...PEDIDO_AO_NARRADOR }, saida, escritas };
+  const final = { system: pedido.system, messages: pedido.messages, ...PEDIDO_AO_NARRADOR };
+  /* 03/12 (Pacote J, R6 da 22.ª): A SENTINELA DO TETO. A suíte prova o pior
+     caso que a régua conhece; o jogo pode montar um que ela não imaginou. O
+     pedido que passa do teto segue como está (nada se corta às cegas no
+     turno), e o aviso vai pelo calou — para a telemetria, nunca para a tela. */
+  try { const tam = tamanhoDoPedido(final); if (tam > TETO_DO_PEDIDO.chars) calou("o pedido passou do teto", new Error(`${tam} > ${TETO_DO_PEDIDO.chars}`)); } catch (e) { calou("a sentinela do teto", e); }
+  return { pedido: final, saida, escritas };
 }

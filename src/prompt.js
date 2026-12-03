@@ -55,7 +55,7 @@ import { REGISTRO_PROMPT } from "./registro.js";
 import { INTERPRETE_PROMPT } from "./interprete.js";
 import { ANTAGONISTA_PROMPT } from "./antagonista.js";
 import { ALIADO_PROMPT } from "./aliado.js";
-import { CELULAS_PROMPT } from "./celulas.js";
+import { CELULAS_PROMPT, NAO_SE_FUNDA_NO_ERMO } from "./celulas.js";
 import { VIAGEM_PROMPT } from "./viagem.js";
 import { RESOLVER_PROMPT } from "./resolver.js";
 import { MOLDES_PROMPT } from "./moldes.js";
@@ -83,7 +83,7 @@ import { OFICINA_PROMPT } from "./oficina.js";
 import { GATILHOS_PROMPT } from "./gatilhos.js";
 import { INVOCACOES_PROMPT } from "./invocacoes.js";
 import { CONTROLE_PROMPT } from "./controle.js";
-import { HABILIDADES_PROMPT } from "./habilidades.js";
+import { habilidadesDaFicha } from "./habilidades.js";
 
 /* ---------------- COMO SE CHAMA E COMO SE TRATA (v9.120) ----------------
    O jogador passa a dar NOME e SOBRENOME, e os dois não servem para a mesma
@@ -269,7 +269,7 @@ export const PORTAS_DA_CENA = [
      se a linha entrou. */
   { id: "cobranca", quando: (c) => !!c.temCobranca, porque: "a instrução de encenar uma cobrança do mundo só serve no turno em que a Pauta traz uma" },
   { id: "descanso", quando: (c) => !c.emCombate, porque: "descanso curto, longo e dado de vida não existem no meio de uma luta — e o código já os recusa lá" },
-  { id: "combate", quando: (c) => !!c.emCombate, porque: "terreno, economia de ação, reação, aflição de golpe, combo, controle de inimigo e presença divina só existem dentro de uma luta" },
+  { id: "combate", quando: (c) => !!c.emCombate, porque: "terreno, economia de ação, reação, aflição de golpe, combo e controle de inimigo só existem dentro de uma luta" },
   { id: "chao", quando: (c) => !!c.emCombate || !!c.temChao, porque: "o que caiu no chão sobrevive à luta, então a porta é o chão ter coisa — não a luta estar aberta" },
   /* v9.101: a ECONOMIA passou a morar aqui também. São dois mil caracteres
      de faixas de preço, salários e fretes — âncoras excelentes onde há com
@@ -280,7 +280,19 @@ export const PORTAS_DA_CENA = [
   { id: "mercado", quando: (c) => !!c.temMercado, porque: "regra de compra e venda sem ninguém vendendo é regra sobre o nada" },
   { id: "bancada", quando: (c) => !!c.temBancada, porque: "forjar e destilar pedem uma bancada; sem ela o bloco é enfeite" },
   { id: "missao", quando: (c) => !!c.temMissao, porque: "as etapas e o mural só valem com trabalho aberto" },
+  /* 03/12 (Pacote J): o MURAL é regra de conversa (ninguém oferece trabalho
+     falando; prega um cartaz) — numa luta ninguém prega cartaz */
+  { id: "mural", quando: (c) => !!c.temMissao && !c.emCombate, porque: "quem oferece trabalho prega um cartaz numa conversa, e numa luta não há conversa de trabalho" },
   { id: "magia", quando: (c) => !!c.conjura, porque: "quem não conjura não precisa do grimório nem da régua de círculos" },
+  /* 03/12 (Pacote J): PREPARAR é coisa de descanso — o código já recusa
+     trocar magia na luta (podeArrumar), a mesma régua da porta do descanso
+     (v9.110). Na luta fica a linha da ficha (MAGIAS PREPARADAS, do sistema),
+     que já diz que a guardada não sai e que não há substituto. */
+  { id: "preparo", quando: (c) => !!c.conjura && !c.emCombate, porque: "escolher o que se leva preparado e conduzir um ritual acontecem fora da luta; dentro dela a ficha diz o que está preparado e que a guardada não sai" },
+  /* 03/12 (Pacote J): a PRESENÇA DIVINA é regra do turno em que um deus
+     pesa na cena — o envelope dela chega pronto — ou do herói que já
+     despertou (os mortais desviam o olhar dele). Abria em toda luta. */
+  { id: "presenca", quando: (c) => !!c.emCombate && (!!c.despertou || !!c.temPresenca), porque: "o peso de uma divindade só se narra no turno em que o sistema rolou a presença dela, ou com o herói já desperto" },
   { id: "grupo", quando: (c) => !!c.temGrupo, porque: "o companheiro que não existe não age sozinho" },
   { id: "legado", quando: (c) => !!c.temLegado, porque: "herança e sucessão só depois de haver o que herdar" },
   { id: "sintonia", quando: (c) => !!c.temSintonia, porque: "item que dorme só importa para quem carrega um" },
@@ -299,7 +311,13 @@ export const PORTAS_DA_CENA = [
   /* v9.120: a segunda cadeira. Numa campanha de um jogador só este bloco
      seria uma regra sobre gente que não existe. */
   { id: "sala", quando: (c) => !!c.emSala, porque: "a mesa de dois só existe quando há duas pessoas nela" },
-  { id: "cidade", quando: (c) => !!c.emCidade, porque: "como um assentamento se apresenta neste mundo só importa a quem está num" },
+  /* 03/12 (Pacote J, R6 da 22.ª): A LUTA NÃO É A RUA. A pior cena da 22.ª foi
+     uma luta na estrada com a cidade de partida ainda no registo, e o pedido
+     levou como a cidade se apresenta, como se viaja, o espaço entre os
+     lugares e o mural — nada disso decide um golpe. Na luta quem diz o chão
+     é o TERRENO DA LUTA e o ONDE da pauta; a porta fecha, e a regra volta no
+     turno em que a luta acaba. */
+  { id: "cidade", quando: (c) => !!c.emCidade && !c.emCombate, porque: "como um assentamento se apresenta neste mundo só importa a quem está num — e fora de uma luta, onde quem diz o chão é o terreno" },
   /* aflição nasce de golpe de criatura, de arma ou de armadilha — e os três
      só existem numa luta ou lá embaixo. Fora disso não há de onde vir. */
   { id: "aflicao", quando: (c) => !!c.emCombate || !!c.emMasmorra, porque: "veneno, atordoamento e queimadura vêm de golpe ou de armadilha, e os dois moram na luta e na masmorra" },
@@ -307,13 +325,16 @@ export const PORTAS_DA_CENA = [
   { id: "regrapropria", quando: (c) => !!c.temRegraPropria, porque: "guarda, forma, limiar, pressa e as outras: só de quem tem uma delas na ficha" },
   /* o avesso da porta da cidade: as regras do espaço ENTRE os lugares só
      valem para quem está nele */
-  { id: "viagem", quando: (c) => !!c.emViagem, porque: "o relogio da estrada so importa a quem esta nela" },
+  { id: "viagem", quando: (c) => !!c.emViagem && !c.emCombate, porque: "o relógio da estrada só importa a quem está nela, e numa luta a viagem está parada (a VIAGEM PAUSADA do rodapé diz onde)" },
   /* MM17 C2: e quem está numa masmorra não está entre eles — está DENTRO de
      um. Lá dentro `cenaNaMasmorra` (masmorra-sem-cidade.js) fecha a porta da
      cidade e a da estrada, e sem este `!emMasmorra` o "não há cidade" abria
      as regras do ermo no lugar das do mercado. Fora da masmorra, a mesma
      regra de sempre. */
-  { id: "ermo", quando: (c) => !c.emMasmorra && (!c.emCidade || !!c.emViagem), porque: "o que há entre os assentamentos importa a quem está entre eles — e não a quem desceu a um deles" },
+  { id: "ermo", quando: (c) => !c.emMasmorra && !c.emCombate && (!c.emCidade || !!c.emViagem), porque: "o que há entre os assentamentos importa a quem está entre eles — e não a quem desceu a um deles, nem a quem está no meio de uma luta" },
+  /* 03/12 (Pacote J): o avesso da porta acima — na luta do ermo e da estrada
+     o bloco do trecho cala, e o veto de fundar povoado fica (veto nunca sai) */
+  { id: "ermoNaLuta", quando: (c) => !c.emMasmorra && !!c.emCombate && (!c.emCidade || !!c.emViagem), porque: "numa luta fora da cidade o trecho é o terreno da luta, mas o mapa continua sem o povoado que o Narrador inventaria" },
   /* v9.58: a planta do prédio só importa a quem entrou num. Quem está na
      rua tem a lista de LOCAIS; quem está dentro tem a de CÔMODOS, e mandar
      as duas juntas é convidar o Mestre a misturar as escalas. */
@@ -364,6 +385,17 @@ export const PORTAS_DA_CENA = [
      uma luta aberta — e dentro dela quem faz o mundo agir é o sistema
      (`combate.js`, o turno do mundo em combate). É a mesma régua do
      descanso (v9.110), do lado do governo. */
+  /* 03/12 (Pacote J, R6 da 22.ª): e os DESTINOS POR DESCRIÇÃO (resolver.js)
+     passam por esta porta. Escolher para onde ir não acontece no meio de uma
+     luta — a VIAGEM PAUSADA do rodapé diz que a estrada espera —, e o «não
+     invente cidade» continua de pé na luta pelo rodapé (CIDADES QUE O HERÓI
+     CONHECE «só estas existem» e o AINDA NO ESCURO). E mais dois, pela
+     régua da pior luta DENTRO da cidade (86 mil no pior caso): a DIVERSIDADE
+     VIVA, que ensina a povoar a cena — e na luta ninguém nasce, os inimigos
+     vêm do sistema e os PRESENTES fecham a lista —, e a PROFISSÃO DO HERÓI,
+     cujo número o sistema cobra sozinho (o espólio também: ESPÓLIO DE
+     COMBATE É DO SISTEMA) e cujo «o que é seu» é a competência fora do golpe:
+     a dobradiça, o cogumelo, o balcão. A linha da profissão na ficha fica. */
   { id: "foraDaLuta", quando: (c) => !c.emCombate, porque: "governar, negociar entre potências e o mundo a agir sozinho não acontecem dentro de uma luta aberta; lá quem move o mundo é o sistema" },
   { id: "trama", quando: (c) => !!c.temTrama, porque: "a missão do sistema só tem regra enquanto existe uma aberta; o mural é outra coisa" },
   /* ONDA 2 DO CUSTO (13/10): três portas que estavam largas demais, com a
@@ -699,11 +731,9 @@ ROLAGENS (v9.68 — você NÃO pede nenhuma, nunca):
 - DIÁRIO DE MISSÕES (o norte prático — amarre os eventos a ele): as missões em curso chegam a cada turno aqui, com a etapa atual de cada uma. As regras de missão estão na seção MISSÕES, mais abaixo.
   · Os eventos do mundo devem, na maior parte do tempo, TOCAR as missões ativas ou o momento do arco — nada de rumos aleatórios desconexos. A missão dá a direção; o como fica livre.
 ${so("missao", MISSOES_PROMPT)}
-${so("missao", OFERTAS_PROMPT)}
 - MAPA E FACÇÕES (mundo persistente — leia e RESPEITE; nunca recrie o que já existe). O mapa de agora está em ESTADO DESTE TURNO.
   · RELAÇÕES importam na cena: em cidade ALIADA ele é bem tratado; NEUTRA, indiferente; INIMIGA, hostil (guardas, preços altos, perigo); se a relacao for "jogador", ele é a autoridade dali.
 - ELENCO DIVERSO PRONTO (use para POVOAR o mundo, antes de inventar alguém): a gente deste mundo que o herói ainda não conheceu e que está por perto vem em ESTADO DESTE TURNO. Cidades prontas: ${(bn.cidades || []).join(", ")}. Tavernas: ${(bn.tavernas || []).join(", ")}.
-- DIVERSIDADE VIVA: povoe com homens E mulheres em igual medida e raças variadas conforme o cenário — NUNCA só homens nem só humanos; depois de alguns homens, incline para mulher, e vice-versa. Varie gênero, idade, raça e temperamento, e dê a cada um vida própria (amizades, rivalidades, romances, famílias). EXCEÇÕES COM PROPÓSITO (o pelotão de uma cultura marcial, o convento, a cidade que despreza uma raça por guerra antiga) valem quando são escolha daquele lugar, não o padrão do mundo.
 - FICHA DE CAMINHO (raça, classe, subclasse e profissão, na ficha do herói, acima): respeite-a na narrativa — um Mago não abre fechaduras como um Ladino, um Ferreiro repara equipamento, a origem colore como o mundo o trata.
 - HABILIDADES SÃO ESCOLHIDAS PELO JOGADOR (não invente): ele as aprende de uma árvore fixa da classe ao subir de nível. Descreva só o uso das que ele tem; se a ficção pedir um poder novo, sugira que o escolherá ao evoluir.
 - RECARGA DE HABILIDADES (cobrada pelo SISTEMA): habilidade forte entra em recarga (1-2 turnos) e o sistema bloqueia e avisa; na ficção é fôlego ou canalização — descreva o corpo ainda se recuperando.
@@ -745,7 +775,6 @@ ${RELOGIOS_PROMPT}
 
 ${TRACOS_PROMPT}
 
-${PROFISSOES_PROMPT}
 
 
 
@@ -772,7 +801,6 @@ ${REGISTRO_PROMPT}
 ${GEOGRAFO_PROMPT}
 
 ${LUGAR_PROMPT}
-${RESOLVER_PROMPT}
 
 ${MOLDES_PROMPT}
 
@@ -800,7 +828,6 @@ FICHA DE INIMIGOS NO COMBATE (importante para a tática):
 - COMO O MUNDO O CHAMA: o título dele está em ESTADO DESTE TURNO. Use ESSE nome, e nenhum outro, ao falar do que ele é.
   · Três medidas que não se confundem: o TÍTULO diz o que ele é; o PATAMAR, só o que aguenta em combate; a FAMA, quanto o mundo o conhece. Palavras divinas (${PALAVRAS_DIVINAS.join(", ")}) são EXCLUSIVAS da fé: nível alto não torna ninguém divino — nunca chame de deus quem o sistema não declarou deus.
 - PATAMAR DE COMBATE DO HERÓI (a régua de TODAS as decisões de perigo — consulte antes de qualquer combate ou feito). O patamar de agora está na ficha do herói, acima.
-  · O jogador NÃO tem teto de progressão — mas cada patamar tem sua escala. Um Iniciante NUNCA derruba um golem num golpe (negue com a matemática); um Titã NUNCA sofre para vencer mortais (nem abra combate — narre o gesto). Ameaças novas devem ser escolhidas do patamar DIGNO; triviais se resolvem em uma frase; superiores exigem plano, aliados ou fuga.
 
 MUNDO ESCALÁVEL (o desafio cresce com o herói):
 - Os PERIGOS novos escalam com o herói — pelo NÍVEL NATURAL dele, NUNCA pelo equipamento: o item poderoso é o prêmio, e deve deixá-lo acima do desafio por um tempo. Não anule o loot escalando o mundo junto.
@@ -843,14 +870,18 @@ Regras do formato: "mudancas" é sempre null (quem muda o jogo é o sistema); "n
 ═══════════════ REGRAS DA CENA ABERTA ═══════════════
 Os blocos daqui até ESTADO DESTE TURNO entram e saem conforme a cena e a ficha os têm: cada um só aparece quando existe no jogo a coisa que ele governa, e vale exatamente como as regras permanentes acima enquanto estiver presente.
 
+${so("mural", OFERTAS_PROMPT)}
+${so("foraDaLuta", `- DIVERSIDADE VIVA: povoe com homens E mulheres em igual medida e raças variadas conforme o cenário — NUNCA só homens nem só humanos; depois de alguns homens, incline para mulher, e vice-versa. Varie gênero, idade, raça e temperamento, e dê a cada um vida própria (amizades, rivalidades, romances, famílias). EXCEÇÕES COM PROPÓSITO (o pelotão de uma cultura marcial, o convento, a cidade que despreza uma raça por guerra antiga) valem quando são escolha daquele lugar, não o padrão do mundo.`)}
+${so("foraDaLuta", PROFISSOES_PROMPT)}
+${so("foraDaLuta", RESOLVER_PROMPT)}
 ${so("ascensao", ASCENSAO_SISTEMA_PROMPT)}
 ${so("dadiva", DADIVAS_PROMPT)}
 ${so("legado", LEGADO_PROMPT)}
 ${so("sintonia", SINTONIA_PROMPT)}
 ${so("magia", GRIMORIO_PROMPT)}
-${so("magia", MAGIAS_PROMPT)}
+${so("preparo", MAGIAS_PROMPT)}
 ${so("especializacao", ESPECIALIZACOES_PROMPT)}
-${so("regrapropria", HABILIDADES_PROMPT)}
+${so("regrapropria", habilidadesDaFicha(cena && typeof cena === "object" ? cena.regrasProprias : null))}
 ${so("gatilho", GATILHOS_PROMPT)}
 ${so("invocacao", INVOCACOES_PROMPT)}
 ${so("sala", SALA_PROMPT)}
@@ -860,7 +891,7 @@ ${so("raid", RAID_PROMPT)}
 ${so("grupoEmLuta", COMPANHEIROS_PROMPT)}
 ${so("viagem", VIAGEM_PROMPT)}
 ${so("viagem", `- ONDE EU ESTOU É FATO (âncora de local — regra dura): o LOCAL ATUAL informado é onde eu estou de verdade. Se estou EM VIAGEM, NÃO estou em cidade nenhuma: o descanso acontece na estrada, no acampamento ou no meio de transporte em que viajo (a cabine do navio, o vagão da caravana) — JAMAIS me "acorde" em aposentos, estalagens ou palácios sem que eu tenha chegado lá. Descansar no meio do mar NÃO me devolve ao porto. Só me coloque numa cidade quando o sistema registrar a chegada.`)}
-${so("ermo", CELULAS_PROMPT)}
+${so("ermo", CELULAS_PROMPT)}${so("ermoNaLuta", NAO_SE_FUNDA_NO_ERMO)}
 ${so("comodos", COMODOS_PROMPT)}
 ${so("acampamento", ACAMPAMENTO_PROMPT)}
 ${so("mercado", `- ${ECONOMIA_PROMPT}`)}
@@ -882,19 +913,17 @@ ${so("aflicao", SALVAGUARDAS_PROMPT)}
 ${so("aflicao", AFLICOES_PROMPT)}
 ${so("chao", CHAO_PROMPT)}
 ${so("combate", REACOES_PROMPT)}
-${so("combate", PRESENCA_PROMPT)}
+${so("presenca", PRESENCA_PROMPT)}
 ${so("combate", COMBOS_PROMPT)}
 ${so("combate", ADVERSARIO_PROMPT)}
 ${so("combate", CONTROLE_PROMPT)}
 ${so("combate", GRID_PROMPT)}
 ${so("combate", MOVIMENTO_PROMPT)}
-${so("combate", `- ATAQUES MÚLTIPLOS DO HERÓI: a partir do nível 5 o herói realiza 2 ataques por turno (3 no nível 11, 4 no 20) — o SISTEMA resolve todos os golpes e envia a sequência; narre-a como uma combinação fluida (não recalcule nada).`)}
-${so("combate", `- COMBATE RESOLVIDO PELO SISTEMA: no envelope [COMBATE — RESOLVIDO PELO SISTEMA] o app JÁ rolou tudo e JÁ aplicou o dano — do herói, dos companheiros E dos inimigos. Sua função é narrar o que o envelope descreve: quem acertou quem, com que intensidade, e as decisões táticas (quem recuou, avançou, mudou de alvo). Você comanda a FICÇÃO; o sistema cuida de toda a matemática.`)}
+${so("combate", `- COMBATE RESOLVIDO PELO SISTEMA: o envelope [COMBATE — RESOLVIDO PELO SISTEMA] chega com tudo rolado e aplicado — herói, companheiros e inimigos. Narre o que ele descreve: quem acertou quem, com que intensidade, e as decisões táticas (quem recuou, avançou, mudou de alvo).`)}
 ${so("combate", `- INTENSIDADE FIEL (regra dura): cada linha de dano vem com o rótulo calculado pelo sistema (arranhão, golpe leve, golpe sólido, golpe pesado, golpe devastador, abate) e um guia de como narrar. OBEDEÇA ao rótulo. Um "arranhão" JAMAIS pode virar estraçalhar, dilacerar ou quase matar; "abate" é o único caso que autoriza linguagem de aniquilação. Narrar acima da intensidade real quebra a confiança do jogador nos números que ele vê na tela.`)}
-${so("combate", `- AÇÃO DE TURNO DO HERÓI (fiel ao D&D 5e — o sistema resolve, você narra): nem todo herói ataca várias vezes. Marciais ganham Ataque Extra com o nível (o Guerreiro é o único que chega a 4 golpes); conjuradores fazem UMA conjuração por turno, e o que cresce são os DADOS de dano; o Ladino dá um golpe só, somando dados de Ataque Furtivo. O envelope de combate informa quantos golpes saíram — narre exatamente essa quantidade, nunca invente golpes a mais nem transforme uma conjuração em rajada de ataques.`)}
-${so("combate", `- Em combate, mantenha a narrativa CURTA (2-4 frases).`)}
+${so("combate", `- AÇÃO DE TURNO DO HERÓI: o envelope de combate diz quantos golpes ou conjurações saíram — narre essa quantidade, nunca golpes a mais, e nunca faça de uma conjuração uma rajada de ataques.`)}
 ${so("combate", `- Cada inimigo tem competência implícita coerente com sua ameaça (um lacaio erra muito; um mestre-de-armas raramente erra). Companheiros do jogador também rolam para acertar e podem falhar — eles não são infalíveis.`)}
-${so("combate", `- ECONOMIA DE TURNO DO JOGADOR (o sistema controla — você narra): a cada rodada o jogador tem 2 movimentos (ação + ação extra). O HUD mostra o que resta e o sistema avisa "[TURNO AINDA MEU]" ou "nova rodada". Inimigos NUNCA agem antes da vez deles (o sistema rola a revide e te entrega o resumo).`)}
+${so("combate", `- ECONOMIA DE TURNO DO JOGADOR (o sistema controla — você narra): a cada rodada o jogador tem 2 movimentos (ação + ação extra). O HUD mostra o que resta e o sistema avisa "[TURNO AINDA MEU]" ou "nova rodada". A revide dos inimigos chega pronta no resumo, na vez deles.`)}
 
 ═══════════════ ESTADO DESTE TURNO ═══════════════
 O texto de sistema é permanente. Isto aqui é o que mudou — e, com as regras da cena aberta, é a única parte que muda de uma jogada para a outra.

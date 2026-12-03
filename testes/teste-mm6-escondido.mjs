@@ -217,7 +217,13 @@ sec("7. a linha da luta");
   /* REGRESSÃO LETRA POR LETRA: a linha abaixo foi tirada do `grid.js` de
      ANTES de MM6 (HEAD em 29/09, v9.309), com este mesmo fixture. Sem
      escondido, a linha de hoje tem de ser ela. */
-  const ANTES = "TERRENO DA LUTA (do sistema — obedeça): na estrada: você, Goblin | na vala: Ogro (grande) | na encosta: —. Distâncias até mim: Ogro a 6 m (atrás de cobertura), Goblin a 5 m. Ordem da rodada: Goblin, Vera, Ogro.\nEstas posições são FATO. Você não move ninguém, não faz um inimigo \"cruzar o salão\" para alcançar quem está longe e não põe alguém a golpe de espada de quem está a dez metros. Quem se move, se move pelo sistema, e você recebe o movimento pronto para narrar. Use os NOMES dos lugares na prosa — \"ele recua para o pé da escada\" —, nunca coordenada, nunca a palavra quadrado e nunca a palavra grid.";
+  /* MOVIDA em 03/12 (Pacote J, R6 da 22.ª): o parágrafo depois de «Estas
+     posições são FATO» repetia a terceira linha do TERRENO E POSIÇÃO
+     (GRID_PROMPT), que sobe na mesma porta da luta — o mesmo fato dito duas
+     vezes no pedido mais caro. Ficou a linha do fato (ROTULOS_DO_TABULEIRO.fato,
+     grid.js); o resto da linha da luta continua letra por letra a de antes,
+     que é o que esta asserção guarda. */
+  const ANTES = "TERRENO DA LUTA (do sistema — obedeça): na estrada: você, Goblin | na vala: Ogro (grande) | na encosta: —. Distâncias até mim: Ogro a 6 m (atrás de cobertura), Goblin a 5 m. Ordem da rodada: Goblin, Vera, Ogro.\nEstas posições são FATO: quem se move, se move pelo sistema.";
   t("sem escondido, a linha da luta é a de antes, letra por letra", resumoGridPrompt(campo, oc) === ANTES);
   t("quemMeVe null ou ausente dá o mesmo", resumoGridPrompt(campo, { ...oc, quemMeVe: null }) === ANTES && resumoGridPrompt(campo, { ...oc, quemMeVe: undefined }) === ANTES);
   const com = resumoGridPrompt(campo, { ...oc, quemMeVe: { naoVeem: ["Orc", "Goblin"], veem: [{ nome: "Ogro", porque: "passiva" }] } });
