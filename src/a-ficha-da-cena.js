@@ -41,6 +41,7 @@ import { pechinchar, PECHINCHA_GANHO } from "./comercio.js";
 import { nomeiaACoisa } from "./economia.js";
 import { MANTIMENTO_NA_FRASE } from "./bolsa-da-frase.js";
 import { oNomeDito, quemONomeDiz } from "./quem-esta-aqui.js";
+import { papelCurto } from "./nomes.js";
 
 const obj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -94,7 +95,8 @@ function quemNaLista(p) {
   const nome = txt(p.nome);
   if (!nome) return "";
   if (arr(p.estados).includes("do_grupo")) return `${nome} (${A_FICHA_DA_CENA.doGrupo})`;
-  const papel = txt(p.papel).split(/\s+/).slice(0, A_FICHA_DA_CENA.palavrasDoPapel).join(" ");
+  /* 03/12 (Pacote M, 23.ª): por palavra inteira, sem preposição na beira («Wren (a rapaz das)») */
+  const papel = papelCurto(txt(p.papel), A_FICHA_DA_CENA.palavrasDoPapel);
   return papel ? `${nome} (${papel})` : nome;
 }
 

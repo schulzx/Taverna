@@ -90,6 +90,26 @@ export function criaturasDoGenero(genero) {
   return CORTE.generosDasCriaturas.includes(genero) ? [...CRIATURAS_FANTASIA, ...ARQUETIPOS.slice(0, n)] : [...ARQUETIPOS, ...CRIATURAS_FANTASIA.slice(0, n)];
 }
 
+/* 03/12 (Pacote M, 23.ª sessão, B19): O NOME DA ESPÉCIE NÃO É GENTE. Depois de
+   matar um «Zumbi», o segundo zumbi da estrada rendeu ao Narrador «CÂNONE: QUEM
+   MORREU, MORREU — você pôs zumbi agindo em cena»: o nome da espécie entrou no
+   registro de mortos como se fosse uma pessoa. O nome que é exatamente o de uma
+   ficha do bestiário (sem artigo, sem o número da investida, sem acento) é de
+   uma criatura sem nome próprio; «Ingrid da Foz» ou «Kragg, o Zumbi-Rei» não. */
+export const NOME_DE_ESPECIE = Object.freeze({
+  numero: /\s*(?:#\s*)?\d+\s*$/,
+  porque: "a criatura genérica não tem nome próprio: morrer uma não mata a espécie",
+});
+export function ehNomeDeEspecie(nome) {
+  try {
+    const semAc = (s) => String(s == null ? "" : s).toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").trim();
+    const ps = semAc(nome).replace(NOME_DE_ESPECIE.numero, "").split(/\s+/).filter(Boolean);
+    const s = (GENERO_DA_FICHA.artigos.includes(ps[0]) ? ps.slice(1) : ps).join(" ");
+    if (!s) return false;
+    return [...CRIATURAS_FANTASIA, ...ARQUETIPOS].some((b) => semAc(b.nome) === s);
+  } catch { return false; }
+}
+
 /* o gênero do inimigo: o que ele traz, ou o da base que é a cabeça do nome
    (GENERO_DA_FICHA, no topo); "" quando nenhuma das duas decide */
 function generoDoInimigo(e, nome, base) {

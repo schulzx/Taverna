@@ -12,7 +12,7 @@ import { VERBO_DE_FUGA, VERBO_DE_ESPERA, convertePraTurnoDoCaido, empurraoDaFras
 /* (T1-A, 5.ª fatia) o poder único foi para motor/combate-do-turno.js, e unicas.js com ele */
 import { VOZES, VOZ_PADRAO, vozPorId, linhaDaVoz } from "./vozes.js";
 import { ESTRUTURAS, estruturaPorId, resumoHistoria, resumoQuests, garantirHistoria, envelopeDeVirada, custoDaEtapa, podeVirar, casarComVilao, capituloFechado, fecharCapitulo, abrirCapitulo, linhaDoCapitulo, envelopeDoCapitulo, tetoSemVilao, FORMAS_DE_CAPITULO, formaDeCapitulo, envelopeDoNovoCapitulo, linhaDoNovoCapitulo } from "./historia.js";
-import { criaturasDoGenero, completarInimigo, dificuldadePorPerfil } from "./bestiario.js";
+import { criaturasDoGenero, completarInimigo, dificuldadePorPerfil, ehNomeDeEspecie } from "./bestiario.js";
 import { criarNPC, mesclarNPC, relacaoNPC, resumoNPCsParaPrompt, comLaco, firmarLaco, romperLaco, afrouxarLaco, paresEntre, garantirLaco, registrarConsulta, TIPOS_DE_LACO, normalizarRecencia, retomarContador, ordemDaRecencia, nomeComDono, notaDoHomonimo, primeiroNome, fichaDoCronista } from "./npcs.js";
 import { dominiosDe, rendaDominios, rendaDiariaTotal, custoUpgradeGuilda, multGuilda, efeitoTratados, NIVEL_GUILD_MAX } from "./gestao.js";
 import { rolarClima, rolarEncontro, investidaDaEstrada, envelopeDaInvestida } from "./encontros.js";
@@ -69,7 +69,7 @@ import { genteParaPauta, fichaDaPessoa } from "./gente-por-dentro.js";
 /* MM14: as perguntas ao Mestre — perguntar é de graça, e as várias fichas
    juntam a resposta pela ordem em que a frase as pediu */
 import { soPergunta } from "./perguntas.js";
-import { garantirFichaCompanheiro } from "./companheiros.js";
+import { garantirFichaCompanheiro, A_GUARDA_DO_COMPANHEIRO } from "./companheiros.js";
 import { PainelTalentos } from "./painel-talentos.jsx";
 import { PainelMercado } from "./painel-mercado.jsx";
 /* V7 (18/11) · os objetos sobre a mesa: o livro (Diário + Códex), a bolsa e a banca */
@@ -122,7 +122,7 @@ import { lerPoder, lerConsumo, habilidadeDeclarada, falaDoPoder, envelopeDoPoder
 import { RELIQUIAS, reliquiaPorId, itemDaReliquia, ativoDeclarado, podeUsarAtivo, usarAtivo, falaDoAtivoNegado, envelopeDoAtivo, envelopeDaReliquiaAchada } from "./relicas.js";
 import { falaDaListaAparada } from "./emboscada.js";
 import { ehDeclaracaoDeAtaque, lerAgressao, falaDaAgressao, falaDoCompanheiro, envelopeDaAgressao, envelopeSemAlvo, NAO_E_AGRESSAO, vetoDaLutaSemPainel } from "./agressao.js";
-import { montarEmCena, quemNaFrase } from "./em-cena.js";
+import { montarEmCena, quemNaFrase, foraDoChipEmCena, semACriaturaCaida } from "./em-cena.js";
 import { fichasDaCena, marcasDaProsa, quemNoEnvio, bancasDoToque, garantirMemoriaDoSave, lembrarFicha, lembrarCompra, paginasDoCodice, procuraNaMemoria } from "./fichas.js";
 import { garantirFactos } from "./livro-de-factos.js";
 import { garantirPessoas } from "./quem-e-quem.js";
@@ -133,6 +133,7 @@ import { asLinhasDasDividas, quemEstaNaMesa, comAQuitacao } from "./dividas-na-m
 import { comAsDividasDaQuest, semAsDividasDerivadas, oFurtoPorTransacao, oVereditoDoFurto, aCompraNaBanca, oPagamentoABanca, aCompraNoBalcao, aVendaNaBanca, oQueOMundoDa, asChavesQuePagaram, aChaveDoCaminho } from "./os-caminhos-da-posse.js";
 import { asReacoesDoTurno, asLinhasDaReacao, asLinhasDoTurno, comAAfeicaoCaida, aMaoFoiVista } from "./a-reacao-da-vitima.js";
 import { aMaoDoTurno, oRetratoDaMao } from "./a-mao-do-turno.js";
+import { A_MAO_DO_TURNO } from "./a-mao-do-turno.js";
 import { asPendencias, comAsSaidas, asNovidadesAVista, comoDitas } from "./pendencias-a-vista.js";
 import { A_CENA_DO_OUVIDO } from "./motor/a-cena-do-ouvido.js";
 import { idDoLugar } from "./livro-de-factos.js";
@@ -187,7 +188,7 @@ import { criarTorneio, garantirTorneio, correrForaDeTela, minhaLuta, meuRival } 
    juiz. Codigo de ficha, selo, serie seca. Conta em duelo.js. */
 import { codigoDaFicha, fichaDoCodigo, resumoParaAviso, tipoDoDuelo, duelar, rivalDaCasa, heroiDoSave, cartaDaFicha, cartaDoSelo, lerCarta, souLadoA, sementeDaSala, versoesBatem } from "./duelo.js";
 import { garantirMesa, temperaturaDaMesa, pilarDoTexto, seguraOTeste, falaDaConcessao, envelopeDaConcessao, pilarFaminto, pilarRepetido, fioDaMemoria, marcarFio, envelopeDoFio, linhaDoFio, brilhoDoSucesso, falaDoBrilho, envelopeDoBrilho, avisarAntesDeMorder, marcarAvisado, envelopeDoAviso, linhaDoAviso } from "./mestria.js";
-import { moverRelacao, envelopeSocial, falaDosBlefes, consultouInformante, oQueAContaAindaCobra } from "./social.js";
+import { moverRelacao, envelopeSocial, falaDosBlefes, consultouInformante, oQueAContaAindaCobra, comOQueAQuestConta } from "./social.js";
 import { custoDeVoltar, formasDeVoltar, aplicarVolta, heranca, nivelDoHerdeiro, envelopeDoHerdeiro, resumoLegadoPrompt, LEGADO_PROMPT } from "./legado.js";
 import { distanciaDoPasso as distanciaDoPassoNoMapa, alvoNoMapa, garantirMissoes, criarMissao, semearMissoes, encerrarLegado, ativas as missoesAtivas, ofertas as missoesOferecidas, etapaAtual, progresso as progressoMissao, textoDaEtapa, tipoDef as tipoMissao, aceitarProposta as ofertaDoMestre, responderOferta, recompensaDe, textoDaPaga, envelopeDeAceite, envelopeDeRecusa, envelopeDeFalhaPorTempo, relogioDaMissao, falharPorRelogio, temPrazo, textoDoPrazo, resumoMissoesPrompt, chegadaConfirmada } from "./missoes.js";
 import { identificarDivindadeAbatida, provaAtual, registrarProva, cancelarRito, ASCENSAO_SISTEMA_PROMPT } from "./ascensao.js";
@@ -235,7 +236,7 @@ import { ehProcura, procuraDeGente, nomeProcurado, papelProcurado, procurarPesso
 import { leituraDaPessoa, envelopeDaLeitura } from "./leitura-de-pessoa.js";
 import { compraNaFrase, compraNaBanca, falaDaCompra, envelopeDaCompra, vetoDaCompra, balcaoParaPauta, dadivaNaFrase, falaDaDadiva, envelopeDaDadiva, vetoDaDadiva, mochilaDepoisDaDadiva, MARCA_DA_DADIVA, compraSemQuemVenda, falaDaCompraSemQuemVenda, vetoDaCompraSemQuemVenda } from "./bolsa-da-frase.js";
 import { fichaDaCenaNaPauta, quemNaoEstaNaCena, falaDeQuemNaoEsta, oRegateioNaBanca, balcaoComPechincha, procuraNaCoisaDeAlguem, O_REGATEIO_NA_BANCA, aCoisaDaFrase, nomesDoAchado, pautaDosAusentesDaHistoria, osPrecosDaPergunta, oBalcaoComoBanca } from "./a-ficha-da-cena.js";
-import { conferirAProsa, conferirOBalanco, quemFicaCalado, aBolsaAgora, oQueEntrou, O_CONFERENTE } from "./motor/o-conferente-da-prosa.js";
+import { conferirAProsa, conferirOBalanco, quemFicaCalado, aBolsaAgora, oQueEntrou, O_CONFERENTE, podarAEntradaNaMao } from "./motor/o-conferente-da-prosa.js";
 import { aCoisaNegadaNoLivro, oQueAindaNaoEMeu } from "./motor/a-coisa-negada.js";
 import { aCoisaAoToqueDaFrase, oQueOAchadoDa, telaDoAchadoNaCoisa, envelopeDoAchadoNaCoisa } from "./o-que-ha-nas-coisas.js";
 import { coisasQueAFraseNomeia } from "./cena-do-momento.js";
@@ -309,6 +310,7 @@ import { aPessoaDoPasso } from "./motor/a-pessoa-do-passo.js";
 import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, ondeDaCena, falasDoMestreAqui, aPresencaUnica, comRotuloDoHomonimo, quemATelaPoeEmCena } from "./quem-esta-aqui.js";
 import { osAusentes, podarOAusente, PODA_DO_AUSENTE } from "./motor/poda-do-ausente.js";
 import { oBalancoDoTurno, oRetratoDoMundo, guardarParaDepoisDaFala, comODepoisDaFala } from "./motor/o-balanco-do-turno.js";
+import { aFalaAntesDasLinhas } from "./motor/o-balanco-do-turno.js";
 import { lerOInterruptor, oTurnoDaPeca, resolverNoJogo, oVereditoDaSolucao, oChamadoDaPeca, ausentesDaPeca, foraDaCenaNaProsa, semAChegadaDaPeca } from "./pecas/no-jogo.js";
 import { oBatismo } from "./motor/o-batismo.js";
 import { oFiguranteDaCena, oElencoFechado } from "./motor/o-figurante.js";
@@ -5980,6 +5982,8 @@ export default function Taverna() {
      repetição); e as moedas da última prosa (a bolsa mexeu neste turno?).
      Só o Mestre vivo escreve; nada disto vai ao save (memória de sessão). */
   const conferenteDoTurnoRef = useRef(null);
+  /* 03/12 (Pacote M, S2): a mão do turno ficou fechada no envio (e a bolsa de então) — a prosa não põe coisa na mão do herói */
+  const maoFechadaDoTurnoRef = useRef(null);
   const falasDoConferenteRef = useRef({});
   /* 03/12 (Pacote F do lote da 21.ª), só de sessão — nunca vão ao save: o livro do que a troca negou
      (a-coisa-negada.js), as linhas de reposição já ditas (o conferente não as repete) e a última feição
@@ -6207,6 +6211,8 @@ export default function Taverna() {
      da mesa que espera a fala do jogador para entrar depois dela (o-balanco-do-turno.js#comODepoisDaFala). Só memória */
   const passoConfirmadoRef = useRef(null);
   const depoisDaFalaRef = useRef(null);
+  /* 03/12 (Pacote M, 23.ª): a frase que chegou e o tamanho do relato então — a linha do sistema que entrar antes da fala dela vai para depois (o-balanco-do-turno.js#aFalaAntesDasLinhas). Só memória */
+  const falaEsperadaRef = useRef(null);
   /* 03/12 (Pacote H, R1c): o «não está aqui» de uma frase que anda espera o passo do prelúdio (só memória) */
   const quemNaoEstaDepoisRef = useRef(null);
   const vetosDoBalancoRef = useRef([]);
@@ -7031,8 +7037,13 @@ export default function Taverna() {
   const registrarMorte = (nome) => {
     const n = String(nome || "").trim();
     if (!n || estaMortoNaBase(baseMundoRef.current, n)) return;
-    baseMundoRef.current = matarNaBase(baseMundoRef.current, n);
-    setBaseMundo(baseMundoRef.current);
+    /* 03/12 (Pacote M, 23.ª, B19): a criatura sem nome próprio («Zumbi») não entra no registro de mortos por nome — a espécie não morre */
+    let especieM = false;
+    try { especieM = ehNomeDeEspecie(n) && !Object.values(npcsRef.current || {}).some((p) => p && String(p.nome || "").trim().toLowerCase() === n.toLowerCase()); } catch (e) { calou("a morte da espécie", e); especieM = false; }
+    if (!especieM) {
+      baseMundoRef.current = matarNaBase(baseMundoRef.current, n);
+      setBaseMundo(baseMundoRef.current);
+    }
     /* v9.165: a morte pode ser a CHAVE da lei da forma — se quem caiu é o
        guardião do andar em que estamos, o SISTEMA abre a passagem e cria a
        cena, aqui, no instante do registro. Nunca um pedido ao Narrador para
@@ -9426,6 +9437,15 @@ export default function Taverna() {
        o golpe final, o espólio e o "acabou" eram as únicas linhas da luta
        que ficavam de fora da dobra, porque chegavam com `combateRef` já
        vazio. */
+    /* 03/12 (Pacote M, 23.ª): a linha do sistema que entrou antes da fala desta frase passa para depois dela */
+    try {
+      const fe = falaEsperadaRef.current;
+      if (fe && !seguraRef.current && Array.isArray(novas) && novas.some((m) => m && m.autor === "jogador")) {
+        const r = aFalaAntesDasLinhas(mensagensRef.current, novas, fe);
+        if (r) { mensagensRef.current = r.lista; novas = r.novas; }
+        falaEsperadaRef.current = null;
+      }
+    } catch (e) { calou("a fala antes das linhas", e); falaEsperadaRef.current = null; }
     /* 03/12 (Pacote H, R1c): a linha da mesa guardada para depois da fala entra logo depois dela */
     try { const dd = comODepoisDaFala(novas, depoisDaFalaRef.current); novas = dd.novas; depoisDaFalaRef.current = dd.guardado; } catch (e) { calou("o balanço · a linha depois da fala", e); }
     /* V10: a frase do jogador entra no registro da sessão (antes do carimbo, que
@@ -11677,6 +11697,8 @@ export default function Taverna() {
         const mf = aMaoDoTurno({ um: pautaDeUmTurnoRef.current, antes: bolsaDoUltimoEnvioRef.current, agora: retE, turno: turnoDeRegistroRef.current, presentes: Object.keys(pesE), nomes: Object.fromEntries(Object.entries(pesE).map(([id, p]) => [id, (p && p.nome) || ""])) });
         if (mf) porNaPautaDoTurno(mf);
         bolsaDoUltimoEnvioRef.current = retE;
+        /* 03/12 (Pacote M, S2): «A MÃO … nada mudou de mão» foi ao Narrador — a resposta é conferida contra isso, frase ou cartão */
+        try { maoFechadaDoTurnoRef.current = mf && Array.isArray(mf.mao) && mf.mao[0] === A_MAO_DO_TURNO.mao.fechada ? { bolsa: aBolsaAgora(fichaViva() || persAtual || personagem) } : null; } catch (e) { calou("Mestre vivo · a mão fechada do turno", e); maoFechadaDoTurnoRef.current = null; }
       } catch (e) { calou("Mestre vivo · a mão do turno", e); }
       pendenciasNoFio(null);
       /* 03/12 (Pacote F do lote da 21.ª): A COISA NEGADA (a-coisa-negada.js). A 21.ª viu o tônico que a troca
@@ -11951,6 +11973,29 @@ export default function Taverna() {
           }
         }
       } catch (e) { calou("Mestre vivo · o balanço na prosa", e); }
+      /* 03/12 (Pacote M do lote da 21.ª, S2): A COISA QUE ENTRA NA MÃO (o-conferente-da-prosa.js#podarAEntradaNaMao).
+         A 23.ª viu, com «A MÃO neste turno nada mudou de mão» na pauta, a prosa pôr adaga e coroas na mão do herói
+         no turno de um cartão de esperar, e uma moeda na palma dele no turno de um botão da estrada — turnos em que
+         o conferente da frase nem corre. Em todo turno narrado fora da luta com a mão fechada, e se a bolsa não
+         mexeu desde o envio, a frase em que a coisa entra na mão do herói sai. */
+      try {
+        const mfc = maoFechadaDoTurnoRef.current;
+        maoFechadaDoTurnoRef.current = null;
+        if (mfc && mestreVivoLigado() && !combateRef.current && resp && typeof resp.narrativa === "string" && resp.narrativa.trim()) {
+          const pM = persAtual || personagemRef.current || personagem || {};
+          let mexeu = false;
+          try { const eM = mfc.bolsa ? oQueEntrou(mfc.bolsa, aBolsaAgora(pM)) : null; mexeu = !!(eM && (eM.ganhou || (Array.isArray(eM.entrou) && eM.entrou.length))); } catch (e) { calou("Mestre vivo · a bolsa da mão fechada", e); mexeu = true; }
+          if (!mexeu) {
+            let doSistemaM = [];
+            try { const todasM = [...(mensagensRef.current || []), ...(seguraRef.current || [])]; for (let i = todasM.length - 1; i >= 0; i--) { const x = todasM[i]; if (!x || x.autor === "jogador" || x.autor === "mestre") break; if (x.autor === "sistema" && typeof x.texto === "string") doSistemaM.push(x.texto); } } catch (e) { calou("Mestre vivo · as linhas do sistema da mão fechada", e); doSistemaM = []; }
+            const pmn = podarAEntradaNaMao(resp.narrativa, { posses: [...(Array.isArray(pM.inventario) ? pM.inventario : []), ...Object.values(pM.equipados || {})], doSistema: doSistemaM, pessoas: (() => { try { return quemAgeAqui(quemAgora()).map((x) => x && x.nome).filter(Boolean); } catch { return []; } })() });
+            if (pmn.podadas.length && pmn.narrativa && pmn.narrativa.trim()) {
+              resp = { ...resp, narrativa: pmn.narrativa };
+              try { console.info("[a mão fechada] " + JSON.stringify({ cortes: pmn.podadas.map((x) => ({ motivo: x.motivo, frase: String(x.frase || "") })) })); } catch (e) { calou("Mestre vivo · a medida da mão fechada", e); }
+            }
+          }
+        }
+      } catch (e) { calou("Mestre vivo · a coisa que entra na mão", e); }
       /* MEMÓRIA ENXUTA: no histórico vai SÓ a narrativa (dentro do molde JSON,
          para o modelo manter o formato). Antes ia o JSON completo com mudancas,
          sugestões e campos de combate — ~3× mais tokens por mensagem antiga,
@@ -15113,6 +15158,7 @@ export default function Taverna() {
     balancoAntesRef.current = null;
     depoisDaFalaRef.current = null;
     quemNaoEstaDepoisRef.current = null;
+    try { falaEsperadaRef.current = typeof acao === "string" && acao.trim() && !seguraRef.current ? { frase: acao, n: (mensagensRef.current || []).length } : null; } catch (e) { calou("a fala esperada", e); falaEsperadaRef.current = null; }
     try {
       if (mestreVivoLigado() && !acao.startsWith("/") && !acao.startsWith("[") && !combateRef.current) {
         const ouvB = retratoDoOuvido();
@@ -16138,6 +16184,8 @@ export default function Taverna() {
       try {
         const mortos = (fimDaLuta.inimigos || []).filter((e) => e && !e.fugiu && !e.rendido && !e.desacordado && (e.derrotado || (e.vida || 0) <= 0));
         mortos.forEach((e) => registrarMorte(e.nome));
+        /* 03/12 (Pacote M): a criatura da estrada que caiu não fica «Em cena» */
+        try { criaturaAVistaRef.current = semACriaturaCaida(criaturaAVistaRef.current, mortos); } catch (e) { calou("a criatura caída (sem saída)", e); }
         if (mortos.length) derrotadosDaSessaoRef.current = [...derrotadosDaSessaoRef.current, ...mortos.map((e) => e.nome).filter(Boolean)].slice(-120);
       } catch (e) { calou("os mortos da luta sem saída", e); }
       /* BQ2: os caídos vão ao livro com a marca de como caíram — quem ficou de pé não */
@@ -16235,6 +16283,8 @@ export default function Taverna() {
     /* v9.8: quem cai sai da base do mundo para sempre — o nome fica riscado no
        registro de pessoas e some do que o Mestre recebe no prompt. */
     derrotados.filter((e) => !e.rendido && !e.desacordado).forEach((e) => registrarMorte(e.nome));
+    /* 03/12 (Pacote M, 23.ª, B9): a criatura da estrada que caiu na luta deixa de estar à vista — o chip dizia «Em cena: Zumbi» */
+    try { criaturaAVistaRef.current = semACriaturaCaida(criaturaAVistaRef.current, derrotados); } catch (e) { calou("a criatura caída", e); }
     /* MM10: o mesmo agravamento do golpe declarado ao Mestre (`registrarMorteDeAlvo`) — este caminho, o golpe mecânico que fecha a luta, não passa por lá. */
     try { leiRef.current = derrotados.filter((e) => !e.rendido && !e.desacordado).reduce((l, e) => agravarParaMorte(l, e.nome, { semente: sementeMundo(), mapa: mapaRef.current, lex: (mundoAtual() || {}).lexico, genero: generoMundo(), molde: moldeMundo(), cidade: cidadeDoMapa(cidadeAtualRef.current), dia: diaRef.current }), leiRef.current); } catch (e) { calou("agravarParaMorte no fecho da luta", e); }
     /* v9.28: os nomes dos caídos alimentam as etapas "derrotar" das missões.
@@ -17317,7 +17367,10 @@ export default function Taverna() {
         if (ac.habilidade) {
           try {
             const comp = (persAtual.grupo || []).find((g) => g && g.nome === ac.companheiro);
-            const r5 = comp ? erguerGuarda(comp, ac.habilidade, (combPos.rodada || 1)) : null;
+            /* 03/12 (Pacote M, a 23.ª): a guarda do companheiro nasce no fecho da rodada, e o relógio do mesmo fecho a
+               vencia logo a seguir («Defesa Fluida … 1 turno» e «se desfaz» coladas, três rodadas sem atacar). O prazo
+               conta da rodada seguinte: dura até a vez dele voltar — e, de pé nessa vez, a cabeça dele não a repete */
+            const r5 = comp ? erguerGuarda(comp, ac.habilidade, A_GUARDA_DO_COMPANHEIRO.contaDe(combPos.rodada || 1)) : null;
             if (r5 && r5.ok) {
               /* lista nova, ficha nova: `persAtual.grupo` nunca é mutado. */
               persAtual = { ...persAtual, grupo: (persAtual.grupo || []).map((g) => (g && g.nome === ac.companheiro ? r5.pers : g)) };
@@ -19565,7 +19618,8 @@ export default function Taverna() {
     semente: sementeMundo(),
     /* v9.65: quem está na frente e o quanto o seu nome pesa. Os dois são
        lidos SÓ quando o desafio é social — daí a função, e não o valor. */
-    pessoaDe: pessoaNaFrente,
+    /* 03/12 (Pacote M, 23.ª, T17): com o que a quest já contou dela («quem paga o vinho»), o segredo vale como alavanca */
+    pessoaDe: (t) => { const pN = pessoaNaFrente(t); try { return pN ? comOQueAQuestConta(pN, passosDasQuestsAgora()) : pN; } catch (e) { calou("o que a quest conta da pessoa", e); return pN; } },
     fama: famaAtual(),
     lugar: (lugarRef.current && lugarRef.current.nome) || cidadeAtualRef.current || "ermo",
     emCombate: !!combateRef.current,
@@ -30583,8 +30637,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
   const fichasEmCena = (() => {
     try {
       const lista = listaDasFichasRef.current || [];
-      const fundo = (x) => !!x && ((x.tipo === "pessoa" && x.comigo) || (x.tipo === "lugar" && x.deOnde === "lugar"));
-      return (Array.isArray(fichas) ? fichas : []).filter((f) => f && !fundo(lista.find((x) => x && x.id === f.id)));
+      /* 03/12 (Pacote M, 23.ª): a mercadoria de banca mora no Mercado, não no chip (em-cena.js#foraDoChipEmCena) */
+      return (Array.isArray(fichas) ? fichas : []).filter((f) => f && !foraDoChipEmCena(lista.find((x) => x && x.id === f.id)));
     } catch (e) { calou("quem está em cena", e); return []; }
   })();
 

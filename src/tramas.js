@@ -384,7 +384,7 @@ export const VEICULOS = [
     id: "vigia", serve: ["mostrar_a_mao", "plantar_a_marca", "apertar_o_mundo"],
     precisa: ["local", "pessoa"],
     montar: ({ pessoa, local }) => ({
-      titulo: `Ficar de olho em ${local.nome}`,
+      titulo: `Ficar de olho ${comEm(local.nome)}`,
       descricao: `${pessoa.nome} quer saber quem entra e quem sai de ${local.nome}, e prefere não perguntar em voz alta.`,
       etapas: [{ tipo: "aguentar", dias: 1 }],
     }),
@@ -435,8 +435,8 @@ export const VEICULOS = [
     id: "a_reuniao", serve: ["declarar_a_guerra", "apresentar_o_rosto", "fechar_o_fio"],
     precisa: ["local", "pessoa"],
     montar: ({ pessoa, local }) => ({
-      titulo: `A conversa em ${local.nome}`,
-      descricao: `Mandaram chamar o herói em ${local.nome}. ${pessoa.nome} diz que é melhor ir, e não diz por quê.`,
+      titulo: `A conversa ${comEm(local.nome)}`,
+      descricao: `Mandaram chamar o herói ${comEm(local.nome)}. ${pessoa.nome} diz que é melhor ir, e não diz por quê.`,
       etapas: [{ tipo: "ir_a", alvo: local.nome, lugar: true }],
     }),
     virada: { apos: 0, tipo: "encontro", onde: "lá dentro", papel: "quem mandou chamar" },
@@ -445,8 +445,8 @@ export const VEICULOS = [
     id: "o_que_ficou", serve: ["tirar_algo", "fechar_o_fio", "cobrar_o_que_prometi"],
     precisa: ["local", "pessoa"],
     montar: ({ pessoa, local }) => ({
-      titulo: `O que sobrou em ${local.nome}`,
-      descricao: `Aconteceu alguma coisa em ${local.nome}, e ${pessoa.nome} pede que alguém vá ver antes que o resto da cidade vá.`,
+      titulo: `O que sobrou ${comEm(local.nome)}`,
+      descricao: `Aconteceu alguma coisa ${comEm(local.nome)}, e ${pessoa.nome} pede que alguém vá ver antes que o resto da cidade vá.`,
       etapas: [{ tipo: "ir_a", alvo: local.nome, lugar: true }],
     }),
     virada: { apos: 0, tipo: "revelacao", onde: "no meio do que sobrou" },
@@ -469,8 +469,8 @@ export const VEICULOS = [
     id: "achar_quem_sabe", serve: ["desenterrar_a_ferida", "trazer_o_passado_dele", "plantar_a_marca"],
     precisa: ["local", "pessoa"],
     montar: ({ pessoa, local }) => ({
-      titulo: `Quem sabe está em ${local.nome}`,
-      descricao: `${pessoa.nome} jura que alguém em ${local.nome} sabe o que ninguém conta — e paga para que a pergunta seja feita por outra boca.`,
+      titulo: `Quem sabe está ${comEm(local.nome)}`,
+      descricao: `${pessoa.nome} jura que alguém ${comEm(local.nome)} sabe o que ninguém conta — e paga para que a pergunta seja feita por outra boca.`,
       etapas: [{ tipo: "ir_a", alvo: local.nome, lugar: true }],
     }),
     virada: { apos: 0, tipo: "encontro", onde: "lá dentro", papel: "quem sabe — e tem medo do que sabe" },
@@ -479,7 +479,7 @@ export const VEICULOS = [
     id: "guardar_a_noite", serve: ["por_um_prazo", "provar_o_companheiro", "mostrar_a_mao", "apertar_o_mundo"],
     precisa: ["local", "pessoa"],
     montar: ({ pessoa, local }) => ({
-      titulo: `A noite em claro em ${local.nome}`,
+      titulo: `A noite em claro ${comEm(local.nome)}`,
       descricao: `${pessoa.nome} precisa que ${local.nome} atravesse esta noite inteiro — e não diz de quem tem medo.`,
       etapas: [{ tipo: "aguentar", dias: 1 }],
     }),
@@ -499,8 +499,8 @@ export const VEICULOS = [
     id: "o_leilao", serve: ["mostrar_o_tamanho", "dar_um_rival", "tirar_algo", "apresentar_o_rosto"],
     precisa: ["local", "pessoa"],
     montar: ({ pessoa, local, objeto }) => ({
-      titulo: `O lance em ${local.nome}`,
-      descricao: `${pessoa.nome} quer um ${objeto} que vai a lance em ${local.nome} — e quer mais ainda saber QUEM dá os outros lances.`,
+      titulo: `O lance ${comEm(local.nome)}`,
+      descricao: `${pessoa.nome} quer um ${objeto} que vai a lance ${comEm(local.nome)} — e quer mais ainda saber QUEM dá os outros lances.`,
       etapas: [{ tipo: "ir_a", alvo: local.nome, lugar: true }],
     }),
     virada: { apos: 0, tipo: "encontro", onde: "entre os lances", papel: "quem cobre qualquer oferta" },

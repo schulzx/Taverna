@@ -465,6 +465,32 @@ export function comODepoisDaFala(novas, guardado) {
 }
 
 /* ============================================================
+   A FALA ANTES DAS LINHAS (03/12, Pacote M, a 23.ª sessão) — «🛒 … ◉ −11» e
+   «◉ Não chega» entraram ANTES da frase que as causou, e na luta as linhas do
+   dado antes de «Invocar Fera Menor — Ataco Zumbi». O guardar-para-depois (R1c)
+   cobre a linha que o sistema sabe que espera; esta é a CLASSE: toda linha do
+   sistema que entrou desde que a frase chegou (`desde`, o tamanho do relato
+   então) e antes da fala dela vai para depois da fala, quando a fala entra.
+   aFalaAntesDasLinhas(lista, novas, espera) → { lista, novas } | null
+     espera: { frase, n } — null quando não há o que reordenar: a fala desta
+     frase não está em `novas`, ou entrou outra coisa que não linha do sistema
+     no meio (a prosa, outra fala), ou nada entrou. Nada é mutado.
+   ============================================================ */
+export function aFalaAntesDasLinhas(lista, novas, espera) {
+  try {
+    const L = arr(lista), ns = arr(novas), e = obj(espera);
+    if (!e || !str(e.frase).trim() || !Number.isFinite(Number(e.n))) return null;
+    const n = Math.max(0, Math.floor(Number(e.n)));
+    if (n > L.length) return null;
+    const meio = L.slice(n);
+    if (!meio.length || !meio.every((m) => obj(m) && m.autor === "sistema")) return null;
+    const i = ns.findIndex((m) => obj(m) && m.autor === "jogador" && str(m.texto).trim() === str(e.frase).trim());
+    if (i < 0) return null;
+    return { lista: L.slice(0, n), novas: [...ns.slice(0, i + 1), ...meio, ...ns.slice(i + 1)] };
+  } catch { return null; }
+}
+
+/* ============================================================
    oQueAindaVale(vivos, turno, depois) → [entrada]
    O livro do balanço nos turnos seguintes: a entrada nascida antes deste
    turno, dentro da vida, cujo estado ainda a confirma (o lugar a que não

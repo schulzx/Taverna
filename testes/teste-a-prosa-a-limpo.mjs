@@ -87,11 +87,15 @@ sec("§4 a fiação: a porta da tela e o portão, rodando o código do App");
   const mundo = {
     mensagensRef: { current: [] }, seguraRef: { current: null }, entregaRef: { current: null }, portaoRef: { current: null },
     ultimaFraseDoJogadorRef: { current: "" }, estampaDaSessaoRef: { current: {} }, combateRef: { current: null }, fechoDaLutaRef: { current: null },
+    /* 03/12 (Pacote M): o pushMsgs passou a ler a fala esperada (a linha do sistema que chega antes da fala de quem
+       joga desce para depois dela) — o mundo do recorte ganha o ref, vazio: o caminho desta suíte não muda */
+    falaEsperadaRef: { current: null },
     vistas: [],
   };
   const fabrica = new Function(
     "M", "asFalasALimpo",
-    `const { mensagensRef, seguraRef, entregaRef, portaoRef, ultimaFraseDoJogadorRef, estampaDaSessaoRef, combateRef, fechoDaLutaRef } = M;
+    `const { mensagensRef, seguraRef, entregaRef, portaoRef, ultimaFraseDoJogadorRef, estampaDaSessaoRef, combateRef, fechoDaLutaRef, falaEsperadaRef } = M;
+     const aFalaAntesDasLinhas = () => null;
      const useCallback = (f) => f;
      const calou = () => {};
      const noRegistro = () => {}; const anotarAJogada = () => {}; const guardarOFio = () => {}; const acompanharALuta = () => {};
@@ -149,6 +153,10 @@ sec("§5 a catraca: nada publica por fora da porta");
     "mensagensRef.current = Array.isArray(r.mensagens) ? r.mensagens : mensagensRef.current; setMensagens(mensagensRef.current);",
     "mensagensRef.current = []; setMensagens([]);",
     "mensagensRef.current = Array.isArray(sv.mensagens) ? sv.mensagens : [];",
+    /* 03/12 (Pacote M): a fala antes das linhas — dentro da porta, a linha do sistema que entrou antes da fala de
+       quem joga sai do relato e volta nas novas, logo depois da fala; nada novo entra por aqui, e o append da porta
+       publica a seguir */
+    "if (r) { mensagensRef.current = r.lista; novas = r.novas; }",
   ];
   const escritas = (APP.match(/mensagensRef\.current = /g) || []).length;
   const daPorta = (APP.match(/mensagensRef\.current = \[\.\.\.mensagensRef\.current, \.\.\.novas\];/g) || []).length;

@@ -46,6 +46,7 @@ import { garantirPauta, textoDaPauta } from "./pauta.js";
 import { contextoDoNome, AGINDO_NA_CENA } from "./cena.js";
 /* 13/10 (a prova viva da v9.458): quem a história sabe longe, não só o registo */
 import { longeDaHistoria } from "./nucleo.js";
+import { papelCurto } from "./nomes.js";
 
 const norm = (s) => String(s == null ? "" : s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const palavras = (s) => norm(s).split(/[^a-z0-9]+/).filter(Boolean);
@@ -716,6 +717,40 @@ export function montarEmCena(ctx) {
   return Object.assign(out, { naCidade: cidade, falasDeFora: bichosDaProsa.deFora });
 }
 
+/* ============================================================
+   O CHIP «EM CENA» (03/12, Pacote M, a 23.ª sessão)
+   «Em cena: Poção de Cura Pequena, Mabel da Foz e Kolvar», «Em cena: Armadura
+   de Placas, Mabel…» e «Em cena: Zumbi» depois da luta. O chip é de quem está
+   aqui; a lista continua a ter o resto (a frase acha a mercadoria, a pauta lhe
+   dá o preço). Ficam fora do chip:
+     · quem anda com o herói (mora na mesa) e o sítio (mora na barra) — a regra
+       de antes, agora numa tabela;
+     · a mercadoria de banca (mora no Mercado), mesmo nomeada pela frase;
+   e a criatura da estrada que caiu na luta deixa de estar à vista
+   (`semACriaturaCaida`: o App limpa a criatura à vista no fim da luta).
+   ============================================================ */
+export const EM_CENA_FORA_DO_CHIP = Object.freeze({
+  pessoa: (x) => !!x.comigo,
+  lugar: (x) => x.deOnde === "lugar",
+  coisa: (x) => x.deOnde === "banca",
+});
+export function foraDoChipEmCena(x) {
+  try {
+    if (!x || typeof x !== "object") return false;
+    const f = EM_CENA_FORA_DO_CHIP[x.tipo];
+    return !!(f && f(x));
+  } catch { return false; }
+}
+/* a criatura à vista ({ nome, … }) que está entre os caídos da luta ([{ nome }]) sai: null; senão, a mesma */
+export function semACriaturaCaida(aVista, caidos) {
+  try {
+    if (!aVista || typeof aVista !== "object") return aVista == null ? null : aVista;
+    const r = raizDoNome(nomeDe(aVista));
+    if (!r) return aVista;
+    return arr(caidos).some((e) => e && raizDoNome(String(nomeDe(e)).replace(/\s+\d+$/, "")) === r) ? null : aVista;
+  } catch { return aVista; }
+}
+
 /* a coisa que a frase nomeia e o complemento DESMENTE: "um frasco de cura"
    não é o "Frasco com terra vermelha" (a 9.ª, M42) — a cabeça casa, e a
    palavra que a frase lhe pendura não está no nome da coisa */
@@ -762,11 +797,12 @@ function rotuloDaPessoa(x) {
   if (x.comigo) return EM_CENA_TRATO.comigo;
   if (x.armado) return "";
   if (x.deOnde === EM_CENA_DO_PASSO.deOnde) {
-    const rot = String(x.doPasso || x.papel || "").trim().split(/\s+/).filter(Boolean).slice(0, EM_CENA_DO_PASSO.palavras).join(" ");
+    const rot = papelCurto(String(x.doPasso || x.papel || ""), EM_CENA_DO_PASSO.palavras);
     const sabe = arr(x.sabeDoPasso).filter(Boolean).join("; ");
     return [rot || x.genero || "", sabe ? EM_CENA_DO_PASSO.sabe.replace("{S}", sabe) : ""].filter(Boolean).join("; ");
   }
-  const papel = String(x.papel || "").split(",")[0].trim().split(/\s+/).slice(0, EM_CENA_NA_PAUTA.papel).join(" ");
+  /* 03/12 (Pacote M): por palavra inteira — «quem voltou de» saía de «quem voltou de cima» */
+  const papel = papelCurto(String(x.papel || "").split(",")[0], EM_CENA_NA_PAUTA.papel);
   return papel || x.genero || "";
 }
 function linhaDe(itens, moeda, nomes) {

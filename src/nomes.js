@@ -33,6 +33,9 @@ export const OFICIO_NO_GENERO = {
   neutro: { mulher: [["ão(ã)", "ã"], ["e(isa)", "isa"], ["o(a)", "a"], ["(a)", "a"]], homem: [["(ã)", ""], ["(isa)", ""], ["(a)", ""]] },
   /* sem neutro, a primeira palavra no feminino, pelo fim dela */
   fimFeminino: [["ão", "ã"], ["or", "ora"], ["o", "a"]],
+  /* 03/12 (Pacote M, 23.ª): o papel que já é frase com artigo («o rapaz das botas», o rótulo da quest) — o artigo só
+     muda junto com a palavra que ele rege; «a rapaz das botas» saía do artigo trocado sozinho */
+  artigo: { o: "a", um: "uma", os: "as", uns: "umas" },
 };
 export function oficioNoGenero(papel, generoPessoa) {
   const p = String(papel == null ? "" : papel);
@@ -42,8 +45,33 @@ export function oficioNoGenero(papel, generoPessoa) {
   if (/\((a|ã|isa)\)/.test(p)) return neutro.reduce((s, [de, por]) => s.split(de).join(por), p);
   if (g !== "mulher") return p;
   const [primeira, ...resto] = p.split(" ");
+  const artF = OFICIO_NO_GENERO.artigo[primeira.toLowerCase()];
+  if (artF && resto.length) {
+    const [seg, ...depois] = resto;
+    const r2 = OFICIO_NO_GENERO.fimFeminino.find(([de]) => seg.endsWith(de));
+    if (!r2) return p;
+    return [primeira === primeira.toLowerCase() ? artF : artF[0].toUpperCase() + artF.slice(1), seg.slice(0, -r2[0].length) + r2[1], ...depois].join(" ");
+  }
   const r = OFICIO_NO_GENERO.fimFeminino.find(([de]) => primeira.endsWith(de));
   return r ? [primeira.slice(0, -r[0].length) + r[1], ...resto].join(" ") : p;
+}
+
+/* O PAPEL CURTO (03/12, Pacote M, a 23.ª sessão). «Wren (a rapaz das)», «Wren
+   (quem voltou de)»: o papel cortado em três palavras pela pauta e pelo chip
+   deixava a frase pendurada numa preposição. Corta-se por palavra inteira, no
+   mesmo teto de antes (folga 0: a pauta não cresce um carácter), e a palavra
+   miúda que ficaria na beira do corte («de», «das», «que», o artigo) sai junto. */
+export const PAPEL_CURTO = Object.freeze({
+  folga: 0,
+  miudas: Object.freeze(["de", "do", "da", "dos", "das", "que", "em", "no", "na", "nos", "nas", "a", "o", "os", "as", "um", "uma", "com", "para", "por", "e", "sem", "ao", "aos"]),
+});
+export function papelCurto(papel, max) {
+  const ws = String(papel == null ? "" : papel).trim().split(/\s+/).filter(Boolean);
+  const n = Math.max(1, Math.floor(Number(max)) || 1);
+  if (ws.length <= n + PAPEL_CURTO.folga) return ws.join(" ");
+  const corte = ws.slice(0, n);
+  while (corte.length > 1 && PAPEL_CURTO.miudas.includes(corte[corte.length - 1].toLowerCase())) corte.pop();
+  return corte.join(" ");
 }
 
 /* A PALAVRA SOBRE A PESSOA NO GÊNERO DELA (03/12, Pacote F do lote da 21.ª).
@@ -84,6 +112,8 @@ export function ligarOEpitetoNoGenero(fn) {
   oMundoFlexionaOEpiteto = typeof fn === "function" ? fn : () => false;
 }
 const flexiona = () => { try { return !!oMundoFlexionaOEpiteto(); } catch { return false; } };
+/* 03/12 (Pacote M): o mundo em curso flexiona o que se escreve sobre a pessoa? (o título do chefe lê isto: só gente nova) */
+export function oEpitetoFlexiona() { return flexiona(); }
 const fem1 = (w) => {
   const r = OFICIO_NO_GENERO.fimFeminino.find(([de]) => w.endsWith(de));
   return r ? w.slice(0, -r[0].length) + r[1] : w;

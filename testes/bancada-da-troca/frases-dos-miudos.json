@@ -1,0 +1,9 @@
+{
+ "nota": "03/12 (Pacote M do lote da 21.ª, o conferente e os miúdos): a fiação do turno do imperativo dito a quem o vocativo chama («Fulano, espera» é fala ao outro, e não o cartão de esperar do herói). Frases escritas para a classe, não tiradas da sessão; cada uma com o par em que o herói é quem espera e o cartão TEM de vir.",
+ "frases": [
+  { "id": "MI01", "estado": "fenda", "frase": "Lavinia, espera. O que você viu na névoa?", "tipo": ["nada", "pergunta"], "ficha": {} },
+  { "id": "MI02", "estado": "fenda", "frase": "Lavinia, esperem por mim na saída.", "tipo": ["nada", "pergunta"], "ficha": {} },
+  { "id": "MI03", "estado": "fenda", "frase": "Espero aqui até a névoa baixar.", "tipo": ["cartao"], "ficha": {} },
+  { "id": "MI04", "estado": "fenda", "frase": "Lavinia, eu espero aqui até a névoa baixar.", "tipo": ["cartao"], "ficha": {} }
+ ]
+}

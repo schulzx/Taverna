@@ -53,6 +53,7 @@ import { criarMissao, textoDaEtapa } from "./missoes.js";
 import { elencoDoMundo } from "./elenco.js";
 import { locaisDaCidade, genteDoLocal, idDoLocal, segredosDaCidade } from "./mundo-base.js";
 import { rngDe } from "./geografia.js";
+import { comEm } from "./lugar.js";
 import { VEICULO_DA_TAREFA_ANTIGA } from "./tarefas-antigas.js";
 import { secundariasAbertas } from "./portao-das-secundarias.js";
 
@@ -139,7 +140,7 @@ export const MOLDES_DA_SECUNDARIA = Object.freeze([
     reviravolta: { tipo: "emboscada", apos: 0, quantos: 2 },
     prazo: 4, fecho: { tipo: "lugar" },
     titulo: (f) => `O que ${f.sitio.nome} esconde`,
-    gancho: (f) => `${f.A.nome} sabe que em ${f.sitio.nome} há ${f.sitio.o}, e não tem coragem de ir lá. Conta a quem for o que mais sabe.`,
+    gancho: (f) => `${f.A.nome} sabe que ${comEm(f.sitio.nome)} há ${f.sitio.o}, e não tem coragem de ir lá. Conta a quem for o que mais sabe.`,
     custo: (f) => `Se tardar, alguém chega primeiro.`,
   },
   {
@@ -157,7 +158,7 @@ export const MOLDES_DA_SECUNDARIA = Object.freeze([
     reviravolta: { tipo: "revelacao", apos: 0 },
     prazo: 6, fecho: { tipo: "laco", laco: "divida" },
     titulo: (f) => `O recado de ${f.faccao}`,
-    gancho: (f) => `${f.A.nome} fala por ${f.faccao} e quer saber, sem que se saiba, o que se passa em ${f.sitio.nome}. Quem servir com discrição fica com ${f.A.curto} a dever-lhe.`,
+    gancho: (f) => `${f.A.nome} fala por ${f.faccao} e quer saber, sem que se saiba, o que se passa ${comEm(f.sitio.nome)}. Quem servir com discrição fica com ${f.A.curto} a dever-lhe.`,
     custo: (f) => `Se tardar, ${f.faccao} manda outro, e lembra-se.`,
   },
   {
@@ -166,7 +167,7 @@ export const MOLDES_DA_SECUNDARIA = Object.freeze([
     reviravolta: { tipo: "encontro", apos: 0, papel: (f) => `alguém que já escolheu lado em ${f.arco}` },
     prazo: 6, fecho: { tipo: "lugar" },
     titulo: (f) => `${f.arco} em ${f.A.cidade}`,
-    gancho: (f) => `${f.arco} chegou a ${f.A.cidade}: ${f.A.nome} viu o que se guarda em ${f.sitio.nome} e não sabe a quem contar. Quem souber primeiro sabe para onde vai a região.`,
+    gancho: (f) => `${f.arco} chegou a ${f.A.cidade}: ${f.A.nome} viu o que se guarda ${comEm(f.sitio.nome)} e não sabe a quem contar. Quem souber primeiro sabe para onde vai a região.`,
     custo: (f) => `Se as noites passarem, já não há nada para ver.`,
   },
 ]);

@@ -102,6 +102,10 @@ export const O_OUVIDO = Object.freeze({
   ]),
   /* o imperativo do pedido ao balcão («manda um ensopado aí»): compra do que se vende */
   pedidoAoBalcao: Object.freeze(["manda", "traz", "traga", "desce", "bota", "solta", "serve", "sirva", "sirvam", "mande"]),
+  /* 03/12 (Pacote M, a 23.ª, T13): «Wren, espera. Essas botas…: onde arranjou?» foi lido como o herói a esperar. O
+     verbo de ficar dito no imperativo (a forma que não é a do herói: nem «-o», nem «-mos», nem o infinitivo) a quem
+     o vocativo chama é uma ordem AO OUTRO — o herói fala. As famílias em que o imperativo ao outro não é o gesto do herói: */
+  imperativoAoOutro: Object.freeze({ familias: Object.freeze(["esperar"]), forma: /^[a-z]+(?:a|e|am|em)$/, doHeroi: /(?:o|mos|r)$/ }),
   /* a primeira pessoa do verbo (o herói fala de si): «-o», «-ei», «-i», «-ou», e os curtos */
   primeiraPessoa: /(o|ei|i|ou)$/,
   aMim: /\b(a mim|pra mim|para mim|pro mim)\b/,
@@ -1191,6 +1195,8 @@ function ler(L, frase, pedeTroca, forcada) {
     if (clitico === "me" && lema === "vender") ctx("trocar", "comprar");
     if (clitico === "me" && (["passa", "passe"].includes(vs))) { const od = coisaDe(depois, 0, "dele"); ctx("trocar", od && od.tipo === "dele" ? "comprar" : "pedir"); }
     if (lema === "agir" && /^(esgueir|escond)/.test(vs)) { familia = "agir"; }
+    /* 03/12 (Pacote M): o imperativo dito a quem o vocativo chama não é o gesto do herói — é fala */
+    { const IA = O_OUVIDO.imperativoAoOutro; if (vocativo && IA.familias.includes(familia) && IA.forma.test(vs) && !IA.doHeroi.test(vs)) ctx("falar"); }
   } else if (vk != null && ["quero", "queremos"].includes(toks[vk].s)) {
     const od = coisaDe(depois, 0, "dele");
     if (/\b(meu dinheiro|o que (me )?deve|meu pagamento|minhas moedas de volta)\b/.test(txtDps)) ctx("trocar", "cobrar");

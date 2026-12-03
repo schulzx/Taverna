@@ -24,7 +24,7 @@ import { rngDe } from "./geografia.js";
 /* T4-B (29/10) · o gênero de recuo — quando quem chama não diz o seu — é o
    padrão do mundo em uso (`generos.padrao`), e não um literal da Taverna */
 import { cenarioAtivo } from "./cenario.js";
-import { pessoaDiversa, nomeTaverna, nomePessoa, oficioNoGenero } from "./nomes.js";
+import { pessoaDiversa, nomeTaverna, nomePessoa, oficioNoGenero, sexoDoNome, oEpitetoFlexiona } from "./nomes.js";
 /* v9.103: o léxico nomeia lugar e bicho. O TIPO e a AMEAÇA continuam
    sendo do código — o que vem daqui é só a palavra. */
 import { nomesDeLugar, chamadoDoLugar, criaturasDaAmeaca, titulosDo, garantirLexico } from "./lexico.js";
@@ -294,6 +294,8 @@ export function criaturasDaRegiao(semente, regiao, genero = cenarioAtivo().gener
 /* ---------------- OS CHEFES ----------------
    Um da linha principal e alguns à margem. O da linha principal é o mais
    forte e tem laço com o mundo; os outros existem e podem nunca aparecer. */
+/* o título do chefe no sexo do nome: o artigo diz o gênero do título («o Último Paladino», «a Mão Fria») */
+export const TITULO_NO_GENERO = Object.freeze({ fem: /^a\s/i, masc: /^o\s/i });
 const TITULOS = [
   "o Sem-Rosto", "a Mão Fria", "o Que Não Dorme", "a Viúva de Ferro", "o Colecionador",
   "o Último Juramento", "a Boca da Cova", "o Rei Emprestado", "a Praga Mansa",
@@ -383,6 +385,17 @@ export function chefesDoMundo(semente, mapa, genero = cenarioAtivo().generos.pad
       for (let k = 0; k < NOMES_DO_MUNDO.tentativas && titulosUsados.has(norm(titulo)); k++) titulo = pick(r2, tits);
       if (humanoide) for (let k = 0; k < NOMES_DO_MUNDO.tentativas && nomesUsados.has(norm(String(nome).split(" ")[0])); k++) nome = nomePessoa(genero, undefined, r2, lex);
     }
+    /* 03/12 (Pacote M, 23.ª): «Ingrid da Foz, o Último Paladino» é «ela» — o título concorda pelo artigo com o sexo
+       do nome. Só nos mundos que flexionam (gente nova: o chefe é regerado da semente a cada carga) */
+    try {
+      const sx = humanoide && oEpitetoFlexiona() ? sexoDoNome(nome) : "";
+      const art = sx ? TITULO_NO_GENERO[sx] : null;
+      if (art && !art.test(titulo)) {
+        const tits = (titulosDo(lex) || TITULOS).filter((t) => art.test(t));
+        const livres = tits.filter((t) => !titulosUsados.has(norm(t)));
+        if (tits.length) titulo = pick(rngDe(`${semente}|chefes|titulo|${i}`), livres.length ? livres : tits);
+      }
+    } catch { /* o título fica como saiu */ }
     titulosUsados.add(norm(titulo));
     if (humanoide) nomesUsados.add(norm(String(nome).split(" ")[0]));
     const reg = regioes.length ? pick(rnd, regioes) : null;

@@ -191,7 +191,10 @@ sec("7. A FIAÇÃO NO APP");
 {
   const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
   t("o App importa o órgão", /import \{ aMaoDoTurno, oRetratoDaMao \} from "\.\/a-mao-do-turno\.js";/.test(app));
-  t("a mão do turno corre atrás da chave do Mestre vivo e no calou", /if \(mestreVivoLigado\(\)\) \{\s*try \{[\s\S]{0,900}?aMaoDoTurno\(\{[\s\S]{0,400}?\} catch \(e\) \{ calou\("Mestre vivo · a mão do turno", e\); \}/.test(app));
+  /* 03/12 (Pacote M, S2): a janela depois de aMaoDoTurno passou de 400 a 1000 — o mesmo try guarda agora, logo a
+     seguir, se a mão ficou fechada (maoFechadaDoTurnoRef), para conferir a resposta. A intenção não muda: a mão do
+     turno corre atrás da chave e dentro do calou dela. */
+  t("a mão do turno corre atrás da chave do Mestre vivo e no calou", /if \(mestreVivoLigado\(\)\) \{\s*try \{[\s\S]{0,900}?aMaoDoTurno\(\{[\s\S]{0,1000}?\} catch \(e\) \{ calou\("Mestre vivo · a mão do turno", e\); \}/.test(app));
   t("o retrato fica só em memória (o ref do envio; nunca no save)", /bolsaDoUltimoEnvioRef\.current = retE;/.test(app) && !/bolsaDoUltimoEnvio[^R]/.test(app.replace(/bolsaDoUltimoEnvioRef/g, "")));
   t("o canal de um turno aceita toda secção da tabela (a mão incluída)", /PAUTA_DE_UM_TURNO\.secoes\.some\(\(sec\) => Array\.isArray\(pa\[sec\]\)/.test(app));
 }

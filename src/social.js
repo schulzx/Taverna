@@ -357,7 +357,9 @@ export const ALAVANCAS = [
   {
     id: "segredo", delta: -6, rotulo: "o que ela esconde",
     rx: /\b(eu sei (o que|que|sobre)|sei do seu|sei o que voc[eê]|seu segredo|conta comigo ou|todo mundo vai saber|posso contar a|se eu falar)\b/,
-    confere: ({ pessoa }) => !!(pessoa && pessoa.segredo),
+    /* 03/12 (Pacote M, a 23.ª, T17): o que a quest já contou ao herói sobre ela também é o que ela esconde
+       («eu sei que é você quem paga o vinho» logo depois de a carta o dar) — `sabidoPelaQuest` (comOQueAQuestConta) */
+    confere: ({ pessoa }) => !!(pessoa && (pessoa.segredo || pessoa.sabidoPelaQuest)),
     semIsso: "você não sabe nada que essa pessoa esconda",
     /* chantagem funciona e cobra: quem é chantageado passa a odiar */
     piora: 2,
@@ -385,6 +387,25 @@ export const ALAVANCAS = [
 ];
 
 export function alavancaPorId(id) { return ALAVANCAS.find((a) => a.id === id) || null; }
+
+/* O QUE A QUEST CONTA DELA (03/12, Pacote M). A pessoa da frase (`pessoa`, a
+   ficha) ganha `sabidoPelaQuest` quando o elenco de um passo de quest
+   (a-quest-manda.js#oPassoDaQuest, `elenco`) a tem como sabida pelo herói, não
+   escondida, e com o que a quest diz dela (o rótulo). Uma cópia; a ficha não
+   muda. Sem passos, ou sem a pessoa, volta a mesma. */
+export function comOQueAQuestConta(pessoa, passos) {
+  try {
+    if (!pessoa || typeof pessoa !== "object" || !pessoa.nome) return pessoa || null;
+    const prim = (n) => norm(String(n || "").split(",")[0]).trim();
+    const k = prim(pessoa.nome);
+    for (const p of Array.isArray(passos) ? passos : []) {
+      for (const g of (p && Array.isArray(p.elenco) ? p.elenco : [])) {
+        if (g && g.sabido && !g.escondido && typeof g.rotulo === "string" && g.rotulo.trim() && prim(g.nome) === k) return { ...pessoa, sabidoPelaQuest: g.rotulo.trim() };
+      }
+    }
+    return pessoa;
+  } catch { return pessoa || null; }
+}
 
 /* MM15 (4): `pedido` é um degrau que a FRASE não diz e o contexto sabe —
    hoje só o segredo guardado da espinha (`pedidoDoSegredo`,

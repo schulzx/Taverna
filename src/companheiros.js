@@ -266,6 +266,20 @@ export function valorDaCura(comp, hab, sorte = null) { return comSorte(sorte, ()
   });
 }
 
+/* A GUARDA DO COMPANHEIRO CONTA DA RODADA SEGUINTE (03/12, Pacote M, a 23.ª
+   sessão). O turno do companheiro corre no fecho da rodada, e o relógio das
+   guardas vence no mesmo fecho: a Monja ergueu «Defesa Fluida · 1 turno» e
+   leu «se desfaz» na linha seguinte, três rodadas sem atacar — a guarda nunca
+   chegou a estar de pé quando a vez dela voltou, e a cabeça dela (o degrau 3,
+   «só a que ainda NÃO está de pé») a erguia de novo. `atraso`: quantas rodadas
+   depois da de agora o prazo começa a contar. */
+const ATRASO_DA_GUARDA = 1;
+export const A_GUARDA_DO_COMPANHEIRO = Object.freeze({
+  atraso: ATRASO_DA_GUARDA,
+  contaDe: (rodada) => (Number(rodada) || 1) + ATRASO_DA_GUARDA,
+  porque: "a guarda erguida no fecho da rodada dura até a vez de quem a ergueu voltar",
+});
+
 /* ---------------- A CABEÇA DO COMPANHEIRO ----------------
    Ordem de prioridade — a mesma que qualquer jogador seguiria:
      1. alguém caindo → cura (habilidade, ou poção da bolsa dele)

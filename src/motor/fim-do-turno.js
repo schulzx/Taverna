@@ -28,8 +28,10 @@ import { presencaDoHeroi } from "../presenca-divina.js";
 import { detectarChegada, descobrirCidade, notaDaChegada } from "../geografia.js";
 import { violacoesDoTurno } from "../portao.js";
 import { elencoDaCena } from "../cena.js";
+import { ehNomeDeEspecie } from "../bestiario.js";
 import { aRespostaPelaPorta, portaAberta } from "./portas-do-narrador.js";
 import { aCompanhiaDe } from "../o-acompanhante.js";
+import { comEm } from "../lugar.js";
 
 const objeto = (x) => (x && typeof x === "object" ? x : {});
 const mundoDe = (op) => objeto(typeof op.mundo === "function" ? op.mundo() : op.mundo);
@@ -181,7 +183,8 @@ export function aplicarAChegada(estado, resposta, ctx = {}) {
         if (lugar) { lugar = null; ef({ tipo: "lugar", lugar: null }); }
         const dsc = descobrirCidade(mapa, ch.nome);
         if (dsc.nova) { mapa = dsc.mapa; ef({ tipo: "mapa", mapa }); }
-        msgs.push(`🧭 Você está em ${ch.nome}${dsc.nova ? " — e o lugar entrou no seu mapa" : ""}.`);
+        /* 03/12 (Pacote M, a 23.ª): «Você está em A Boca» — o «em» contrai com o artigo do nome («na Boca») */
+        msgs.push(`🧭 Você está ${comEm(ch.nome)}${dsc.nova ? " — e o lugar entrou no seu mapa" : ""}.`);
         minutos = Math.max(15, Math.round((ch.dias || 0) * 1440));
         notas.push(notaDaChegada(ch, de));
       }
@@ -228,7 +231,8 @@ export function oPortaoDoTurno(estado, resposta) {
       comGrupo: aCompanhiaDe(pers), confidencias: e0.confidencias,
       presentes: elencoDaCena(e0.npcs, e0.cidadeAtual, e0.mapa, { comGrupo: aCompanhiaDe(pers) }).aqui,
       divindade: e0.divindade, nivel: pers.nivel || 1,
-      mortosBase: (e0.base || {}).mortos || [], nemesis: e0.nemesis,
+      /* 03/12 (Pacote M): o nome da espécie («Zumbi») que um save antigo guardou como morto não é gente morta do cânone */
+      mortosBase: ((e0.base || {}).mortos || []).filter((m) => !ehNomeDeEspecie(m)), nemesis: e0.nemesis,
       /* v9.39: o lugar e o que EU pedi. O cão de guarda da volta forçada só
          morde quando o jogador não pediu para voltar — e quem sabe disso é
          a última mensagem dele, não a narração. */

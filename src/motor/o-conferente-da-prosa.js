@@ -400,6 +400,43 @@ export const O_CONFERENTE = Object.freeze({
     naoECoisa: Object.freeze(["mao", "maos", "caminho", "rumo", "folego", "palavra", "ar", "atencao", "olhar", "ombro", "braco", "lugar", "vez", "conversa", "ideia", "deixa", "sinal", "frio", "medo"]),
     coisas: Object.freeze(["bolsa", "bolsinha", "chave", "chaves", "moeda", "moedas", "frasco", "elixir", "pocao", "tocha", "pao", "pederneira", "pano", "livro", "mapa", "carta", "anel", "colar", "faca", "adaga", "punhal", "corda", "racao", "odre", "cantil", "amuleto", "bilhete", "pergaminho", "garrafa", "vela", "lanterna", "dado", "pena"]),
   }),
+  /* 03/12 (Pacote M, 23.ª sessão, A-T12 e B18): A COISA QUE ENTRA NA MÃO. Com a
+     pauta dizendo «A MÃO neste turno nada mudou de mão», a prosa disse «Fenna
+     estende a você a bainha de uma adaga cega e um nó de coroas» (o turno de um
+     cartão de esperar) e «na sua palma, a moeda estrangeira que o carroceiro lhe
+     enfiou» (o turno de um botão de viagem): turnos sem frase, em que o
+     conferente nem corria, e numa frase em que «não» de outra oração travava o
+     corte. A régua é a da ESTRUTURA — quem dá (não o herói), o gesto (dar,
+     estender, enfiar, pôr, passar…), a quem (a você: «lhe», «-lhe», «a você»,
+     «na sua mão») e o quê (coisa ou moeda que não é do herói nem da linha do
+     sistema); ou a coisa posta em aposto na sua palma; ou o herói que acha e
+     guarda. Fica: mostrar, apontar, oferecer, o gesto querido e não feito, o
+     condicional, a pergunta, a negação junto do gesto, o «estende… mas», e a
+     coisa que já é do herói. */
+  entradaNaMao: Object.freeze({
+    /* os gestos de pôr na mão de alguém (as conjugações que a prosa usa) */
+    verbos: "entreg\\w*|da|dao|deu|deram|dava|estend\\w*|pass(?:a|am|ou|aram)|enfi(?:a|am|ou|aram)|poe|pos|poem|puseram|coloc(?:a|am|ou|aram)|deposit\\w*|empurr(?:a|am|ou|aram)|jog(?:a|am|ou|aram)|atir(?:a|am|ou|aram)|devolv\\w*|emprest\\w*|lanc(?:a|am|ou|aram)|apert(?:a|am|ou|aram)|desliz(?:a|am|ou|aram)|confi(?:a|am|ou|aram)",
+    /* «da» é também «de + a»: sem o clítico, ele não abre o gesto */
+    soComClitico: Object.freeze(["da", "dao", "dava"]),
+    /* onde a coisa fica sendo do herói */
+    mao: "mao|maos|palma|palmas|bolsa|bolso|bolsos|mochila|algibeira|alforje|cinto",
+    /* só a mão e a palma valem em aposto («na sua palma, a moeda…»): «sua bolsa» pode ser a dela */
+    maoDoAposto: "mao|maos|palma|palmas",
+    /* o herói que acha e guarda */
+    acha: "acha|achou|encontra|encontrou|apanha|apanhou|pega|pegou|recolhe|recolheu|cata|catou",
+    guarda: "guarda|guardou|embolsa|embolsou|enfia|enfiou|poe|pos|esconde|escondeu",
+    /* a oferta, a vitrine, o apontar: o herói ainda não tem nada */
+    oferta: /\b(?:ofere\w*|mostr\w*|exib\w*|apont\w*|indic\w*|acen\w*|como quem|como se|caso|se quiser|se voce|se ele|se ela|a espera|esperando|aguardando|em troca|pelo preco|por \d+)\b/,
+    /* o gesto querido e não feito: o modal logo antes */
+    modal: Object.freeze(["quer", "queria", "vai", "ia", "iria", "pode", "podia", "poderia", "deve", "devia", "tenta", "tentou", "ameaca", "finge", "fingiu", "parece", "pensa", "pensou", "hesita", "quase", "talvez"]),
+    /* o «estende… mas», o «sem soltar»: a mão não abre */
+    naoSolta: /\b(?:mas|porem|sem soltar|sem largar|recolhe|puxa de volta)\b/,
+    /* as orações: a negação e a oferta valem na oração do gesto */
+    oracoes: /[;:—–()]|\?|\bmas\b/,
+    nega: Object.freeze(["ninguem", "sem"]),
+    janelaDaNega: 3,
+    janelaDaCoisa: 60,
+  }),
   /* o desafio da régua → a família do resultado (o mesmo mapa da régua,
      FAMILIA_DO_DESAFIO, só para os ids que o teste do turno guarda) */
   familiaDoDesafio: Object.freeze({
@@ -864,6 +901,123 @@ export function aMaoQueMudaNaProsa(nar, ctx) {
   } catch { return ""; }
 }
 
+/* ============================================================
+   aCoisaQueEntraNaMao(nar, ctx) → "" | "objeto" | "moeda"
+   (03/12, Pacote M, 23.ª sessão) A frase narrada em que uma coisa ou moeda
+   ENTRA na mão do herói, pela estrutura: alguém (não o herói) faz o gesto de
+   dar a você, ou a coisa está em aposto na sua palma, ou o herói acha e
+   guarda. ctx: { posses, doSistema: Set de raízes }. A negação, a oferta e o
+   modal valem na oração do gesto; a pergunta não afirma nada.
+   ============================================================ */
+const EM = C.entradaNaMao;
+const EM_MODAL = new Set(EM.modal), EM_SO_CLITICO = new Set(EM.soComClitico);
+const EM_RX = (() => {
+  const V = EM.verbos;
+  return Object.freeze({
+    clitico: new RegExp(`\\b(?:lhe|te)\\s+(?:(?:${V}))\\b|\\b(?:${V})-(?:lhe|te|lho|lha|lhos|lhas|to|ta)\\b`, "g"),
+    aVoce: new RegExp(`\\b(?:${V})\\b(?=[^.!?;:]{0,40}?\\b(?:a|para|pra)\\s+voce\\b)`, "g"),
+    naSuaMao: new RegExp(`\\b(?:${V})\\b(?=[^.!?;:]{0,40}?\\b(?:na|nas|no|nos|dentro da|dentro do|ate a|ate o|para a|para o)\\s+(?:sua|suas|seu|seus)\\s+(?:${EM.mao})\\b)`, "g"),
+    aposto: new RegExp(`\\b(?:na|nas|em)\\s+(?:sua|suas)\\s+(?:${EM.maoDoAposto})\\s*,?\\s+(?:(?:a|o|as|os|um|uma|uns|umas)\\s+)?(?:(?:velh|nov|pequen|grand|outr|estranh)\\w*\\s+)?([a-z-]+)`, "g"),
+    achaEGuarda: new RegExp(`\\bvoce\\s+(?:${EM.acha})\\b(?=[^.!?;:]{0,60}?\\b(?:${EM.guarda})\\b)`, "g"),
+  });
+})();
+export function aCoisaQueEntraNaMao(nar, ctx) {
+  try {
+    const bruto = String(nar == null ? "" : nar);
+    if (!bruto.trim() || /\?\s*["»”']?\s*$/.test(bruto.trim())) return "";
+    const c = obj(ctx) || {};
+    const doSistema = c.doSistema instanceof Set ? c.doSistema : new Set();
+    const nomes = new Set(arr(c.pessoas).map((x) => primeiro(x)).filter(Boolean));
+    const ehMoeda = (x) => MOEDA.has(x) || C.moedaDaTroca.includes(x);
+    const ehCoisaDaMao = (x) => !!x && x.length >= 3 && !MF_NAO.has(x) && !nomes.has(x) && !HEROI.has(x) && (MF_COISAS.has(x) || MF_COISAS.has(raiz(x)) || ehCoisa(x));
+    /* a posse é a da PRÓPRIA coisa (o punhal novo não é a espada que o herói já tem: a família do meio não serve aqui) */
+    const minhas = new Set(arr(c.posses).flatMap((n) => palavras(obj(n) ? n.nome : n)).map(raiz));
+    const valeA = (x) => !doSistema.has(raiz(x)) && !(!ehMoeda(x) && minhas.has(raiz(x))) && !(ehMoeda(x) && c.moedaDaTroca);
+    const daMao = (trecho) => {
+      for (const x of ws(trecho)) {
+        if (ehMoeda(x) && valeA(x)) return "moeda";
+        if (ehCoisaDaMao(x) && valeA(x)) return "objeto";
+      }
+      return "";
+    };
+    for (const oracao of sem(tirarAspas(bruto)).split(EM.oracoes)) {
+      const o = oracao.replace(/\s+/g, " ");
+      if (!o.trim() || EM.oferta.test(o) || MF.condicional.test(o)) continue;
+      const w0 = ws(o);
+      /* o herói é o sujeito da oração: o «lhe» é o outro («Você lhe estende a moeda») */
+      const heroiSujeito = HEROI.has(w0[0]) || (w0[0] === "e" && HEROI.has(w0[1]));
+      /* a negação, o «sem» e o modal colados ao gesto */
+      const travado = (k) => {
+        const antes = ws(o.slice(0, k)).slice(-EM.janelaDaNega);
+        return antes.some((x) => NEGA.has(x) || EM.nega.includes(x) || EM_MODAL.has(x));
+      };
+      const depois = (k) => o.slice(k, k + EM.janelaDaCoisa);
+      const candidatos = [];
+      for (const m of o.matchAll(EM_RX.clitico)) {
+        if (heroiSujeito || /\bvoce\s+$/.test(o.slice(0, m.index))) continue;
+        candidatos.push({ k: m.index, v: m[0], trecho: depois(m.index + m[0].length) });
+      }
+      for (const rx of [EM_RX.aVoce, EM_RX.naSuaMao]) {
+        for (const m of o.matchAll(rx)) {
+          if (heroiSujeito || EM_SO_CLITICO.has(m[0])) continue;
+          candidatos.push({ k: m.index, v: m[0], trecho: depois(m.index + m[0].length) });
+        }
+      }
+      for (const { k, v, trecho } of candidatos) {
+        if (travado(k)) continue;
+        /* «estende… mas», «estende sem soltar»: a mão não abre */
+        if (/^estend/.test(v.replace(/^(?:lhe|te)\s+/, "")) && EM.naoSolta.test(sem(bruto).slice(sem(bruto).indexOf(v) + v.length))) continue;
+        const r = daMao(trecho);
+        if (r) return r;
+      }
+      for (const m of o.matchAll(EM_RX.aposto)) {
+        if (travado(m.index)) continue;
+        const x = m[1];
+        if (ehMoeda(x) && valeA(x)) return "moeda";
+        if (ehCoisaDaMao(x) && valeA(x)) return "objeto";
+      }
+      for (const m of o.matchAll(EM_RX.achaEGuarda)) {
+        if (travado(m.index)) continue;
+        const r = daMao(depois(m.index + m[0].length));
+        if (r) return r;
+      }
+    }
+    return "";
+  } catch { return ""; }
+}
+
+/* ============================================================
+   podarAEntradaNaMao(prosa, ctx) → { narrativa, podadas: [{ motivo, frase }] }
+   O passo que corre em TODO turno narrado em que o sistema sabe que nada
+   mudou de mão (a pauta levou «A MÃO … fechada»): a frase em que a coisa
+   entra na mão do herói sai, a órfã logo depois vai junto, e a prosa que
+   encolhe demais dá lugar à linha de troca. ctx: { posses, doSistema:
+   [linhas do sistema do turno], pessoas: [nomes] }. Lixo devolve a prosa.
+   ============================================================ */
+export function podarAEntradaNaMao(prosa, ctx) {
+  const texto = typeof prosa === "string" ? prosa : "";
+  const nada = { narrativa: texto, podadas: [] };
+  if (!texto.trim()) return nada;
+  try {
+    const c = obj(ctx) || {};
+    const doSistema = new Set(ws(arr(c.doSistema).map(txt).join(" ")).filter((x) => x.length >= 4).map(raiz));
+    const opc = { posses: c.posses, doSistema, pessoas: arr(c.pessoas) };
+    const ps = pedacosDe(texto);
+    const fora = new Set();
+    const podadas = [];
+    for (const p of ps) {
+      if (!p.nar.trim()) continue;
+      const r = aCoisaQueEntraNaMao(p.nar, opc);
+      if (r) { fora.add(p); podadas.push({ motivo: "objeto", frase: p.texto.trim() }); }
+    }
+    if (!fora.size) return nada;
+    let t = remontar(texto, ps, fora, null);
+    if (t.trim()) { const o = cortarOrfas(texto, t); for (const f of o.orfas) podadas.push({ motivo: "orfa", frase: f }); t = o.texto; }
+    if (t.replace(/\s+/g, " ").trim().length < C.minLetras) t = C.troca.objeto;
+    return { narrativa: t, podadas };
+  } catch { return nada; }
+}
+
 /* a família do resultado: a do desafio que rolou, senão a do veredito */
 export function linhaDoResultado(familia, sucesso, alvo) {
   const L = C.resultado[familia] || C.resultado.outro;
@@ -1114,6 +1268,8 @@ export function conferirAProsa(narrativa, ctx) {
       if (!motivo && semTroca && servidoSemPagar(p.nar)) motivo = "servido";
       /* E1 (a décima terceira sessão): o mundo fechado — o que o sistema não mudou de mão, a prosa não muda */
       /* a coisa que a troca NEGOU não fica protegida por estar na linha do sistema («🤝 As tochas do grupo estão na sua mochila…», T24) */
+      /* 03/12 (Pacote M): sabendo que nada mudou de mão, a coisa que ENTRA na mão do herói (a régua da estrutura) */
+      if (!motivo && c.mundoFechado === true && semTroca) { const e = aCoisaQueEntraNaMao(p.nar, { posses: c.posses, doSistema, pessoas: pessoas.map((x) => x.nome) }); if (e) motivo = "objeto"; }
       if (!motivo && c.mundoFechado === true) motivo = aMaoQueMudaNaProsa(p.nar, { posses: c.posses, doSistema: coisaNegada.length ? new Set([...doSistema].filter((x) => !coisaNegada.includes(x))) : doSistema, frase, pessoas: pessoas.map((x) => x.nome), moedaDaTroca: moedaDaTroca.length > 0 || c.pagou === true || !!(bolsa && bolsa.ganhou) });
       if (motivo) { fora.add(p); razao.set(p, motivo); podadas.push({ motivo, frase: p.texto.trim() }); }
       cortouACoisa = motivo === "objeto" && coisaNegada.length > 0;
