@@ -95,6 +95,13 @@ export const SECOES = [
      o caso comum uma linha de ~150). O que cede é a decoração; o teto não cresce. A 3.ª linha em
      diante corta com 2,3, à frente do rumo e da planta. */
   { id: "mao", rotulo: "A MÃO", prio: 2.3, passo: 0.05, ferro: 2, o: "o que mudou de mão neste turno e o que está pendente sobre a posse: o fecho da mão, a reação da vítima, a dívida" },
+  /* 02/12 (Pacote B do lote da 21.ª): O BALANÇO DO TURNO — o que a frase pediu e o
+     sistema não fez (o lugar a que não fui, quem não está aqui, a entrega que não houve)
+     e onde anda quem a frase nomeia, pelo que o herói sabe (o-balanco-do-turno.js). A
+     sessão viu a prosa executar cinco vezes o que o estado não mudou. Canal de um turno
+     (PAUTA_DE_UM_TURNO), as duas primeiras linhas de ferro (cada uma cortada a 190; o pior
+     caso ~410 dos 1.400, o comum nenhuma linha) — o teto não cresce, cede a decoração. */
+  { id: "balanco", rotulo: "DE FATO", prio: 2.3, passo: 0.05, ferro: 2, o: "o que a frase pediu e não aconteceu neste turno, e onde anda quem ela nomeia" },
   /* MM19 (a 5.ª sessão de prova): A CAUDA DO ONDE. A 1.ª linha (o lugar) é
      de ferro e a 2.ª (o endereço ⌖, ~30 caracteres) continua a prio 1,1. Da
      3.ª em diante é O LUGAR REPETIDO — o "comporta: correr, cercar, atirar

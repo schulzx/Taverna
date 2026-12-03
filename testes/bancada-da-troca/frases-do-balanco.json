@@ -1,0 +1,18 @@
+{
+ "nota": "02/12 (Pacote B do lote da 21.ª, o balanço do turno: src/motor/o-balanco-do-turno.js): o que chega à PAUTA do Narrador de mentira quando a frase pede o que o sistema não faz — falar com quem está noutro lugar (DE FATO: «não está aqui», com o paradeiro pelo que o herói sabe, e o veto em NÃO PODE), perguntar onde anda alguém, levar alguém a quem não está, falar com um nome que ninguém tem. Frases escritas para a classe, não tiradas da sessão; cada peça com o par que não pode trazer a linha (quem está em cena, falar DELE, a lembrança, o cartão aberto). «pauta» pede o que tem de estar na pauta; «semPauta», o que não pode estar. Os vetos do balanço vão em NÃO PODE e, numa pauta cheia como a da Fenda, cedem ao teto como os outros (medido: o de BL01 e o de BL09 cortados); a linha DE FATO, de ferro, é a que a bancada exige.",
+ "frases": [
+  { "id": "BL01", "estado": "fenda", "frase": "Mercy Quintus, me conte o que você sabe da névoa", "tipo": ["nada", "nega"], "ficha": {}, "pauta": ["DE FATO", "Mercy Quintus não está aqui", "nada do que eu disse ou fiz chegou a Mercy"] },
+  { "id": "BL02", "estado": "fenda", "frase": "Onde está a Mercy Quintus agora?", "tipo": ["nada", "nega", "pergunta"], "ficha": {}, "pauta": ["Mercy Quintus: pelo que sei"], "semPauta": ["ninguém aqui sabe onde anda"] },
+  { "id": "BL03", "estado": "fenda", "frase": "falo com a Lavinia sobre a Mercy Quintus", "tipo": ["nada", "nega"], "ficha": {}, "pauta": ["Mercy Quintus: pelo que sei"], "semPauta": ["Lavinia Sallow não está aqui", "nada do que eu disse ou fiz chegou"] },
+  { "id": "BL04", "estado": "lampada", "frase": "Mercy, o que você sabe da névoa?", "tipo": ["nada", "nega", "pergunta"], "ficha": {}, "semPauta": ["DE FATO", "Mercy Quintus não está aqui"] },
+  { "id": "BL05", "estado": "lampada", "frase": "falo com o Cornelius sobre o mercado", "tipo": ["nada", "nega"], "ficha": {}, "pauta": ["Cornelius não está aqui", "nada do que eu disse ou fiz chegou a Cornelius"] },
+  { "id": "BL06", "estado": "balanca", "frase": "Cornelius, como vai o mercado hoje?", "tipo": ["nada", "nega", "pergunta"], "ficha": {}, "semPauta": ["Cornelius não está aqui"] },
+  { "id": "BL07", "estado": "fenda", "frase": "lembro da Mercy e do que ela me disse ontem", "tipo": ["nada", "nega"], "ficha": {}, "semPauta": ["Mercy Quintus não está aqui", "nada do que eu disse ou fiz chegou"] },
+  { "id": "BL08", "estado": "fenda", "frase": "levo a Lavinia até a Mercy Quintus", "tipo": ["nada", "nega"], "ficha": {}, "pauta": ["Mercy Quintus não está aqui", "a entrega não aconteceu"], "semPauta": ["Lavinia Sallow não está comigo"] },
+  { "id": "BL09", "estado": "fenda", "frase": "falo com o Bartolomeu sobre a névoa", "tipo": ["nada", "nega", "pergunta"], "ficha": {}, "pauta": ["ninguém aqui se chama Bartolomeu"] },
+  { "id": "BL10", "estado": "fenda", "frase": "olho a névoa que sobe da fenda", "tipo": ["nada", "nega"], "ficha": {}, "semPauta": ["DE FATO"] },
+  { "id": "BL11", "estado": "encontro", "frase": "Mercy, me ajude aqui", "tipo": ["nada", "nega", "cartao", "pergunta"], "ficha": {}, "semPauta": ["DE FATO"] },
+  { "id": "BL12", "estado": "balanca", "frase": "falo com a Prudence sobre a Mercy Quintus", "tipo": ["nada", "nega"], "ficha": {}, "pauta": ["Mercy Quintus: pelo que sei"], "semPauta": ["Prudence não está aqui"] },
+  { "id": "BL13", "estado": "fenda", "frase": "Mercy, me conte o que você sabe da névoa", "tipo": ["nada", "nega", "pergunta"], "ficha": {}, "semPauta": ["Mercy Quintus não está aqui", "Mercy Ottoline não está aqui"] }
+ ]
+}

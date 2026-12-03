@@ -225,7 +225,8 @@ sec("4. O FERRO, na tabela");
      a troca só se decide fora da luta (vereditoDaTrocaAntes sai com combate aberto), e o golpe final é da luta;
      os dois nunca estão na mesma pauta. A intenção fica: num turno de luta, o lugar, a frase e os vetos não saem. */
   /* MOVIDA (27/11, Lote A da 18.ª — a mão do turno), e o motivo: A MÃO (mao) é uma secção de um turno, como o FATO, com teto próprio (no máximo três linhas curtas, as duas primeiras de ferro). Enchê-la de linhas de 200 caracteres para o estresse é uma pauta que nunca existe; a prova do lugar dela numa pauta cheia, e do teto, é teste-a-mao-do-turno.mjs §4. A intenção desta asserção fica de pé para todo o resto. */
-  for (const s of SECOES) if (!["desfecho", "vetoDoDesfecho", "fato", "mao"].includes(s.id)) cheia = porNaPauta(cheia, s.id, `${s.id} linha ` + "x".repeat(200), `${s.id} outra ` + "y".repeat(200));
+  /* MOVIDA (02/12, Pacote B do lote da 21.ª — o balanço do turno), e o motivo: O BALANÇO (balanco, «DE FATO») é, como a MÃO, uma secção de um turno com teto próprio (no máximo três linhas de 190, as duas primeiras de ferro; num turno de luta, nenhuma: o balanço não corre com o combate). Enchê-la para o estresse é uma pauta que nunca existe; a prova do lugar dela numa pauta cheia é teste-o-balanco-do-turno.mjs §6. A intenção fica de pé para todo o resto. */
+  for (const s of SECOES) if (!["desfecho", "vetoDoDesfecho", "fato", "mao", "balanco"].includes(s.id)) cheia = porNaPauta(cheia, s.id, `${s.id} linha ` + "x".repeat(200), `${s.id} outra ` + "y".repeat(200));
   const longa = ("desço a lâmina pela nuca dele e seguro-o antes de bater no chão ").repeat(6);
   const nome = "Vorgath, o Carrasco das Sete Colinas";
   const e1 = envelopeDoGolpeFinal({ alvo: aplicarEscolha({ nome, vida: 1 }, "nao_letal", { semente: 1 }), escolha: "nao_letal", heroi: "Ingrid Quebra-Escudos", comoFez: longa });

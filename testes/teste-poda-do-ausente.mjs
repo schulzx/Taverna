@@ -22,7 +22,7 @@
      8. a medida: as 198 narrações gravadas, com o estado de cada uma —
         CATRACA: 0 podas (o falso positivo custa a cena). */
 import { readFileSync, readdirSync } from "node:fs";
-import { PODA_DO_AUSENTE, osAusentes, podarOAusente, vetoDoAusente } from "../src/motor/poda-do-ausente.js";
+import { PODA_DO_AUSENTE, osAusentes, podarOAusente, vetoDoAusente, A_CHEGADA_E_A_COMPANHIA, podarAChegada, podarACompanhia } from "../src/motor/poda-do-ausente.js";
 import { O_BATISMO, perguntaONome, oBatismo } from "../src/motor/o-batismo.js";
 import { quemEstaAqui, ondeDaCena, falasDoMestreAqui } from "../src/quem-esta-aqui.js";
 import { aEntrega } from "../src/motor/entrega-do-turno.js";
@@ -228,6 +228,58 @@ sec("8. a medida nas narrações gravadas (o estado de antes de cada turno)");
      cena é no Rossio Torto — é a mordida que a poda quer —, mas a resposta
      inteira é ela, e a trava do limiar deixa a prosa passar e só veta. */
   t(`CATRACA: ${turnos} narrações gravadas, 0 frases podadas (o falso positivo custa a cena)`, turnos >= 190 && podadas === 0, podas.join("\n      "));
+}
+
+sec("9. a chegada e a companhia (02/12, Pacote B do lote da 21.ª: o balanço do turno)");
+{
+  /* MENÇÃO NÃO É PRESENÇA, para o lugar: sai a frase em que o herói CHEGA ao destino a que não chegou;
+     o caminho para lá, a distância, a hipótese, a negação e falar do lugar ficam */
+  const ch = (n) => podarAChegada(n, ["Vau Claro"]);
+  t("«Você chega a Vau Claro…» sai; o resto da prosa fica", ch("Você chega a Vau Claro ao cair da tarde. O vento sopra.").narrativa === "O vento sopra.");
+  t("«Você entra em Vau Claro» sai, com a fala colada a ela", ch("Você entra em Vau Claro pela porta norte. — Bem-vindo — diz o guarda.").podadas.length === 2);
+  t("o destino por sujeito do que surge à frente sai («Vau Claro surge à frente»)", ch("Vau Claro surge à frente, com as torres acesas.").podadas.length === 1);
+  t("o par: «a estrada para Vau Claro» (rumo) fica", ch("A estrada para Vau Claro serpenteia entre os pinheiros.").podadas.length === 0);
+  t("o par: «faltam dois dias até Vau Claro» (a distância) fica", ch("Faltam dois dias até Vau Claro.").podadas.length === 0);
+  t("o par: «se chegar a Vau Claro» (hipótese) fica", ch("Se chegar a Vau Claro antes da lua, terá sorte.").podadas.length === 0);
+  t("o par: «ainda não chega a Vau Claro» (negado) fica", ch("Você ainda não chega a Vau Claro. A chuva aperta.").podadas.length === 0);
+  t("o par: falar DE Vau Claro fica («Tessa fala de Vau Claro»)", ch("Tessa fala de Vau Claro com saudade.").podadas.length === 0);
+  t("o par: a chegada dentro da fala de outro não é narração («— Quando chegar a Vau Claro…»)", ch("— Você chega a Vau Claro amanhã — diz Tessa.").podadas.length === 0);
+  /* e para a companhia: sai a frase que põe comigo quem não está comigo */
+  const co = (n) => podarACompanhia(n, ["Teobaldo Junco"]);
+  t("«com Teobaldo pela mão» sai", co("Você sai do Coliseu com Teobaldo pela mão.").podadas.length === 1);
+  t("«Você leva Teobaldo até a mãe» sai; o que não depende dele fica", co("Você leva Teobaldo até a mãe. Ela chora.").narrativa === "Ela chora.");
+  t("«Teobaldo caminha ao seu lado» sai", co("Teobaldo caminha ao seu lado pela rua.").podadas.length === 1);
+  t("«Você volta com Teobaldo para a praça» sai", co("Você volta com Teobaldo para a praça.").podadas.length === 1);
+  t("o par: pensar nele fica", co("Você pensa em Teobaldo. A noite cai.").podadas.length === 0);
+  t("o par: perguntar por ele fica", co("Morgane pergunta por Teobaldo.").podadas.length === 0);
+  t("o par: «sem Teobaldo» fica", co("Você segue sem Teobaldo.").podadas.length === 0);
+  t("o par: «não leva Teobaldo» (negado) fica", co("Você não leva Teobaldo.").podadas.length === 0);
+  t("a régua é tabela congelada (nenhum verbo de chegada é «estar»: estar num lugar não é chegar a ele)", Object.isFrozen(A_CHEGADA_E_A_COMPANHIA) && !A_CHEGADA_E_A_COMPANHIA.chegada.some((w) => /^est/.test(w)) && A_CHEGADA_E_A_COMPANHIA.antesDoVerbo > 0);
+  t("lixo dá a prosa como veio", podarAChegada(null, null).narrativa === "" && podarACompanhia("x", null).narrativa === "x" && podarAChegada("Você chega a Vau Claro.", []).podadas.length === 0);
+  /* a catraca nas narrações gravadas: a chegada a uma cidade do mapa que não é a de antes, nem a de depois,
+     nem o destino da estrada, nunca foi narrada de verdade — se a poda cortar ali, é falso positivo */
+  const D = new URL(".", import.meta.url);
+  let turnos = 0, cortes = 0;
+  const casos = [];
+  for (const f of readdirSync(D).filter((x) => /^sessao-.*\.json$/.test(x)).sort()) {
+    let A; try { A = JSON.parse(readFileSync(new URL(f, D), "utf8")); } catch { continue; }
+    if (!Array.isArray(A.turnos)) continue;
+    A.turnos.forEach((L, i) => {
+      const nar = L && L.narrador && L.narrador.narrativa;
+      if (typeof nar !== "string" || !nar.trim()) return;
+      let e = {}, d = {};
+      try { e = estadoNoTurno(A, i); } catch { e = {}; }
+      try { d = estadoNoTurno(A, i + 1); } catch { d = {}; }
+      const fora = new Set([e.cidadeAtual, d.cidadeAtual, e.jornada && e.jornada.para, e.jornada && e.jornada.de, d.jornada && d.jornada.para].filter(Boolean));
+      const destinos = ((e.mapa && e.mapa.cidades) || []).map((c) => c && c.nome).filter((n) => n && !fora.has(n));
+      if (!destinos.length) return;
+      turnos++;
+      const r = podarAChegada(nar, destinos);
+      if (r.podadas.length) { cortes += r.podadas.length; casos.push(`${f}#${i + 1} ${r.podadas.map((p) => p.nome + ": " + p.frase.slice(0, 80)).join(" | ")}`); }
+    });
+  }
+  console.log(`      ${turnos} narrações com cidades de fora; chegadas podadas: ${cortes}`);
+  t(`CATRACA: ${turnos} narrações gravadas, 0 chegadas podadas a cidades onde o herói não foi narrado a chegar`, turnos >= 100 && cortes === 0, casos.join("\n      "));
 }
 
 console.log(`\na poda do ausente (S7b): ${ok} passaram, ${mal} falharam`);

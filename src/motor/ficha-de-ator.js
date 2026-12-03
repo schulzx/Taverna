@@ -1114,6 +1114,9 @@ export const TRADUCAO_DA_PAUTA = Object.freeze({
   /* 27/11 (Lote A da 18.ª): A MÃO DO TURNO (a-mao-do-turno.js) — o fecho da mão, a reação da vítima
      que espera e a dívida que mudou: o fato cru, com o herói pelo nome (o crivo à porta) */
   "A MÃO": [ { de: /^(.+)$/, vai: "aconteceu", como: (m, c) => ponto(maiuscula(doHeroi(m[1], c.H))) } ],
+  /* 02/12 (Pacote B do lote da 21.ª): O BALANÇO DO TURNO (o-balanco-do-turno.js) — o que a frase pediu e
+     não aconteceu, e onde anda quem ela nomeia: o fato cru, como a mão, com o herói pelo nome */
+  "DE FATO": [ { de: /^(.+)$/, vai: "aconteceu", como: (m, c) => ponto(maiuscula(doHeroi(m[1], c.H))) } ],
   "DESFECHO": [ { de: /^(.+)$/, vai: "aconteceu", como: (m) => ponto(m[1]) } ],
   "ACABOU DE": [ { de: /^(?:\[[^\]]+\]\s*)?(.+)$/, vai: "aconteceu", como: (m) => ponto(m[1]) } ],
   "QUEM": [ { de: /^na luta agora — (.+)$/, vai: "luta", como: (m) => m[1] } ],

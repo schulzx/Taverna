@@ -331,3 +331,141 @@ export function podarOAusente(narrativa, ausentes, opcoes) {
   if (o.semTravaDaFala !== true && ehPergunta(o.frase) && temFala(texto) && !temFala(podado)) return { narrativa: texto, podadas, vetos, recusou: "unica-fala" };
   return { narrativa: podado, podadas, vetos, recusou: "" };
 }
+
+/* ============================================================
+   A CHEGADA QUE NÃO HOUVE E A COMPANHIA QUE O ESTADO DESMENTE
+   (02/12/2026, Pacote B do lote da 21.ª — motor/o-balanco-do-turno.js)
+
+   A 21.ª sessão: a frase pediu voltar à cidade, a ficha seguiu na estrada,
+   e a prosa CHEGOU à cidade (A-T5); a frase quis levar o menino à mãe, e a
+   prosa entregou-o três vezes com o menino a duas ruas dali (B-T8/T9/T13).
+   O balanço do turno sabe o que não aconteceu (o destino a que o herói não
+   chegou, quem não está com ele); estas duas podas tiram da prosa a FRASE
+   que o afirma, pela régua de sempre (a frase inteira, a fala colada a ela,
+   o veto do lugar dentro da fala de outro não conta).
+
+   MENÇÃO NÃO É PRESENÇA: «a estrada para Ponta do Cão» (rumo), «faltam dois
+   dias até Ponta do Cão» (relato da distância), «se chegar a Ponta do Cão»
+   (hipótese), «ainda não chega a Ponta do Cão» (negado) ficam; «Você pensa
+   em Astrid», «Morgane pergunta por Astrid», «sem Astrid» ficam. Sai a
+   frase em que o herói CHEGA ao destino (o verbo de chegada e o destino
+   depois de uma preposição de lugar, ou o destino por sujeito de «surge»),
+   e a frase em que a pessoa que não está comigo ANDA comigo (levada,
+   trazida, pela mão, ao meu lado, «com» ela num verbo de andar).
+   ============================================================ */
+export const A_CHEGADA_E_A_COMPANHIA = Object.freeze({
+  chegada: Object.freeze(["chega", "chegam", "chegou", "chegaram", "chegando", "chegamos", "entra", "entram", "entrou", "entraram", "entrando", "alcanca", "alcancam", "alcancou", "alcancaram", "pisa", "pisam", "pisou", "desembarca", "desembarcam", "adentra", "adentram", "atravessa", "atravessam", "atravessou"]),
+  /* o que faz da frase hipótese, lembrança ou boato (o «se» só abrindo a frase) */
+  hipotese: Object.freeze(["talvez", "caso", "quando", "imagina", "imagine", "sonha", "sonhou", "lembra", "lembrava", "pensa", "pensou", "dizem", "diziam", "contam", "contavam", "ouviu", "soube"]),
+  /* a preposição de lugar antes do destino («chega a/à/em/no/na…») */
+  noLugar: Object.freeze(["a", "as", "ao", "aos", "em", "no", "na", "nos", "nas", "ate", "dentro"]),
+  /* o destino por sujeito: «Ponta do Cão surge à frente» */
+  surge: Object.freeze(["surge", "surgem", "aparece", "aparecem", "recebe", "recebem", "se abre", "se ergue"]),
+  /* o que faz do destino rumo, distância ou hipótese */
+  rumo: Object.freeze(["para", "pra", "pro", "rumo", "caminho", "estrada", "faltam", "falta", "longe", "distante", "dias", "horas", "volta"]),
+  /* quem está comigo: o verbo de levar logo antes da pessoa, ou o que vem logo depois dela */
+  leva: Object.freeze(["leva", "levo", "levando", "levou", "traz", "trago", "trazendo", "trouxe", "carrega", "carregando", "carregou", "conduz", "conduzindo", "conduziu", "entrega", "entregando", "entregou", "devolve", "devolvendo", "devolveu", "acompanha", "acompanhando"]),
+  comigo: Object.freeze(["ao seu lado", "pela mao", "nos bracos", "no colo", "atras de voce", "junto de voce", "junto a voce", "consigo", "a tiracolo", "ao lado"]),
+  /* «com» a pessoa só conta num verbo de andar até quatro palavras antes */
+  anda: Object.freeze(["sai", "saem", "saiu", "volta", "voltam", "voltou", "caminha", "caminham", "caminhou", "segue", "seguem", "seguiu", "anda", "andam", "andou", "sobe", "sobem", "subiu", "desce", "descem", "desceu", "entra", "entram", "entrou", "chega", "chegam", "chegou", "atravessa", "atravessam", "parte", "partem", "partiu", "vai", "vem", "veio", "foi", "corre", "correu", "segue", "vai"].filter((w, i, a) => a.indexOf(w) === i)),
+  antesDoVerbo: 4,
+});
+const CC = A_CHEGADA_E_A_COMPANHIA;
+const CHEGA = S(CC.chegada), NOLUGAR = S(CC.noLugar), RUMO = S(CC.rumo), LEVA = S(CC.leva), ANDA = S(CC.anda);
+
+/* as formas de um nome de lugar ou de pessoa (sem o artigo do começo; o primeiro nome sozinho com letras bastantes) */
+const formasDoNome = (nome, comPrimeiro) => {
+  const todo = palavrasDoNome(nome).split(" ").filter(Boolean).filter((w, i) => !(i === 0 && ["o", "a", "os", "as"].includes(w)));
+  if (!todo.length) return [];
+  const f = [todo];
+  if (comPrimeiro && todo.length > 1 && todo[0].length >= T.primeiroMinimo) f.push([todo[0]]);
+  return f;
+};
+const ondeCasa = (ws, f) => { const out = []; for (let j = 0; j + f.length <= ws.length; j++) if (f.every((p, k) => ws[j + k].w === p)) out.push(j); return out; };
+const negadoAntes = (ws, ate) => ws.slice(Math.max(0, ate - 4), ate).some((x) => NEGA.has(x.w));
+const HIPOTESE = S(CC.hipotese);
+const relatoAntes = (ws, ate) => (ws[0] && ws[0].w === "se") || ws.slice(0, ate).some((x) => HIPOTESE.has(x.w) || RELATO.has(x.w));
+
+/* a frase afirma que o herói chegou a um destino? → nome | null */
+function chegadaNaFrase(frase, linha, ini, destinos) {
+  const ws = palavrasCom(frase);
+  for (const d of destinos) {
+    for (const f of d.formas) {
+      for (const j of ondeCasa(ws, f)) {
+        if (((linha.slice(0, ini + ws[j].i).match(/[—–]/g) || []).length % 2) === 1) continue;
+        const ant = ws[j - 1] ? ws[j - 1].w : "";
+        const ant0 = ant === "o" || ant === "a" || ant === "os" || ant === "as" ? (ws[j - 2] ? ws[j - 2].w : "") : ant;
+        if (RUMO.has(ant0) || RUMO.has(ant) || relatoAntes(ws, j)) continue;
+        /* a. o verbo de chegada antes do destino, e o destino depois de uma preposição de lugar */
+        const v = ws.slice(0, j).map((x, k) => ({ ...x, k })).reverse().find((x) => CHEGA.has(x.w));
+        if (v && (NOLUGAR.has(ant) || NOLUGAR.has(ant0)) && j - v.k <= 6 && !negadoAntes(ws, v.k + 1) && !ws.slice(v.k, j).some((x) => RUMO.has(x.w))) return d;
+        /* b. o destino por sujeito do que surge à frente */
+        const dep = ws.slice(j + f.length, j + f.length + 3).map((x) => x.w).join(" ");
+        if (CC.surge.some((s) => dep === s || dep.startsWith(s + " ")) && !negadoAntes(ws, j)) return d;
+      }
+    }
+  }
+  return null;
+}
+/* a frase põe comigo quem não está comigo? → nome | null */
+function companhiaNaFrase(frase, linha, ini, pessoas) {
+  const ws = palavrasCom(frase);
+  for (const p of pessoas) {
+    for (const f of p.formas) {
+      for (const j of ondeCasa(ws, f)) {
+        if (!/\p{Lu}/u.test(frase.charAt(ws[j].i))) continue;
+        if (((linha.slice(0, ini + ws[j].i).match(/[—–]/g) || []).length % 2) === 1) continue;
+        if (negadoAntes(ws, j) || relatoAntes(ws, j)) continue;
+        const ant = ws[j - 1] ? ws[j - 1].w : "";
+        const ant1 = ["o", "a", "os", "as"].includes(ant) ? (ws[j - 2] ? ws[j - 2].w : "") : ant;
+        if (LEVA.has(ant1)) return p;
+        /* logo depois dela, ou depois de um verbo de andar dela («Astrid caminha ao seu lado») */
+        const dep = ws.slice(j + f.length, j + f.length + 5).map((x) => x.w);
+        const depois = ` ${dep.join(" ")} `;
+        const depoisDoAndar = ANDA.has(dep[0]) ? ` ${dep.slice(1).join(" ")} ` : "";
+        if (CC.comigo.some((c) => depois.startsWith(` ${c} `) || depoisDoAndar.startsWith(` ${c} `))) return p;
+        if (ant === "com" && ws.slice(Math.max(0, j - 1 - CC.antesDoVerbo), j - 1).some((x) => ANDA.has(x.w))) return p;
+      }
+    }
+  }
+  return null;
+}
+/* a poda pela régua de uma frase (a mesma de podarOAusente: a frase sai, e a fala colada a ela vai junto) */
+function podarPor(narrativa, alvos, achar) {
+  const texto = str(narrativa);
+  const nada = { narrativa: texto, podadas: [] };
+  if (!texto.trim() || !alvos.length) return nada;
+  const podadas = [];
+  const novas = [];
+  for (const linha of texto.split("\n")) {
+    if (!linha.trim()) { novas.push(linha); continue; }
+    let fica = "", dela = null;
+    for (const f of frasesDaLinha(linha)) {
+      const naFala = /^\s*[—–]/.test(f.texto);
+      if (dela && naFala) { podadas.push({ ...dela, frase: f.texto.trim() }); continue; }
+      dela = null;
+      const a = achar(f.texto, linha, f.ini, alvos);
+      if (a) { dela = { nome: a.nome }; podadas.push({ nome: a.nome, frase: f.texto.trim() }); continue; }
+      fica += f.texto;
+    }
+    if (fica.trim()) novas.push(fica.replace(/\s+$/, ""));
+  }
+  if (!podadas.length) return nada;
+  return { narrativa: novas.join("\n").replace(/\n{3,}/g, "\n\n").trim(), podadas };
+}
+/* podarAChegada(narrativa, destinos) → { narrativa, podadas: [{ nome, frase }] }
+   destinos: [nome | { nome }] — os lugares a que o herói NÃO chegou neste turno */
+export function podarAChegada(narrativa, destinos) {
+  try {
+    const alvos = arr(destinos).map((d) => ({ nome: nomeDe(d), formas: formasDoNome(nomeDe(d), false) })).filter((d) => d.nome && d.formas.length);
+    return podarPor(narrativa, alvos, chegadaNaFrase);
+  } catch { return { narrativa: str(narrativa), podadas: [] }; }
+}
+/* podarACompanhia(narrativa, pessoas) → { narrativa, podadas: [{ nome, frase }] }
+   pessoas: [nome | { nome }] — quem NÃO está comigo neste turno */
+export function podarACompanhia(narrativa, pessoas) {
+  try {
+    const alvos = arr(pessoas).map((p) => ({ nome: nomeDe(p), formas: formasDoNome(nomeDe(p), true) })).filter((p) => p.nome && p.formas.length);
+    return podarPor(narrativa, alvos, companhiaNaFrase);
+  } catch { return { narrativa: str(narrativa), podadas: [] }; }
+}

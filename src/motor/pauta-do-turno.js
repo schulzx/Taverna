@@ -248,7 +248,9 @@ export const REFS_DA_PAUTA = Object.freeze({
    veto de todo turno do Mestre vivo em que nada mudou de mão (pauta.js) */
 /* 27/11 (Lote A da 18.ª): e `mao` — a mão do turno: o fecho, a reação da vítima que espera e a dívida
    que mudou, de ferro (a-mao-do-turno.js; pauta.js, SECOES) */
-export const PAUTA_DE_UM_TURNO = Object.freeze({ secoes: Object.freeze(["fato", "acabou", "naoPode", "maoFechada", "mao"]) });
+/* 02/12 (Pacote B do lote da 21.ª): e `balanco` — o balanço do turno: o que a frase pediu e o
+   sistema não fez, e o paradeiro de quem ela nomeia, de ferro (o-balanco-do-turno.js; pauta.js) */
+export const PAUTA_DE_UM_TURNO = Object.freeze({ secoes: Object.freeze(["fato", "acabou", "naoPode", "maoFechada", "mao", "balanco"]) });
 const linhasDe = (x) => (Array.isArray(x) ? x : typeof x === "string" && x.trim() ? [x] : []).filter((l) => typeof l === "string" && l.trim());
 export function juntarNaPautaDeUmTurno(atual, mais) {
   const a = atual && typeof atual === "object" && !Array.isArray(atual) ? atual : {};

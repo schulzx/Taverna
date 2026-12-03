@@ -75,7 +75,7 @@
    e nunca lança. Provado em testes/teste-o-conferente-da-prosa.mjs.
    ============================================================ */
 import { oInventadoDaProsa, aGenteInventadaDaProsa, MEMORIA_DO_INVENTADO } from "./memoria-do-inventado.js";
-import { podarOAusente } from "./poda-do-ausente.js";
+import { podarOAusente, podarAChegada, podarACompanhia } from "./poda-do-ausente.js";
 /* 21/11 (a nona sessão, T34): a moeda do suborno que não saiu da bolsa — a leitura é a do veredito da troca */
 import { oSubornoDaFrase } from "../o-veredito-da-troca.js";
 
@@ -1150,6 +1150,77 @@ export function conferirAProsa(narrativa, ctx) {
     }
     if (!podadas.length && !frente) return { ...nada, falas };
     return { narrativa: final || texto, podadas, troca, frente, falas, repostas: repostas.filter((l) => final.includes(l)) };
+  } catch {
+    return nada;
+  }
+}
+
+/* ============================================================
+   conferirOBalanco(narrativa, conferir, ctx) → { narrativa, podadas: [{ motivo, frase }] }
+   A 21.ª sessão: a frase pediu e o sistema não fez, e a prosa EXECUTOU — o
+   herói chegou à cidade em que não está (A-T5), a dona da quest falou de
+   outra cidade (A-T6), o menino foi entregue a duas ruas dali (B-T8/T9/T13).
+   O balanço do turno (o-balanco-do-turno.js) diz o que não aconteceu; aqui a
+   prosa perde a FRASE que o afirma, pelas podas de sempre:
+     · ausentes  → podarOAusente (limiar 1, como o conferente faz com quem a
+                   ficha diz ausente) + o nome abrindo a frase com um verbo;
+                   `soFala` só tira a fala (a pergunta pelo paradeiro);
+     · chegadas  → podarAChegada (o destino a que o herói não chegou);
+     · companhia → podarACompanhia (quem não está comigo e a prosa leva).
+   Falar DELE, o caminho PARA lá, a lembrança, a hipótese ficam: a régua de
+   menção ≠ presença é a das podas. Se a prosa encolhe abaixo de minLetras, a
+   reposição do balanço (a linha na voz da mesa) entra no lugar.
+   ctx: { outros: [nomes em cena], heroi }
+   ============================================================ */
+export function conferirOBalanco(narrativa, conferir, ctx) {
+  const texto = typeof narrativa === "string" ? narrativa : "";
+  const nada = { narrativa: texto, podadas: [] };
+  try {
+    const cf = obj(conferir);
+    if (!cf || !texto.trim()) return nada;
+    const c = obj(ctx) || {};
+    const heroi = txt(c.heroi);
+    const outros = arr(c.outros).map((n) => txt(obj(n) ? n.nome : n)).filter(Boolean);
+    const podadas = [];
+    let prosa = texto;
+    /* a. quem o sistema sabe noutro lugar não age nem fala aqui */
+    const aus = arr(cf.ausentes).map((a) => (obj(a) ? { nome: txt(a.nome), onde: txt(a.onde), morto: !!a.morto, soFala: !!a.soFala } : null))
+      .filter((a) => a && a.nome && primeiro(a.nome).length >= 3 && !(heroi && primeiro(heroi) === primeiro(a.nome)) && !outros.some((n) => primeiro(n) === primeiro(a.nome)));
+    for (const soFala of [false, true]) {
+      const lista = aus.filter((a) => a.soFala === soFala);
+      if (!lista.length || !prosa.trim()) continue;
+      const r = podarOAusente(prosa, lista, { frase: "", outros: [...outros, heroi].filter(Boolean), limiar: 1, semTravaDaFala: true, soFala });
+      for (const p of r.podadas) podadas.push({ motivo: "ausente", frase: p.frase });
+      if (r.podadas.length) prosa = r.narrativa;
+      if (soFala) continue;
+      for (const a of lista) {
+        if (!prosa.trim()) break;
+        const pp = oAusentePelaPosicao(prosa, a.nome);
+        for (const f of pp.frases) podadas.push({ motivo: "ausente", frase: f });
+        if (pp.frases.length) prosa = pp.texto;
+      }
+    }
+    /* b. o destino a que o herói não chegou */
+    if (arr(cf.chegadas).length && prosa.trim()) {
+      const r = podarAChegada(prosa, cf.chegadas);
+      for (const p of r.podadas) podadas.push({ motivo: "chegada", frase: p.frase });
+      if (r.podadas.length) prosa = r.narrativa;
+    }
+    /* c. quem não está comigo */
+    if (arr(cf.companhia).length && prosa.trim()) {
+      const r = podarACompanhia(prosa, cf.companhia);
+      for (const p of r.podadas) podadas.push({ motivo: "companhia", frase: p.frase });
+      if (r.podadas.length) prosa = r.narrativa;
+    }
+    if (!podadas.length) return nada;
+    /* a frase que ficou órfã do que saiu sai também */
+    if (prosa.trim()) {
+      const o = cortarOrfas(texto, prosa);
+      for (const f of o.orfas) podadas.push({ motivo: "orfa", frase: f });
+      prosa = o.texto;
+    }
+    if (prosa.replace(/\s+/g, " ").trim().length < C.minLetras) prosa = txt(cf.reposicao);
+    return { narrativa: prosa, podadas };
   } catch {
     return nada;
   }

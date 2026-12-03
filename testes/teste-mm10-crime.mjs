@@ -177,7 +177,8 @@ sec("7. o save, o Códex e o teto da pauta");
   const cons = consequenciaDoCrime(lerCrime(AGR, ctx()), mundo());
   let cheia = {};
   /* MOVIDA (27/11, Lote A da 18.ª — a mão do turno), e o motivo: A MÃO (mao) é uma secção de um turno, como o FATO, com teto próprio (no máximo três linhas curtas, as duas primeiras de ferro). Enchê-la de linhas de 200 caracteres para o estresse é uma pauta que nunca existe; a prova do lugar dela numa pauta cheia, e do teto, é teste-a-mao-do-turno.mjs §4. A intenção desta asserção fica de pé para todo o resto. */
-  for (const s of SECOES) if (s.id !== "mao") cheia = porNaPauta(cheia, s.id, `${s.id} linha ` + "x".repeat(110));
+  /* MOVIDA (02/12, Pacote B do lote da 21.ª — o balanço do turno), e o motivo: O BALANÇO (balanco, «DE FATO») é, como a MÃO, uma secção de um turno com teto próprio (no máximo três linhas de 190, as duas primeiras de ferro). Enchê-la para o estresse é uma pauta que nunca existe; a prova do lugar dela numa pauta cheia é teste-o-balanco-do-turno.mjs §6. A intenção desta asserção fica de pé para todo o resto. */
+  for (const s of SECOES) if (s.id !== "mao" && s.id !== "balanco") cheia = porNaPauta(cheia, s.id, `${s.id} linha ` + "x".repeat(110));
   const tx = textoDaPauta(porNaPauta(porNaPauta(cheia, "acabou", cons.linhas.acabou), "naoPode", cons.linhas.naoPode));
   t("a pauta cheia com o crime continua no teto, e o veto entra", tx.length <= TETO_DA_PAUTA && tx.includes(cons.linhas.naoPode[0]));
   t("nenhuma linha do crime passa de 220 caracteres", [...cons.linhas.acabou, ...cons.linhas.naoPode, ...procuradoParaPauta(lei, { cidade: CIDADE.nome, dia: 12 }).naoPode].every((l) => l.length <= 220));

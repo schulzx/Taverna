@@ -163,7 +163,12 @@ sec("7) O ORÇAMENTO DA PAUTA MORDE");
      vetos a chegar, prova-se em teste-como-chega). A intenção da seção não
      muda: o orçamento morde, o corte é por prioridade, e a 1.ª linha do
      ONDE e a do veto ficam. */
-  const DO_TURNO = { desfecho: 1, vetoDoDesfecho: 0 };
+  /* MOVIDA (02/12, Pacote B do lote da 21.ª), com o motivo: O BALANÇO (balanco, «DE FATO») é uma secção
+     de um turno com teto próprio (no máximo três linhas de 190, as duas primeiras de ferro, e quase sempre
+     nenhuma). Cinco linhas de ferro dele mais as cinco da MÃO são uma pauta que nenhum turno monta; o lugar
+     dele numa pauta cheia, e o teto, provam-se em teste-o-balanco-do-turno.mjs §6. A intenção fica: o
+     orçamento morde, e a 1.ª do ONDE e a do veto ficam. */
+  const DO_TURNO = { desfecho: 1, vetoDoDesfecho: 0, balanco: 0 };
   for (const s of SECOES) {
     for (let i = 0; i < (s.id in DO_TURNO ? DO_TURNO[s.id] : 5); i++) p = porNaPauta(p, s.id, `${s.id}-${i} ` + "z".repeat(90));
   }

@@ -14,7 +14,7 @@
    ============================================================ */
 import fs from "node:fs";
 import path from "node:path";
-import { O_CONFERENTE, conferirAProsa, quemFicaCalado, linhaDoResultado, osMeiosNegados, CABECAS_DO_CONFERENTE, linhaDeReposicao, ehOrfa, contaOExito, aBolsaAgora, oQueEntrou } from "../src/motor/o-conferente-da-prosa.js";
+import { O_CONFERENTE, conferirAProsa, conferirOBalanco,quemFicaCalado, linhaDoResultado, osMeiosNegados, CABECAS_DO_CONFERENTE, linhaDeReposicao, ehOrfa, contaOExito, aBolsaAgora, oQueEntrou } from "../src/motor/o-conferente-da-prosa.js";
 import { A_FICHA_DA_CENA, fichaDaCenaNaPauta, nomesDoAchado, O_NOME_DO_ACHADO } from "../src/a-ficha-da-cena.js";
 import { podarOAusente, PODA_DO_AUSENTE } from "../src/motor/poda-do-ausente.js";
 import { oInventadoDaProsa, MEMORIA_DO_INVENTADO } from "../src/motor/memoria-do-inventado.js";
@@ -446,6 +446,30 @@ sec("24. a fiação nova no App (a bolsa, as linhas do turno, o nome do achado, 
      os cortes 14 e 28 com 60 letras; o console guarda agora a frase cortada inteira */
   t("o log do console leva, por corte, o motivo e a frase inteira (só no console)", /cortes: cfr\.podadas\.map\(\(x\) => \(\{ motivo: x\.motivo, frase: String\(x\.frase \|\| ""\) \}\)\)/.test(bloco));
   t("o nome do achado vai na linha que o anuncia, em calou", /nomesA = nomesDoAchado\(extras\)/.test(app) && /calou\("Mestre vivo · o nome do achado"/.test(app));
+}
+
+sec("o balanço na prosa (02/12, Pacote B do lote da 21.ª): a prosa não executa o que o sistema não fez");
+{
+  /* casos novos (nenhum é da sessão): Ilsa Marrom noutra cidade, Teobaldo noutro sítio, Pedra Alta a que não cheguei */
+  const conf = { chegadas: [{ nome: "Pedra Alta", onde: "na Taverna do Sino" }], ausentes: [{ nome: "Ilsa Marrom", onde: "o Cais Velho", morto: false }], companhia: [{ nome: "Teobaldo Junco", onde: "a Forja Velha" }], reposicao: "Você continua na Taverna do Sino." };
+  const ctx = { outros: ["Tessa Ruiva"], heroi: "Aurelia" };
+  const a = conferirOBalanco("Ilsa Marrom ergue os olhos do balcão. — Você veio — diz ela. Tessa limpa as mãos no avental.", conf, ctx);
+  t("quem está noutra cidade não age nem fala aqui: a frase e a fala colada saem; quem está fica", !/Ilsa/.test(a.narrativa) && /Tessa limpa as mãos/.test(a.narrativa) && a.podadas.some((p) => p.motivo === "ausente"), a.narrativa);
+  const b = conferirOBalanco("Tessa fala de Ilsa Marrom com saudade. A forja chia.", conf, ctx);
+  t("o par: falar DELA fica", b.podadas.length === 0 && b.narrativa.includes("Ilsa Marrom"), b.narrativa);
+  const c = conferirOBalanco("Você chega a Pedra Alta ao entardecer. Os sinos tocam ao longe, sobre a praça vazia.", conf, ctx);
+  t("a chegada ao lugar a que não fui sai (motivo chegada)", c.podadas.some((p) => p.motivo === "chegada") && !/chega a Pedra Alta/.test(c.narrativa), c.narrativa);
+  const d = conferirOBalanco("Você pensa na estrada para Pedra Alta enquanto Tessa martela.", conf, ctx);
+  t("o par: o caminho para lá fica", d.podadas.length === 0, d.narrativa);
+  const e = conferirOBalanco("Você leva Teobaldo Junco pela rua até o cais.", conf, ctx);
+  t("a companhia de quem não está comigo sai, e a prosa vazia ganha a reposição (fala de mesa)", e.podadas.some((p) => p.motivo === "companhia") && e.narrativa === conf.reposicao, e.narrativa);
+  const f = conferirOBalanco("Ilsa Marrom, dizem, partiu cedo. — Ela não volta — diz Tessa.", { ...conf, ausentes: [{ nome: "Ilsa Marrom", onde: "", morto: false, soFala: true }] }, ctx);
+  t("o par: quem a frase só perguntou perde só a fala — o boato sobre ela fica", /Ilsa Marrom, dizem, partiu cedo/.test(f.narrativa), f.narrativa);
+  const g = conferirOBalanco("Tessa ri da piada e volta à forja.", conf, ctx);
+  t("o par: a prosa que não afirma nada disso passa intacta", g.podadas.length === 0 && g.narrativa === "Tessa ri da piada e volta à forja.");
+  t("lixo e nada a conferir dão a prosa como veio", conferirOBalanco("x y z", null, null).narrativa === "x y z" && conferirOBalanco(null, conf, ctx).narrativa === "");
+  const h = conferirOBalanco("Você chega a Pedra Alta.", conf, { outros: null, heroi: null });
+  t("`null` explícito no ctx não derruba", typeof h.narrativa === "string");
 }
 
 console.log(falhas ? `\n${falhas} falha(s)` : "\ntudo verde");

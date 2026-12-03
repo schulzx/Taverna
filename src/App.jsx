@@ -234,7 +234,7 @@ import { ehProcura, procuraDeGente, nomeProcurado, papelProcurado, procurarPesso
 import { leituraDaPessoa, envelopeDaLeitura } from "./leitura-de-pessoa.js";
 import { compraNaFrase, compraNaBanca, falaDaCompra, envelopeDaCompra, vetoDaCompra, balcaoParaPauta, dadivaNaFrase, falaDaDadiva, envelopeDaDadiva, vetoDaDadiva, mochilaDepoisDaDadiva, MARCA_DA_DADIVA, compraSemQuemVenda, falaDaCompraSemQuemVenda, vetoDaCompraSemQuemVenda } from "./bolsa-da-frase.js";
 import { fichaDaCenaNaPauta, quemNaoEstaNaCena, falaDeQuemNaoEsta, oRegateioNaBanca, balcaoComPechincha, procuraNaCoisaDeAlguem, O_REGATEIO_NA_BANCA, aCoisaDaFrase, nomesDoAchado, pautaDosAusentesDaHistoria, osPrecosDaPergunta, oBalcaoComoBanca } from "./a-ficha-da-cena.js";
-import { conferirAProsa, quemFicaCalado, aBolsaAgora, oQueEntrou } from "./motor/o-conferente-da-prosa.js";
+import { conferirAProsa, conferirOBalanco, quemFicaCalado, aBolsaAgora, oQueEntrou } from "./motor/o-conferente-da-prosa.js";
 import { aCoisaAoToqueDaFrase, oQueOAchadoDa, telaDoAchadoNaCoisa, envelopeDoAchadoNaCoisa } from "./o-que-ha-nas-coisas.js";
 import { coisasQueAFraseNomeia } from "./cena-do-momento.js";
 import { oNomeChamado } from "./motor/a-regua-do-momento.js";
@@ -305,6 +305,7 @@ import { oPedidoDaLeitora, perguntarALeitora } from "./a-leitora.js";
 import { aPessoaDoPasso } from "./motor/a-pessoa-do-passo.js";
 import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, ondeDaCena, falasDoMestreAqui, aPresencaUnica, comRotuloDoHomonimo, quemATelaPoeEmCena } from "./quem-esta-aqui.js";
 import { osAusentes, podarOAusente, PODA_DO_AUSENTE } from "./motor/poda-do-ausente.js";
+import { oBalancoDoTurno, oRetratoDoMundo } from "./motor/o-balanco-do-turno.js";
 import { lerOInterruptor, oTurnoDaPeca, resolverNoJogo, oVereditoDaSolucao, oChamadoDaPeca, ausentesDaPeca, foraDaCenaNaProsa, semAChegadaDaPeca } from "./pecas/no-jogo.js";
 import { oBatismo } from "./motor/o-batismo.js";
 import { oFiguranteDaCena, oElencoFechado } from "./motor/o-figurante.js";
@@ -6181,6 +6182,12 @@ export default function Taverna() {
      Ref, não save: o veto vive três turnos, e perdê-lo num recarregar custa nada. */
   const juizDoTurnoRef = useRef(null);
   const vetosDoJuizRef = useRef([]);
+  /* 02/12 (Pacote B do lote da 21.ª): O BALANÇO DO TURNO (o-balanco-do-turno.js) — o retrato do mundo de quando
+     a frase chegou, o que a conferência da prosa precisa neste turno, e o livro do que continua a não ser
+     verdade (o lugar a que não fui, quem não está, a entrega que não houve). Só memória: nenhum vai ao save */
+  const balancoAntesRef = useRef(null);
+  const balancoDoTurnoRef = useRef(null);
+  const vetosDoBalancoRef = useRef([]);
   const coracaoFalaRef = useRef(null);
   /* R3 (v9.229): a virada MAIOR, irma da menor e com o mesmo ciclo (eleger,
      semear, regar, revelar). Mora num REF PROPRIO, e nao num campo dentro do
@@ -7551,6 +7558,22 @@ export default function Taverna() {
     if (parte === "ausentes") return { aus, conhecidos, protegidos };
     const P = vale("a conta única", () => aPresencaUnica(q, { npcs: npcsRef.current, gente: genteA, grupo: pA.grupo || [], cidade: cidA, heroi: pA, pessoas: pessoasRef.current, ausentes: aus, tela: tela(), naCidade: naCidade(), factos: factosRef.current }), null);
     return { ...(P || {}), aus, conhecidos, protegidos };
+  };
+  /* 02/12 (Pacote B do lote da 21.ª): O RETRATO DO MUNDO para o balanço do turno — onde estou (a cidade, o
+     sítio, a estrada, a masmorra), quem está (a cena do ouvido) e os passos das quests. `ouv`: o retrato do
+     ouvido já tirado (para não pagar a presença duas vezes) */
+  const retratoDoMundoAgora = (ouv) => {
+    try {
+      const o = ouv || retratoDoOuvido() || {};
+      return oRetratoDoMundo({ cidade: cidadeAtualRef.current || "", lugar: lugarRef.current, jornada: jornadaRef.current, masmorra: masmorraRef.current, presentes: (o.pessoas || []).map((p) => p && p.nome).filter(Boolean), grupo: o.grupo || [], passos: passosDasQuestsAgora() });
+    } catch (e) { calou("o balanço · o retrato do mundo", e); return null; }
+  };
+  /* os nomes de lugar que a frase pode pedir: as cidades do mapa e os sítios daqui */
+  const lugaresDoBalanco = () => {
+    try {
+      const cs = ((mapaRef.current && mapaRef.current.cidades) || []).map((c) => (c && c.nome ? { nome: c.nome } : null)).filter(Boolean);
+      return [...cs, ...lugaresDaqui().map((l) => (l && l.nome ? { nome: l.nome } : null)).filter(Boolean)];
+    } catch (e) { calou("o balanço · os lugares", e); return []; }
   };
   const contextoDoEmCena = (frase, quem) => {
     const p0 = personagemRef.current || personagem || {};
@@ -11480,7 +11503,7 @@ export default function Taverna() {
     escadaRef.current = garantirEscada(null);
     escutaRef.current = garantirEscuta(null);
     adiadosEscutaRef.current = [];
-    encontroPendenteRef.current = null; setEncontroPendente(null); prometidoRef.current = garantirPrometido(null); fechoRef.current = ""; ultimoTemaRef.current = ""; leituraDoCronistaRef.current = garantirLeitura(null); fidelidadeRef.current = null; juizDoTurnoRef.current = null; vetosDoJuizRef.current = [];
+    encontroPendenteRef.current = null; setEncontroPendente(null); prometidoRef.current = garantirPrometido(null); fechoRef.current = ""; ultimoTemaRef.current = ""; leituraDoCronistaRef.current = garantirLeitura(null); fidelidadeRef.current = null; juizDoTurnoRef.current = null; vetosDoJuizRef.current = []; vetosDoBalancoRef.current = []; balancoAntesRef.current = null; balancoDoTurnoRef.current = null;
     gestosRef.current = [];
     fatosDoPesoRef.current = {};
     episodioRef.current = null;
@@ -11576,6 +11599,39 @@ export default function Taverna() {
         bolsaDoUltimoEnvioRef.current = retE;
       } catch (e) { calou("Mestre vivo · a mão do turno", e); }
       pendenciasNoFio(null);
+      /* 02/12 (Pacote B do lote da 21.ª): O BALANÇO DO TURNO (o-balanco-do-turno.js). A 21.ª sessão viu a
+         prosa executar o que o sistema não fez: chegar à cidade de onde a ficha não saiu, pôr a falar quem
+         estava noutra cidade, entregar o menino que não saiu do lugar, inventar onde andava a pessoa da
+         quest. O retrato de quando a frase chegou contra o de agora e a leitura do ouvido: na pauta (DE
+         FATO, de ferro, e os vetos em NÃO PODE), a linha da mesa se o sistema calou, o que a conferência
+         poda depois da prosa, e o livro do que continua a não ser verdade (num clique, só o livro). */
+      balancoDoTurnoRef.current = null;
+      try {
+        const bA = balancoAntesRef.current;
+        balancoAntesRef.current = null;
+        const msgsB = [...(mensagensRef.current || []), ...(seguraRef.current || [])];
+        const ultB = [...msgsB].reverse().find((x) => x && x.autor === "jogador");
+        const daFrase = !!(bA && ultB && String(ultB.texto || "").trim() === String(bA.frase || "").trim());
+        const iB = daFrase ? msgsB.lastIndexOf(ultB) : -1;
+        const caladoB = daFrase && !msgsB.slice(iB + 1).some((x) => x && x.autor === "sistema");
+        const ovB = ouvidoDoTurnoRef.current;
+        const lidaB = daFrase && ovB && String(ovB.frase || "").trim() === String(bA.frase || "").trim() ? ovB : null;
+        const ouvD = retratoDoOuvido();
+        const bl = oBalancoDoTurno({
+          frase: daFrase ? bA.frase : "", leitura: lidaB ? lidaB.leitura : null, ouvido: daFrase ? bA.ouvido : ouvD,
+          antes: daFrase ? bA.retrato : null, depois: retratoDoMundoAgora(ouvD),
+          abriu: { dado: !!testeDoTurnoRef.current, cartao: !!(lidaB && lidaB.cartao) || !!encontroPendenteRef.current },
+          lugares: lugaresDoBalanco(),
+          saber: { abertura: aberturaMundoRef.current, missoes: missoesRef.current, npcs: npcsRef.current, passos: passosDasQuestsAgora(), cidadeAtual: cidadeAtualRef.current || "" },
+          calado: caladoB, um: pautaDeUmTurnoRef.current, turno: turnoDeRegistroRef.current, vivos: vetosDoBalancoRef.current,
+        });
+        if (bl) {
+          porNaPautaDoTurno(bl.pauta);
+          if (bl.tela && bl.tela.length) pushMsgs(bl.tela.map((texto) => ({ autor: "sistema", texto })));
+          balancoDoTurnoRef.current = bl.conferir || null;
+          if (bl.vetos && bl.vetos.length) vetosDoBalancoRef.current = andarOsVetos(vetosDoBalancoRef.current, bl.vetos, { turno: turnoDeRegistroRef.current });
+        }
+      } catch (e) { calou("Mestre vivo · o balanço do turno", e); balancoDoTurnoRef.current = null; }
     }
     /* a sessão como arquivo: o que este turno vai gravar, juntado aqui */
     let turnoDaSessao = null;
@@ -11752,6 +11808,24 @@ export default function Taverna() {
           }
         }
       } catch (e) { calou("Mestre vivo · o conferente da prosa", e); }
+      /* 02/12 (Pacote B do lote da 21.ª): O BALANÇO NA PROSA (o-conferente-da-prosa.js#conferirOBalanco). A
+         frase que afirma o que o balanço sabe que não aconteceu (a chegada ao lugar a que não fui, quem está
+         noutro lugar a agir ou falar aqui, a companhia de quem não está comigo) sai antes da tela, e é a
+         prosa conferida que o histórico guarda: a mentira não vira memória. Falar DELE fica. */
+      try {
+        const bc = balancoDoTurnoRef.current;
+        balancoDoTurnoRef.current = null;
+        if (bc && mestreVivoLigado() && !combateRef.current && resp && typeof resp.narrativa === "string" && resp.narrativa.trim()) {
+          const pB = persAtual || personagemRef.current || personagem || {};
+          let outrosB = [];
+          try { outrosB = quemAgeAqui(quemAgora()).map((x) => x && x.nome).filter(Boolean); } catch (e) { calou("o balanço · quem está", e); outrosB = []; }
+          const cb = conferirOBalanco(resp.narrativa, bc, { outros: outrosB, heroi: pB.nome || "" });
+          if (cb.podadas.length && cb.narrativa && cb.narrativa.trim()) {
+            resp = { ...resp, narrativa: cb.narrativa };
+            try { console.info("[o balanço] " + JSON.stringify({ cortes: cb.podadas.map((x) => ({ motivo: x.motivo, frase: String(x.frase || "") })) })); } catch (e) { calou("o balanço · a medida", e); }
+          }
+        }
+      } catch (e) { calou("Mestre vivo · o balanço na prosa", e); }
       /* MEMÓRIA ENXUTA: no histórico vai SÓ a narrativa (dentro do molde JSON,
          para o modelo manter o formato). Antes ia o JSON completo com mudancas,
          sugestões e campos de combate — ~3× mais tokens por mensagem antiga,
@@ -12489,7 +12563,7 @@ export default function Taverna() {
         antecedente: (pers && pers.antecedente) || "",
         dia: diaRef.current,
       });
-      encontroPendenteRef.current = null; setEncontroPendente(null); prometidoRef.current = garantirPrometido(null); fechoRef.current = ""; ultimoTemaRef.current = ""; leituraDoCronistaRef.current = garantirLeitura(null); fidelidadeRef.current = null; juizDoTurnoRef.current = null; vetosDoJuizRef.current = [];
+      encontroPendenteRef.current = null; setEncontroPendente(null); prometidoRef.current = garantirPrometido(null); fechoRef.current = ""; ultimoTemaRef.current = ""; leituraDoCronistaRef.current = garantirLeitura(null); fidelidadeRef.current = null; juizDoTurnoRef.current = null; vetosDoJuizRef.current = []; vetosDoBalancoRef.current = []; balancoAntesRef.current = null; balancoDoTurnoRef.current = null;
       /* MM17 C1: A HISTÓRIA MORA NOS LUGARES. Só num mapa de região (campanha
          nova de Uma Vida): cada ato do meio e o do fim descem ao SEU lugar, e
          o confronto final é no clímax (espinhaNaRegiao, regiao.js). Sem
@@ -12907,7 +12981,7 @@ export default function Taverna() {
       custoRef.atual = sv.custo && typeof sv.custo === "object" && typeof sv.custo.chamadas === "number" ? sv.custo : CUSTO_ZERO();
       /* e o que o Juiz mediu, pela mesma razão (T1-A, 5.ª fatia) */
       fidelidadeRef.current = sv.fidelidade && typeof sv.fidelidade === "object" && !Array.isArray(sv.fidelidade) ? sv.fidelidade : null;
-      juizDoTurnoRef.current = null; vetosDoJuizRef.current = [];
+      juizDoTurnoRef.current = null; vetosDoJuizRef.current = []; vetosDoBalancoRef.current = []; balancoAntesRef.current = null; balancoDoTurnoRef.current = null;
       /* SAVE ANTIGO ABRE TUDO. Quem já jogava tinha as dez sub-abas na tela;
          escondê-las agora seria tirar do jogador o que ele já usava — e
          "sumiu a minha guilda" é o relato que isso geraria. A porta é para
@@ -14873,6 +14947,15 @@ export default function Taverna() {
        de rede aqui cai para o desfeito mais estreito (até ao envio), que
        nunca inventa uma frase que o jogador não escreveu. */
     try { fotoInicioRef.current = fotografarOTurno({ frase: acao, retrato: { ...retratoDoJogo(), personagem: fichaViva() || personagem }, soltos: soltosDoTurno() }); } catch (e) { calou("foto do inicio do turno", e); }
+    /* 02/12 (Pacote B do lote da 21.ª): O BALANÇO — o retrato do mundo e o do ouvido de quando a frase chegou,
+       antes de qualquer porta decidir; o envio compara-o com o de depois (o-balanco-do-turno.js) */
+    balancoAntesRef.current = null;
+    try {
+      if (mestreVivoLigado() && !acao.startsWith("/") && !acao.startsWith("[") && !combateRef.current) {
+        const ouvB = retratoDoOuvido();
+        balancoAntesRef.current = { frase: acao, ouvido: ouvB, retrato: retratoDoMundoAgora(ouvB) };
+      }
+    } catch (e) { calou("o balanço · o retrato de antes", e); balancoAntesRef.current = null; }
     /* A PROPOSTA DA FRASE (04/11): o que ela pagou ou vendeu acontece aqui, já
        dentro do turno — se o Mestre calar, o desfeito devolve a moeda e a coisa */
     let pagoNaProposta = 0;
