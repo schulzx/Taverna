@@ -57,15 +57,26 @@ t("a estrada é uma oferta", /id: "viagem\|seguir"/.test(R));
 t("e o jogo não imprime mais a senha que ela substitui",
   !/escreva que segue viagem para avançar/.test(APP),
   "a soleira é a porta da estrada; ensinar a frase de cor no relato é o que ela veio aposentar");
-t("o preço sai de `minutosPorAvanco`, que é o que `andar()` consome",
-  /preco: emTempo\(minutosPorAvanco\(jornada\)\)/.test(R),
+/* MOVIDA (03/12, Pacote E), com o motivo: o preço lia minutosPorAvanco —
+   o passo de ESTRADA que andar() consome —, mas viajar cobra do relógio
+   relogioDoAvanco vezes o ritmo (marcha mais as noites). Na 21.ª sessão a
+   etiqueta dizia horas e o dia passava: eram as duas contas que este dente
+   queria proibir. A intenção fica (uma conta só, a que o relógio cobra), e o
+   número dito passa a ser o de oAvancoNaTela, que é tempoDoAvanco — o mesmo
+   que viajar cobra. */
+t("o preço sai do relógio que viajar cobra (tempoDoAvanco, via oAvancoNaTela)",
+  /preco: emTempo\(oAvancoNaTela\(jornada\)\.minutos\)/.test(R)
+  && /minutosDoRelogio = tempoDoAvanco\(jornadaRef\.current, rit\.id\)/.test(APP)
+  && /tempoDoAvanco\(/.test(APP.slice(APP.indexOf("const oAvancoNaTela"), APP.indexOf("const oAvancoNaTela") + 900)),
   "duas contas para o mesmo número seriam duas verdades");
 /* MOVIDA EM S6 (15/11), com o motivo: a gramática copiada («avanco», sem
    cedilha, e «faltam 1») era a segunda verdade. A oferta e linhaDaViagem
    leem agora a mesma régua (plural.js, `falta`) — a intenção (uma gramática
    só para as duas) fica, e é mais forte. */
+/* 03/12 (Pacote E): o retorno junta, depois do falta(...), o aviso de
+   Exaustão do avanço — a gramática é a mesma, só ganhou companhia */
 t("o retorno usa a gramática de `linhaDaViagem`",
-  /retorno: falta\(p\.turnosRestantes, "avanço"\)/.test(R));
+  /retorno: \[?falta\(p\.turnosRestantes, "avanço"\)/.test(R));
 /* MM16 nº 2 (v9.351): `viajar` ganhou um segundo argumento — quem pediu a
    estrada (`{ origem: "toque" }`, QUEM_RESPONDE em rastro.js: o toque é a
    única origem que chama o Mestre ela mesma, porque não tem frase onde colar

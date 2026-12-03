@@ -283,8 +283,14 @@ sec("1-B. do clique ao número — o que roda (sonda) e o que se lê (texto)");
   t("e o painel de Ações não trouxe de volta um terceiro caminho",
     !/if \(golpeVivo\) \{ declararGolpe\(/.test(APP));
   /* elo 2: a frase vem do módulo, não de uma string montada na tela */
-  t("`fraseDoGolpe` é chamada UMA vez, e é dentro de `declararGolpe`",
-    contar(/\bfraseDoGolpe\s*\(/g) === 1 && /fraseDoGolpe\(/.test(corpoDeclarar));
+  /* 03/12 (Pacote E, a 21.ª sessão): eram UMA chamada; passaram a DUAS, as duas
+     dentro de `declararGolpe`. Com habilidade armada, o golpe da grade escreve a
+     mesma frase e a manda pela porta da frase (`agir`), onde o turno das
+     habilidades cobra o PM uma vez — sem isso a grade saía «Ataco» sem a
+     habilidade. O que esta linha protege continua: a frase vem do módulo e
+     nenhuma outra tela a monta. */
+  t("`fraseDoGolpe` é chamada só dentro de `declararGolpe` (a porta do golpe e a da habilidade armada)",
+    contar(/\bfraseDoGolpe\s*\(/g) === 2 && (corpoDeclarar.match(/\bfraseDoGolpe\s*\(/g) || []).length === 2 && /agir\(fraseDoGolpe\(/.test(corpoDeclarar));
   t("e é ela que alimenta a porta única",
     /aplicarGolpeDoJogador\(fraseDoGolpe\(/.test(corpoDeclarar));
   /* elo 3: DOIS chamadores, e nenhum terceiro — a prova do caminho único */

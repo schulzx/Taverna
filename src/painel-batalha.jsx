@@ -810,7 +810,7 @@ function OTeuGolpe({ previsao, estreito = false, saiu = null }) {
     <section aria-label={`Seu golpe${g.alvo ? ` contra ${g.alvo}` : ""}`} className="flex flex-col shrink-0 w-full"
       style={{ padding: M.cartao + 4, gap: M.cartao, borderRadius: M.raio, background: T.pagina, border: `1px solid ${alfa(T.amber, 0.5)}` }}>
       <span className="tv-mono flex items-center" style={{ ...LEGENDA, color: T.amberSoft, gap: 6, fontWeight: 700 }}>
-        <Glifo nome="espadas" tamanho={16} cor={T.amber} />Seu golpe{g.alvo ? ` → ${g.alvo}` : ""}{g.vida != null ? ` · ${g.vida} PV` : ""}
+        <Glifo nome="espadas" tamanho={16} cor={T.amber} />Seu golpe{g.alvo ? ` → ${g.alvo}` : ""}{g.vida != null ? ` · ${g.vida} PV` : ""}{g.comTexto ? ` · ${g.comTexto}` : ""}
       </span>
       {g.chance != null && linha("Acerto", `${g.chance}%`, T.amberSoft, g.bonus != null && g.defesa != null ? `d20 ${g.bonus >= 0 ? "+" : "−"}${Math.abs(g.bonus)} contra a defesa ${g.defesa}` : null, "acerto")}
       {g.faces && (estreito

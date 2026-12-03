@@ -68,7 +68,7 @@
 import { oOuvido, asAcoesDaFrase } from "../o-ouvido.js";
 import { resolverLugar, DESTINO_NA_ORACAO } from "../resolver.js";
 import { NAO_E_PARTIDA, VOLTA_TEM_DESTINO, cidadeEhDestino, cidadeDeOrigem, pontoDoHeroi } from "../rastro.js";
-import { minutosPorAvanco, progressoDaViagem, ESTADOS, HORAS_MARCHA_POR_DIA } from "../viagem.js";
+import { tempoDoAvanco, progressoDaViagem, ESTADOS, HORAS_MARCHA_POR_DIA } from "../viagem.js";
 import { DESCANSO_DA_FRASE, descansoDaFrase } from "../descanso.js";
 import { oQueSeSabeDaPessoa } from "./a-proposta-da-frase.js";
 import { aCenaDoOuvido } from "./a-cena-do-ouvido.js";
@@ -213,7 +213,9 @@ export function aLeituraDaVolta(jornada, ctx) {
   const v = aJornadaDeVolta(jornada, ctx);
   if (!v) return null;
   const p = progressoDaViagem(v);
-  return { para: v.para, minutos: minutosPorAvanco(v), faltam: p ? p.turnosRestantes : null, estrada: aEstradaDita(v.totalMin) };
+  /* Pacote E (03/12): o tempo é o que o relógio cobra pelo avanço da volta (tempoDoAvanco), não só o passo */
+  const c = ehObj(ctx) ? ctx : {};
+  return { para: v.para, minutos: tempoDoAvanco(v, c.ritmo), faltam: p ? p.turnosRestantes : null, estrada: aEstradaDita(v.totalMin) };
 }
 
 /* a jornada em curso, com destino (a sem destino é das portas de sempre) */
@@ -409,7 +411,7 @@ export function oCartaoDaPartidaInferida(r, frase) {
 
 function seguir(j, frase) {
   const p = progressoDaViagem(j);
-  return { caminho: "cartao", tipo: "seguir", leitura: { frase, seguir: { para: limpo(j.para), minutos: minutosPorAvanco(j), faltam: p ? p.turnosRestantes : null } }, linha: "", fato: null, porque: "o destino da estrada é seguir nela" };
+  return { caminho: "cartao", tipo: "seguir", leitura: { frase, seguir: { para: limpo(j.para), minutos: tempoDoAvanco(j), faltam: p ? p.turnosRestantes : null } }, linha: "", fato: null, porque: "o destino da estrada é seguir nela" };
 }
 function volta(j, frase, L) {
   const v = aLeituraDaVolta(j, { mapa: L.mapa });

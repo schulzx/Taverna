@@ -56,6 +56,8 @@ import { podeDisputar, destinoDoEmpurrao } from "./disputa.js";
    porque o passo do atirador em grid.js precisa dele e grid.js não pode ler
    esta casa. O número é o mesmo; a morada é uma só. */
 import { POSTURA_DO_ATIRADOR } from "./atirador.js";
+/* Pacote E (03/12): de longe ou de perto, pela fonte única do catálogo */
+import { armaDeLonge, fichaDoItem } from "./itens.js";
 
 /* ============================================================
    A TABELA DOS ALCANCES
@@ -109,6 +111,20 @@ export function alcanceDoGolpe({ armaLonge = false, temPropAlcance = false, nome
   if (armaLonge) return ALCANCES.armaDeLonge;
   const natural = alcanceNatural({ nome, tamanho }) || ALCANCES.corpoACorpoPadrao;
   return natural + (temPropAlcance ? ALCANCES.bonusDaPropriedadeAlcance : 0);
+}
+
+/* O ALCANCE DE QUEM EMPUNHA (03/12/2026, a 21.ª sessão, Pacote E). Era a
+   mesma linha copiada em três sítios do App (o golpe, o veredito antes do
+   clique e o caminho até ao alvo), cada uma a perguntar ao item gravado se
+   ele «é de distância» — e o Arco Curto do kit inicial não dizia. Agora a
+   pergunta é `armaDeLonge` (itens.js, a mesma que escolhe a Destreza) e a
+   linha é uma só: o golpe, a previsão e o desenho da grade leem esta. */
+export function alcanceDoHeroi(ficha) {
+  const p = ficha && typeof ficha === "object" ? ficha : {};
+  const arma = (p.equipados && p.equipados.arma) || null;
+  let props = [];
+  try { props = (arma && (fichaDoItem(arma) || {}).props) || []; } catch { props = []; }
+  return alcanceDoGolpe({ armaLonge: armaDeLonge(arma), temPropAlcance: props.includes("alcance"), nome: p.nome || "", tamanho: p.tamanho == null ? null : p.tamanho });
 }
 
 /* ============================================================

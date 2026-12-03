@@ -81,6 +81,10 @@
 
 import { hashSemente, rng } from "./semente.js";
 import { porNaPauta } from "./pauta.js";
+/* Pacote E (03/12): a mente da criatura (besta, morto, pensa) — a mesma que
+   decide se ela foge e o que faz com quem caiu */
+import { menteDaCriatura } from "./adversario.js";
+import { MENTES } from "./lexico.js";
 
 /* ---------------- AS DUAS ESCOLHAS ----------------
 
@@ -110,6 +114,32 @@ export const PREFERENCIAS_DO_GOLPE_FINAL = {
   sempre_poupar: { id: "sempre_poupar", rotulo: "Sempre poupar", decide: "nao_letal" },
 };
 export const PREFERENCIA_PADRAO = "perguntar";
+
+/* ---------------- QUEM TEM VIDA PARA POUPAR (03/12/2026, a 21.ª sessão) ----------------
+
+   Na 21.ª, dois Esqueletos caíram «poupados… vivos, desacordados»: o fecho
+   perguntava «poupar ou matar?» a quem não tem vida nenhuma para poupar, e o
+   fato ia à pauta com «desacordado, vivo». Pela MENTE da criatura (a de
+   `menteDaCriatura`, adversario.js: o morto-vivo e o constructo são
+   `morto`), nunca pelo nome: o que não vive não fica desacordado — cai e
+   não se levanta, e a pergunta não se faz. */
+export const QUEM_SE_PODE_POUPAR = Object.freeze({
+  besta: true,
+  pensa: true,
+  morto: false,
+  porque: "a 21.ª sessão: esqueletos «poupados, vivos, desacordados»",
+});
+
+/* A mente declarada na ficha manda (`mente`, uma das MENTES do léxico); sem
+   ela, a do nome (e da descrição, quando chega). `lex` é o do mundo criado. */
+export function podeSerPoupado(alvo, lex) {
+  if (!ehObj(alvo)) return true;
+  let mente = MENTES.includes(alvo.mente) ? alvo.mente : "";
+  if (!mente) {
+    try { mente = menteDaCriatura(String(alvo.nome || ""), String(alvo.desc || ""), lex || null) || "pensa"; } catch { mente = "pensa"; }
+  }
+  return QUEM_SE_PODE_POUPAR[mente] !== false;
+}
 
 /* ---------------- O DADO DO DESPERTAR ----------------
 
@@ -178,6 +208,7 @@ const MOTIVOS = {
   instantanea: "morte instantânea — o efeito já escolheu",
   nao_fere: "o golpe não fere (errou, imune ou zero)",
   nao_leva_a_zero: "o alvo continua de pé",
+  sem_vida: "o que não vive não tem o que poupar (QUEM_SE_PODE_POUPAR)",
 };
 
 /* ---------------- OS TEXTOS DO ENVELOPE ----------------
@@ -262,6 +293,7 @@ export function haEscolhaNoGolpe(entrada) {
   const dano = Number(r.dano);
   if (r.escopoImune === true || r.resultado === "imune" || !Number.isFinite(dano) || dano <= 0) return nao("nao_fere");
   if (vida - dano > 0) return nao("nao_leva_a_zero");
+  if (!podeSerPoupado(alvo, e.lex)) return nao("sem_vida");
   return { ha: true, motivo: MOTIVOS.leva_a_zero };
 }
 
@@ -291,7 +323,8 @@ export function aplicarEscolha(alvo, escolha, opcoes) {
   if (!ehObj(alvo)) return alvo;
   const o = ehObj(opcoes) ? opcoes : {};
   const { desacordado: _d, acordaEmHoras: _a, ...resto } = alvo;
-  if (escolhaValida(escolha) === "letal") return { ...resto, vida: 0, derrotado: true };
+  /* o que não vive não fica desacordado, venha a escolha de onde vier */
+  if (escolhaValida(escolha) === "letal" || !podeSerPoupado(alvo, o.lex)) return { ...resto, vida: 0, derrotado: true };
   const nome = String(alvo.nome == null ? "" : alvo.nome);
   const temSemente = o.semente != null && o.semente !== "";
   const sorte = temSemente
@@ -325,7 +358,7 @@ export function envelopeDoGolpeFinal(entrada) {
   const nome = alvo ? limpar(alvo.nome) : "";
   if (!nome) return vazio;
   const h = nomeDoHeroi(e.heroi);
-  const poupou = escolhaValida(e.escolha) === "nao_letal";
+  const poupou = escolhaValida(e.escolha) === "nao_letal" && podeSerPoupado(alvo, e.lex);
   const acabou = [poupou ? TEXTOS.fatoPoupar(h, nome, horasEmPalavras(alvo.acordaEmHoras)) : TEXTOS.fatoLetal(h, nome)];
   const cena = cortar(limpar(typeof e.comoFez === "string" ? e.comoFez : ""), TETO_DA_CENA_DO_JOGADOR);
   if (cena) acabou.push(TEXTOS.cena(h, cena) + (poupou ? TEXTOS.mandaPoupar(nome) : TEXTOS.mandaLetal(nome)));

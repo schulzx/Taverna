@@ -112,7 +112,7 @@ import { garantirGrade, posicionarPerto, alcanca, caminhar, ocupacaoDe, adjacent
    acertar — ele PERGUNTA, e pergunta duas vezes: uma quando o golpe sai,
    outra antes do clique, para a tela poder dizer o veredito sem gastar o
    turno de ninguém. */
-import { alcanceDoGolpe, vereditoDoGolpe, fraseDoGolpe, recusaDoGolpe, linhaDoGolpe, maisPertoAoAlcance, vereditoDoEmpurrao, VERBOS_DE_COMBATE } from "./golpe.js";
+import { alcanceDoGolpe, alcanceDoHeroi, vereditoDoGolpe, fraseDoGolpe, recusaDoGolpe, linhaDoGolpe, maisPertoAoAlcance, vereditoDoEmpurrao, VERBOS_DE_COMBATE } from "./golpe.js";
 import { deslocamentoDe, passoEfetivo, passoComSelecao, passoDeHabilidade, deslocamentoDeCriatura, resumoDeslocamento, MOVIMENTO_PROMPT } from "./movimento.js";
 import { temCaderno, preparaveisDe, limitePreparadas, garantirPreparadas, estaPreparada, ehPreparavel, preparadasIniciais, alternarPreparada, podeLancar, ehRitual, motivoDoCaderno, MINUTOS_RITUAL, MAGIAS_PROMPT } from "./magias.js";
 import { MAX_SINTONIA, pedeSintonia, garantirSintonia, estaSintonizado, candidatos as itensDePoder, alternarSintonia, resumoSintoniaPrompt, SINTONIA_PROMPT } from "./sintonia.js";
@@ -193,7 +193,7 @@ import { distanciaDoPasso as distanciaDoPassoNoMapa, alvoNoMapa, garantirMissoes
 import { identificarDivindadeAbatida, provaAtual, registrarProva, cancelarRito, ASCENSAO_SISTEMA_PROMPT } from "./ascensao.js";
 import { resolverPresenca, presencaDoHeroiEmCombate, PRESENCA_PROMPT } from "./presenca-divina.js";
 import { arredoresDaCidade } from "./arredores.js";
-import { nomeDeLugar, abrirViagem, andar, progressoDaViagem, comTrechos, minutosPorAvanco, relogioDoAvanco, linhaDaViagem, minutosDaRota, MINUTOS_ESTRADA_POR_TURNO, MINUTOS_RELOGIO_POR_TURNO, ESTADOS as ESTADOS_VIAGEM, VIAGEM_PROMPT, pausarViagem, retomarViagem, recuarViagem } from "./viagem.js";
+import { nomeDeLugar, abrirViagem, andar, progressoDaViagem, comTrechos, minutosPorAvanco, tempoDoAvanco, linhaDaViagem, minutosDaRota, MINUTOS_ESTRADA_POR_TURNO, MINUTOS_RELOGIO_POR_TURNO, ESTADOS as ESTADOS_VIAGEM, VIAGEM_PROMPT, pausarViagem, retomarViagem, recuarViagem } from "./viagem.js";
 import { partidaNaRegiao } from "./marcha.js";
 import { celulaEm, celulaDaJornada, celulaDaCidade, celulasNaRota, linhaDaCelula } from "./celulas.js";
 /* v9.165: a LEI DA FORMA — o porteiro do molde. A trava antes da partida,
@@ -264,7 +264,7 @@ import { resolverLugar, perguntaDeAmbiguidade, perguntaDeVaguidade, perguntaDeVa
 import { detectarPartida, detectarSeguirViagem, detectarEntradaEmMasmorra, ondeEstou, pontoDoHeroi, jornadaValida, envelopeDePartida, envelopeDoUltimoPasso, envelopeDeMasmorra, portaDaMasmorra, idaAMasmorra, quemResponde, NAO_E_PARTIDA, vetoDaViagemQueNaoHouve } from "./rastro.js";
 import { jornadaAteAMasmorra, chegadaABoca, vereditoDaMasmorra, masmorraDaBoca, lugarAoEntrarNaMasmorra } from "./boca.js";
 import { MAGIAS, magiaPorNome, ehMagiaDoGrimorio, ehArea, geometriaDe, formaDef, alvosDaArea, resolverPortal, envelopeDoPortal, resolvidaPeloSistema, PERGUNTAS_AOS_MORTOS, abrirInterrogatorio, perguntarAoMorto, envelopeDoMorto, textoDeIdentificacao, localizarNoMapa, fichaDaMagiaTexto, GRIMORIO_PROMPT } from "./grimorio.js";
-import { avaliarEquipar, podeTrocarAgora, penalidadesAtivas, conjuracaoBloqueada, fichaDoItem, proficienciasDoHeroi, armasRecomendadas, armadurasRecomendadas, danoDaArma, modDoGolpe, fichaDeCombateTexto, ITENS_PROMPT } from "./itens.js";
+import { avaliarEquipar, podeTrocarAgora, penalidadesAtivas, conjuracaoBloqueada, fichaDoItem, proficienciasDoHeroi, armasRecomendadas, armadurasRecomendadas, danoDaArma, modDoGolpe, fichaDeCombateTexto, armaDeLonge, ITENS_PROMPT } from "./itens.js";
 import { extrairJSON, parseObjetoTolerante } from "./json.js";
 import { fichaTexto, formatarCanone, montarSystemPrompt, PORTAS_DA_CENA, pedidoNaOrdemDoCache, SINAIS_ABERTOS } from "./prompt.js";
 import { Botao, CampoDeBrasas, IconeD20, IconeCaneca, BarraMini, Retrato, IconeSeta, IconeLivro, IconeFaiscas, IconeDois, IconeArquivo, IconeAviso, PontoAtivo, IconeBandeira, IconeEspada, IconeBolsa, IconeMochila, IconeMapa, IconeGota, IconeCirculoX, IconeLosango, IconeEscudoAlerta, IconeEscudo, IconeSetaEsq, IconeFrasco, DivisoriaRunica, IconeDado, IconeAlfinete, IconeChevronEsq, IconeCheck, IconeMaisGente, IconePartilhar, IconePlay, RotuloDoCampo, TituloDeSecao, CabecalhoDeSecao, CampoRotulado, DescricaoCurta, CartaoDeEscolha, Consequencia, PilulaDeEscolha, LinhaDoCartao, glifoDoGenero, duasColunas, Oferta, Soleira, Voz, IconeAmpulheta, SeloDePrazo, SinalDeGuardado, MarcaDaPorta, Glifo, FimDaPagina, useMesa, SoleiraDoMomento, SetaDaLeitura, Dado, LinhaDoVeredito, VerboComPreco, LinhaDoChamado } from "./ui.jsx"; import { assuntoDaLinha, retornoDaSoleira, etiquetasDaPagina, GLIFO_DA_SALA, estaNoFim, pousoDaVista, comportamentoDaRolagem, estadoDoDado, envioEspera, nomeDoDado, linhaDoTeste, chaveDoRascunho, rascunhoPara, rascunhoDe, reciboDoTurno, reciboQueCabe, itensMostrados, horaNaCinta } from "./glifos.js"; import { luzDaHora, palavraDoPrazo } from "./hora-e-prazo.js";
@@ -348,7 +348,7 @@ import { naBandeja, lancamento, lancamentoDoTeste, lancamentoDoOraculo, lancamen
 import { abrirSessao, anotarAJogada, anotarLance, anotarLuta, anotarFio, oResumoDaSessao, aSessaoParaLembrar, oFioMaisQuente, linhaDaUltimaVez } from "./registro-da-sessao.js";
 import { fichaDoVilao } from "./plano-do-vilao.js";
 import { oRelogioDoMundo, oSinoDoTurno, cenaDoChao as cenaDoChaoDe, oMundoAndaNoTurno } from "./motor/antes-do-mestre.js";
-import { osMinutosAndam, oCorpoNoRelogio, comAExaustao, oPassoNaCidade, aCidadeSobOsPes, aEscalaDoTempo, aChanceDoClimaAoPassar, CHANCES_DA_NOITE } from "./motor/tempo-do-turno.js";
+import { osMinutosAndam, oCorpoNoRelogio, oAvisoDoAvanco, comAExaustao, oPassoNaCidade, aCidadeSobOsPes, aEscalaDoTempo, aChanceDoClimaAoPassar, CHANCES_DA_NOITE } from "./motor/tempo-do-turno.js";
 import { SO_ISSO, oEnvelopeDaMasmorra, oEnvelopeDoCorreio, oEnvelopeDoAcampamento, oEnvelopeDaAbertura, oEnvelopeDaViagem, oEnvelopeDoFio, oEnvelopeDaFicha, oEnvelopeDoMundo, oEnvelopeDosPoderes, oEnvelopeDoMercado, oEnvelopeDoDominio, oEnvelopeDoTempo, oEnvelopeDaFe, oEnvelopeDoCaminho, oEnvelopeDaGente, oEnvelopeDoJogador, oEnvelopeDoCorpo, oEnvelopeDoDesfecho, generoDoAlvo } from "./motor/envelopes-do-turno.js";
 import { abrirASessao, gravarOTurno } from "./sessao.js";
 import { SESSAO_GUARDADA, chaveDaSessao, gravaNesteModo, estadoParaASessao, turnoParaASessao, guardarASessao, cederAoSave } from "./sessao-guardada.js";
@@ -498,7 +498,7 @@ import { CartaoDoEncontro, SinalNaFolha, EntradaNaMesa } from "./painel-encontro
 import { oConfrontoAqui, oLivroDoEncontro, aChaveDoConfronto, aFichaDoEncontrado, aDerrotaNoConfronto, garantirAlertas, oCartaoDianteDaFrase, oConfrontoForaDoCovil, aLinhaDoEncontroAFrente } from "./o-confronto-da-quest.js";
 import { oArmamentoDaFicha } from "./o-que-o-heroi-empunha.js";
 import { aFichaDoSistema, aFichaNaVez, oQueAFichaFecha, aPautaDaEscolha } from "./a-frase-do-sistema.js";
-import { oQueValeArmado, oQueSobraDoFimDaLuta } from "./a-habilidade-armada.js";
+import { oQueValeArmado, oQueSobraDoFimDaLuta, portaDaHabilidade, bonusDoArmado, custoDoArmado, alcanceDoArmado, HAB_OFENSIVA_RX } from "./a-habilidade-armada.js";
 /* lote Q (01/12): a oferta do quadro leva a própria intenção até ao dado */
 import { aJogadaDoCaminho, aJogadaNaVez, aJogadaNoTurno, aCartaDaJogada, aCartaDaJogadaEmJogo, aConversaComQuemSabe, oQuadroComOnde } from "./a-jogada-oferecida.js";
 /* S10b (13/10): a arma da classe na mão da ficha nova — só na criação */
@@ -9662,6 +9662,17 @@ export default function Taverna() {
   const armadasAgora = () => {
     try { return oQueValeArmado(habsSel, { emCombate: !!combateRef.current }); } catch (e) { calou("a habilidade armada · o que vale", e); return { valem: [], esperam: habsSel || [] }; }
   };
+  /* 03/12 (Pacote E, a 21.ª sessão): a habilidade de golpe armada AGORA — a que o clique na grade vai usar.
+     É dela o alcance que a grade desenha e a previsão que o cartão mostra (a mesma conta do golpe). */
+  const golpeArmadoAgora = () => {
+    try {
+      if (!combateRef.current) return null;
+      return (armadasAgora().valem || []).find((h) => { const pt = portaDaHabilidade(h); return pt === "propria" || pt === "arma"; }) || null;
+    } catch (e) { calou("o golpe armado de agora", e); return null; }
+  };
+  const alcanceDoGolpeAgora = (pers) => {
+    try { const h = golpeArmadoAgora(); return h ? alcanceDoArmado(h, pers) : alcanceDoHeroi(pers); } catch (e) { calou("o alcance do golpe de agora", e); return alcanceDoHeroi(pers); }
+  };
   useEffect(() => {
     const aoEsconder = () => {
       if (document.visibilityState !== "hidden" && !document.hidden) return;
@@ -13187,7 +13198,7 @@ export default function Taverna() {
          acertar em vez de virar erro automático — errar por regra que o
          jogador não viu é a pior forma de ensinar uma mecânica. Quando não
          há ninguém ao alcance, aí sim o ataque é recusado, com o motivo. */
-      const armaLonge = !!(pers.equipados && pers.equipados.arma && pers.equipados.arma.distancia);
+      const armaLonge = armaDeLonge(pers.equipados && pers.equipados.arma);
       /* v9.34: alcance em METROS. Corpo a corpo vale o alcance natural do
          herói (1,5 m para gente); arma de longe vai a 36 m com penalidade
          por faixa. Parede corta o tiro — é a novidade que o grid trouxe. */
@@ -13196,8 +13207,6 @@ export default function Taverna() {
          nunca era lida — com o grid em metros, ela finalmente tem onde
          importar: são 1,5 m a mais, o quadrado que separa quem espeta de
          quem tem de encostar. */
-      const armaEq = pers.equipados && pers.equipados.arma;
-      const temAlcance = !!(armaEq && (fichaDoItem(armaEq).props || []).includes("alcance"));
       /* v9.255 (Fase X, X2): o `36` e o "+ um quadrado" saíram desta linha
          para a tabela `ALCANCES` (golpe.js), e a conta de quem dá para
          acertar virou `vereditoDoGolpe`. NADA foi rebalanceado: o módulo
@@ -13209,7 +13218,9 @@ export default function Taverna() {
          existia: a mesma conta que recusa o golpe passa a poder ser
          perguntada sem gastar o turno — que é o que faz o jogador ver se
          alcança ANTES de clicar, em vez de descobrir depois. */
-      const alcanceArma = alcanceDoGolpe({ armaLonge, temPropAlcance: temAlcance, nome: pers.nome, tamanho: pers.tamanho });
+      /* 03/12 (Pacote E, A-T11/T12): o arco e a propriedade «alcance» numa linha só, a mesma que a
+         grade desenha (alcanceDoHeroi, golpe.js) — aqui a arma de longe lia um campo que o kit não grava */
+      const alcanceArma = alcanceDoHeroi(pers);
       const vd = vereditoDoGolpe({ grade: gradeDaLuta, meuLugar, inimigos: vivosAgora, alcanceM: alcanceArma });
       if (!vd.algumAoAlcance) {
         return { semAlcance: true, veredito: vd, motivo: armaLonge
@@ -13569,16 +13580,14 @@ export default function Taverna() {
       const comb = combateRef.current;
       if (!comb) return null;
       const pers = persDado || fichaViva() || personagem || {};
-      const armaEq = pers.equipados && pers.equipados.arma;
-      const armaLonge = !!(armaEq && armaEq.distancia);
-      const temPropAlcance = !!(armaEq && (fichaDoItem(armaEq).props || []).includes("alcance"));
       return vereditoDoGolpe({
         grade: comb.grade || null,
         meuLugar: comb.heroi || { nome: pers.nome, x: null, y: null },
         /* os mesmos vivos que `resolverAtaqueJogador` olha — nem os caídos
            nem os de PV zerado entram num veredito que fala de alvo */
         inimigos: (comb.inimigos || []).filter((e) => !e.derrotado && (e.vida || 0) > 0),
-        alcanceM: alcanceDoGolpe({ armaLonge, temPropAlcance, nome: pers.nome, tamanho: pers.tamanho }),
+        /* 03/12 (Pacote E): o alcance do golpe que o clique vai dar — o da arma, ou o da habilidade armada */
+        alcanceM: alcanceDoGolpeAgora(pers),
       });
     } catch (e) { calou("veredito do golpe", e); return null; }
   };
@@ -13598,6 +13607,19 @@ export default function Taverna() {
       if (travaODeclarar(guardadoRef.current)) { aMesaEspera(); return; }
       const pers = fichaViva() || personagem;
       const vd = vereditoDoGolpeAgora(pers);
+      /* 03/12 (Pacote E, A-T11/T12): COM HABILIDADE ARMADA, A MESMA PORTA DA FRASE. «✓ Tiro Preciso» marcada
+         e o golpe da grade saía «Ataco», sem a habilidade e sem o PM: este botão chamava o golpe de arma
+         direto, e só a frase passava pelo turno das habilidades. Agora a grade escreve a frase do golpe e
+         manda-a pela porta da frase (agir): o PM é cobrado uma vez, lá, e a habilidade vale no golpe. */
+      if ((armadasAgora().valem || []).length) {
+        const vivosA = ((combateRef.current && combateRef.current.inimigos) || []).filter((e) => e && !e.derrotado && (e.vida || 0) > 0);
+        const nomeA = (alvoPedido && vivosA.some((e) => e.nome === alvoPedido) && alvoPedido)
+          || (alvosGolpeRef.current || []).find(Boolean) || ((vd && ((vd.aoAlcance || [])[0] || vd.maisProximo)) || {}).nome || ((vivosA[0] || {}).nome);
+        if (!nomeA) return;
+        if (alvoPedido && nomeA === alvoPedido) alvosGolpeRef.current = [alvoPedido];
+        agir(fraseDoGolpe(nomeA));
+        return;
+      }
       /* cinto e suspensórios: o botão já impede o clique quando não há
          ninguém ao alcance, mas a porta tem direito de recusar — e a recusa
          não cobra a ação, como não cobra pelo teclado desde a v9.20. Sem
@@ -13622,7 +13644,7 @@ export default function Taverna() {
      magia/técnica em combate era INVENTADO pelo Mestre — e ele podia matar
      um monstro de 150 PV numa descrição bonita. Agora habilidade ofensiva
      em combate é ataque do sistema: rola acerto, calcula dano, aplica PV. */
-  const HAB_OFENSIVA_RX = /dano|ataca|golpe|projetil|projétil|chama|gelo|raio|lamina|lâmina|fogo|destrui|ferir|maldic|explos|impacto|perfur|cort[ae]|drena|execut/i;
+  /* 03/12 (Pacote E): HAB_OFENSIVA_RX mora em a-habilidade-armada.js (uma fonte só, com portaDaHabilidade) */
   const resolverHabilidadeOfensiva = (h, acao, pers, ctx = {}) => {
     const comb = combateRef.current;
     /* a ficha que chega aqui já pagou o PM e o buff: ela é mais nova que o
@@ -13663,7 +13685,10 @@ export default function Taverna() {
        antes de existir. Sete habilidades caíam aqui — o PM saía da ficha e
        nenhuma flecha era disparada. */
     const ignora = ignoraDoGolpe(h);
-    if (h.danoBase == null && !limiar && !ignora && !HAB_OFENSIVA_RX.test(`${h.nome || ""} ${h.descricao || ""}`)) return null;
+    /* 03/12 (Pacote E): a habilidade de ataque sem dano próprio sai pela ARMA (portaDaHabilidade «arma»):
+       o Tiro Preciso cobrava os 2 PM e não disparava nada — esta régua não achava palavra de dano */
+    const pelaArma = portaDaHabilidade(h) === "arma";
+    if (!pelaArma && h.danoBase == null && !limiar && !ignora && !HAB_OFENSIVA_RX.test(`${h.nome || ""} ${h.descricao || ""}`)) return null;
     /* v9.48: MAGIA TAMBÉM É TROCA DE GOLPES. Este ref é o que diz ao contador
        de luta parada que alguém ainda está lutando, e só o golpe de ARMA o
        levantava: dois turnos seguidos de magia e o painel de combate se
@@ -13704,10 +13729,8 @@ export default function Taverna() {
     /* v9.54: "longuíssimo alcance" e "ignora a distância" viram teto de metros
        aqui — é o único lugar onde a distância decide alguma coisa para uma
        habilidade, e sem isto o Cano Longo alcançava o mesmo que um truque. */
-    const alcanceMagia = Math.max(
-      alcanceComMetamagia(Math.max(1.5, Number((geometriaDe(h) || {}).alcance) || 36), meta),
-      (ignora && ignora.alcanceM) || 0,
-    );
+    /* 03/12 (Pacote E): a mesma conta que a grade desenha (alcanceDoArmado): a forma da habilidade, ou a arma */
+    const alcanceMagia = alcanceDoArmado(h, pers, (m) => alcanceComMetamagia(m, meta));
     /* ---------------- O ALCANCE VALE PARA A MAGIA TAMBÉM (v9.128) ----------------
        Aqui morava `const pool = atingiveis.length ? atingiveis : vivos`, e
        esse "senão todos" era a regra inteira indo pelo ralo: quando NINGUÉM
@@ -13758,7 +13781,8 @@ export default function Taverna() {
        da CLASSE dela: quem quiser ser mago-guerreiro precisa dos dois. */
     const idAtr = atributoDaHabilidade(h.nome, pers);
     const atr = valorParaHabilidade(pers, h);
-    const bonusAtk = atr + 2 + Math.floor(((pers.nivel || 1) - 1) / 4);
+    /* 03/12 (Pacote E): + o acerto da habilidade que sai pela arma (bonusDoArmado: a mesma conta da previsão) */
+    const bonusAtk = atr + 2 + Math.floor(((pers.nivel || 1) - 1) / 4) + bonusDoArmado(h);
     /* DANO DE HABILIDADE (v9.5): a conta antiga era custo×2 + d6 + atributo —
        ignorava o NÍVEL por completo, então um mago 20 lançava a mesma magia de
        um mago 1 (uns 15 de dano contra chefes de 300 PV). Agora sai dos dados
@@ -15562,8 +15586,8 @@ export default function Taverna() {
         /* v9.32: a Dádiva da Magia desconta 1 PM por conjuração. Estava escrita
            na tabela desde a v8.1 e nunca chegou a nenhuma conta — como todo o
            resto do efeito das dádivas. Truque de custo zero continua zero. */
-        const custoCheio = Math.max(0, Number(h.custo) || 0);
-        const custo = custoCheio > 0 ? Math.max(0, custoCheio - descontoDePM(pers)) : 0;
+        /* 03/12 (Pacote E): a mesma conta que a previsão do golpe mostra (custoDoArmado) */
+        const custo = custoDoArmado(h, pers);
         /* CADERNO (v9.21): magia guardada não sai. A checagem vem ANTES do
            custo em PM porque a mensagem certa é a que explica o motivo real —
            dizer "mana insuficiente" para quem tem mana de sobra e só não
@@ -16636,13 +16660,14 @@ export default function Taverna() {
        de quatro") continua valendo. */
     let aliadosAgora = lugaresAliados;
     if (gradeAtual && aliadosAgora.length) {
-      const vivosAli = aliadosAgora.map((a, i) => ({ ...a, vida: ((persBase.grupo || [])[i] || {}).vida || 0, i }));
+      /* 03/12 (Pacote E): o companheiro com arma de longe atira de longe (armaDeLonge, a fonte do catálogo) */
+      const vivosAli = aliadosAgora.map((a, i) => ({ ...a, vida: ((persBase.grupo || [])[i] || {}).vida || 0, i, ...(!a.distancia && armaDeLonge((((persBase.grupo || [])[i] || {}).equipados || {}).arma) ? { distancia: true, doArco: true } : {}) }));
       const alvoDeles = (combPos.inimigos || []).filter((e) => !e.derrotado && (e.vida || 0) > 0)
         .sort((a, b) => distanciaM(a, lugarHeroi || vivosAli[0]) - distanciaM(b, lugarHeroi || vivosAli[0]))[0];
       if (alvoDeles) {
         const mvA = moverInimigos(gradeAtual, vivosAli, alvoDeles, [lugarHeroi, ...(combPos.inimigos || [])], opcoesDoPasso(combPos));
         if (mvA.movimentos.length) {
-          aliadosAgora = mvA.inimigos.map(({ vida, i, ...resto }) => resto);
+          aliadosAgora = mvA.inimigos.map(({ vida, i, doArco, ...resto }) => { if (doArco) { const { distancia: _d, ...semArco } = resto; return semArco; } return resto; });
           combateRef.current = { ...combateRef.current, aliados: aliadosAgora };
           /* CB15 (lote 3): e o grupo apanha o chão onde chega, na ficha (a
              linha atrás do passo, na mesma chamada) */
@@ -27038,7 +27063,7 @@ export default function Taverna() {
        horas com o corpo — um teste de Vigor por hora extra, com a
        dificuldade subindo a cada uma, e cada falha vira exaustão. */
     const rit = ritmoViagem(personagem.ritmoViagem || "normal");
-    const fator = rit.id === "rapido" ? 0.8 : rit.id === "lento" ? 1.25 : 1;
+    /* 03/12 (Pacote E): o fator do ritmo mora em RELOGIO_DO_RITMO (viagem.js), lido por tempoDoAvanco */
     let notaMarcha = "";
     let persV = personagem;
     /* v9.56: forçar a marcha passa a comprar ESTRADA, não só relógio. Era o
@@ -27132,16 +27157,17 @@ export default function Taverna() {
        custar setenta e cinco cliques, então o avanço vale o que a viagem
        pede. O relógio sai do MESMO número, e é por isso que os dois nunca
        discordam. */
+    /* 03/12 (Pacote E): o relógio cobra tempoDoAvanco — o MESMO número que o botão diz antes do clique */
     let minutosDoRelogio = MINUTOS_RELOGIO_POR_TURNO;
     if (jornadaRef.current) {
-      minutosDoRelogio = relogioDoAvanco(jornadaRef.current);
+      minutosDoRelogio = tempoDoAvanco(jornadaRef.current, rit.id);
       jornadaRef.current = andar(jornadaRef.current, minutosPorAvanco(jornadaRef.current) + (marchouForcado ? 180 : 0));
       setJornada(jornadaRef.current);
     }
     /* CB3: com um encontro à frente, a jornada PÁRA (retomar é explícito, e quem
        retoma é o desfecho do encontro, ou a mesa que ele abre) */
     try { if (encontroDaEstrada && jornadaRef.current) { jornadaRef.current = pausarViagem(jornadaRef.current, "um encontro na estrada"); setJornada(jornadaRef.current); } } catch (e) { calou("a jornada parada pelo encontro", e); }
-    const extraTempo = avancarMinutos(Math.round(minutosDoRelogio * fator));
+    const extraTempo = avancarMinutos(Math.round(minutosDoRelogio));
     /* v9.56: o jogador vê a MESMA barra que o Mestre recebe — quanto já se
        andou e quantos avanços faltam. Vem depois de andar, para mostrar o
        estado novo; antes mostraria o do turno passado. */
@@ -28016,9 +28042,10 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
             id: "viagem|seguir",
             fila: "B",
             verbo: `Seguir para ${jornada.para}`,
-            preco: emTempo(minutosPorAvanco(jornada)),
+            /* 03/12 (Pacote E): o tempo que o relógio vai cobrar, e o corpo antes do clique */
+            preco: emTempo(oAvancoNaTela(jornada).minutos),
             /* S6 (15/11): «faltam 1 avanco», sem cedilha e sem concordância — a contagem é a da tela (plural.js) */
-            retorno: falta(p.turnosRestantes, "avanço"),
+            retorno: [falta(p.turnosRestantes, "avanço"), oAvancoNaTela(jornada).aviso].filter(Boolean).join(" · "),
             tom: "preco",
             precisaDoNarrador: true,
             /* do ref e nao do estado: entre montar a lista e o dedo cair
@@ -28033,8 +28060,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
               id: "viagem|voltar",
               fila: "B",
               verbo: "Voltar para " + lv.para,
-              preco: emTempo(lv.minutos),
-              retorno: A_PORTA_DO_LUGAR.linhas.deVolta.replace("{H}", lv.estrada),
+              preco: emTempo(oAvancoNaTela(aJornadaDeVolta(jornada, { mapa: mapaRef.current })).minutos),
+              retorno: [A_PORTA_DO_LUGAR.linhas.deVolta.replace("{H}", lv.estrada), oAvancoNaTela(aJornadaDeVolta(jornada, { mapa: mapaRef.current })).aviso].filter(Boolean).join(" · "),
               tom: "preco",
               precisaDoNarrador: true,
               aoClicar: () => voltarNaEstrada("toque"),
@@ -28738,7 +28765,28 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
     };
   };
   /* a viagem do cartão leva os dias da rota, a comida que falta e a lei da forma — as mesmas contas da partida pelo nome */
-  const comOPrecoDaPorta = (leitura) => {
+  /* 03/12 (Pacote E, A-T23 a T28): O AVANÇO NA TELA — o tempo de calendário que o próximo avanço cobra
+     (tempoDoAvanco, o mesmo do relógio) e o veredito do corpo antes do clique (oAvisoDoAvanco: a mesma
+     conta da Exaustão). Lido pelos dois botões da estrada e pelos cartões da frase. */
+  const oAvancoNaTela = (j) => {
+    try {
+      if (!j) return { minutos: 0, aviso: "" };
+      const minutos = tempoDoAvanco(j, (personagemRef.current || personagem || {}).ritmoViagem || "normal");
+      const av = oAvisoDoAvanco({ ficha: fichaViva() || personagem, dia: diaRef.current, minuto: minutoRef.current, acordouAbs: acordouAbsRef.current }, minutos);
+      return { minutos, aviso: av.linha || "" };
+    } catch (e) { calou("o avanço na tela", e); return { minutos: minutosPorAvanco(j), aviso: "" }; }
+  };
+  const comOAvanco = (leitura) => {
+    try {
+      if (!leitura) return leitura;
+      let l = leitura;
+      if (l.seguir && jornadaRef.current) { const a = oAvancoNaTela(jornadaRef.current); l = { ...l, seguir: { ...l.seguir, minutos: a.minutos, aviso: a.aviso } }; }
+      if (l.volta && jornadaRef.current) { const a = oAvancoNaTela(aJornadaDeVolta(jornadaRef.current, { mapa: mapaRef.current })); l = { ...l, volta: { ...l.volta, minutos: a.minutos, aviso: a.aviso } }; }
+      return l;
+    } catch (e) { calou("o avanço no cartão", e); return leitura; }
+  };
+  const comOPrecoDaPorta = (leitura0) => {
+    const leitura = comOAvanco(leitura0);
     if (!leitura || !leitura.viagem || !leitura.viagem.destino) return leitura;
     const v = leitura.viagem;
     const p = personagemRef.current || personagem || {};
@@ -28812,7 +28860,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
     } catch (e) { calou("a proposta: a masmorra", e); }
     try {
       const j = jornadaRef.current;
-      if (s.ehSeguirViagem && j && j.para) { const pr = progressoDaViagem(j); L.seguir = { para: j.para, minutos: minutosPorAvanco(j), faltam: pr ? pr.turnosRestantes : null }; }
+      if (s.ehSeguirViagem && j && j.para) { const pr = progressoDaViagem(j); const av = oAvancoNaTela(j); L.seguir = { para: j.para, minutos: av.minutos, aviso: av.aviso, faltam: pr ? pr.turnosRestantes : null }; }
     } catch (e) { calou("a proposta: seguir", e); }
     try {
       const d = s.ehPartidaPorNome ? detectarPartida(acao, ctx) : null;
@@ -30826,8 +30874,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       const eco = comb.economia;
       if (!podeDarUmPasso(eco && eco.movM, passo.metros)) return null;
       const restante = passoQueResta(eco && eco.movM, passo.metros);
-      const armaEq = persMov.equipados && persMov.equipados.arma;
-      const alcanceM = alcanceDoGolpe({ armaLonge: !!(armaEq && armaEq.distancia), temPropAlcance: !!(armaEq && (fichaDoItem(armaEq).props || []).includes("alcance")), nome: persMov.nome, tamanho: persMov.tamanho });
+      const alcanceM = alcanceDoGolpeAgora(persMov);
       const de = comb.heroi;
       const ocupados = ocupacaoDe([...(comb.inimigos || []), ...(comb.aliados || [])], de);
       const dest = passoAteAlcancar(comb.grade, de, alvo, { ocupados, deslocamentoM: restante, ignoraDificil: passo.ignoraDificil, alcanceM, desempate: "passo" });
@@ -30865,7 +30912,10 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       const de = comb.heroi || { nome: pers.nome, x: null, y: null };
       const meuLugar = plano ? { ...de, x: plano.destino.x, y: plano.destino.y } : de;
       const aliados = (comb.aliados || []).map((a, i) => ({ ...a, vida: ((pers.grupo || [])[i] || {}).vida, condicoes: ((pers.grupo || [])[i] || {}).condicoes, i }));
-      const prev = previsaoDoHeroi(pers, alvo, { grade: comb.grade || null, meuLugar, gdJogador: grauDe(divindadeRef.current), penalidade: noAlcance ? (Number(noAlcance.penalidade) || 0) : 0, estorvado: ataqueEstorvado(pers), aliados, andaDe: plano ? de : null, inimigos: plano ? (comb.inimigos || []) : null });
+      /* 03/12 (Pacote E): com habilidade de golpe armada (de alvo único), a previsão é a da habilidade — a
+         chance com o acerto dela e o PM que o clique cobra; a área tem a previsão dela */
+      const hArmada = (() => { const h = golpeArmadoAgora(); return h && !ehArea(h) && !h.area ? h : null; })();
+      const prev = previsaoDoHeroi(pers, alvo, { grade: comb.grade || null, meuLugar, gdJogador: grauDe(divindadeRef.current), penalidade: noAlcance ? (Number(noAlcance.penalidade) || 0) : 0, estorvado: ataqueEstorvado(pers), aliados, andaDe: plano ? de : null, inimigos: plano ? (comb.inimigos || []) : null, ...(hArmada ? { acao: "habilidade", habilidade: hArmada, ignora: ignoraDoGolpe(hArmada) } : {}) });
       if (!prev) return null;
       return { previsao: { ...prev, alvo: alvo.nome, vidaDoAlvo: alvo.vida, ...(plano ? { caminho: { metros: plano.caminho.metros } } : {}) }, caminho: plano ? plano.caminho : null };
     } catch (e) { calou("a previsão do golpe", e); return null; }

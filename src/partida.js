@@ -92,7 +92,7 @@
    desafio. Sem herói (`estado.ficha`), não se opina — `null`.
    ============================================================ */
 
-import { HORAS_MARCHA_POR_DIA, TETO_DE_AVANCOS, ESTADOS, andar, minutosPorAvanco, relogioDoAvanco } from "./viagem.js";
+import { HORAS_MARCHA_POR_DIA, TETO_DE_AVANCOS, ESTADOS, andar, minutosPorAvanco, relogioDoAvanco, RELOGIO_DO_RITMO } from "./viagem.js";
 import { rotaAteAMasmorra, jornadaAteAMasmorra, masmorraDaBoca, vereditoDaMasmorra, IDA_NA_REGIAO, PERIGO_A_PORTA } from "./boca.js";
 import { pontoDoHeroi } from "./rastro.js";
 import { masmorrasDoMundo } from "./mundo-base.js";
@@ -125,7 +125,10 @@ const duas = (n) => Math.round(n * 100) / 100;
    `pontaSemNo` — o herói num arredor (fora dos muros, sem nó no mapa) parte
      de terra de gente: a ponta da estrada pesa como uma povoação. */
 export const VEREDITO_DA_PARTIDA = {
-  relogioDoRitmo: { lento: 1.25, normal: 1, rapido: 0.8 },
+  /* 03/12 (Pacote E): a MESMA tabela que viajar cobra (RELOGIO_DO_RITMO,
+     viagem.js, lida por tempoDoAvanco) — era cópia dos números do App, e
+     duas fontes do mesmo fato é o defeito que o pacote fecha */
+  relogioDoRitmo: RELOGIO_DO_RITMO,
   minutosDoTurno: 0,
   ondeNaoSeParte: ["viagem", "masmorra", "nenhum"],
   pontaSemNo: "povoado",

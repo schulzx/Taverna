@@ -355,13 +355,15 @@ function osEfeitos(l, e) {
   if (ehObj(l.seguir) && limpo(l.seguir.para)) {
     const f = Number(l.seguir.faltam);
     ef.seguir = { verbo: tpl(V.seguir, { D: limpo(l.seguir.para) }), confirmar: C.seguir, preco: "", minutos: minutosDe(l.seguir.minutos),
-      linhas: Number.isFinite(f) && f > 0 ? [tpl(LN.faltam, { F: f === 1 ? "1 avanço" : `${f} avanços` })] : [] };
+      linhas: [...(Number.isFinite(f) && f > 0 ? [tpl(LN.faltam, { F: f === 1 ? "1 avanço" : `${f} avanços` })] : []), ...(limpo(l.seguir.aviso) ? [limpo(l.seguir.aviso)] : [])] };
   }
   if (ehObj(l.volta) && limpo(l.volta.para)) {
     const f = Number(l.volta.faltam);
     const linhas = [];
     if (limpo(l.volta.estrada)) linhas.push(tpl(LN.deVolta, { H: limpo(l.volta.estrada) }));
     if (Number.isFinite(f) && f > 0) linhas.push(tpl(LN.faltam, { F: f === 1 ? "1 avanço" : `${f} avanços` }));
+    /* Pacote E (03/12): o veredito do corpo antes do clique (oAvisoDoAvanco) */
+    if (limpo(l.volta.aviso)) linhas.push(limpo(l.volta.aviso));
     ef.volta = { verbo: tpl(V.volta, { D: limpo(l.volta.para) }), confirmar: C.volta, preco: "", minutos: minutosDe(l.volta.minutos), linhas };
   }
   if (ehObj(l.viagem) && limpo(l.viagem.destino)) {

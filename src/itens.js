@@ -430,10 +430,26 @@ export function danoDaArma(item) {
 }
 
 /* Qual atributo entra no golpe: "forca", "destreza" ou "melhor". */
+/* A ARMA DE LONGE, NUMA FONTE SÓ (03/12/2026, a 21.ª sessão, Pacote E).
+   Na 21.ª a caçadora andou até ao esqueleto para atirar com o Arco Curto:
+   o atributo do golpe (abaixo) já lia a categoria do catálogo («arco e
+   besta, sempre» Destreza), e o ALCANCE lia um campo `distancia` gravado
+   no item, que o kit inicial e a loja não gravam. Duas fontes para o mesmo
+   facto, e o arco lutava colado. Agora as duas leem esta: o campo gravado
+   (a invocação, o loot que o declara) ou a categoria do catálogo. */
+export function armaDeLonge(item) {
+  if (!item) return false;
+  try {
+    if (typeof item === "object" && item.distancia === true) return true;
+    const f = fichaDoItem(item);
+    return !!(f && f.familia === "arma" && (CAT_ARMA[f.cat] || {}).distancia);
+  } catch { return false; }
+}
+
 export function atributoDaArma(item) {
   const f = item ? fichaDoItem(item) : null;
   if (!f || f.familia !== "arma") return "forca";           // punho e chute são força
-  if ((CAT_ARMA[f.cat] || {}).distancia) return "destreza";  // arco e besta, sempre
+  if (armaDeLonge(item)) return "destreza";                  // arco e besta, sempre
   if (f.cat === "arcana") return "melhor";                   // o foco não é músculo
   return (f.props || []).includes("sutil") ? "melhor" : "forca";
 }

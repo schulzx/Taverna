@@ -56,6 +56,9 @@ import { classeDaHabilidade } from "./classes.js";
 import { estaInvisivel } from "./gatilhos.js";
 import { oculto } from "./escondido.js";
 import { bonusDefesaEm, bonusDaAltura, adjacentes } from "./grid.js";
+/* 03/12 (Pacote E): o acerto e o PM da habilidade armada saem da MESMA conta
+   que o App cobra no golpe — a previsão não tem número seu */
+import { bonusDoArmado, custoDoArmado } from "./a-habilidade-armada.js";
 
 /* ---------------- A TABELA ----------------
    `casas` — as casas decimais das probabilidades devolvidas (4: um
@@ -393,6 +396,8 @@ export function previsaoDeVariosGolpes(golpes, vida) {
      andaDe, inimigos — se o herói vai andar antes de golpear: a casa de
                    onde sai e os inimigos (os golpes livres do caminho).
    Devolve a previsão do PRIMEIRO golpe (o que o clique faz primeiro) com:
+     armada      — { nome, custo } da habilidade (para "habilidade"): o PM
+                   que o golpe vai cobrar, o de custoDoArmado (Pacote E);
      golpes      — quantos golpes o turno tem (o ataque extra, a dádiva);
      abateNoTurno— a chance de os golpes do turno, todos no alvo, o abaterem;
      cobertura   — a defesa que o lugar do alvo lhe dá;
@@ -426,9 +431,10 @@ export function previsaoDoHeroi(pers, alvo, ctx) {
     const atr = valorParaHabilidade(p, h);
     const dano = danoDaHabilidade(p, h, { dobra: c.dobra === true, combo: c.combo });
     golpes = 1;
+    const armado = bonusDoArmado(h);
     argsDe = (i, mudar) => ({
       alvo: al, ehAtacanteInimigo: false,
-      bonusAtaque: atr + 2 + Math.floor((nv - 1) / 4) + bonusDivino(gdJ, gdAlvo) + altura,
+      bonusAtaque: atr + 2 + Math.floor((nv - 1) / 4) + armado + bonusDivino(gdJ, gdAlvo) + altura,
       dano, condAtacante: lista(p.condicoes), condAlvo: lista(al.condicoes),
       tipoDano: tipoDeDanoDaHabilidade(h, p), perfilAlvo: perfilDe(al), resistAlvo: resistenciasEquipadas(al),
       bonusDefesaAlvo: ignora && ignora.cobertura ? 0 : (mudar && mudar.semCobertura ? 0 : cobertura),
@@ -473,6 +479,7 @@ export function previsaoDoHeroi(pers, alvo, ctx) {
     return abateDaSoma(finais, vida);
   };
   const out = { ...primeiro.previsao, golpes, abateNoTurno: turno(null), cobertura, alto: altura };
+  if (c.acao === "habilidade" && obj(c.habilidade) && c.habilidade.nome) out.armada = { nome: String(c.habilidade.nome), custo: custoDoArmado(c.habilidade, p) };
   if (primeiro.previsao.modo !== "vantagem") {
     const v = previsaoComDist(argsDe(0, { vantagem: true }));
     if (v) out.seVantagem = { chance: v.previsao.chance, abate: v.previsao.abate, abateNoTurno: turno({ vantagem: true }) };

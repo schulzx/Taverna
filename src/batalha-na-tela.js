@@ -116,8 +116,12 @@ export function golpePorExtenso(prev) {
     : !lista.length ? "nenhuma face do dado acerta"
       : `${menor != null ? `você acerta com ${menor} ou mais no dado` : "só o crítico acerta"} · ${criticoEm >= 20 ? "o 20 é crítico" : `${criticoEm}–20 é crítico`}`;
   const livres = obj(p.golpesLivres) && Array.isArray(p.golpesLivres.quem) ? p.golpesLivres.quem : [];
+  /* 03/12 (Pacote E): a habilidade armada que o golpe usa, e o PM que ele cobra (previsaoDoHeroi.armada) */
+  const armada = obj(p.armada) && String(p.armada.nome || "").trim() ? { nome: String(p.armada.nome).trim(), custo: fin(p.armada.custo) ? Math.max(0, Number(p.armada.custo)) : 0 } : null;
   return {
     alvo: p.alvo || null,
+    com: armada,
+    comTexto: armada ? `${armada.nome}${armada.custo > 0 ? ` · −${armada.custo} PM` : ""}` : "",
     vida: fin(p.vidaDoAlvo) ? Number(p.vidaDoAlvo) : null,
     chance: pct(p.chance),
     bonus: fin(p.bonus) ? Number(p.bonus) : null,

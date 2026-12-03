@@ -529,8 +529,13 @@ sec("6. a catraca de AGUARDAM");
      isso pede um campo de DONO que nem o efeito nem a instância de
      condição têm. O teto desce UM, não três. É o precedente de "Corpo de
      Ferro" (F1) e o das três de H3: meia promessa paga encolhe a dívida,
-     não a quita. */
-  const TETO_DE_AGUARDAM = 38;
+     não a quita.
+     03/12/2026 (Pacote E, lote da 21.ª): "Tiro Preciso" saiu da dívida —
+     a habilidade de ataque sem dano próprio passou a golpear PELA ARMA,
+     com o bônus de acerto da tabela O_GOLPE_ARMADO (a-habilidade-armada.js),
+     por qualquer porta (frase, carta, grade). Prometia acerto, e o acerto
+     agora existe. O teto desce UM, de 38 para 37. */
+  const TETO_DE_AGUARDAM = 37;
   console.log(`  ··  AGUARDAM hoje: ${AGUARDAM.length} · teto ${TETO_DE_AGUARDAM} (16/09/2026)`);
   t(`a dívida declarada não passou do teto (${AGUARDAM.length} ≤ ${TETO_DE_AGUARDAM})`,
     AGUARDAM.length <= TETO_DE_AGUARDAM,

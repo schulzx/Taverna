@@ -148,6 +148,20 @@ export function relogioDoAvanco(jornada) {
   return relogioDaMarcha(feito + passo) - relogioDaMarcha(feito);
 }
 
+/* ---------------- O TEMPO QUE O AVANÇO DIZ (03/12/2026, a 21.ª sessão, Pacote E) ----------------
+   Cada avanço da estrada dizia «4 h» (o PASSO, `minutosPorAvanco`), e o
+   relógio cobrava `relogioDoAvanco` vezes o ritmo — a marcha mais as
+   noites que ela atravessa. Seis avanços «de 4 h» somaram três dias, e a
+   heroína chegou com Exaustão. Duas fontes para o mesmo número: o rótulo lia
+   uma, o relógio outra. Agora os dois leem esta: o tempo de calendário do
+   próximo avanço, com o ritmo (o mesmo fator que o App aplicava à mão,
+   agora na tabela). */
+export const RELOGIO_DO_RITMO = Object.freeze({ lento: 1.25, normal: 1, rapido: 0.8 });
+export function tempoDoAvanco(jornada, ritmo) {
+  const f = RELOGIO_DO_RITMO[String(ritmo || "normal")] || RELOGIO_DO_RITMO.normal;
+  return Math.round(relogioDoAvanco(jornada) * f);
+}
+
 /* Andou. `minutos` é ESTRADA, não relógio — quem passa a noite acampado
    avança o calendário e não avança um metro, que é exatamente a
    distinção que faltava. */

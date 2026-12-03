@@ -142,6 +142,19 @@ export function dadosQueVoltam(pers, abrigo = null) {
   return { total: d.total, devolve, gastos, valeu: gastos === semAbrigo ? 0 : ajuste };
 }
 
+/* O companheiro depois da noite inteira: PV e PM no máximo dele. Exportada
+   porque a linha do descanso promete isto, e a suíte cobra a promessa. */
+export function cheioDoGrupo(g) {
+  if (!g || typeof g !== "object") return g;
+  const n = (x) => (Number.isFinite(Number(x)) && x !== null && x !== "" ? Number(x) : null);
+  const vidaMax = n(g.vidaMax), manaMax = n(g.manaMax);
+  return {
+    ...g,
+    ...(vidaMax != null ? { vida: vidaMax } : {}),
+    ...(manaMax != null ? { mana: manaMax } : {}),
+  };
+}
+
 /* `abrigo` é o degrau do sítio do acampamento — `{ dados: -1|0|+1,
    rotulo }`, montado por `acampamento.js`. `null` é o comportamento de
    antes da v9.100, e é o padrão de propósito: quem chama sem saber do
@@ -157,7 +170,12 @@ export function aplicarLongo(pers, dia, abrigo = null) {
      v9.100: e o ABRIGO move essa metade um dado para cada lado. */
   const conta = dadosQueVoltam(pers, abrigo);
   const gastos = conta.gastos;
-  const grupo = (pers.grupo || []).map((g) => ({ ...g, vida: g.vidaMax }));
+  /* 03/12 (a 21.ª sessão, Pacote E): «PV e PM cheios para você e o grupo»
+     e a Orla acordou com 5 de 9 PM — o grupo enchia o PV e a linha de baixo
+     prometia também o PM. A frase é a regra: a noite enche os dois, de cada
+     um que tem a régua (`cheioDoGrupo`), e quem não tem máximo fica como
+     estava (um PV indefinido não vira «cheio» de nada). */
+  const grupo = (pers.grupo || []).map(cheioDoGrupo);
   msgs.push(`🌙 Descanso longo — PV e PM cheios para você e o grupo.`);
   if (d.gastos > 0) msgs.push(`🩹 Dados de vida: +${d.gastos - gastos} de volta (${d.total - gastos}/${d.total}).`);
   /* O ABRIGO SÓ FALA QUANDO MUDOU ALGUMA COISA, e a comparação é com o

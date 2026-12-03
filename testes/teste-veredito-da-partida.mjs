@@ -117,9 +117,14 @@ const relogioComRitmo = (jornada, fator) => {
 sec("1. as tabelas — lidas de volta, e o ritmo contra o App");
 {
   const app = tenta(() => readFileSync(join(AQUI, "..", "src", "App.jsx"), "utf8"), "");
-  const m = /const fator = rit\.id === "rapido" \? ([\d.]+) : rit\.id === "lento" \? ([\d.]+) : ([\d.]+);/.exec(app);
-  t("o App multiplica o relógio da estrada pelo ritmo (a linha existe)", !!m);
-  t("e o veredito usa os MESMOS fatores", !!m && T.relogioDoRitmo.rapido === Number(m[1]) && T.relogioDoRitmo.lento === Number(m[2]) && T.relogioDoRitmo.normal === Number(m[3]));
+  /* 03/12 (MOVIDO, Pacote E, com o motivo): lia os três fatores escritos à
+     mão numa linha do App (const fator = ...) e comparava com a tabela daqui.
+     Eram duas fontes do mesmo fato. O fator mora agora numa tabela só,
+     RELOGIO_DO_RITMO (viagem.js); o App cobra por tempoDoAvanco, e o
+     veredito LÊ a mesma tabela. A intenção (o veredito usa os mesmos fatores
+     que o relógio cobra) passa a ser provada por identidade, não por texto. */
+  t("o App cobra o relógio da estrada pelo ritmo (tempoDoAvanco)", /minutosDoRelogio = tempoDoAvanco\(jornadaRef\.current, rit\.id\)/.test(app) && !/const fator = rit\.id/.test(app));
+  t("e o veredito usa os MESMOS fatores (a mesma tabela)", T.relogioDoRitmo === VI.RELOGIO_DO_RITMO);
   t("um fator por ritmo de marcha, nenhum a mais", J(Object.keys(T.relogioDoRitmo).sort()) === J(RITMOS_VIAGEM.map((r) => r.id).sort()));
   /* 12/10 (MOVIDO, com o motivo): dizia "o turno paga os minutos do turno"
      e lia só que a linha existia no App — existia, mas a viagem não passa
@@ -132,7 +137,9 @@ sec("1. as tabelas — lidas de volta, e o ritmo contra o App");
   t("o veredito do turno de viagem não soma os minutos do turno (que existem)", T.minutosDoTurno === 0 && MINUTOS_POR_TURNO > 0);
   t("e no App a porta de movimento sai antes do relógio do turno", iMov > 0 && iTurno > iMov);
   t("a caminhada até à boca cobra os minutos dela (irAteABoca)", /if \(ida\.rota\.modo === "a_pe"\) \{\s*const tempo = avancarMinutos\(Number\(ida\.rota\.minutos\) \|\| 0\)/.test(app));
-  t("e cada avanço o relógio do avanço (viajar)", /minutosDoRelogio = relogioDoAvanco\(jornadaRef\.current\);\s*jornadaRef\.current = andar\(jornadaRef\.current, minutosPorAvanco\(jornadaRef\.current\)/.test(app));
+  /* 03/12 (MOVIDO, Pacote E): relogioDoAvanco virou tempoDoAvanco (o mesmo
+     relógio, já com o ritmo) — a ordem provada é a mesma: cobra, depois anda */
+  t("e cada avanço o relógio do avanço (viajar)", /minutosDoRelogio = tempoDoAvanco\(jornadaRef\.current, rit\.id\);\s*jornadaRef\.current = andar\(jornadaRef\.current, minutosPorAvanco\(jornadaRef\.current\)/.test(app));
   const mv = tenta(() => readFileSync(join(AQUI, "..", "src", "mapa-vivo.js"), "utf8"), "");
   t("onde não se parte são estados do herói do mapa vivo", T.ondeNaoSeParte.every((o) => mv.includes(`onde: "${o}"`)));
   t("a ponta sem nó pesa como uma das pontas da tabela", MV.PERIGO_NA_ESTRADA[T.pontaSemNo] !== undefined);

@@ -110,7 +110,7 @@ sec("3. a estrada e a contagem");
   t("nenhuma linha da estrada sem cedilha, sem concordância ou com coordenada", ach.length === 0, ach.slice(0, 4).join("\n      "));
   t("falta concorda com um", falta(1, "avanço") === "falta 1 avanço" && falta(3, "avanço") === "faltam 3 avanços");
   t("a coordenada da grade não vai à mensagem da estrada no App", !/texto: `\$\{linha\}\$\{r \? ` · ⌖/.test(APP));
-  t("a oferta de seguir viagem conta pela régua da tela", /retorno: falta\(p\.turnosRestantes, "avanço"\)/.test(APP) && !/"avanco" : "avancos"/.test(APP));
+  t("a oferta de seguir viagem conta pela régua da tela", /* 03/12 (Pacote E): o retorno agora junta o aviso do avanço depois do falta(...) */ /retorno: \[?falta\(p\.turnosRestantes, "avanço"\)/.test(APP) && !/"avanco" : "avancos"/.test(APP));
 }
 
 /* ============================================================ */

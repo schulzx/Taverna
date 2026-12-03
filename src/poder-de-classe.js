@@ -427,7 +427,13 @@ export const AGUARDAM = [
   { nome: "Muralha de Gelo", classe: "Mago", promete: "ergue uma barreira gélida que bloqueia a passagem", dono: "src/efeitos.js · efeitoDeBuff", motivo: "metade viva, e é a defensiva: sai `protegido` + família `absorve` com `absorve: 10` a 5 PM, gasto por `absorverDano` (efeitos.js:444). Falta \"bloqueia a passagem\" — a mesma zona persistente da Mina Oculta — H2", desde: "16/09" },
 
   /* ---- a régua do golpe não as vê (o poço da Colheita Final) ---- */
-  { nome: "Tiro Preciso", classe: "Caçador", promete: "ataque à distância com bônus de acerto", motivo: "`HAB_OFENSIVA_RX` (App.jsx) não acha palavra de violência em 'ataque à distância', e o disparo não chega a acontecer; o bônus de acerto também não tem onde entrar", desde: "16/09" },
+  /* "Tiro Preciso" SAIU DESTA LISTA em 03/12 (Pacote E, a 21.ª sessão): a
+     habilidade de ataque sem dano próprio passou a sair PELA ARMA
+     (`portaDaHabilidade` «arma», a-habilidade-armada.js) — o disparo acontece,
+     com o alcance da arma e o bônus de acerto da tabela `O_GOLPE_ARMADO`, que
+     era a promessa inteira dela. As de baixo também passaram a disparar pela
+     arma (+5 no acerto, o teto), mas o «devastador», a sequência e a área que
+     prometem continuam sem número: ficam, com a dívida menor. */
   { nome: "Tiro do Fim", classe: "Caçador", promete: "um único disparo devastador de longe", motivo: "a régua do golpe não a vê: 'disparo devastador' não tem palavra de dano", desde: "16/09" },
   { nome: "Cem Punhos", classe: "Monge", promete: "sequência devastadora em um alvo", motivo: "a régua do golpe não a vê", desde: "16/09" },
   { nome: "Sopro Herdado", classe: "Feiticeiro", promete: "sopro elemental da sua linhagem em cone", motivo: "a régua do golpe não a vê, e o cone é geometria que ninguém pede por ela", desde: "16/09" },

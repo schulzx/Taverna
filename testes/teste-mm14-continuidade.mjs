@@ -136,7 +136,11 @@ sec("3. Nº 4 — a pauta cheia, e o preço dentro do teto");
   cheia = cederNaCena(cheia, { luta: true });
   const longa = ("desço a lâmina pela nuca dele e seguro-o antes de bater no chão ").repeat(6);
   for (const escolha of ["letal", "nao_letal"]) {
-    const a = aplicarEscolha({ nome: "Esqueleto", vida: 2 }, escolha, { semente: "mm14" });
+    /* MOVIDA (03/12, Pacote E), com o motivo: era um Esqueleto, e um morto
+       não se poupa (QUEM_SE_PODE_POUPAR, golpe-final.js) — o nao_letal nele
+       vira letal, e a pauta cheia deixava de medir o desfecho do poupado.
+       Um Bandido, que pensa, mantém a intenção: o pior desfecho cabe. */
+    const a = aplicarEscolha({ nome: "Bandido", vida: 2 }, escolha, { semente: "mm14" });
     const e = envelopeDoGolpeFinal({ alvo: a, escolha, heroi: HEROI, comoFez: longa });
     const tx = textoDaPauta(golpeFinalNaPauta(cheia, e));
     t(`pauta cheia, ${escolha}: o fato, a cena no teto e o veto entram (${tx.length}/${TETO_DA_PAUTA})`,
@@ -164,7 +168,9 @@ sec("3. Nº 4 — a pauta cheia, e o preço dentro do teto");
      mais caro desta etapa, e fica escrito: numa pauta cheia E poupando,
      o segundo veto cede à frase do jogador. No letal (acima) nenhum veto
      sai; no turno da sessão (abaixo), também não. */
-  const aP = aplicarEscolha({ nome: "Esqueleto", vida: 2 }, "nao_letal", { semente: "mm14" });
+  /* MOVIDA (03/12, Pacote E): Bandido em vez de Esqueleto — o morto não se
+     poupa, logo não tem veto de poupado para ir à frente do NÃO PODE */
+  const aP = aplicarEscolha({ nome: "Bandido", vida: 2 }, "nao_letal", { semente: "mm14" });
   const eP = envelopeDoGolpeFinal({ alvo: aP, escolha: "nao_letal", heroi: HEROI, comoFez: longa });
   const pP = golpeFinalNaPauta(cheia, eP);
   const comP = textoDaPauta(pP);

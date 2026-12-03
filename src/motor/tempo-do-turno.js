@@ -103,6 +103,35 @@ export function oCorpoNoRelogio(ler, n) {
   return { fim, nota, exausto: false, aviso: false, acordadoH, linha: "" };
 }
 
+/* ---------------- O AVISO ANTES DO AVANÇO (03/12/2026, a 21.ª sessão, Pacote E) ----------------
+   «🥱 Exaustão: 28h acordado» chegava DEPOIS do clique, três vezes numa
+   viagem, sem aviso nenhum antes. O veredito antes do clique pergunta à
+   MESMA conta do corpo (`oCorpoNoRelogio`) o que ela vai dizer quando os
+   minutos do avanço andarem — nenhuma régua nova, nenhum número novo.
+   ler: { ficha, dia, minuto, acordouAbs } (os de AGORA); n: os minutos de
+   calendário que o avanço vai custar (`tempoDoAvanco`, viagem.js).
+   → { exausta (o avanço traz a Exaustão), jaExausta (já a tem: segue com
+       ela), acordadoH (depois do avanço), linha (o que o botão diz, ou "") } */
+export const O_AVISO_DO_AVANCO = Object.freeze({
+  exausta: "você chega com Exaustão ({H} h acordado): acampar antes evita",
+  jaExausta: "a Exaustão segue com você até uma noite inteira",
+});
+export function oAvisoDoAvanco(ler, n) {
+  const e = ler || {};
+  const nada = { exausta: false, jaExausta: false, acordadoH: 0, linha: "" };
+  try {
+    const m = Math.max(0, fin(Number(n)));
+    const depois = osMinutosAndam({ minuto: fin(Number(e.minuto)) }, m);
+    const dia = fin(Number(e.dia)) + depois.dias;
+    const corpo = oCorpoNoRelogio({ combate: null, ficha: e.ficha || {}, dia, minuto: depois.minuto, acordouAbs: fin(Number(e.acordouAbs)) }, m);
+    const jaExausta = (((e.ficha || {}).condicoes) || []).some((c) => c && c.id === "exausto");
+    const A = O_AVISO_DO_AVANCO;
+    if (corpo.exausto) return { exausta: true, jaExausta: false, acordadoH: corpo.acordadoH, linha: A.exausta.replace("{H}", String(Math.floor(corpo.acordadoH))) };
+    if (jaExausta) return { exausta: false, jaExausta: true, acordadoH: corpo.acordadoH, linha: A.jaExausta };
+    return { ...nada, acordadoH: corpo.acordadoH };
+  } catch { return nada; }
+}
+
 /* a cidade em que o herói pisa, no mapa (o `cidadeSobOsPes` do App) */
 export function aCidadeSobOsPes(ler) {
   const e = ler || {};
