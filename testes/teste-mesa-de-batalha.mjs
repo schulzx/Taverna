@@ -39,7 +39,9 @@ sec("1. o tapete antes da narração");
   const s = corpo("const seguirOEncontro = (e, p0) => {");
   t("com luta, a porta chama a fala da entrada (narrarAEntrada), não a do encontro", s.includes("if (e.desfecho.luta) { pousarOEncontro(e); narrarAEntrada(e); return; }"));
   const n = corpo("const narrarAEntrada = (e) => {");
-  t("a fala da entrada leva a pauta do encontro (o canal por turno, nunca bloco estático)", n.includes("porNaPautaDoTurno(pautaDoEncontro(e));"));
+  /* MOVIDA (03/12, Pacote D do lote da 21.ª): o fato vai de ferro (oFatoDoEncontro, a secção `resolucao`) —
+     em ACABOU DE o teto cortava-o. A intenção é a mesma: o canal por turno, nunca bloco estático */
+  t("a fala da entrada leva a pauta do encontro (o canal por turno, nunca bloco estático)", n.includes("porNaPautaDoTurno(oFatoDoEncontro(e));"));
   t("e vai pela chamada própria do encontro (QUEM_RESPONDE.encontro)", n.includes('quemResponde("encontro").chamadas') && n.includes("enviar("));
   /* MOVIDA no S7 (17/11): o envelope passou a template — «FRENTE A FRENTE» no
      confronto da quest, «NA ESTRADA» na estrada —, e continua sem ficha do envio */

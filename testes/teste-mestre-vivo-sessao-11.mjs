@@ -133,7 +133,10 @@ sec("4. T54, T56, T60: a carta da quest só pega a frase que escolhe um caminho 
   t("PAR: «pago a dívida do Klaus» é a carta comprar", (aEscolhaDaFrase("pago a dívida do Klaus", esc) || {}).opcao === "comprar");
   t("PAR: «entrego Klaus à guarda» é a carta forca, e «decido deixar Klaus ir em troca de um nome» é a nome", (aEscolhaDaFrase("entrego Klaus à guarda", esc) || {}).opcao === "forca" && (aEscolhaDaFrase("decido deixar Klaus ir em troca de um nome", esc) || {}).opcao === "nome");
   t("o verbo da carta é uma das primeiras palavras da frase (tabela)", QUESTS_DO_TURNO.frase.cabeca === 2);
-  t("a fiação: a frase que não é carta segue como sempre (proporAFrase e partirOTurno)", /const c = aEscolhaDaFrase\(entrada, lista\);[\s\S]{0,400}if \(proporAFrase\(entrada\)\) return;\s*partirOTurno\(entrada\);/.test(app));
+  /* MOVIDA (03/12, Pacote D do lote da 21.ª), e o motivo: entre a carta e o partir entrou a linha que diz que a
+     escolha da quest continua por decidir (aEscolhaQueContinua), e a janela passou dos 400 caracteres. A régua é a
+     mesma: a frase que não é carta segue como sempre. */
+  t("a fiação: a frase que não é carta segue como sempre (proporAFrase e partirOTurno)", /const c = aEscolhaDaFrase\(entrada, lista\);[\s\S]{0,1200}if \(proporAFrase\(entrada\)\) return;\s*partirOTurno\(entrada\);/.test(app));
 }
 
 sec("5. T52, T33, T20: o fato da troca feita chega, e a rede corta a prosa que a desfaz");

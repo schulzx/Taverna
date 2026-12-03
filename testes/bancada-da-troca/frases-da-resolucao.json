@@ -1,0 +1,17 @@
+{
+ "nota": "03/12 (Pacote D do lote da 21.ª, «a resolução à vista»; motor/a-resolucao-a-vista.js#oSeuJeitoDaFrase, encontro-na-estrada.js#comOSeuJeito): frases NOVAS para a classe «com o cartão do encontro aberto, a frase que não bate em escolha nenhuma é a jogada do jogador, e não espera», escritas para o estado «encontro» (dois Slimes que ainda não viram o herói; o herói é um Monge com a Espada Curta; a companheira Lavinia) e não copiadas da sessão. Três frentes: (1) a maneira própria dita contra a criatura (falar, enganar, mover, usar o terreno) — marca no cartão «Do seu jeito», com o dado e o preço à vista, sem IA; (2) a frase que já bate numa escolha continua a marcar essa escolha (o Pacote D não a toca); (3) o que não é jogada contra a criatura (falar com a companheira, perguntar, olhar, negar, condicionar) — continua a linha de quem tem o encontro à frente, sem marcar nada.",
+ "frases": [
+  { "id": "RV01", "estado": "encontro", "frase": "Assobio baixinho para atrair os slimes para longe da trilha", "tipo": "nada", "ficha": {}, "encontro": "Do seu jeito", "semIA": true, "linhas": ["Do seu jeito"] },
+  { "id": "RV02", "estado": "encontro", "frase": "Jogo uma pedra para o outro lado, para os slimes irem atrás do barulho", "tipo": "nada", "ficha": {}, "encontro": "Do seu jeito", "semIA": true, "linhas": ["Do seu jeito"] },
+  { "id": "RV03", "estado": "encontro", "frase": "Falo com calma com os slimes, para eles me deixarem passar", "tipo": "nada", "ficha": {}, "encontro": "Do seu jeito", "semIA": true, "linhas": ["Do seu jeito"] },
+  { "id": "RV04", "estado": "encontro", "frase": "Espalho o sal da minha bolsa no chão entre mim e os slimes", "tipo": "nada", "ficha": {}, "encontro": "Do seu jeito", "semIA": true, "linhas": ["Do seu jeito"] },
+  { "id": "RV05", "estado": "encontro", "frase": "Ofereço o meu pão aos slimes em troca de passagem", "tipo": "nada", "ficha": {}, "encontro": "Do seu jeito", "semIA": true, "linhas": ["Do seu jeito"] },
+  { "id": "RV06", "estado": "encontro", "frase": "Passo rente às árvores, contornando os slimes pelo mato alto", "tipo": "nada", "ficha": {}, "semIA": true },
+  { "id": "RV07", "estado": "encontro", "frase": "Pergunto à Lavinia se ela já viu bichos assim", "tipo": "nada", "ficha": {}, "encontro": "", "semIA": true, "linhas": ["primeiro, o que você faz"] },
+  { "id": "RV08", "estado": "encontro", "frase": "Os slimes são perigosos?", "tipo": "nada", "ficha": {}, "encontro": "", "semIA": true, "linhas": ["primeiro, o que você faz"] },
+  { "id": "RV09", "estado": "encontro", "frase": "Não falo nada com os slimes", "tipo": "nada", "ficha": {}, "encontro": "", "semIA": true, "linhas": ["primeiro, o que você faz"] },
+  { "id": "RV10", "estado": "encontro", "frase": "Se os slimes vierem, eu grito para a Lavinia", "tipo": "nada", "ficha": {}, "encontro": "", "semIA": true, "linhas": ["primeiro, o que você faz"] },
+  { "id": "RV11", "estado": "encontro", "frase": "Olho os slimes com atenção", "tipo": "nada", "ficha": {}, "encontro": "", "semIA": true, "linhas": ["primeiro, o que você faz"] },
+  { "id": "RV12", "estado": "encontro", "frase": "Espero quieto atrás da pedra", "tipo": "nada", "ficha": {}, "semIA": true }
+ ]
+}

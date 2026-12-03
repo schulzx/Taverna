@@ -342,7 +342,7 @@ import { SinalDoQuadro, GavetaDoQuadro, PistaQueVira } from "./painel-quadro.jsx
 import { fichasDoSeFalhar } from "./quadro-na-tela.js";
 import { garantirCativeiro, aplicarSaida } from "./cativeiro.js";
 import { oSocorro, aplicarSocorro, passarHorasNoGrupo } from "./socorro.js";
-import { naBandeja, lancamento, lancamentoDoTeste, lancamentoDoOraculo, lancamentoDoDadoDeVida, lancamentoDaSerie, lancamentoDoAtaque } from "./motor/a-bandeja.js";
+import { naBandeja, lancamento, lancamentoDoTeste, lancamentoDoOraculo, lancamentoDoDadoDeVida, lancamentoDaSerie, lancamentoDoAtaque, comOVeredito } from "./motor/a-bandeja.js";
 /* V10 (16/11): o registro da sessão — o que aconteceu desde que a mesa abriu (cartão e «Da última vez…») */
 import { abrirSessao, anotarAJogada, anotarLance, anotarLuta, anotarFio, oResumoDaSessao, aSessaoParaLembrar, oFioMaisQuente, linhaDaUltimaVez } from "./registro-da-sessao.js";
 import { fichaDoVilao } from "./plano-do-vilao.js";
@@ -480,7 +480,8 @@ import { BarraDoMestre, TiraDaMesa, LuzDaVela, VinhetaDaNoite } from "./painel-m
 import { chegadaDaViagem, perigoDoTrecho } from "./partida.js";
 /* CB lote 1 (09/11, a fiação do oficial): o encontro na estrada em três tempos,
    a intenção do inimigo anunciada, a previsão do golpe e as peças do encontro */
-import { oEncontroNaEstrada, avistar, escolhasDoEncontro, resolverEscolha, pautaDoEncontro, ESCOLHAS_DO_ENCONTRO } from "./encontro-na-estrada.js";
+import { oEncontroNaEstrada, avistar, escolhasDoEncontro, resolverEscolha, oFatoDoEncontro, aLinhaDaResolucao, ESCOLHAS_DO_ENCONTRO } from "./encontro-na-estrada.js";
+import { oSeuJeitoDaFrase, oLancamentoDaResolucao, aEscolhaQueContinua } from "./motor/a-resolucao-a-vista.js";
 /* C2b (29/11): a luta é a cena — a surpresa que a frase desfaz e o desfecho na linha da essência */
 import { oEncontroDianteDoTurno, oAlvoDaLeitura, aLinhaDaEssencia, osAdversariosDoEncontro } from "./a-luta-e-a-cena.js";
 import { intencoesDaRodada, balancoDasIntencoes } from "./intencao.js";
@@ -9782,6 +9783,11 @@ export default function Taverna() {
   const retratoAntesRef = useRef(null);
   const [entradaNaMesa, setEntradaNaMesa] = useState(null);
   const abrirAMesaDoEncontroRef = useRef(null);
+  /* 03/12 (Pacote D, um evento, uma narração): o confronto que nasce na chegada vai na MESMA chamada
+     do turno que chegou (confrontoNaChegadaRef, chamado no envio); a marca diz ao narrarOEncontro que
+     o fato já está na pauta deste envio e que não há segunda chamada */
+  const confrontoNaChegadaRef = useRef(null);
+  const naMesmaNarracaoRef = useRef(false);
   /* V6 · O TAPETE ABRE JÁ (formas.md, F4 §1 nº 1). «Lutar» desenrola a mesa
      no mesmo toque e a narração da entrada chega depois, na fala do Mestre:
      enquanto ela está no ar (falaDaEntrada) a vez é do jogador. A fila do
@@ -11692,6 +11698,12 @@ export default function Taverna() {
        que deixa o /api/turno montar o pedido em Node. O que ela escreve
        (o system incluído) volta aos refs pelo aplicar. Fora de try, como o
        trecho era: estoura onde estourava. */
+    /* 03/12 (Pacote D do lote da 21.ª): UM EVENTO, UMA NARRAÇÃO. Na 21.ª sessão a chegada ao covil e o
+       confronto que nasce lá chamaram o Mestre cada um por si (o efeito do confronto corria depois de a
+       chegada narrar), e a segunda chamada vazou mecanismo. Agora, depois do prelúdio (que pode ter feito
+       a chegada) e antes do pedido, o confronto que abre aqui pousa já e o fato dele vai na pauta deste
+       envio — a mesma porta da estrada, onde o encontro vai na narração do trecho. */
+    try { if (confrontoNaChegadaRef.current) confrontoNaChegadaRef.current(); } catch (e) { calou("o confronto na chegada", e); }
     const { saida: { pauta, nota, combateAntes, corpo, novoHist, base } } = oPedidoDoTurno({ ...estadoDoPedido(), /* identidade · etapa 3: idem */ porId: mestreVivoLigado() === true }, { frase: conteudo, persAtual, histBase, oficina, doCompasso, formaDaCena, daFrente, daVirada, daTrama, pedidoEsc, fioEsc }, { calou, pushMsgs, setNpcs, setPersonagem, aplicar: aplicarDoPedido });
     /* O NARRADOR ATOR (etapa 2, 03/11: src/motor/pedido-do-ator.js): no modo
        `ator` o pedido é o do ator — o ofício, as duas últimas trocas e a
@@ -18440,8 +18452,9 @@ export default function Taverna() {
         const cobrado = chP && chP.pousou && chP.chamado ? String(chP.chamado.cobrado || "") : "";
         if (lt && cobrado) lt = Object.freeze({ ...lt, consequencia: cobrado });
       } catch (e) { calou("EM3 · o preço cobrado na bandeja", e); }
-      /* o «quase» pousa como o que é: passou, pagando (a linha acima diz o preço) */
-      if (lt && fioDoDado && lt.desfecho === "falha") lt = Object.freeze({ ...lt, desfecho: "sucesso" });
+      /* o «quase» pousa como o que é: passou, pagando (a linha acima diz o preço). 03/12 (Pacote D):
+         com o grau próprio (`fio`, NOME_DO_DESFECHO = a voz da faixa) — «✓ passou» contradizia a linha */
+      if (lt && fioDoDado) lt = comOVeredito(lt, { passou: true, fio: true });
       aBandeja(lt);
     }
     /* F4d (19/11): na luta, o teste rolado (Derrubar, Saltar, o que o Mestre
@@ -19181,8 +19194,17 @@ export default function Taverna() {
       const pA = fichaViva() || personagem || {};
       let armamento = [];
       try { armamento = oArmamentoDaFicha(pA); } catch (er) { calou("o cartão espera · o que o herói empunha", er); armamento = []; }
-      const d = oCartaoDianteDaFrase(ep, { frase: acao, leitura: r && r.leitura ? r.leitura : null, pericia, armamento, escolhas: escolhasDoEncontro(ep, { bonus: bonusDoEncontro(pA), moedas: pA.moedas || 0 }) });
+      let d = oCartaoDianteDaFrase(ep, { frase: acao, leitura: r && r.leitura ? r.leitura : null, pericia, armamento, escolhas: escolhasDoEncontro(ep, { bonus: bonusDoEncontro(pA), moedas: pA.moedas || 0 }) });
       if (!d) return false;
+      /* 03/12 (Pacote D): O CAMPO ABERTO É VERDADE — a frase que age sobre quem está à frente e não é
+         nenhuma escolha do cartão vira a escolha «Do seu jeito», com o veredito antes do clique
+         (motor/a-resolucao-a-vista.js#oSeuJeitoDaFrase); a espera fica para o que não age */
+      try {
+        if (d.espera) {
+          const sj = oSeuJeitoDaFrase(ep, { frase: acao, leitura: r && r.leitura ? r.leitura : null, pericia, armamento });
+          if (sj) { pousarOEncontro(sj.estado); d = { marca: sj.marca, linha: sj.linha }; }
+        }
+      } catch (er) { calou("o seu jeito no cartão", er); }
       setEntrada(""); apagarORascunho();
       pushMsgs([{ autor: "jogador", texto: acao }, { autor: "sistema", texto: d.marca ? d.linha : d.espera }]);
       if (d.marca) setEscolhaNoEncontro(d.marca);
@@ -26474,7 +26496,8 @@ export default function Taverna() {
   const bonusDoEncontro = (p) => {
     const out = {};
     try {
-      const ids = ["percepcao", ...Object.values(ESCOLHAS_DO_ENCONTRO.escolhas).map((x) => x && x.pericia).filter(Boolean)];
+      /* 03/12 (Pacote D): e toda perícia da ficha — o «Do seu jeito» pede a que a frase lê */
+      const ids = [...new Set(["percepcao", ...Object.values(ESCOLHAS_DO_ENCONTRO.escolhas).map((x) => x && x.pericia).filter(Boolean), ...PERICIAS.map((x) => x.id)])];
       for (const id of ids) {
         try { const per = periciaPorId(id); out[id] = bonusDePericia(p || {}, id, atributoEfetivo(p || {}, per ? per.atributo : id)).total; } catch (e) { calou("o bónus da perícia no encontro", e); out[id] = 0; }
       }
@@ -26589,7 +26612,9 @@ export default function Taverna() {
      antes de a mesa abrir. O que narrar vai na pauta; o envelope só o chama. */
   const narrarOEncontro = (e, p) => {
     try {
-      porNaPautaDoTurno(pautaDoEncontro(e));
+      porNaPautaDoTurno(oFatoDoEncontro(e));
+      /* 03/12 (Pacote D): o confronto que nasceu na chegada já vai na chamada do envio em curso */
+      if (naMesmaNarracaoRef.current) { naMesmaNarracaoRef.current = false; return; }
       if (quemResponde("encontro").chamadas) enviar(`[${e && e.tabela === "confronto" ? "FRENTE A FRENTE" : "NA ESTRADA"} — o sistema resolveu o que a pauta diz em ACABOU DE; narre só esse instante, em poucas frases]`, p || fichaViva() || personagem);
     } catch (er) { calou("a narração do encontro", er); }
   };
@@ -26598,7 +26623,7 @@ export default function Taverna() {
      ENTÃO (personagemRef) — a luta pode já ter mexido nela. */
   const narrarAEntrada = (e) => {
     try {
-      porNaPautaDoTurno(pautaDoEncontro(e));
+      porNaPautaDoTurno(oFatoDoEncontro(e));
       if (!quemResponde("encontro").chamadas) return;
       semDesfeitoRef.current = true;
       setFalaDaEntrada(true);
@@ -26634,6 +26659,9 @@ export default function Taverna() {
         try { confrontoEmLutaRef.current = e.desfecho && e.desfecho.luta ? e : null; } catch (er) { calou("S7c · a luta do confronto", er); }
       }
       const trechoDe = () => { const j = jornadaRef.current; return e.trecho || (j ? (j.de || "") + ">" + (j.para || "") : ""); };
+      /* 03/12 (Pacote D, a resolução à vista): o que o sistema resolveu é dito na tela — a escolha, a
+         conta, o número a bater, o grau (as palavras da bandeja) e o que aconteceu (aLinhaDaResolucao) */
+      if (e.fase === "resolvido") { try { const lr = aLinhaDaResolucao(e); if (lr) pushMsgs([{ autor: "sistema", texto: lr }]); } catch (er) { calou("a linha da resolução", er); } }
       if (e.fase === "escolha") {
         pousarOEncontro(e);
         try { criaturaAVistaRef.current = jornadaRef.current ? { nome: e.criatura, ameaca: e.ameaca, quantos: e.quantos, trecho: trechoDe() } : null; } catch (er) { calou("a criatura à vista no encontro", er); }
@@ -26672,7 +26700,7 @@ export default function Taverna() {
       const novo = avistar(ep, { d20, bonus: bonusDoEncontro(p), sorte: sorteDoTurno("encontro-investida") });
       if (!novo || novo === ep) return;
       if (!passivo && novo.percepcao && novo.percepcao.d20 != null) {
-        try { const per = periciaPorId("percepcao"); aBandeja(lancamento({ rotulo: (per && per.nome) || "Percepção", dados: [{ faces: 20, valor: novo.percepcao.d20 }], mod: novo.percepcao.bonus, alvo: novo.percepcao.cd, papel: "teste" })); } catch (er) { calou("o d20 do sinal na bandeja", er); }
+        try { aBandeja(oLancamentoDaResolucao(novo.percepcao)); } catch (er) { calou("o d20 do sinal na bandeja", er); }
       }
       seguirOEncontro(novo, p);
     } catch (e) { calou("ler o sinal na estrada", e); }
@@ -26687,7 +26715,7 @@ export default function Taverna() {
       if (!r) return;
       setEscolhaNoEncontro(null);
       if (r.teste && r.teste.d20 != null) {
-        try { const per = periciaPorId(r.teste.pericia); aBandeja(lancamento({ rotulo: (per && per.nome) || "Teste", dados: [{ faces: 20, valor: r.teste.d20 }], mod: r.teste.bonus, alvo: r.teste.cd, papel: "teste" })); } catch (er) { calou("o d20 da escolha na bandeja", er); }
+        try { aBandeja(oLancamentoDaResolucao(r.teste)); } catch (er) { calou("o d20 da escolha na bandeja", er); }
       }
       seguirOEncontro(r, p);
     } catch (e) { calou("a escolha no encontro", e); }
@@ -27064,7 +27092,7 @@ export default function Taverna() {
         pousarOEncontro(encontroDaEstrada);
         /* o trecho não diz o nome do que deixou o sinal: diz o sinal */
         if (encontroDaEstrada.fase === "sinal" && encontroDaEstrada.sinal) encV = { ...encV, detalhe: encontroDaEstrada.sinal.frase };
-        porNaPautaDoTurno(pautaDoEncontro(encontroDaEstrada));
+        porNaPautaDoTurno(oFatoDoEncontro(encontroDaEstrada));
       }
     } catch (e) { calou("o encontro da estrada", e); encontroDaEstrada = null; }
     /* ---------------- O TURNO DE ESTRADA (v9.56) ----------------
@@ -29187,6 +29215,19 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       if (e && !encontroPendenteRef.current) seguirOEncontro(e, fichaViva() || personagem);
     } catch (er) { calou("S7 · o confronto da quest", er); }
   }, [lugar, fase, carregando, combate, encontroPendente, entradaNaMesa]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* 03/12 (Pacote D): o mesmo confronto, aberto DENTRO do envio que chegou ao covil — o fato vai na pauta
+     dessa chamada (naMesmaNarracaoRef), e o efeito acima, quando correr, já o encontra pousado */
+  confrontoNaChegadaRef.current = () => {
+    if (fase !== "jogo" || combateRef.current || encontroPendenteRef.current || jornadaRef.current || masmorraRef.current) return;
+    const l = lugarRef.current;
+    const ondeK = l && l.nome ? `${l.nome}|${cidadeAtualRef.current || ""}` : "";
+    if (!ondeK) return;
+    if (confrontosRecusadosRef.current.onde !== ondeK) confrontosRecusadosRef.current = { onde: ondeK, chaves: [] };
+    const e = oConfrontoAqui(passosDasQuestsAgora(), ondeDoPasso(), { mundo: mundoDaBase(), recusados: confrontosRecusadosRef.current.chaves, alertas: confrontosAlertasRef.current });
+    if (!e) return;
+    naMesmaNarracaoRef.current = true;
+    try { seguirOEncontro(e, fichaViva() || personagem); } finally { naMesmaNarracaoRef.current = false; }
+  };
   /* CB: A LUTA QUE NASCE (por qualquer porta: o encontro, a frase, o Narrador,
      o load). Mora num efeito e não em `abrirCombate` de propósito: a porta é
      recortada e jogada byte a byte contra o App de antes (teste-motor-luta), e
@@ -29392,7 +29433,15 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
         const esc = c ? lista.find((x) => x.quest === c.quest && x.chave === c.chave) : null;
         if (esc) { abrirAEscolha(esc, { preEscolhida: c.opcao, frase: entrada.trim() }); setEntrada(""); return; }
       }
-      if (escolhaAberta) setEscolhaAberta(null);
+      /* 03/12 (Pacote D): a frase que não é nenhuma das cartas não fecha a escolha — a tela e a pauta dizem-no */
+      if (escolhaAberta) {
+        try {
+          const escA = lista.find((x) => x.quest === escolhaAberta.quest && x.chave === escolhaAberta.chave) || null;
+          const ec = escA ? aEscolhaQueContinua(escA.titulo) : null;
+          if (ec) { pushMsgs([{ autor: "sistema", texto: ec.linha }]); porNaPautaDoTurno({ naoPode: ec.naoPode }); }
+        } catch (e) { calou("a escolha que continua", e); }
+        setEscolhaAberta(null);
+      }
     } catch (e) { calou("BQ7 · a frase que é uma carta", e); }
     if (proporAFrase(entrada)) return;
     partirOTurno(entrada);

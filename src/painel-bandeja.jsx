@@ -51,7 +51,8 @@ import { tocarDado } from "./som-da-mesa.js";
    legenda), na forma do veredito — passou cheio, falhou vazado de traço
    interrompido, o 20 com a coroa de latão, o 1 vazado com a fissura. Até 4,
    o mais novo primeiro. */
-const FORMA_DO_HISTORICO = { sucesso: "passou", falha: "falhou", critico: "vinte", desastre: "um" };
+/* 03/12 (Pacote D): o «quase» (`fio`, NOME_DO_DESFECHO) passou — pagando — e é cheio como o passou */
+const FORMA_DO_HISTORICO = { sucesso: "passou", falha: "falhou", critico: "vinte", desastre: "um", fio: "passou" };
 function DadoDoHistorico({ l }) {
   const d = (Array.isArray(l.dados) ? l.dados : []).find((x) => x && !x.posto);
   if (!d) return null;
@@ -76,12 +77,13 @@ function FilaDoHistorico({ lista }) {
 const soarDado = () => { try { tocarDado(); } catch { /* um som que estoura cala-se */ } };
 
 /* o crítico não tem letra: a faísca desenha-se (FAISCA), a casa não pede glifo à fonte */
-const SELO = { sucesso: "✓", falha: "✕", critico: "", desastre: "!" };
-const TEM_SELO = { sucesso: true, falha: true, critico: true, desastre: true };
+/* 03/12 (Pacote D): o «quase» tem selo e cor próprios — passou, mas pagando: nem o ✓ limpo nem o ✕ */
+const SELO = { sucesso: "✓", falha: "✕", critico: "", desastre: "!", fio: "~" };
+const TEM_SELO = { sucesso: true, falha: true, critico: true, desastre: true, fio: true };
 const FAISCA = "M0 -1 L0.28 -0.28 L1 0 L0.28 0.28 L0 1 L-0.28 0.28 L-1 0 L-0.28 -0.28 Z";
-const corDoSelo = (d) => (d === "sucesso" ? T.ok : d === "critico" ? T.amber : T.danger);
+const corDoSelo = (d) => (d === "sucesso" ? T.ok : d === "critico" || d === "fio" ? T.amber : T.danger);
 /* a cor da palavra do desfecho (a Bandeja e o chamado dizem-na igual) */
-const corDoDesfecho = (d) => (d === "critico" ? T.amberSoft : d === "sucesso" ? T.ok : d === "falha" || d === "desastre" ? T.danger : T.inkMeio);
+const corDoDesfecho = (d) => (d === "critico" || d === "fio" ? T.amberSoft : d === "sucesso" ? T.ok : d === "falha" || d === "desastre" ? T.danger : T.inkMeio);
 /* a palavra do desfecho com o seu glifo: ✦ desenhado no crítico, o selo nos outros */
 function PalavraDoDesfecho({ desfecho, cor }) {
   const nome = NOME_DO_DESFECHO[desfecho] || "";
@@ -112,7 +114,7 @@ export function Corpo({ faces, legenda, tam, desfecho = "livre", rolando = false
    os raios do crítico e o selo do canto. */
 function Marca({ desfecho, tam, largura = tam }) {
   if (!TEM_SELO[desfecho]) return null;
-  const cor = desfecho === "critico" ? T.amber : desfecho === "sucesso" ? T.ok : T.danger;
+  const cor = desfecho === "critico" || desfecho === "fio" ? T.amber : desfecho === "sucesso" ? T.ok : T.danger;
   const forte = desfecho === "critico" || desfecho === "desastre";
   const cx = largura / 2, cy = tam / 2, rx = largura / 2 + 4, ry = tam / 2 + 4;
   return (

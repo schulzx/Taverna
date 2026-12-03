@@ -43,7 +43,7 @@
    ============================================================ */
 import { noLugarDoPasso } from "./a-quest-manda.js";
 import { chefePorNome } from "./mundo-base.js";
-import { QUEM_FALA, ESCOLHAS_DO_CONFRONTO, escolhasDoEncontro } from "./encontro-na-estrada.js";
+import { QUEM_FALA, ESCOLHAS_DO_CONFRONTO, escolhasDoEncontro, O_SEU_JEITO } from "./encontro-na-estrada.js";
 import { anotarTurno, RESOLVER_NOME } from "./livro-de-factos.js";
 import { aEscolhaDoAtaque, aEscolhaDeAtacar, osAdversariosDoEncontro, aLinhaDoAtaque, oAlvoDaLeitura } from "./a-luta-e-a-cena.js";
 import { aFraseEmpunha, aFraseApontaPara, aFraseNomeia, semOArmamento } from "./o-que-o-heroi-empunha.js";
@@ -149,7 +149,9 @@ export function oLivroDoEncontro(livro, estado, opcoes) {
     const e = obj(estado);
     const q = e && obj(e.quest);
     const d = e && obj(e.desfecho);
-    if (!q || !d || e.fase !== "resolvido" || !ESCOLHAS_DO_CONFRONTO.escolhas[e.escolha]) return livro;
+    /* 03/12 (Pacote D do lote da 21.ª): e a jogada própria («Do seu jeito», O_SEU_JEITO de
+       encontro-na-estrada.js) — o sucesso dela é o mesmo fato que a etapa de confronto exige */
+    if (!q || !d || e.fase !== "resolvido" || !(ESCOLHAS_DO_CONFRONTO.escolhas[e.escolha] || (e.escolha === O_SEU_JEITO.id && e.seuJeito))) return livro;
     if (O_CONFRONTO_DA_QUEST.naoEscreve.includes(d.id)) return livro;
     if (O_CONFRONTO_DA_QUEST.lutaNaoEscreve && d.luta) return livro;
     /* o servo que ainda não entrou no registo não tem id: escreve-se pelo id

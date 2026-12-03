@@ -41,9 +41,13 @@
    recebeu.
    ============================================================ */
 import { investidaDaEstrada, perigoDaCriatura, INVESTIDA_DA_ESTRADA } from "./encontros.js";
-import { resolucaoAutomatica } from "./pericias.js";
+import { resolucaoAutomatica, PERICIAS, periciaPorId } from "./pericias.js";
+import { DIFICULDADES, degrauDaDC } from "./desafios.js";
+import { NOME_DO_DESFECHO } from "./motor/a-bandeja.js";
 import { O_MESTRE_PEDE, aChaveDoPedido } from "./motor/o-mestre-pede.js";
 import { sorteDaCasa } from "./semente.js";
+
+const PERICIAS_DO_JOGO = PERICIAS.map((p) => p.id);
 
 /* ---------------- 1. O SINAL ----------------
    Por nome da ficha (o cenário padrão), e pela ameaça para o que a tabela
@@ -135,30 +139,111 @@ export const ESCOLHAS_DO_CONFRONTO = {
 };
 const tabelaDe = (estado) => (estado && estado.tabela === "confronto" ? ESCOLHAS_DO_CONFRONTO : ESCOLHAS_DO_ENCONTRO);
 
+/* O SEU JEITO (03/12, Pacote D do lote da 21.ª): o cartão diz «ou escreva o
+   que você faz — o campo continua aberto», e a 21.ª sessão viu a frase mais
+   dentro do tema (estender a mão com pão, como a criança faz) receber
+   «primeiro, o que você faz?» de volta. A frase que age sobre quem está do
+   outro lado e não é nenhuma escolha do cartão vira uma escolha a mais, «Do
+   seu jeito», com o veredito antes do clique — o mesmo cartão, a mesma
+   linha, o mesmo botão. A decisão de quando uma frase vira esta escolha é de
+   motor/a-resolucao-a-vista.js (oSeuJeitoDaFrase); aqui mora a regra:
+     · a perícia: a que o catálogo do desafio leu na frase, ou a da família
+       do ouvido (`porFamilia`);
+     · a dificuldade: a da escolha mais perto da família (`perto`), pela
+       ameaça, como as outras, e um degrau de DIFICULDADES acima (`degraus`);
+     · o sucesso vale o melhor desfecho sem luta (`doSeuJeito`); a falha, a
+       da escolha mais perto (no confronto, todo dado falhado é luta). */
+export const O_SEU_JEITO = Object.freeze({
+  id: "doSeuJeito",
+  rotulo: "Do seu jeito",
+  porFamilia: Object.freeze({ falar: "persuasao", convencer: "persuasao", trocar: "persuasao", agir: "atletismo", usar: "atletismo", mover: "furtividade" }),
+  perto: Object.freeze({
+    confronto: Object.freeze({ falar: "negociar", convencer: "negociar", trocar: "negociar", agir: "capturar", usar: "capturar", mover: "espreitar" }),
+    estrada: Object.freeze({ falar: "negociar", convencer: "negociar", trocar: "negociar", agir: "evitar", usar: "evitar", mover: "esconder" }),
+  }),
+  degraus: 1,
+  /* a maneira (a frase do jogador) cabe na linha de ferro da pauta */
+  tetoDaManeira: 90,
+  porque: "a 21.ª sessão: o cartão prometia o campo aberto, e a frase escrita voltava às escolhas dele",
+});
+/* a escolha da tabela, ou a do seu jeito quando o estado a traz */
+function escolhaDe(estado, id) {
+  if (id === O_SEU_JEITO.id) {
+    const s = estado && obj(estado.seuJeito) ? estado.seuJeito : null;
+    if (!s) return null;
+    const perto = tabelaDe(estado).escolhas[s.perto] || null;
+    return { rotulo: O_SEU_JEITO.rotulo, pericia: s.pericia, cd: "fixa", cdFixa: s.cd, custo: {}, sucesso: O_SEU_JEITO.id, falha: (perto && perto.falha) || "descoberto" };
+  }
+  const T = tabelaDe(estado).escolhas;
+  return Object.prototype.hasOwnProperty.call(T, id) ? T[id] : null;
+}
+/* um degrau de DIFICULDADES acima do degrau em que `cd` cai */
+function umDegrauAcima(cd, n) {
+  let i = DIFICULDADES.indexOf(degrauDaDC(cd));
+  for (let k = 0; k < n; k++) i = Math.min(DIFICULDADES.length - 1, i + 1);
+  return Math.max(cd + 1, DIFICULDADES[i].dc);
+}
+/* comOSeuJeito(estado, { frase, familia, pericia }) → o estado com a escolha
+   a mais, ou null (fora da escolha, família sem tabela, frase vazia). Campo
+   novo e aditivo (`seuJeito`): vai ao save dentro do encontro pendente, e a
+   versão antiga ignora-o. */
+export function comOSeuJeito(estado, o) {
+  if (!obj(estado) || estado.fase !== "escolha") return null;
+  const op = obj(o) ? o : {};
+  const frase = limpo(op.frase).replace(/\s+/g, " ");
+  const familia = limpo(op.familia);
+  const tab = estado.tabela === "confronto" ? "confronto" : "estrada";
+  const pertoId = O_SEU_JEITO.perto[tab][familia];
+  if (!frase || !pertoId) return null;
+  const pericia = PERICIAS_DO_JOGO.includes(limpo(op.pericia)) ? limpo(op.pericia) : O_SEU_JEITO.porFamilia[familia];
+  const P = tabelaDe(estado).escolhas[pertoId];
+  const ameaca = ameacaDe(estado.ameaca);
+  let cd = P.cd === "passiva" ? PERCEPCAO_PASSIVA[ameaca] + (P.maisCd || 0) : P.cd[ameaca];
+  if (estado.quemViu !== "heroi" && P.seViram) cd += P.seViram;
+  const maneira = frase.length > O_SEU_JEITO.tetoDaManeira ? frase.slice(0, O_SEU_JEITO.tetoDaManeira - 1).trimEnd() + "…" : frase;
+  return { ...estado, seuJeito: { frase: maneira, familia, perto: pertoId, pericia, cd: umDegrauAcima(cd, O_SEU_JEITO.degraus) } };
+}
+
 /* ---------------- 3. O DESFECHO ----------------
    `situacao`: a chave de `ABERTURA_DA_LUTA.situacoes` (grid.js) — a
    distância a que a luta abre. `iniciativa`: o lado que tem a surpresa
    (`heroi`: a emboscada a favor; `inimigos`: contra; null: ninguém), que
    ganha `bonusDeIniciativa` na primeira ordem. `frase`: o facto que vai à
    pauta. */
+/* 03/12 (Pacote D do lote da 21.ª, «a resolução à vista»): cada desfecho
+   diz também o que a TELA diz (`tela`, a linha do sistema depois do dado,
+   em PT-BR e na segunda pessoa), o que o FATO afirma (`mostra`: «criatura»,
+   a criatura em cena neste instante; «fala», alguém fala; «luta», a luta
+   abre) e o VETO que o acompanha na pauta (`veto`, uma chave de
+   PAUTA_DO_ENCONTRO.vetos). A 21.ª sessão viu «Falar · 50%» resolvido em
+   «negociou» chegar ao Narrador com o veto «fazer a criatura voltar a
+   aparecer neste trecho» — o veto de quem a deixou para trás, aplicado a
+   quem está frente a frente com ela —, e a criatura nunca entrou em cena. O
+   veto mora no desfecho; a suíte prova que nenhum veto proíbe o que o fato
+   afirma (testes/teste-a-resolucao-a-vista.mjs). */
 export const DESFECHOS_DO_ENCONTRO = {
   desfechos: {
-    contornou: { luta: false, frase: "contornei por fora da estrada, sem ser visto" },
-    passou: { luta: false, frase: "escondi-me até o caminho ficar livre" },
-    pagou: { luta: false, frase: "paguei a passagem, e deixaram-me seguir" },
-    fugiu: { luta: false, recuo: true, frase: "voltei para trás antes de ser alcançado" },
-    descoberto: { luta: true, situacao: "encontro", iniciativa: "inimigos", frase: "fui visto, e a luta vem direita a mim" },
-    palavraQuebrada: { luta: true, situacao: "declarada", iniciativa: null, frase: "a conversa acabou em aço, cara a cara" },
-    emboscadaAFavor: { luta: true, situacao: "emboscada", iniciativa: "heroi", frase: "cheguei-me sem ser visto, e o primeiro golpe é meu" },
-    emboscadaContra: { luta: true, situacao: "emboscada", iniciativa: "inimigos", frase: "não vi a tempo, e a investida já vem" },
-    alcancado: { luta: true, situacao: "emboscada", iniciativa: "inimigos", frase: "fui alcançado na fuga" },
-    frenteAFrente: { luta: true, situacao: "encontro", iniciativa: null, frase: "fui ao encontro, de frente" },
+    contornou: { luta: false, frase: "contornei por fora da estrada, sem ser visto", tela: "você contorna por fora da estrada, sem ser visto", mostra: [], veto: "volta" },
+    passou: { luta: false, frase: "escondi-me até o caminho ficar livre", tela: "você se esconde até o caminho ficar livre", mostra: [], veto: "volta" },
+    pagou: { luta: false, frase: "paguei a passagem, e deixaram-me seguir", tela: "você paga a passagem, e deixam você seguir", mostra: ["criatura", "fala"], veto: "pago" },
+    fugiu: { luta: false, recuo: true, frase: "voltei para trás antes de ser alcançado", tela: "você volta atrás antes de ser alcançado", mostra: [], veto: "volta" },
+    descoberto: { luta: true, situacao: "encontro", iniciativa: "inimigos", frase: "fui visto, e a luta vem direita a mim", tela: "você é visto, e a luta vem direto a você", mostra: ["criatura", "luta"], veto: "golpes" },
+    palavraQuebrada: { luta: true, situacao: "declarada", iniciativa: null, frase: "a conversa acabou em aço, cara a cara", tela: "a conversa acaba em aço, cara a cara", mostra: ["criatura", "fala", "luta"], veto: "golpes" },
+    emboscadaAFavor: { luta: true, situacao: "emboscada", iniciativa: "heroi", frase: "cheguei-me sem ser visto, e o primeiro golpe é meu", tela: "você chega sem ser visto, e o primeiro golpe é seu", mostra: ["criatura", "luta"], veto: "golpes" },
+    emboscadaContra: { luta: true, situacao: "emboscada", iniciativa: "inimigos", frase: "não vi a tempo, e a investida já vem", tela: "você não vê a tempo, e a investida já vem", mostra: ["criatura", "luta"], veto: "golpes" },
+    alcancado: { luta: true, situacao: "emboscada", iniciativa: "inimigos", frase: "fui alcançado na fuga", tela: "você é alcançado na fuga", mostra: ["criatura", "luta"], veto: "golpes" },
+    frenteAFrente: { luta: true, situacao: "encontro", iniciativa: null, frase: "fui ao encontro, de frente", tela: "você vai ao encontro, de frente", mostra: ["criatura", "luta"], veto: "golpes" },
     /* S7: os do confronto da quest (ESCOLHAS_DO_CONFRONTO) */
-    espreitou: { luta: false, frase: "cheguei perto sem ser visto e vi com meus próprios olhos o que procurava" },
-    negociou: { luta: false, frase: "conversamos frente a frente, e ninguém puxou o aço" },
-    capturou: { luta: false, frase: "a corda prendeu, e está à minha mercê" },
-    capturaFalhada: { luta: true, situacao: "encontro", iniciativa: "inimigos", frase: "a corda falhou, e veio direto para cima de mim" },
-    recuou: { luta: false, frase: "recuei antes de ser visto" },
+    espreitou: { luta: false, frase: "cheguei perto sem ser visto e vi com meus próprios olhos o que procurava", tela: "você chega perto sem ser visto e vê com os próprios olhos o que procurava", mostra: ["criatura"], veto: "naoViuMais" },
+    negociou: { luta: false, frase: "conversamos frente a frente, e ninguém puxou o aço", tela: "vocês conversam frente a frente, e ninguém puxa o aço", mostra: ["criatura", "fala"], veto: "semAco" },
+    capturou: { luta: false, frase: "a corda prendeu, e está à minha mercê", tela: "a corda prende, e está à sua mercê", mostra: ["criatura"], veto: "preso" },
+    capturaFalhada: { luta: true, situacao: "encontro", iniciativa: "inimigos", frase: "a corda falhou, e veio direto para cima de mim", tela: "a corda falha, e vem direto para cima de você", mostra: ["criatura", "luta"], veto: "golpes" },
+    recuou: { luta: false, frase: "recuei antes de ser visto", tela: "você recua antes de ser visto", mostra: [], veto: "volta" },
+    /* 03/12 (Pacote D): a jogada própria — a frase do jogador com o cartão
+       aberto, que não era nenhuma escolha dele (O_SEU_JEITO, abaixo). O
+       sucesso vale o melhor desfecho sem luta; a falha é a da escolha mais
+       perto. `{maneira}`: a frase do jogador, como a maneira */
+    doSeuJeito: { luta: false, frase: "fiz do meu jeito ({maneira}), e deu certo: ninguém puxou o aço", tela: "do seu jeito, deu certo — ninguém puxa o aço", mostra: ["criatura"], veto: "deuCerto" },
   },
   bonusDeIniciativa: 5,
   porque: "a luta da estrada abre pelo que se decidiu antes dela: quem viu primeiro, quem escolheu, quem falhou",
@@ -274,7 +359,7 @@ function desfechoDe(id, estado, custo = null) {
 /* O veredito de uma escolha, antes do toque: a perícia, a CD, a chance, o
    custo e o que acontece de cada lado. */
 function vereditoDe(id, estado, c) {
-  const E = tabelaDe(estado).escolhas[id];
+  const E = escolhaDe(estado, id);
   const naoViram = estado.quemViu === "heroi";
   const ameaca = ameacaDe(estado.ameaca);
   let disponivel = true, porqueNao = null;
@@ -287,7 +372,7 @@ function vereditoDe(id, estado, c) {
   const semDado = !E.pericia || (E.semDadoSe || []).some((k) => (k === "naoViram" && naoViram) || (k === "fugaAberta" && estado.fugaAberta));
   let cd = null, bonus = 0, ch = { chance: 1, automatico: "sucesso" };
   if (!semDado) {
-    cd = E.cd === "passiva" ? PERCEPCAO_PASSIVA[ameaca] + (E.maisCd || 0) : E.cd[ameaca];
+    cd = E.cd === "fixa" ? E.cdFixa : E.cd === "passiva" ? PERCEPCAO_PASSIVA[ameaca] + (E.maisCd || 0) : E.cd[ameaca];
     if (!naoViram && E.seViram) cd += E.seViram;
     bonus = bonusDe(c.bonus, E.pericia);
     ch = chanceDe(bonus, cd);
@@ -308,14 +393,15 @@ function vereditoDe(id, estado, c) {
 export function escolhasDoEncontro(estado, ctx) {
   if (!obj(estado) || estado.fase !== "escolha") return [];
   const c = obj(ctx) ? ctx : {};
-  return tabelaDe(estado).ordem.map((id) => vereditoDe(id, estado, c));
+  const ids = [...tabelaDe(estado).ordem, ...(escolhaDe(estado, O_SEU_JEITO.id) ? [O_SEU_JEITO.id] : [])];
+  return ids.map((id) => vereditoDe(id, estado, c));
 }
 
 /* O toque. `o`: { d20 | sorte, bonus, moedas }. Devolve o estado
    resolvido, com o teste e o desfecho; `null` para a escolha que não
    existe ou não está disponível (quem chama fica com o estado que tinha). */
 export function resolverEscolha(estado, id, o) {
-  if (!obj(estado) || estado.fase !== "escolha" || !Object.prototype.hasOwnProperty.call(tabelaDe(estado).escolhas, id)) return null;
+  if (!obj(estado) || estado.fase !== "escolha" || !escolhaDe(estado, id)) return null;
   const op = obj(o) ? o : {};
   const v = vereditoDe(id, estado, op);
   if (!v.disponivel) return null;
@@ -332,8 +418,32 @@ export const PAUTA_DO_ENCONTRO = {
   escolha: { acabou: "{quem} na estrada, à frente ({ameaca}); {viu}. A escolha é minha.", naoPode: "abrir luta, fazer {criatura} atacar ou escolher por mim: a escolha é do jogador" },
   /* S7: o confronto da quest — no covil, não na estrada */
   confronto: { acabou: "{quem}, aqui, à minha frente ({ameaca}); {viu}. A escolha é minha.", naoPode: "abrir luta, fazer {criatura} atacar ou fugir, ou escolher por mim: a escolha é do jogador" },
-  luta: { acabou: "{quem}: {frase}. Narre esse instante em uma ou duas frases; a luta abre depois.", naoPode: "resolver golpes, dano ou quem cai: o dado decide na mesa" },
-  semLuta: { acabou: "{quem}: {frase}.", naoPode: "fazer {criatura} voltar a aparecer neste trecho" },
+  luta: { acabou: "{quem}: {frase}{teste}. Narre esse instante em uma ou duas frases; a luta abre depois.", naoPode: "resolver golpes, dano ou quem cai: o dado decide na mesa" },
+  semLuta: { acabou: "{quem}: {frase}{teste}.", naoPode: "fazer {criatura} voltar a aparecer neste trecho" },
+  /* 03/12 (Pacote D): o desfecho sem luta em que a criatura FICA em cena (a
+     conversa, o espreitar, a captura, a passagem paga, o seu jeito): o fato
+     diz que ela está à vista e pede o instante — a 21.ª sessão narrou um
+     figurante a entregar um folheto no lugar do clímax */
+  emCena: { acabou: "{quem}, em cena: {frase}{teste}. Narre esse instante, com {criatura} à vista." },
+  /* o resultado do dado, dentro do fato: a perícia, a conta e o grau, com as
+     palavras da bandeja (NOME_DO_DESFECHO) — um grau, dito igual nos dois lugares */
+  teste: " ({pericia} {total} contra {cd}: {grau})",
+  /* 03/12 (Pacote D): O VETO MORA NO DESFECHO (DESFECHOS_DO_ENCONTRO.veto).
+     `proibe` diz, no vocabulário de `mostra` («criatura», «fala», «luta») e
+     no de cada um, o que o veto tira da cena; a suíte prova, par a par, que
+     nenhum veto proíbe o que o fato do mesmo turno afirma */
+  vetos: {
+    volta: { texto: "fazer {criatura} voltar a aparecer neste trecho", proibe: ["criatura"] },
+    golpes: { texto: "resolver golpes, dano ou quem cai: o dado decide na mesa", proibe: ["golpe"] },
+    pago: { texto: "fazer {criatura} cobrar de novo, vir atrás de mim ou atacar: a passagem está paga", proibe: ["luta", "perseguir"] },
+    naoViuMais: { texto: "fazer {criatura} notar-me, falar comigo ou vir até mim: não me viu", proibe: ["fala", "notar"] },
+    semAco: { texto: "abrir luta ou fazer alguém puxar o aço: a conversa acabou sem luta", proibe: ["luta"] },
+    preso: { texto: "fazer {criatura} soltar-se, fugir ou atacar: está presa", proibe: ["luta", "solta"] },
+    deuCerto: { texto: "abrir luta ou desfazer o que fiz: deu certo, do meu jeito", proibe: ["luta"] },
+  },
+  /* o que cada tempo afirma e o que os vetos dele tiram (a mesma régua) */
+  proibe: { sinal: ["nome", "luta"], escolha: ["luta"], confronto: ["luta"], naoViu: ["fala", "notar"], quemLuta: ["outro"] },
+  mostra: { sinal: [], escolha: ["criatura"], confronto: ["criatura"] },
   viu: { heroi: "ainda não me viu", eles: "já me viu" },
   ameaca: { aEvitar: "uma ameaça a evitar", lendario: "uma lenda", outra: "à vista" },
   /* C2b (29/11, a décima oitava sessão): na estrada, o cultista que «ainda não
@@ -360,25 +470,85 @@ function quemLutaDe(estado, quem) {
 }
 const encher = (tpl, v) => String(tpl).replace(/\{(\w+)\}/g, (m, k) => (v[k] == null ? m : String(v[k])));
 
+/* o resultado do dado, dito como a bandeja o diz (o grau é o do sistema: passou ou falhou) */
+function oTesteNaPauta(estado) {
+  const te = obj(estado.teste) ? estado.teste : null;
+  if (!te || te.automatico || !Number.isFinite(Number(te.total)) || !Number.isFinite(Number(te.cd))) return "";
+  const per = periciaPorId(te.pericia);
+  return encher(PAUTA_DO_ENCONTRO.teste, { pericia: (per && per.nome) || te.pericia || "", total: te.total, cd: te.cd, grau: NOME_DO_DESFECHO[te.passou ? "sucesso" : "falha"] });
+}
+/* o desfecho da tabela (o veto, o que mostra, a linha da tela) */
+const desfechoDaTabela = (estado) => (obj(estado) && obj(estado.desfecho) && DESFECHOS_DO_ENCONTRO.desfechos[estado.desfecho.id]) || null;
+
 export function pautaDoEncontro(estado) {
   if (!obj(estado) || !estado.fase) return { acabou: [], naoPode: [] };
   const P = PAUTA_DO_ENCONTRO;
   const quem = estado.quantos > 1 ? `${estado.quantos}× ${estado.criatura}` : estado.criatura;
+  const sj = obj(estado.seuJeito) ? estado.seuJeito : null;
   const v = {
     sinal: estado.sinal ? estado.sinal.frase : "",
     quem, criatura: estado.criatura,
     ameaca: estado.aEvitar ? P.ameaca.aEvitar : estado.lendario ? P.ameaca.lendario : P.ameaca.outra,
     viu: P.viu[estado.quemViu] || P.viu.eles,
-    frase: estado.desfecho ? estado.desfecho.frase : "",
+    frase: estado.desfecho ? encher(estado.desfecho.frase, { maneira: sj ? `«${sj.frase}»` : "" }) : "",
+    teste: estado.fase === "resolvido" ? oTesteNaPauta(estado) : "",
   };
   const luta = !!(estado.desfecho && estado.desfecho.luta);
-  const t = estado.fase === "sinal" ? P.sinal : estado.fase === "escolha" ? (estado.tabela === "confronto" ? P.confronto : P.escolha) : luta ? P.luta : P.semLuta;
+  const D = desfechoDaTabela(estado);
+  const emCena = !luta && !!D && (D.mostra || []).includes("criatura");
+  const t = estado.fase === "sinal" ? P.sinal : estado.fase === "escolha" ? (estado.tabela === "confronto" ? P.confronto : P.escolha) : luta ? P.luta : emCena ? P.emCena : P.semLuta;
   if (estado.fase === "resolvido" && !estado.desfecho) return { acabou: [], naoPode: [] };
   /* C2b: na luta, o nome é o da mesa (no confronto, a criatura era o rótulo
      — «o que desce ao anoitecer» —, e o Narrador vestia-o com quem a cena tinha) */
   if (estado.fase === "resolvido" && luta) v.quem = quemLutaDe(estado, quem);
-  const naoPode = [encher(t.naoPode, v)];
+  /* 03/12 (Pacote D): resolvido, o veto é o do desfecho (DESFECHOS_DO_ENCONTRO.veto) */
+  const vetoR = estado.fase === "resolvido" && D && P.vetos[D.veto] ? P.vetos[D.veto].texto : null;
+  const naoPode = [encher(vetoR || t.naoPode, v)];
   if (estado.fase === "escolha" && estado.quemViu === "heroi") naoPode.push(encher(P.naoViu, v));
   if (estado.fase === "resolvido" && luta) naoPode.push(encher(P.quemLuta, { quemLuta: v.quem }));
   return { acabou: [encher(t.acabou, v)], naoPode };
+}
+
+/* O FATO DO ENCONTRO, DE FERRO (03/12, Pacote D do lote da 21.ª). A pauta do
+   encontro dizia o que o sistema resolveu em ACABOU DE — prio 3, a secção que
+   o teto corta primeiro numa cena cheia. Na 21.ª sessão o envelope dizia «o
+   sistema resolveu o que a pauta diz em ACABOU DE» e a pauta chegou sem essa
+   linha: o Narrador ficou sem o fato. A cura é a da troca (a-mao-do-turno.js):
+   a mesma linha vai à secção `resolucao` (pauta.js, SECOES: rótulo ACABOU DE,
+   a 1.ª linha de ferro), pelo canal de um turno. Os vetos ficam no NÃO PODE. */
+export function oFatoDoEncontro(estado) {
+  const p = pautaDoEncontro(estado);
+  return { resolucao: p.acabou.map(cortarDeFerro), naoPode: p.naoPode };
+}
+/* a linha de ferro cabe em ~190 caracteres, como as da mão e do balanço */
+export const TETO_DA_LINHA_DE_FERRO = 190;
+const cortarDeFerro = (l) => (l.length > TETO_DA_LINHA_DE_FERRO ? l.slice(0, TETO_DA_LINHA_DE_FERRO - 1).trimEnd() + "…" : l);
+
+/* A LINHA DA TELA (03/12, Pacote D): o que o sistema resolveu, dito ao jogador
+   depois do clique. A 21.ª sessão viu «Emboscar · 60%» abrir a luta sem o
+   resultado da emboscada em lugar nenhum, e «Falar · 50%» resolver-se sem uma
+   palavra. Com dado: o que se tentou, a conta, o número a bater e o grau (as
+   palavras da bandeja); sem dado, o que se escolheu. E sempre o que aconteceu
+   (`tela` do desfecho). Fora do resolvido, "". */
+export const LINHA_DA_RESOLUCAO = Object.freeze({
+  comDado: "🎲 {rotulo} · {pericia} {conta} · precisa de {cd} — {grau}: {tela}.",
+  semDado: "{rotulo}: {tela}.",
+  sinal: "O sinal na estrada",
+});
+export function aLinhaDaResolucao(estado) {
+  if (!obj(estado) || estado.fase !== "resolvido" || !obj(estado.desfecho)) return "";
+  const D = desfechoDaTabela(estado);
+  const tela = (D && D.tela) || "";
+  if (!tela) return "";
+  const E = estado.escolha ? escolhaDe(estado, estado.escolha) : null;
+  const te = obj(estado.teste) ? estado.teste : obj(estado.percepcao) && !estado.escolha ? estado.percepcao : null;
+  const rotulo = E ? E.rotulo : LINHA_DA_RESOLUCAO.sinal;
+  const L = LINHA_DA_RESOLUCAO;
+  if (te && !te.automatico && Number.isFinite(Number(te.d20)) && Number.isFinite(Number(te.cd))) {
+    const per = periciaPorId(te.pericia);
+    const b = Math.round(Number(te.bonus) || 0);
+    const conta = b ? `${te.d20} ${b > 0 ? "+" : "−"} ${Math.abs(b)} = ${te.d20 + b}` : `${te.d20}`;
+    return encher(L.comDado, { rotulo, pericia: (per && per.nome) || te.pericia || "", conta, cd: te.cd, grau: NOME_DO_DESFECHO[te.passou ? "sucesso" : "falha"], tela });
+  }
+  return encher(L.semDado, { rotulo, tela });
 }

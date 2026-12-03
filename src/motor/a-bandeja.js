@@ -231,7 +231,28 @@ export function asLinhasDoLancamento(l) {
   return { pericia: l.rotulo ? String(l.rotulo) : "", conta: `${conta}${alem}`, alvo };
 }
 
-/* O nome do desfecho, como a mesa o diz. */
+/* O nome do desfecho, como a mesa o diz.
+   03/12 (Pacote D do lote da 21.ª): e o `fio` — o «quase» da margem (falhar por 1
+   ou 2, que o motor dá por conseguido pagando: FAIXAS_DA_MARGEM, desafios.js). A
+   bandeja dizia «12 · precisa de 13 — ✓ passou» enquanto a linha do sistema dizia
+   «por um fio — e paga»: dois graus para um resultado. O nome é a voz da faixa,
+   palavra por palavra (a suíte confere). */
 export const NOME_DO_DESFECHO = Object.freeze({
-  critico: "crítico", desastre: "desastre", sucesso: "passou", falha: "falhou", livre: "",
+  critico: "crítico", desastre: "desastre", sucesso: "passou", falha: "falhou", livre: "", fio: "por um fio — e paga",
 });
+
+/* O VEREDITO QUE O SISTEMA JÁ DEU (03/12, Pacote D). A bandeja calcula o
+   desfecho pela conta (o 20 e o 1 naturais mandam), e há regras da casa que
+   decidem de outro modo: o encontro na estrada conta só d20 + bônus contra a
+   CD (um 1 natural que bate a CD passa), e o «quase» da margem passa pagando.
+   Quando o sistema já decidiu, a bandeja diz o que ele decidiu: `passou`
+   (o veredito) e `fio` (passou por um fio, pagando). O crítico e o desastre
+   ficam quando concordam com o veredito. Lixo devolve o que veio. */
+export function comOVeredito(l, { passou = null, fio = false } = {}) {
+  if (!l || typeof l !== "object" || typeof passou !== "boolean") return l || null;
+  let d = l.desfecho;
+  if (passou && fio) d = "fio";
+  else if (passou && (d === "falha" || d === "desastre" || d === "livre")) d = "sucesso";
+  else if (!passou && (d === "sucesso" || d === "critico" || d === "livre")) d = "falha";
+  return d === l.desfecho ? l : Object.freeze({ ...l, desfecho: d });
+}

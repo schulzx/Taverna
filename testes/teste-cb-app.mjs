@@ -72,7 +72,11 @@ sec("3. a narração antes da mesa");
 {
   const n = corpo("narrarOEncontro");
   t("a chamada própria do Mestre (QUEM_RESPONDE.encontro)", n.includes('quemResponde("encontro").chamadas') && n.includes("enviar("));
-  t("com a pauta do encontro (ACABOU DE e NÃO PODE), nunca bloco estático", n.includes("porNaPautaDoTurno(pautaDoEncontro(e));"));
+  /* MOVIDA (03/12, Pacote D do lote da 21.ª), e o motivo: a linha do que o sistema resolveu ia em ACABOU DE
+     (prio 3) e o teto cortava-a numa cena cheia — a 21.ª sessão viu o clímax sumir assim. Agora vai de ferro
+     (oFatoDoEncontro: a secção `resolucao`, rótulo ACABOU DE). A intenção é a mesma: o canal de um turno,
+     nunca bloco estático. */
+  t("com a pauta do encontro (ACABOU DE de ferro e NÃO PODE), nunca bloco estático", n.includes("porNaPautaDoTurno(oFatoDoEncontro(e));"));
   const p = corpo("porNaPautaDoTurno");
   /* MOVIDA no CB lote 2 (10/11): o canal era o do crime, emprestado; passou
      ao seu (`pautaDeUmTurno`, REFS_DA_PAUTA), e a junção é a do motor
@@ -110,7 +114,10 @@ sec("4. as três fases do encontro");
   t("o caixilho do sinal pousa por cima do pedido", APP.includes('encontroPendente.fase === "sinal" && encontroPendente.sinal') && APP.includes("<SinalNaFolha sinal={encontroPendente.sinal} />"));
   t("a escolha: o cartão das seis, com o veredito de cada uma", APP.includes("escolhasDoEncontro(encontroPendente, { bonus: bonusDoEncontro(p), moedas: p.moedas || 0 })") && APP.includes("<CartaoDoEncontro estado={encontroPendente} escolhas={escolhas}"));
   t("o cartão só depois de o Mestre falar", APP.includes('encontroPendente.fase === "escolha" && !carregando && !entradaNaMesa'));
-  t("o toque resolve pela regra (resolverEscolha), com o d20 na bandeja", corpo("escolherNoEncontro").includes('resolverEscolha(ep, id, { d20: dadoDoEncontro("encontro-escolha")') && corpo("escolherNoEncontro").includes("aBandeja(lancamento("));
+  /* MOVIDA (03/12, Pacote D do lote da 21.ª), e o motivo: o d20 pousa com o grau que o SISTEMA decidiu
+     (oLancamentoDaResolucao → comOVeredito): o encontro conta d20 + bônus contra a CD, e a bandeja contava o
+     1 e o 20 naturais — dois graus para um resultado. A intenção é a mesma: o d20 do toque vai à bandeja. */
+  t("o toque resolve pela regra (resolverEscolha), com o d20 na bandeja", corpo("escolherNoEncontro").includes('resolverEscolha(ep, id, { d20: dadoDoEncontro("encontro-escolha")') && corpo("escolherNoEncontro").includes("aBandeja(oLancamentoDaResolucao(r.teste))"));
   const s = corpo("seguirOEncontro");
   t("o resolvido sem luta cobra o preço, recua se é o caso, e retoma a jornada", s.includes("avancarMinutos(horas * 60)") && s.includes("recuarViagem(j, horas * 60)") && s.includes("retomarViagem(j)") && s.includes("moedas: (pv.moedas || 0) - moedas"));
   t("e a criatura fica à vista", s.includes("criaturaAVistaRef.current = jornadaRef.current ? { nome: e.criatura"));

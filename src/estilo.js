@@ -2202,8 +2202,13 @@ export const ENCRUZILHADA = {
   /* as palavras da cabeça, da carta e do rodapé (318:900 · 317:11) */
   textos: {
     cabeca: "Uma escolha", ganhas: "Você ganha", custa: "Custa", escolhida: "Sua escolha",
-    virada: { titulo: "Há outras maneiras.", linha: "Faça do seu jeito: escreva o que você faz." },
-    rodape: { mesa: "Ou escreva o que você faz — o campo continua aberto, e a sua frase pode ser uma destas cartas.", telefone: "Ou escreva o que você faz no campo, aqui embaixo." },
+    /* 03/12 (Pacote D do lote da 21.ª): a carta virada prometia «Há outras maneiras. Faça do seu
+       jeito», e a frase que não era nenhuma das cartas não fechava a escolha (a 21.ª sessão, B-T7).
+       Uma terceira via exige gravar na escolha da quest uma opção que a ficha não tem — mudar o
+       campo de save que já existe (o registo da quest), e isso é da pessoa. Até lá, a carta diz o
+       que o sistema cumpre: a frase escolhe UMA destas cartas, e o botão confirma. */
+    virada: { titulo: "Diga com as suas palavras.", linha: "Escreva qual destas você escolhe: a sua frase marca a carta, e o botão confirma." },
+    rodape: { mesa: "Ou escreva qual delas você escolhe — a sua frase marca a carta, e o botão confirma.", telefone: "Ou escreva no campo, aqui embaixo, qual delas você escolhe." },
   },
 };
 export const GRAVIDADE_DA_ESCOLHA = {

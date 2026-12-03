@@ -432,11 +432,12 @@ const medir = ({ luta }) => {
        tiraria o primeiro; com a prio da tabela, não tira. */
     try {
       let cheia = {};
-      for (const x of SECOES) if (!["desfecho", "vetoDoDesfecho"].includes(x.id)) for (let k = 0; k < 6; k++) cheia = porNaPauta(cheia, x.id, `${x.id}-${k} ` + "z".repeat(90));
+      /* MOVIDA (03/12, Pacote D do lote da 21.ª), e o motivo: a secção `resolucao` (o fato de ferro do encontro) é de um turno e de uma linha só; seis linhas de ferro dela são uma pauta que nunca existe, e comiam o lugar do veto nos dois lados do contrafactual. A prova do lugar dela numa pauta cheia é teste-a-resolucao-a-vista.mjs §1. A intenção fica: à frente dos vetos, a planta tiraria o primeiro; com a prio da tabela, não tira. */
+      for (const x of SECOES) if (!["desfecho", "vetoDoDesfecho", "resolucao"].includes(x.id)) for (let k = 0; k < 6; k++) cheia = porNaPauta(cheia, x.id, `${x.id}-${k} ` + "z".repeat(90));
       if (!textoDaPauta(cheia).includes("naoPode-0")) perdeu++;
     } finally { s.prio = prio; }
     let cheia = {};
-    for (const x of SECOES) if (!["desfecho", "vetoDoDesfecho"].includes(x.id)) for (let k = 0; k < 6; k++) cheia = porNaPauta(cheia, x.id, `${x.id}-${k} ` + "z".repeat(90));
+    for (const x of SECOES) if (!["desfecho", "vetoDoDesfecho", "resolucao"].includes(x.id)) for (let k = 0; k < 6; k++) cheia = porNaPauta(cheia, x.id, `${x.id}-${k} ` + "z".repeat(90));
     const tx = textoDaPauta(cheia);
     t("com prio 0,95, numa pauta cheia, o primeiro veto cairia; com a da tabela, fica", perdeu === 1 && tx.includes("naoPode-0"));
   } else t("a seção existe para medir", false);

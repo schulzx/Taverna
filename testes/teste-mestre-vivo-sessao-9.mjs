@@ -81,7 +81,10 @@ sec("2. T31: o furto que falhou por 1 rendeu butim — o «quase» é sim pago, 
   t("a tabela: falhar por 1 ou 2 é passar pagando", quase && quase.passou === true && quase.de === -2 && quase.ate === -1);
   const linha = app.slice(app.indexOf("let fioDoDado = null;"), app.indexOf("/* CÓDEX: 20 natural e 1 natural contam para as conquistas */"));
   t("a linha «🎲 … · resultado» lê a mesma conta do motor (desfechoDaMargem, semFioNoMomento) e diz a voz da faixa", /desfechoDaMargem\(r\.desafio, \{ total, dc, critico, desastre, emCombate: !!combateRef\.current, comMeiaVerdade: true, semMeio: semFioNoMomento\(r\.desafio\) \}\)/.test(linha) && /vozDoFio \|\| "falha"/.test(linha), linha.slice(0, 120));
-  t("a bandeja pousa o «quase» como passou", /if \(lt && fioDoDado && lt\.desfecho === "falha"\) lt = Object\.freeze\(\{ \.\.\.lt, desfecho: "sucesso" \}\);/.test(app));
+  /* MOVIDA (03/12, Pacote D do lote da 21.ª), e o motivo: o «quase» pousava como «✓ passou», igual a um sucesso
+     limpo — e o sistema tinha decidido «por um fio — e paga». Agora pousa com o grau dele (comOVeredito, fio:
+     true → o desfecho «fio» da bandeja, que conta como passou). A intenção fica: o quase nunca pousa como falha. */
+  t("a bandeja pousa o «quase» como passou", /if \(lt && fioDoDado\) lt = comOVeredito\(lt, \{ passou: true, fio: true \}\);/.test(app));
   t("e o motor continua a decidir com a mesma conta (passou = bateu ou o quase)", /const passou = bateu \|\| !!\(custo && custo\.porPouco\);/.test(app));
   const f = "furto a bolsa de moedas de um dos estivadores";
   const falhou = oVereditoDaTroca(f, ctx({ dado: { passou: false } }));

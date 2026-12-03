@@ -247,7 +247,11 @@ sec("12. a abertura: a pessoa e o título vêm da quest, em PT-BR");
 sec("13. as sobras: a carta, o balcão");
 {
   const est = lerSrc("estilo.js");
-  t("o rodapé da carta: «Ou escreva» e «aqui embaixo» (era «Ou escreve», «aqui em baixo»)", /Ou escreva o que você faz — o campo continua aberto/.test(est) && !/Ou escreve o que/.test(est) && /aqui embaixo/.test(est));
+  /* MOVIDA (03/12, Pacote D do lote da 21.ª), e o motivo: «Ou escreva o que você faz — o campo continua aberto»
+     prometia um terceiro caminho que a escolha da quest não tem (a frase que não é carta não a fecha: fechá-la por
+     outro caminho pede mudar o campo `escolhas` do registo da quest, que já existe no save — é da pessoa). O rodapé
+     agora diz a verdade: «Ou escreva qual delas você escolhe». A intenção fica: PT-BR («escreva», «aqui embaixo»). */
+  t("o rodapé da carta: «Ou escreva» e «aqui embaixo» (era «Ou escreve», «aqui em baixo»)", /Ou escreva qual delas você escolhe/.test(est) && !/Ou escreve o que/.test(est) && /aqui embaixo/.test(est));
   t("a carta da quest: «até a praça» (era «até à»)", /até a praça/.test(questPorId("o_que_desce_ao_anoitecer").escolhas.destino.opcoes.coleira.texto));
   const bb = oBalcaoComoBanca([{ id: "racoes", nome: "Rações de viagem", preco: 5 }, { id: "agua", nome: "Odres de água", preco: 2 }, { id: "tochas", nome: "Tochas", preco: 1 }]);
   const p34 = osPrecosDaPergunta("pergunto à vendedora do balcão de mantimentos quanto custa a ração de viagem e o odre de água", [bb]);

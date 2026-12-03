@@ -136,8 +136,10 @@ t("mandar impede o `Enter` nativo de escrever a linha em branco",
      caracteres. A régua é a mesma; só a janela cresceu.
      AJUSTADA em 26/11 (a IA leitora, a-leitora.js): com a chave do Mestre vivo, o dado pergunta à
      leitora antes de partir, e esse bloco levou o partirOTurno para lá dos 3800 caracteres. A régua
-     continua a mesma (mandar passa pelo dado, que parte pelo partirOTurno); só a janela cresceu. */
-  && /const lancarODado = \(\) => \{[\s\S]{0,4400}?partirOTurno\(entrada\);/.test(APP));
+     continua a mesma (mandar passa pelo dado, que parte pelo partirOTurno); só a janela cresceu.
+     AJUSTADA em 03/12 (Pacote D do lote da 21.ª): a linha de que a escolha da quest continua por decidir
+     entrou antes do partirOTurno. A régua é a mesma; só a janela cresceu. */
+  && /const lancarODado = \(\) => \{[\s\S]{0,5200}?partirOTurno\(entrada\);/.test(APP));
 t("e quem parte devolve o campo ao repouso ANTES de mandar — e o `agir` fica de fora do try",
   /const partirOTurno = \(texto\) => \{[\s\S]{0,600}?calou\([^)]*\); \}\n    agir\(texto\);/.test(APP)
   || (/const partirOTurno/.test(APP) && /\} catch \(e\) \{ calou\("devolver o campo ao repouso quando o turno parte", e\); \}\s*\n\s*agir\(texto\);/.test(APP)),

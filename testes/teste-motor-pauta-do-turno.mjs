@@ -171,7 +171,10 @@ for (const f of PECA) for (const s of Object.keys(f.pautaObj || {})) vivos[s] = 
 /* MOVIDA (02/12, Pacote B do lote da 21.ª): e O BALANÇO (balanco) — como a mão, só se escreve pelo canal de
    um turno, e quem a põe é o envio do App com a chave do Mestre vivo (oBalancoDoTurno); nenhum dos casos
    gravados a tem, e o dourado fica byte a byte o de antes. A prova dela é teste-o-balanco-do-turno.mjs. */
-const FALTAM = ["forma", "boato", "quadro", "vetoDoCaso", "nomes", "ultimaVez", "fato", "maoFechada", "mao", "balanco"];
+/* MOVIDA (03/12, Pacote D do lote da 21.ª): e A RESOLUÇÃO (resolucao) — o fato do encontro, de ferro, só se
+   escreve pelo canal de um turno, e quem o põe é o App (oFatoDoEncontro); nenhum dos casos gravados o tem, e o
+   dourado fica byte a byte o de antes. A prova dela é teste-a-resolucao-a-vista.mjs. */
+const FALTAM = ["forma", "boato", "quadro", "vetoDoCaso", "nomes", "ultimaVez", "fato", "maoFechada", "mao", "balanco", "resolucao"];
 const POUCOS = SECOES.map((s) => s.id).filter((s) => !FALTAM.includes(s) && !(vivos[s] >= 5));
 t(`toda secção da pauta aparece em ≥5 casos, salvo ${FALTAM.join(", ")} (que nenhum sítio da pauta escreve)${POUCOS.length ? " — poucos: " + POUCOS.join(",") : ""}`, POUCOS.length === 0,
   SECOES.map((s) => `${s.id} ${vivos[s.id] || 0}`).join(" · "));
@@ -319,7 +322,10 @@ sec("9. O canal de um turno (CB lote 2) — o encontro já não vai emprestado p
   /* MOVIDA (02/12, Pacote B do lote da 21.ª): e o balanço do turno (balanco) — o que a frase pediu e o
      sistema não fez, e o paradeiro de quem ela nomeia. A intenção continua: só secções que a pauta já
      tem (SECOES, onde «DE FATO» nasceu com ferro 2 dentro do TETO_DA_PAUTA), nenhum bloco estático */
-  t("as secções do canal são as que a pauta tem para isto (o fato da troca, ACABOU DE, NÃO PODE, o mundo fechado, a mão e o balanço)", JSON.stringify(PAUTA_DE_UM_TURNO.secoes) === JSON.stringify(["fato", "acabou", "naoPode", "maoFechada", "mao", "balanco"]) && PAUTA_DE_UM_TURNO.secoes.every((x) => SECOES.some((s) => s.id === x)));
+  /* MOVIDA (03/12, Pacote D do lote da 21.ª): e a resolução do encontro (resolucao) — o que o sistema resolveu
+     no encontro, que em ACABOU DE (prio 3) o teto cortava. A intenção continua: só secções que a pauta já tem
+     (SECOES, onde a resolução nasceu com ferro 1 dentro do TETO_DA_PAUTA), nenhum bloco estático */
+  t("as secções do canal são as que a pauta tem para isto (o fato da troca, ACABOU DE, NÃO PODE, o mundo fechado, a mão, o balanço e a resolução)", JSON.stringify(PAUTA_DE_UM_TURNO.secoes) === JSON.stringify(["fato", "acabou", "naoPode", "maoFechada", "mao", "balanco", "resolucao"]) && PAUTA_DE_UM_TURNO.secoes.every((x) => SECOES.some((s) => s.id === x)));
   const j = juntarNaPautaDeUmTurno({ acabou: ["o lobo uivou"] }, { acabou: "a ponte rangeu", naoPode: ["não abra luta"], outra: ["fica de fora"] });
   t("juntar soma ao que já lá estava, sem apagar, e só as duas secções", JSON.stringify(j) === JSON.stringify({ acabou: ["o lobo uivou", "a ponte rangeu"], naoPode: ["não abra luta"] }));
   t("juntar nada dá nada, e o lixo não estoura", juntarNaPautaDeUmTurno(null, null) === null && juntarNaPautaDeUmTurno([], "x") === null && juntarNaPautaDeUmTurno({ acabou: [3, "", null] }, {}) === null);

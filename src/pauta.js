@@ -85,6 +85,17 @@ export const SECOES = [
      corta antes de tudo, para nunca tirar o lugar a um veto). Só existe no turno que tem troca — o canal de um
      turno (PAUTA_DE_UM_TURNO); nenhum bloco estático. */
   { id: "fato", rotulo: "FATO DESTE TURNO:", prio: 9, ferro: 1, o: "a troca que o sistema decidiu e aplicou agora (o que mudou de mão, ou que nada mudou)" },
+  /* 03/12 (Pacote D do lote da 21.ª, «a resolução à vista»): O QUE O SISTEMA RESOLVEU NO
+     ENCONTRO — o sinal, a criatura à frente, a escolha do cartão com o dado e o desfecho
+     (encontro-na-estrada.js#oFatoDoEncontro). Ia em ACABOU DE (prio 3) e o teto cortava-o
+     numa cena cheia: na 21.ª sessão o envelope dizia «o sistema resolveu o que a pauta diz em
+     ACABOU DE» e a pauta chegou sem a linha, e o clímax («Falar · 50%») sumiu. Canal de um
+     turno (PAUTA_DE_UM_TURNO), a 1.ª linha de ferro (cortada a 190; um encontro dá uma linha
+     só), com o rótulo que o envelope nomeia. O teto não cresce: cede a decoração.
+     Logo depois do FATO na lista (a ordem da leitura e a do empate entre linhas de ferro): numa
+     pauta em que a mão e o balanço também trazem duas linhas de ferro, a do encontro entra antes
+     da segunda delas (teste-a-resolucao-a-vista.mjs mede). */
+  { id: "resolucao", rotulo: "ACABOU DE", prio: 2.3, passo: 0.05, ferro: 1, o: "o que o sistema resolveu agora no encontro: quem está à frente, a escolha, o dado e o desfecho" },
   /* 27/11 (Lote A da 18.ª sessão do Mestre vivo): A MÃO DO TURNO (a-mao-do-turno.js). A verdade
      da posse existia e perdia o lugar: na sonda da bancada (quatro pautas de cena com gente, todas a
      ~1.400 de 1.400) o veto da mão fechada (2,41) não entrou em nenhuma, o veto do fato (no NÃO PODE)
