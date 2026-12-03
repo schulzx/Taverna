@@ -112,18 +112,34 @@ export function oCorpoNoRelogio(ler, n) {
    calendário que o avanço vai custar (`tempoDoAvanco`, viagem.js).
    → { exausta (o avanço traz a Exaustão), jaExausta (já a tem: segue com
        ela), acordadoH (depois do avanço), linha (o que o botão diz, ou "") } */
+/* 03/12 (Pacote E, a noite da estrada): «até uma noite inteira» virou «até
+   acampar» — a noite ao relento recomeça as horas acordado, mas não tira a
+   Exaustão já ganha (O_SONO_DA_ESTRADA, viagem.js) */
 export const O_AVISO_DO_AVANCO = Object.freeze({
   exausta: "você chega com Exaustão ({H} h acordado): acampar antes evita",
-  jaExausta: "a Exaustão segue com você até uma noite inteira",
+  jaExausta: "a Exaustão segue com você até acampar",
 });
-export function oAvisoDoAvanco(ler, n) {
+/* A HORA EM QUE O HERÓI ACORDOU, depois de um avanço de 'n' minutos de
+   calendário. Se a noite da estrada conta como sono (aNoiteDaEstrada,
+   viagem.js), acordou na manhã em que o avanço termina: o fim menos o que se
+   andou depois da última noite. Se não conta (marcha forçada, ou nenhuma
+   noite), continua a de antes. É a mesma conta para o aviso antes do clique
+   e para o relógio depois dele. */
+export function oAcordarDaEstrada(ler, n, noite) {
+  const e = ler || {};
+  const antes = fin(Number(e.acordouAbs));
+  if (!noite || !noite.conta) return antes;
+  const fim = minutoAbsoluto(e.dia, e.minuto) + Math.max(0, fin(Number(n)));
+  return Math.max(antes, fim - Math.max(0, fin(Number(noite.acordadoDepois))));
+}
+export function oAvisoDoAvanco(ler, n, noite = null) {
   const e = ler || {};
   const nada = { exausta: false, jaExausta: false, acordadoH: 0, linha: "" };
   try {
     const m = Math.max(0, fin(Number(n)));
     const depois = osMinutosAndam({ minuto: fin(Number(e.minuto)) }, m);
     const dia = fin(Number(e.dia)) + depois.dias;
-    const corpo = oCorpoNoRelogio({ combate: null, ficha: e.ficha || {}, dia, minuto: depois.minuto, acordouAbs: fin(Number(e.acordouAbs)) }, m);
+    const corpo = oCorpoNoRelogio({ combate: null, ficha: e.ficha || {}, dia, minuto: depois.minuto, acordouAbs: oAcordarDaEstrada(e, m, noite) }, m);
     const jaExausta = (((e.ficha || {}).condicoes) || []).some((c) => c && c.id === "exausto");
     const A = O_AVISO_DO_AVANCO;
     if (corpo.exausto) return { exausta: true, jaExausta: false, acordadoH: corpo.acordadoH, linha: A.exausta.replace("{H}", String(Math.floor(corpo.acordadoH))) };

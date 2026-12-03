@@ -193,7 +193,7 @@ import { distanciaDoPasso as distanciaDoPassoNoMapa, alvoNoMapa, garantirMissoes
 import { identificarDivindadeAbatida, provaAtual, registrarProva, cancelarRito, ASCENSAO_SISTEMA_PROMPT } from "./ascensao.js";
 import { resolverPresenca, presencaDoHeroiEmCombate, PRESENCA_PROMPT } from "./presenca-divina.js";
 import { arredoresDaCidade } from "./arredores.js";
-import { nomeDeLugar, abrirViagem, andar, progressoDaViagem, comTrechos, minutosPorAvanco, tempoDoAvanco, linhaDaViagem, minutosDaRota, MINUTOS_ESTRADA_POR_TURNO, MINUTOS_RELOGIO_POR_TURNO, ESTADOS as ESTADOS_VIAGEM, VIAGEM_PROMPT, pausarViagem, retomarViagem, recuarViagem } from "./viagem.js";
+import { nomeDeLugar, abrirViagem, andar, progressoDaViagem, comTrechos, minutosPorAvanco, tempoDoAvanco, aNoiteDaEstrada, linhaDaViagem, minutosDaRota, MINUTOS_ESTRADA_POR_TURNO, MINUTOS_RELOGIO_POR_TURNO, ESTADOS as ESTADOS_VIAGEM, VIAGEM_PROMPT, pausarViagem, retomarViagem, recuarViagem } from "./viagem.js";
 import { partidaNaRegiao } from "./marcha.js";
 import { celulaEm, celulaDaJornada, celulaDaCidade, celulasNaRota, linhaDaCelula } from "./celulas.js";
 /* v9.165: a LEI DA FORMA — o porteiro do molde. A trava antes da partida,
@@ -348,7 +348,7 @@ import { naBandeja, lancamento, lancamentoDoTeste, lancamentoDoOraculo, lancamen
 import { abrirSessao, anotarAJogada, anotarLance, anotarLuta, anotarFio, oResumoDaSessao, aSessaoParaLembrar, oFioMaisQuente, linhaDaUltimaVez } from "./registro-da-sessao.js";
 import { fichaDoVilao } from "./plano-do-vilao.js";
 import { oRelogioDoMundo, oSinoDoTurno, cenaDoChao as cenaDoChaoDe, oMundoAndaNoTurno } from "./motor/antes-do-mestre.js";
-import { osMinutosAndam, oCorpoNoRelogio, oAvisoDoAvanco, comAExaustao, oPassoNaCidade, aCidadeSobOsPes, aEscalaDoTempo, aChanceDoClimaAoPassar, CHANCES_DA_NOITE } from "./motor/tempo-do-turno.js";
+import { osMinutosAndam, oCorpoNoRelogio, oAvisoDoAvanco, oAcordarDaEstrada, comAExaustao, oPassoNaCidade, aCidadeSobOsPes, aEscalaDoTempo, aChanceDoClimaAoPassar, CHANCES_DA_NOITE } from "./motor/tempo-do-turno.js";
 import { SO_ISSO, oEnvelopeDaMasmorra, oEnvelopeDoCorreio, oEnvelopeDoAcampamento, oEnvelopeDaAbertura, oEnvelopeDaViagem, oEnvelopeDoFio, oEnvelopeDaFicha, oEnvelopeDoMundo, oEnvelopeDosPoderes, oEnvelopeDoMercado, oEnvelopeDoDominio, oEnvelopeDoTempo, oEnvelopeDaFe, oEnvelopeDoCaminho, oEnvelopeDaGente, oEnvelopeDoJogador, oEnvelopeDoCorpo, oEnvelopeDoDesfecho, generoDoAlvo } from "./motor/envelopes-do-turno.js";
 import { abrirASessao, gravarOTurno } from "./sessao.js";
 import { SESSAO_GUARDADA, chaveDaSessao, gravaNesteModo, estadoParaASessao, turnoParaASessao, guardarASessao, cederAoSave } from "./sessao-guardada.js";
@@ -27159,7 +27159,10 @@ export default function Taverna() {
        discordam. */
     /* 03/12 (Pacote E): o relógio cobra tempoDoAvanco — o MESMO número que o botão diz antes do clique */
     let minutosDoRelogio = MINUTOS_RELOGIO_POR_TURNO;
+    let noiteDaEstrada = null;
     if (jornadaRef.current) {
+      /* 03/12 (Pacote E): a noite que o relógio cobra conta como sono ao relento — menos na marcha forçada (aNoiteDaEstrada, viagem.js) */
+      try { noiteDaEstrada = aNoiteDaEstrada(jornadaRef.current, rit.id, { forcada: marchouForcado }); } catch (e) { calou("a noite da estrada", e); }
       minutosDoRelogio = tempoDoAvanco(jornadaRef.current, rit.id);
       jornadaRef.current = andar(jornadaRef.current, minutosPorAvanco(jornadaRef.current) + (marchouForcado ? 180 : 0));
       setJornada(jornadaRef.current);
@@ -27167,6 +27170,8 @@ export default function Taverna() {
     /* CB3: com um encontro à frente, a jornada PÁRA (retomar é explícito, e quem
        retoma é o desfecho do encontro, ou a mesa que ele abre) */
     try { if (encontroDaEstrada && jornadaRef.current) { jornadaRef.current = pausarViagem(jornadaRef.current, "um encontro na estrada"); setJornada(jornadaRef.current); } } catch (e) { calou("a jornada parada pelo encontro", e); }
+    /* a hora de acordar vem ANTES dos minutos andarem: é neles que o corpo conta as horas acordado (oCorpoNoRelogio) */
+    try { if (noiteDaEstrada && noiteDaEstrada.conta) acordouAbsRef.current = oAcordarDaEstrada({ dia: diaRef.current, minuto: minutoRef.current, acordouAbs: acordouAbsRef.current }, Math.round(minutosDoRelogio), noiteDaEstrada); } catch (e) { calou("o sono da estrada", e); }
     const extraTempo = avancarMinutos(Math.round(minutosDoRelogio));
     /* v9.56: o jogador vê a MESMA barra que o Mestre recebe — quanto já se
        andou e quantos avanços faltam. Vem depois de andar, para mostrar o
@@ -28771,9 +28776,12 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
   const oAvancoNaTela = (j) => {
     try {
       if (!j) return { minutos: 0, aviso: "" };
-      const minutos = tempoDoAvanco(j, (personagemRef.current || personagem || {}).ritmoViagem || "normal");
-      const av = oAvisoDoAvanco({ ficha: fichaViva() || personagem, dia: diaRef.current, minuto: minutoRef.current, acordouAbs: acordouAbsRef.current }, minutos);
-      return { minutos, aviso: av.linha || "" };
+      const ritmo = (personagemRef.current || personagem || {}).ritmoViagem || "normal";
+      const minutos = tempoDoAvanco(j, ritmo);
+      /* 03/12 (Pacote E): a noite ao relento entra na linha e na conta do aviso (a marcha forçada não dorme) */
+      const noite = aNoiteDaEstrada(j, ritmo, { forcada: !!forcarMarchaRef.current });
+      const av = oAvisoDoAvanco({ ficha: fichaViva() || personagem, dia: diaRef.current, minuto: minutoRef.current, acordouAbs: acordouAbsRef.current }, minutos, noite);
+      return { minutos, aviso: [noite.linha, av.linha].filter(Boolean).join(" · ") };
     } catch (e) { calou("o avanço na tela", e); return { minutos: minutosPorAvanco(j), aviso: "" }; }
   };
   const comOAvanco = (leitura) => {

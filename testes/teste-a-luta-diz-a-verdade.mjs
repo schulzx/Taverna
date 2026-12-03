@@ -26,8 +26,8 @@ import { ARMAS, CAT_ARMA, armaDeLonge, atributoDaArma } from "../src/itens.js";
 import { alcanceDoHeroi, ALCANCES } from "../src/golpe.js";
 import { mantemDistancia } from "../src/atirador.js";
 import { aplicarLongo, cheioDoGrupo } from "../src/descanso.js";
-import { abrirViagem, andar, tempoDoAvanco, relogioDoAvanco, minutosPorAvanco, RELOGIO_DO_RITMO, progressoDaViagem } from "../src/viagem.js";
-import { oAvisoDoAvanco, O_AVISO_DO_AVANCO } from "../src/motor/tempo-do-turno.js";
+import { abrirViagem, andar, tempoDoAvanco, relogioDoAvanco, minutosPorAvanco, RELOGIO_DO_RITMO, progressoDaViagem, aNoiteDaEstrada, O_SONO_DA_ESTRADA } from "../src/viagem.js";
+import { oAvisoDoAvanco, O_AVISO_DO_AVANCO, oAcordarDaEstrada, oCorpoNoRelogio, osMinutosAndam, minutoAbsoluto } from "../src/motor/tempo-do-turno.js";
 import { aJornadaDeVolta, aLeituraDaVolta } from "../src/motor/a-porta-do-lugar.js";
 import { aPropostaDaFrase } from "../src/motor/a-proposta-da-frase.js";
 import { haEscolhaNoGolpe, aplicarEscolha, envelopeDoGolpeFinal, oFechoPergunta, quedasComEscolhaNaRodada, podeSerPoupado, QUEM_SE_PODE_POUPAR } from "../src/golpe-final.js";
@@ -132,13 +132,15 @@ sec("§5 a estrada: o tempo dito é o cobrado, e o corpo avisa antes");
   t("os avanços dizem tempos diferentes quando a estrada atravessa a noite (não «4 h» em todos)", ditos.length === 6 && ditos.some((m) => m > minutosPorAvanco(j)), ditos.join(","));
   t("a soma do que os botões disseram é o relógio da viagem inteira (3 dias de marcha = 56 h)", soma === 56 * 60, String(soma));
   t("o tempo dito é o do relógio (relogioDoAvanco) vezes o ritmo da tabela", (() => { const k = abrirViagem({ de: "A", para: "B", rota: { dias: 3 } }); return tempoDoAvanco(k, "rapido") === Math.round(relogioDoAvanco(k) * RELOGIO_DO_RITMO.rapido) && tempoDoAvanco(k, "lento") === Math.round(relogioDoAvanco(k) * RELOGIO_DO_RITMO.lento) && tempoDoAvanco(k) === relogioDoAvanco(k); })());
+  /* estes avisos são chamados SEM a noite da estrada (o terceiro argumento): é a conta de quem não dorme — a marcha forçada, ou um avanço sem noite. A noite que conta como sono tem os seus casos em §8 */
   const acordou = 8 * 60;  // dia 1, 8 h
   const exaure = oAvisoDoAvanco({ ficha: { condicoes: [] }, dia: 1, minuto: 12 * 60, acordouAbs: acordou }, 20 * 60);
   t("o avanço de 20 h às 12 h, acordada desde as 8 h, avisa a Exaustão antes do clique", exaure.exausta === true && exaure.linha.includes("Exaustão") && exaure.linha.includes("acampar"), exaure.linha);
   const naoExaure = oAvisoDoAvanco({ ficha: { condicoes: [] }, dia: 1, minuto: 12 * 60, acordouAbs: acordou }, 4 * 60);
   t("o avanço de 4 h não avisa nada (o portão morde só o necessário)", naoExaure.exausta === false && naoExaure.linha === "");
   const jaEx = oAvisoDoAvanco({ ficha: { condicoes: [criarCondicao("exausto", { origem: "vigília" })] }, dia: 2, minuto: 6 * 60, acordouAbs: acordou }, 4 * 60);
-  t("quem já está exausto lê que a Exaustão segue até uma noite inteira", jaEx.jaExausta === true && jaEx.linha === O_AVISO_DO_AVANCO.jaExausta);
+  /* 03/12 (MOVIDO, a noite da estrada): o texto passou de «até uma noite inteira» a «até acampar» — a noite ao relento não tira a Exaustão; a asserção lê a tabela, e o nome diz a regra nova */
+  t("quem já está exausto lê que a Exaustão segue até acampar", jaEx.jaExausta === true && jaEx.linha === O_AVISO_DO_AVANCO.jaExausta && jaEx.linha.includes("acampar"));
   const descansada = oAvisoDoAvanco({ ficha: { condicoes: [] }, dia: 3, minuto: 7 * 60, acordouAbs: 2 * 1440 + 7 * 60 }, 4 * 60);
   t("depois do descanso longo, o avanço curto não avisa", descansada.exausta === false && descansada.linha === "");
   t("o aviso vira à meia-noite sem errar a conta (dia que vira)", oAvisoDoAvanco({ ficha: {}, dia: 1, minuto: 22 * 60, acordouAbs: 5 * 60 }, 4 * 60).exausta === true);
@@ -186,6 +188,76 @@ sec("§7 a fiação no App (as portas leem as fontes únicas)");
   t("o relógio da estrada cobra tempoDoAvanco, e os dois botões dizem o mesmo", /minutosDoRelogio = tempoDoAvanco\(jornadaRef\.current, rit\.id\);/.test(app) && /preco: emTempo\(oAvancoNaTela\(jornada\)\.minutos\)/.test(app) && /preco: emTempo\(oAvancoNaTela\(aJornadaDeVolta\(jornada/.test(app));
   t("o fator do ritmo não está mais cravado no App", !/rit\.id === "rapido" \? 0\.8/.test(app));
   t("a régua de dano mora no módulo puro", !/const HAB_OFENSIVA_RX = /.test(app));
+}
+
+sec("§8 a noite cobrada na estrada conta como sono (menos na marcha forçada)");
+{
+  const S = O_SONO_DA_ESTRADA;
+  t("a tabela: a noite da estrada conta como sono, e na marcha forçada não", S.contaComoSono === true && S.naMarchaForcada === false);
+  t("o rótulo da noite está na tabela, em PT-BR", /noite ao relento/.test(S.rotulo.uma) && /\{N\} noites ao relento/.test(S.rotulo.varias) && /sem dormir/.test(S.rotulo.forcada));
+  /* um avanço que atravessa a noite: 7 h já andadas num dia de 8 h de marcha */
+  const base = abrirViagem({ de: "A", para: "B", rota: { dias: 3 } });
+  const cruza = { ...base, andadoMin: 7 * 60 };
+  const passo = minutosPorAvanco(cruza);
+  for (const ritmo of ["lento", "normal", "rapido"]) {
+    const f = RELOGIO_DO_RITMO[ritmo];
+    const n = tempoDoAvanco(cruza, ritmo);
+    const noite = aNoiteDaEstrada(cruza, ritmo);
+    const depoisEsperado = Math.round((7 * 60 + passo - 8 * 60) * f);
+    t(`${ritmo}: o avanço que cruza o fim da marcha do dia atravessa uma noite, e ela conta`, noite.noites === 1 && noite.conta === true && noite.linha === S.rotulo.uma, JSON.stringify(noite));
+    t(`${ritmo}: acordado depois da noite é só o que se andou na manhã (${depoisEsperado} min)`, noite.acordadoDepois === depoisEsperado && noite.acordadoDepois < n);
+    const ler = { dia: 1, minuto: 18 * 60, acordouAbs: 6 * 60 };
+    const acordou = oAcordarDaEstrada(ler, n, noite);
+    t(`${ritmo}: o herói acorda na manhã em que o avanço termina`, acordou === minutoAbsoluto(1, 18 * 60) + n - depoisEsperado, String(acordou));
+  }
+  /* um avanço que não atravessa: o primeiro passo do dia */
+  const curto = aNoiteDaEstrada(base, "normal");
+  t("o avanço que não atravessa a noite não dorme e não diz nada", curto.noites === 0 && curto.conta === false && curto.linha === "");
+  t("e a hora de acordar fica a de antes", oAcordarDaEstrada({ dia: 1, minuto: 9 * 60, acordouAbs: 7 * 60 }, tempoDoAvanco(base), curto) === 7 * 60);
+  /* a marcha forçada: a noite é atravessada, e não é sono */
+  const forc = aNoiteDaEstrada(cruza, "normal", { forcada: true });
+  t("na marcha forçada a noite é atravessada sem dormir (e o rótulo diz)", forc.noites === 1 && forc.conta === false && forc.linha === S.rotulo.forcada);
+  t("e a hora de acordar não muda", oAcordarDaEstrada({ dia: 1, minuto: 18 * 60, acordouAbs: 6 * 60 }, tempoDoAvanco(cruza), forc) === 6 * 60);
+  /* a noite ao relento não tira a Exaustão já ganha */
+  const exausta = oAvisoDoAvanco({ ficha: { condicoes: [criarCondicao("exausto", { origem: "vigília" })] }, dia: 1, minuto: 18 * 60, acordouAbs: 6 * 60 }, tempoDoAvanco(cruza), aNoiteDaEstrada(cruza, "normal"));
+  t("a noite ao relento não tira a Exaustão já ganha (segue até acampar)", exausta.jaExausta === true && exausta.linha === O_AVISO_DO_AVANCO.jaExausta);
+
+  /* três dias de marcha, como o App faz em viajar: a hora de acordar antes
+     dos minutos andarem, e o aviso antes do clique contra o corpo depois dele */
+  const marchar = (ritmo, forcada) => {
+    let j = abrirViagem({ de: "Ponta do Cão", para: "Cabo do Contrabando", dia: 1, rota: { dias: 3 } });
+    let dia = 1, minuto = 8 * 60, acordouAbs = 7 * 60;
+    let exaustoes = 0, coerente = true, passos = 0;
+    const ficha = { condicoes: [] };
+    while (!progressoDaViagem(j).chegou && passos < 30) {
+      const n = tempoDoAvanco(j, ritmo);
+      const noite = aNoiteDaEstrada(j, ritmo, { forcada });
+      const aviso = oAvisoDoAvanco({ ficha, dia, minuto, acordouAbs }, n, noite);
+      acordouAbs = oAcordarDaEstrada({ dia, minuto, acordouAbs }, n, noite);
+      const rel = osMinutosAndam({ minuto }, n);
+      dia += rel.dias; minuto = rel.minuto;
+      const corpo = oCorpoNoRelogio({ combate: null, ficha, dia, minuto, acordouAbs }, n);
+      if (corpo.exausto) exaustoes++;
+      if (aviso.exausta !== corpo.exausto) coerente = false;
+      j = andar(j); passos++;
+      if (corpo.exausto) break;
+    }
+    return { exaustoes, coerente, passos };
+  };
+  for (const ritmo of ["lento", "normal", "rapido"]) {
+    const r = marchar(ritmo, false);
+    t(`três dias de marcha no ritmo ${ritmo}: chega sem Exaustão`, r.exaustoes === 0, JSON.stringify(r));
+    t(`e o aviso antes do clique disse, a cada avanço, o que o corpo fez depois (${ritmo})`, r.coerente);
+  }
+  const rf = marchar("normal", true);
+  t("a marcha forçada pelas noites exaure", rf.exaustoes === 1, JSON.stringify(rf));
+  t("e o aviso antes do clique avisou no avanço em que ela veio", rf.coerente);
+  /* a fiação: viajar acorda o herói ANTES de os minutos andarem; o botão lê a mesma noite */
+  const iSono = app.indexOf("acordouAbsRef.current = oAcordarDaEstrada(");
+  const iMin = app.indexOf("const extraTempo = avancarMinutos(Math.round(minutosDoRelogio));");
+  t("no App, viajar põe a hora de acordar antes de os minutos andarem", iSono > 0 && iMin > iSono && iMin - iSono < 600);
+  t("e a noite de viajar é a da marcha forçada quando ela vale", /aNoiteDaEstrada\(jornadaRef\.current, rit\.id, \{ forcada: marchouForcado \}\)/.test(app));
+  t("o botão do avanço diz a noite e avisa pela mesma conta", /const noite = aNoiteDaEstrada\(j, ritmo, \{ forcada: !!forcarMarchaRef\.current \}\);/.test(app) && /oAvisoDoAvanco\([^\n]*minutos, noite\)/.test(app));
 }
 
 console.log(`\n${ok} ok, ${mal} falha(s)`);

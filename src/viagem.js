@@ -162,6 +162,48 @@ export function tempoDoAvanco(jornada, ritmo) {
   return Math.round(relogioDoAvanco(jornada) * f);
 }
 
+/* ---------------- A NOITE DA ESTRADA CONTA COMO SONO (03/12/2026, Pacote E) ----------------
+   O relógio cobra as noites que a marcha atravessa (relogioDaMarcha: as
+   16 h que não se anda), e o corpo não as contava como sono: o herói somava
+   horas acordado por noites que o próprio sistema pulou, e chegava exausto
+   depois de três dias de marcha (21.ª sessão, A-T23 a T28, «Exausta sem
+   aviso»). A regra que fica:
+   - a noite cobrada é sono AO RELENTO: as horas acordado recomeçam na manhã
+     em que o avanço termina (o que se andou depois da última noite é o que
+     conta como acordado). Não cura PV nem PM e não tira Exaustão já ganha —
+     isso continua do acampamento montado;
+   - na MARCHA FORÇADA a noite não é sono (anda-se por ela), e o aviso de
+     Exaustão antes do clique continua a valer.
+   O rótulo diz a noite, na linha que o botão já tem. */
+export const O_SONO_DA_ESTRADA = Object.freeze({
+  contaComoSono: true,
+  naMarchaForcada: false,
+  rotulo: Object.freeze({
+    uma: "dorme uma noite ao relento",
+    varias: "dorme {N} noites ao relento",
+    forcada: "atravessa a noite sem dormir",
+  }),
+});
+/* quantas noites a marcha atravessa até 'm' minutos andados (a mesma conta de relogioDaMarcha) */
+const noitesAte = (m) => { const k = Math.max(0, Math.round(num(m))); return k ? Math.floor((k - 1) / MARCHA_DO_DIA) : 0; };
+/* → { noites, conta (a noite vale sono), acordadoDepois (minutos de
+     calendário andados depois da última noite, já com o ritmo), linha } */
+export function aNoiteDaEstrada(jornada, ritmo, opcoes) {
+  const nada = { noites: 0, conta: false, acordadoDepois: 0, linha: "" };
+  if (!jornada) return nada;
+  const forcada = !!(opcoes && opcoes.forcada);
+  const total = Math.max(1, num(jornada.totalMin, minutosDaRota(jornada.dias)));
+  const feito = Math.min(total, Math.max(0, num(jornada.andadoMin)));
+  const fim = feito + Math.min(minutosPorAvanco(jornada), total - feito);
+  const noites = noitesAte(fim) - noitesAte(feito);
+  if (noites <= 0) return nada;
+  const f = RELOGIO_DO_RITMO[String(ritmo || "normal")] || RELOGIO_DO_RITMO.normal;
+  const S = O_SONO_DA_ESTRADA;
+  const conta = forcada ? S.naMarchaForcada : S.contaComoSono;
+  const linha = forcada ? S.rotulo.forcada : noites === 1 ? S.rotulo.uma : S.rotulo.varias.replace("{N}", String(noites));
+  return { noites, conta, acordadoDepois: Math.round((fim - noitesAte(fim) * MARCHA_DO_DIA) * f), linha };
+}
+
 /* Andou. `minutos` é ESTRADA, não relógio — quem passa a noite acampado
    avança o calendário e não avança um metro, que é exatamente a
    distinção que faltava. */
