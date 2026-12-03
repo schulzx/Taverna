@@ -26,6 +26,7 @@ import { aCenaDoOuvido, osPratosDaCasa, oVereditoDoOuvido } from "../src/motor/a
 import { oOuvido, asAcoesDaFrase } from "../src/o-ouvido.js";
 import { aPropostaDaFrase } from "../src/motor/a-proposta-da-frase.js";
 import { oSubornoDaFrase } from "../src/o-veredito-da-troca.js";
+import { A_QUEST_ATE_O_FIM } from "../src/motor/a-quest-ate-o-fim.js";
 
 let bons = 0, maus = 0;
 const t = (n, c, extra) => { if (c) { bons++; console.log("  ok  " + n); } else { maus++; console.log("  XX  " + n + (extra ? " — " + extra : "")); } };
@@ -282,7 +283,14 @@ sec("§4 a fiação, lida no App.jsx");
   t("o retrato traz quem a tela põe em cena, quem o sistema conhece, a conversa e a casa", /presentesDaTela\(\)/.test(corpo("retratoDoOuvido")) && /ausentesAgora\(\)\.conhecidos/.test(corpo("retratoDoOuvido")) && /anteriores = \{ jogador: /.test(corpo("retratoDoOuvido")) && /osPratosDaCasa\(/.test(corpo("retratoDoOuvido")));
   t("o retrato lê cada fonte no seu calou", (corpo("retratoDoOuvido").match(/calou\("o ouvido · /g) || []).length >= 10);
   /* 23/11: a asserção ganhou o «cartao» — o cartão com o preço também vence a encruzilhada (um cartão só por frase) */
-  t("a encruzilhada não abre para a troca que a porta única nega, pergunta ou põe no cartão (frase 34)", /rBQ && rBQ\.troca && \(rBQ\.caminho === "nao" \|\| rBQ\.caminho === "pergunta" \|\| rBQ\.caminho === "cartao"\)/.test(APP));
+  /* MOVIDA (03/12, segunda etapa do Pacote K, decisão da coordenação): a regra da frase 34 saiu da condição
+     inline do App para a tabela e a função pura (a-quest-ate-o-fim.js: encruzilhada.trocaQueSalta,
+     quemFicaComAFrase) — a troca que a porta nega, pergunta ou põe no cartão continua a saltar a
+     encruzilhada, SALVO quando a frase casa com uma carta da decisão aberta (a carta ganha). O comportamento
+     está provado em teste-a-quest-ate-o-fim.mjs (§1b); aqui fica a fiação e a tabela. */
+  t("a encruzilhada não abre para a troca que a porta única nega, pergunta ou põe no cartão (frase 34), salvo a carta que a frase casa",
+    JSON.stringify(A_QUEST_ATE_O_FIM.encruzilhada.trocaQueSalta) === JSON.stringify(["nao", "pergunta", "cartao"])
+    && /quemFica = quemFicaComAFrase\(rBQ, kc\)/.test(APP) && /if \(quemFica === "verbo"\) \{\s*const c = aEscolhaDaFrase\(entrada, lista\)/.test(APP) && /if \(quemFica !== "troca"\) try \{/.test(APP));
   t("nenhum bloco estático novo no prompt", !/SECOES|TETO_DA_PAUTA/.test(oa + fe + corpo("aPortaDaFrase")));
 }
 

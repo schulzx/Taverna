@@ -94,6 +94,10 @@ export const A_QUEST_ATE_O_FIM = Object.freeze({
     junta: " ou ",
     teto: 70,
   }),
+  /* a ordem da encruzilhada (segunda etapa do Pacote K): a troca que a porta única nega, pergunta ou põe
+     no cartão (23/11, frase 34) saltava as cartas; com a decisão aberta, a frase que casa com uma carta
+     ganha dela — só a frase que não casa com carta nenhuma segue para a troca */
+  encruzilhada: Object.freeze({ trocaQueSalta: Object.freeze(["nao", "pergunta", "cartao"]) }),
   aberta: Object.freeze({
     balanco: "«{titulo}» continua por decidir: nada do que as cartas oferecem aconteceu — ninguém foi solto, entregue, pago ou levado, e nenhum nome, lugar ou segredo foi dito",
     naoPode: "narrar como feito o que uma das cartas de «{titulo}» oferece: a escolha continua aberta, e só o botão a fecha",
@@ -235,6 +239,29 @@ export function aCartaDaFrase(frase, escolha, opcoes) {
     const paream = ordem.filter((x) => x.n > 0 && x.n >= um.n - C.vantagem + 1);
     return perguntar((paream.length >= 2 ? paream : ordem.slice(0, 2)).map((x) => x.o));
   } catch { return null; }
+}
+
+/* QUEM FICA COM A FRASE NA ENCRUZILHADA (segunda etapa do Pacote K, a 23.ª sessão: «Devolvo o livro ao
+   Isen, inteiro» com a decisão aberta ouviu «Isen não está aqui» da troca, e a carta «Devolver» ficou).
+     quemFicaComAFrase(porta, carta) → "carta" | "troca" | "verbo"
+   `porta`: o veredito da porta única (motor/uma-porta-so.js) ou null; `carta`: o de aCartaDaFrase, ou
+   null. A troca que a porta nega, pergunta ou põe no cartão: a carta que a frase marca, ou entre as quais
+   pergunta, ganha («carta»); sem carta, segue a troca («troca») — comprar pão no balcão no meio da
+   decisão continua a ser compra. Sem essa troca, a ordem de sempre («verbo»: o verbo da carta, e depois o
+   conteúdo). */
+export function quemFicaComAFrase(porta, carta) {
+  try {
+    const p = obj(porta);
+    const salta = !!(p && p.troca && A_QUEST_ATE_O_FIM.encruzilhada.trocaQueSalta.includes(p.caminho));
+    if (!salta) return "verbo";
+    return aCartaFicaComAFrase(carta) ? "carta" : "troca";
+  } catch { return "verbo"; }
+}
+/* a carta fica com a frase (marca uma, ou pergunta entre elas): também antes da IA leitora — com a carta à
+   frente não há troca a desempatar, e a leitora não é chamada */
+export function aCartaFicaComAFrase(carta) {
+  const k = obj(carta);
+  return !!(k && (k.tipo === "marca" || k.tipo === "pergunta"));
 }
 
 /* a escolha aberta, como fato de ferro do turno (o DE FATO) e o veto ao lado */

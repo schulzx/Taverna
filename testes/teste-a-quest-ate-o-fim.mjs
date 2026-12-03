@@ -21,12 +21,13 @@
    §5 S11 — poupado não é morto;
    §6 a fiação no App (por âncora), o lixo e o determinismo. */
 import fs from "node:fs";
-import { A_QUEST_ATE_O_FIM, aFraseNega, aCartaDaFrase, aEscolhaAbertaNaPauta, aPautaDaEscolhaComAVerdade, aLinhaDoQueFalta, aFamiliaDoPasso, aFamiliaDaFrase, oGestoQueNaoFecha, osMortosDeVerdade } from "../src/motor/a-quest-ate-o-fim.js";
+import { A_QUEST_ATE_O_FIM, aFraseNega, aCartaDaFrase, quemFicaComAFrase, aCartaFicaComAFrase, aEscolhaAbertaNaPauta, aPautaDaEscolhaComAVerdade, aLinhaDoQueFalta, aFamiliaDoPasso, aFamiliaDaFrase, oGestoQueNaoFecha, osMortosDeVerdade } from "../src/motor/a-quest-ate-o-fim.js";
 import { BIBLIOTECA_DE_QUESTS, PAPEIS_DA_QUEST, O_QUE_SE_REVELA, vereditoDaEscolha, escolherNaQuest, estadoDaQuest, validarQuest, oClimaxDaQuest } from "../src/biblioteca-de-quests.js";
 import { oPassoDaQuest } from "../src/a-quest-manda.js";
 import { O_FATO_DO_CONFRONTO, quemEstaAFrente, oFatoDoConfronto } from "../src/motor/a-resolucao-a-vista.js";
-import { oFatoDoEncontro } from "../src/encontro-na-estrada.js";
-import { oConfrontoAqui } from "../src/o-confronto-da-quest.js";
+import { oFatoDoEncontro, escolhasDoEncontro, ESCOLHAS_DO_CONFRONTO, ESCOLHAS_DO_ENCONTRO } from "../src/encontro-na-estrada.js";
+import { oOuvido } from "../src/o-ouvido.js";
+import { oConfrontoAqui, oCartaoDianteDaFrase, aEscolhaDoCartaoPeloConteudo, O_QUE_A_ESCOLHA_DIZ } from "../src/o-confronto-da-quest.js";
 import { PAUTA_DE_UM_TURNO, juntarNaPautaDeUmTurno, aPautaDoTurno } from "../src/motor/pauta-do-turno.js";
 import { aEscolhaDaFrase, QUESTS_DO_TURNO } from "../src/motor/quests-do-turno.js";
 import { LINHA_DO_VILAO } from "../src/plano-do-vilao.js";
@@ -190,6 +191,123 @@ sec("§1 S4 — A ESCOLHA ABERTA: a frase que escolhe com outras palavras");
   const tx = textoDaPauta(pa, { turno: 99999 });
   t("na pauta, o fato vai como DE FATO (ferro) e o veto como NÃO PODE", tx.includes(fa.balanco[0]) && tx.includes(fa.naoPode[0]) && /DE FATO/.test(tx), tx.slice(0, 300));
   t("o fato vai pelo canal de um turno (balanco e naoPode são secções dele)", PAUTA_DE_UM_TURNO.secoes.includes("balanco") && PAUTA_DE_UM_TURNO.secoes.includes("naoPode") && (() => { const j = juntarNaPautaDeUmTurno(null, fa); return J(j.balanco) === J(fa.balanco) && J(j.naoPode) === J(fa.naoPode); })());
+}
+
+/* ============================================================ */
+sec("§1b S4 — A DECISÃO ABERTA GANHA DA PORTA DA TROCA (segunda etapa)");
+{
+  /* a troca que a porta única nega, pergunta ou põe no cartão (frase 34) saltava as cartas: com a decisão
+     aberta, a frase que casa com uma carta fica com a carta; só a que não casa com nenhuma segue para a
+     troca. Quests que não são a jogada (o Livro dos Nomes fica de fora), e frases que não são da bancada */
+  const P = (caminho) => ({ troca: true, caminho });
+  const CARTA = [
+    ["as_armas_do_poco", "armas", "Vendo as armas ao mercador de passagem.", P("cartao"), "vender"],
+    ["as_armas_do_poco", "armas", "Dou uma lança a cada porta da vila.", P("nao"), "armar"],
+    ["os_dias_que_faltam", "cura", "Pago o preço que pedem pela erva.", P("cartao"), "pagar"],
+    ["os_dias_que_faltam", "cura", "Roubo a erva do horto.", P("pergunta"), "roubar"],
+    ["a_carta_que_nao_se_abre", "frente", "Pago a dívida dele.", P("nao"), "pagar"],
+    ["a_carta_que_nao_se_abre", "carta", "Devolvo a carta fechada.", P("nao"), "guardar"],
+    ["o_celeiro_de_inverno", "trigo", "Queimo o trigo antes que alguém o compre.", P("cartao"), "queimar"],
+    ["o_enforcado_de_amanha", "forca", "Mostro a prova ao juiz, na praça.", P("nao"), "mostrar"],
+    ["o_que_desce_ao_anoitecer", "destino", "Entrego a fera à aldeia.", P("nao"), "aldeia"],
+    ["o_celeiro_de_inverno", "trigo", "Abro as portas do celeiro ou queimo o trigo.", P("cartao"), ["abrir", "queimar"]],
+    ["as_armas_do_poco", "armas", "Decido o que fazer com as armas.", P("pergunta"), ["armar", "poco", "vender"]],
+  ];
+  for (const [q, c, f, porta, quer] of CARTA) {
+    const e = escolhaAberta(q, c);
+    const kc = aCartaDaFrase(f, e, {});
+    const ok = quemFicaComAFrase(porta, kc) === "carta" && (Array.isArray(quer) ? kc.tipo === "pergunta" && quer.every((x) => kc.opcoes.includes(x)) : kc.tipo === "marca" && kc.opcao === quer);
+    t(`a carta ganha da troca «${porta.caminho}» · ${q}/${c} · «${f}» → ${[].concat(quer).join(" ou ")}`, ok, J(kc));
+  }
+  /* a troca de verdade no meio da decisão continua a ser troca: nenhuma carta casa */
+  const TROCA = [
+    ["as_armas_do_poco", "armas", "Compro um pão no balcão.", P("cartao")],
+    ["o_celeiro_de_inverno", "trigo", "Pago duas moedas pela caneca.", P("cartao")],
+    ["a_carta_que_nao_se_abre", "carta", "Compro uma vela ao taberneiro.", P("nao")],
+    ["o_enforcado_de_amanha", "forca", "Compro pão e queijo para a viagem.", P("cartao")],
+    ["o_que_desce_ao_anoitecer", "destino", "Vendo a pele de lobo ao curtidor.", P("cartao")],
+    ["os_dias_que_faltam", "segredo", "Peço um quarto para a noite ao estalajadeiro.", P("pergunta")],
+  ];
+  for (const [q, c, f, porta] of TROCA) {
+    const e = escolhaAberta(q, c);
+    const kc = aCartaDaFrase(f, e, {});
+    t(`a troca de verdade segue troca · ${q}/${c} · «${f}» (${porta.caminho})`, kc === null && quemFicaComAFrase(porta, kc) === "troca", J(kc));
+  }
+  /* sem a troca que salta (ou com a troca que o sistema aplica ou rola), a ordem de sempre — o verbo primeiro */
+  const eA = escolhaAberta("as_armas_do_poco", "armas");
+  const kA = aCartaDaFrase("Vendo as armas ao mercador de passagem.", eA, {});
+  const VERBO = [null, undefined, {}, { troca: false, caminho: "nao" }, P("aplicado"), P("dado"), P("recolher"), { troca: true }];
+  for (const porta of VERBO) t(`a ordem de sempre sem a troca que salta · ${J(porta)}`, quemFicaComAFrase(porta, kA) === "verbo" && quemFicaComAFrase(porta, null) === "verbo");
+  t("lixo não estoura e dá a ordem de sempre", quemFicaComAFrase("x", 3) === "verbo" && quemFicaComAFrase(P("nao"), "lixo") === "troca" && quemFicaComAFrase(P("nao"), { tipo: "outro" }) === "troca");
+  t("aCartaFicaComAFrase: a marca e a pergunta ficam com a carta (e a IA leitora não é chamada); o resto não",
+    aCartaFicaComAFrase({ tipo: "marca", opcao: "x" }) && aCartaFicaComAFrase({ tipo: "pergunta", opcoes: ["a", "b"] }) && !aCartaFicaComAFrase(null) && !aCartaFicaComAFrase({ tipo: "outro" }) && !aCartaFicaComAFrase("marca"));
+  t("a regra mora na tabela (as três trocas da frase 34)", J(A_QUEST_ATE_O_FIM.encruzilhada.trocaQueSalta) === J(["nao", "pergunta", "cartao"]) && Object.isFrozen(A_QUEST_ATE_O_FIM.encruzilhada.trocaQueSalta));
+}
+
+/* ============================================================ */
+sec("§3b S6 — O CARTÃO DO ENCONTRO: a escolha dita pelo que ela é ganha do «Do seu jeito»");
+{
+  const ONDE_C = { lugar: "Gruta do Sal", dentroDe: "", cidade: "Lagoa Funda" };
+  const conf = (nome, quem) => oConfrontoAqui([{ quest: "q", etapa: "fim", confronto: { papel: "chefe", id: "", nome, quem, covil: { nome: ONDE_C.lugar, cidade: ONDE_C.cidade } } }], ONDE_C, {});
+  const C1 = conf("Hroald Sem-Dentes", "quem guarda a gruta");
+  const C2 = conf("Vesna Fumo", "quem vende os afogados");
+  const ESTR = { ...C1, tabela: "estrada", quemViu: "heroi", quest: null, fala: false };
+  const leia = (f) => { try { return oOuvido(f, { presentes: [], adversarios: [] }); } catch { return null; } };
+  const MARCA = [
+    [C1, "Recuo um passo e depois outro, para a saída.", "recuar"],
+    [C1, "Afasto-me devagar, para trás.", "recuar"],
+    [C1, "Retiro-me antes que ele me veja.", "recuar"],
+    [C2, "Volto para trás pelo mesmo túnel.", "recuar"],
+    [C1, "Ataco-a com tudo o que tenho.", "lutar"],
+    [C2, "Golpeio-o com o machado.", "lutar"],
+    [C2, "Avanço e ataco-o de frente.", "lutar"],
+    [C1, "Prendo-o com a corda que trago.", "capturar"],
+    [C2, "Amarro-a antes que fuja.", "capturar"],
+    [C1, "Tento capturá-lo vivo.", "capturar"],
+    [ESTR, "Contorno o bando por fora da estrada.", "evitar"],
+    [ESTR, "Desvio do caminho pelo mato.", "evitar"],
+    [ESTR, "Fujo a correr antes que me alcancem.", "fugir"],
+    [ESTR, "Golpeio o primeiro que se mexer.", "lutar"],
+  ];
+  for (const [e, f, quer] of MARCA) {
+    const l = leia(f);
+    const k = aEscolhaDoCartaoPeloConteudo(e, { frase: f, leitura: l });
+    const d = oCartaoDianteDaFrase(e, { frase: f, leitura: l, pericia: "", armamento: [] });
+    t(`marca «${quer}» · «${f}» (${e.tabela})`, k && k.marca === quer && d && d.marca === quer, J({ k, d }));
+  }
+  /* o que o cartão não oferece segue para o «Do seu jeito» (a espera sem `ditas`), e a pergunta, o olhar e a negada não escolhem */
+  const NADA = [
+    [C1, "Estendo-lhe um pedaço de pão."],
+    [C2, "Imito o pio de um pássaro ferido."],
+    [C1, "Olho para as paredes da gruta."],
+    [C1, "Não recuo."],
+    [C2, "Recuo ou luto?"],
+    [C1, "Canto uma canção antiga da minha terra."],
+    /* quem não fala (sem Falar no cartão): a conversa é «Do seu jeito», e o «deixar passar» não é Esconder-se */
+    [ESTR, "Falo baixinho com os lobos, para me deixarem passar."],
+    [ESTR, "Converso com o bicho até ele me deixar seguir viagem."],
+  ];
+  for (const [e, f] of NADA) {
+    const l = leia(f);
+    const k = aEscolhaDoCartaoPeloConteudo(e, { frase: f, leitura: l });
+    const d = oCartaoDianteDaFrase(e, { frase: f, leitura: l, pericia: "", armamento: [] });
+    t(`não é escolha do cartão · «${f}»`, k === null && d && d.espera && !d.ditas, J({ k, d }));
+  }
+  /* a escolha que o cartão não deixa (Falar com quem não fala; Esconder-se de quem já viu) não se marca por palavras */
+  const naoFala = escolhasDoEncontro(C1, {}).find((x) => x.id === "negociar");
+  t("Falar indisponível (quem não fala): «converso com ele» não marca Falar", naoFala && !naoFala.disponivel && (aEscolhaDoCartaoPeloConteudo(C1, { frase: "Converso com ele, frente a frente." }) || {}).marca !== "negociar");
+  /* duas escolhas ditas: o cartão pergunta, sem «Do seu jeito» */
+  const emp = aEscolhaDoCartaoPeloConteudo(C1, { frase: "Prendo-o com a corda ou recuo para a saída.", leitura: null });
+  t("duas escolhas ditas em alternativa: empate, e o cartão espera com `ditas`", emp && Array.isArray(emp.empate) && emp.empate.includes("capturar") && emp.empate.includes("recuar"), J(emp));
+  t("fora da fase da escolha, nada", aEscolhaDoCartaoPeloConteudo({ ...C1, fase: "resolvido" }, { frase: "Recuo." }) === null && aEscolhaDoCartaoPeloConteudo(null, { frase: "Recuo." }) === null);
+  t("toda escolha das duas tabelas tem a sua frase (O_QUE_A_ESCOLHA_DIZ)", ESCOLHAS_DO_CONFRONTO.ordem.every((id) => O_QUE_A_ESCOLHA_DIZ.confronto[id]) && ESCOLHAS_DO_ENCONTRO.ordem.every((id) => O_QUE_A_ESCOLHA_DIZ.estrada[id]));
+  t("cada escolha, dita pela própria frase, marca-se a si mesma (nunca outra)", ["confronto", "estrada"].every((tab) => {
+    const e = tab === "confronto" ? C1 : ESTR;
+    const disp = escolhasDoEncontro(e, {}).filter((x) => x.disponivel).map((x) => x.id);
+    return disp.every((id) => { const k = aEscolhaDoCartaoPeloConteudo(e, { frase: O_QUE_A_ESCOLHA_DIZ[tab][id] + "." }); return !k || k.marca === id || (k.empate || []).includes(id); });
+  }));
+  t("a criatura dita pelo que é (Pacote L) continua: «Ataco o morto» marca Lutar pelo ouvido", (() => { const f = "Ataco o morto."; const d = oCartaoDianteDaFrase(C1, { frase: f, leitura: leia(f), pericia: "", armamento: [] }); return d && d.marca === "lutar"; })());
+  t("a fiação: a frase que disse duas escolhas não vira «Do seu jeito»", /if \(d\.espera && !\(Array\.isArray\(d\.ditas\) && d\.ditas\.length\)\) \{\s*const sj = oSeuJeitoDaFrase\(/.test(fs.readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8")));
 }
 
 /* ============================================================ */
@@ -430,7 +548,10 @@ sec("§6 A FIAÇÃO NO APP, O LIXO E O DETERMINISMO");
 {
   const APP = fs.readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
   t("S4 · a frase com a escolha aberta passa por aCartaDaFrase: marca abre a carta escolhida; pergunta empurra a linha do sistema e não vai ao Narrador",
-    /const kc = alvoK \? aCartaDaFrase\(entrada, alvoK/.test(APP) && /kc\.tipo === "marca"\) \{ abrirAEscolha\(alvoK, \{ preEscolhida: kc\.opcao/.test(APP) && /kc\.tipo === "pergunta"\) \{ pushMsgs\(\[\{ autor: "jogador"[^\n]*\{ autor: "sistema", texto: kc\.linha \}\]\); abrirAEscolha\(alvoK[^\n]*return; \}/.test(APP));
+    /* MOVIDA (segunda etapa do K): a conta da carta saiu para aCartaDaFraseAgora (a mesma na encruzilhada e antes
+       da IA leitora), e corre antes da ordem da troca (quemFicaComAFrase) */
+    /const \{ alvo: alvoK, kc \} = aCartaDaFraseAgora\(entrada, rBQ && rBQ\.leitura\)/.test(APP) && /return \{ alvo, kc: alvo \? aCartaDaFrase\(frase, alvo, \{ leitura: leitura \|\| null \}\) : null \}/.test(APP)
+    && /r0\.leitoraDecide && !aCartaFicaComAFrase\(aCartaDaFraseAgora\(e0, r0\.leitura\)\.kc\)/.test(APP) && /kc\.tipo === "marca"\) \{ abrirAEscolha\(alvoK, \{ preEscolhida: kc\.opcao/.test(APP) && /kc\.tipo === "pergunta"\) \{ pushMsgs\(\[\{ autor: "jogador"[^\n]*\{ autor: "sistema", texto: kc\.linha \}\]\); abrirAEscolha\(alvoK[^\n]*return; \}/.test(APP));
   t("S4 · o fato de ferro da escolha aberta vai pelo canal de um turno, fora da luta", /aEscolhaAbertaNaPauta\(escK\) : null;\s*if \(fa\) porNaPautaDoTurno\(fa\);/.test(APP));
   t("S5 · a carta confirmada leva a verdade (aPautaDaEscolhaComAVerdade, com «aqui» medido pelo lugar do passo)", /pautaK = aPautaDaEscolhaComAVerdade\(op, \{ aqui \}\)/.test(APP) && /noLugarDaRevelacao\(/.test(APP));
   t("S6 · o encontro e a entrada no confronto usam oFatoDoConfronto com quem está à frente", (APP.match(/porNaPautaDoTurno\(oFatoDoConfronto\(e, quemDoConfrontoAgora\(e\)\)\)/g) || []).length === 2);

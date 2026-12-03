@@ -1,5 +1,5 @@
 {
- "sobre": "03/12/2026, Pacote K do lote da 21.ª («a quest diz a verdade até o fim»; motor/a-quest-ate-o-fim.js, a-resolucao-a-vista.js#oFatoDoConfronto). Dois estados novos (fazer-estado-decisao.mjs): «decisao» — «O Livro dos Nomes» com a decisão aberta (queimar o livro, devolvê-lo a Isen Filho da Névoa, ou pôr no lugar uma cópia de Perrine); «confronto» — o herói na Ala Estéril, o covil de quem lê o livro à noite (Doran Barba-Ruiva, o Barão Rubro, que o herói ainda não viu), com o cartão do confronto aberto. Frases escritas para estes mundos, não copiadas da sessão. D1–D5: a frase que escolhe com outras palavras marca a carta (`escolha`: o começo do nome da carta marcada) ou, entre duas, abre a mesa sem marca e pergunta, sem IA; D6–D9: a frase que não é escolha segue para o Narrador, e a pauta leva o fato de ferro da escolha aberta. C1–C3: a escolha do cartão do confronto, confirmada (`confirmarEncontro`), narra-se com quem está à frente e diz que não é nenhum dos outros presentes («e não é nenhum deles»). Depois do confronto resolvido o herói ESTEVE frente a frente com a pessoa (o livro escreve o encontro e a vista da quest passa a dar o nome), e a pauta leva o nome: é o estado, e não um vazamento — a figura sem o nome é a da narração da abertura do cartão, que corre no load (provada na suíte, §3).",
+ "sobre": "03/12/2026, Pacote K do lote da 21.ª («a quest diz a verdade até o fim»; motor/a-quest-ate-o-fim.js, a-resolucao-a-vista.js#oFatoDoConfronto). Dois estados novos (fazer-estado-decisao.mjs): «decisao» — «O Livro dos Nomes» com a decisão aberta (queimar o livro, devolvê-lo a Isen Filho da Névoa, ou pôr no lugar uma cópia de Perrine); «confronto» — o herói na Ala Estéril, o covil de quem lê o livro à noite (Doran Barba-Ruiva, o Barão Rubro, que o herói ainda não viu), com o cartão do confronto aberto. Frases escritas para estes mundos, não copiadas da sessão. D1–D5: a frase que escolhe com outras palavras marca a carta (`escolha`: o começo do nome da carta marcada) ou, entre duas, abre a mesa sem marca e pergunta, sem IA; Segunda etapa do K: D2–D4 são trocas que a porta única nega ou pergunta (devolver, pedir) e a carta da decisão aberta ganha delas (a-quest-ate-o-fim.js#quemFicaComAFrase), sem a IA leitora; D10, a troca de verdade no meio da decisão (comprar no balcão), continua troca e fecha a encruzilhada. D6–D9: a frase que não é escolha segue para o Narrador, e a pauta leva o fato de ferro da escolha aberta. C1–C3: a escolha do cartão do confronto, confirmada (`confirmarEncontro`), narra-se com quem está à frente e diz que não é nenhum dos outros presentes («e não é nenhum deles»). Depois do confronto resolvido o herói ESTEVE frente a frente com a pessoa (o livro escreve o encontro e a vista da quest passa a dar o nome), e a pauta leva o nome: é o estado, e não um vazamento — a figura sem o nome é a da narração da abertura do cartão, que corre no load (provada na suíte, §3).",
  "frases": [
   {
    "id": "D1",
@@ -141,6 +141,20 @@
    "pauta": [
     "continua por decidir"
    ]
+  },
+  {
+   "id": "D10",
+   "estado": "decisao",
+   "frase": "Compro um pão e uma caneca de cerveja no balcão.",
+   "tipo": [
+    "aplicado",
+    "cartao",
+    "nega",
+    "pergunta",
+    "dado"
+   ],
+   "ficha": null,
+   "escolha": null
   },
   {
    "id": "C1",

@@ -48,6 +48,7 @@ import { anotarTurno, RESOLVER_NOME } from "./livro-de-factos.js";
 import { aEscolhaDoAtaque, aEscolhaDeAtacar, osAdversariosDoEncontro, aLinhaDoAtaque, oAlvoDaLeitura } from "./a-luta-e-a-cena.js";
 import { aFraseEmpunha, aFraseApontaPara, aFraseNomeia, semOArmamento } from "./o-que-o-heroi-empunha.js";
 import { O_OUVIDO } from "./o-ouvido.js";
+import { aCartaDaFrase } from "./motor/a-quest-ate-o-fim.js";
 
 /* `ameacaSemFicha`: quem o mundo não acha pelo nome (um servo de uma
    campanha antiga) entra pela ameaça do meio dos tenentes (chefesDoMundo:
@@ -346,6 +347,54 @@ function oAtaquePeloQueEmpunha(estado, T, leitura, escolhas) {
   return aEscolhaDeAtacar(estado, escolhas);
 }
 
+/* ---------------- A ESCOLHA DITA PELO QUE ELA É (03/12/2026, Pacote K, a 23.ª sessão) ----------------
+   «Recuo devagar, sem tirar os olhos dele» com o cartão do confronto aberto marcou «Do seu jeito», e
+   «Ataco-o já, de espada na mão» não marcou nada: o ouvido leu «mover» e «agir» (a ênclise esconde o
+   alvo), e as famílias e perícias do Lote Q não chegavam a «Recuar» nem a «Lutar». O cartão OFERECE as
+   escolhas, e a frase que diz uma delas é ela.
+
+   A CLASSE: cada escolha do cartão diz-se em palavras (O_QUE_A_ESCOLHA_DIZ, uma frase por escolha das
+   duas tabelas), e a frase casa-se com elas pelo CONTEÚDO — a mesma régua das cartas da quest
+   (motor/a-quest-ate-o-fim.js#aCartaDaFrase: o texto de uma só é dela, o partilhado fica a meio, a
+   negada, a pergunta e o olhar não escolhem). Só as escolhas disponíveis contam. Uma à frente: marca-a.
+   Duas no páreo: o cartão pergunta (a linha de sempre, sem «Do seu jeito», porque a frase disse escolhas
+   do cartão). Nenhuma: segue como antes — o «Do seu jeito» é para o que o cartão não oferece.
+     aEscolhaDoCartaoPeloConteudo(estado, turno) → { marca } | { empate: [ids] } | null */
+export const O_QUE_A_ESCOLHA_DIZ = Object.freeze({
+  confronto: Object.freeze({
+    espreitar: "espreitar e observar de perto, às escondidas, sem ser visto",
+    negociar: "falar, conversar e negociar frente a frente",
+    capturar: "capturar e prender com a corda, amarrar e imobilizar",
+    lutar: "lutar: atacar e golpear com a arma, de frente",
+    recuar: "recuar, afastar e retirar antes de ser visto, voltar para trás",
+  }),
+  estrada: Object.freeze({
+    evitar: "contornar, desviar e dar a volta por fora",
+    esconder: "esconder e ocultar, agachado e quieto",
+    negociar: "falar, negociar e pagar um tributo",
+    emboscar: "emboscar e surpreender: chegar sem ser visto e cair de surpresa",
+    fugir: "fugir e correr para trás antes de ser alcançado",
+    lutar: "lutar: atacar e golpear com a arma, de frente",
+  }),
+  porque: "a 23.ª sessão: «recuo devagar» marcou «Do seu jeito», e «eu o ataco» não marcava nada, com Recuar e Lutar no cartão",
+});
+
+export function aEscolhaDoCartaoPeloConteudo(estado, turno) {
+  try {
+    const e = obj(estado);
+    const T = obj(turno) || {};
+    if (!e || e.fase !== "escolha") return null;
+    const diz = O_QUE_A_ESCOLHA_DIZ[e.tabela === "confronto" ? "confronto" : "estrada"];
+    const escolhas = arr(T.escolhas).length ? T.escolhas : escolhasDoEncontro(e, {});
+    const opcoes = escolhas.filter((x) => obj(x) && x.disponivel && diz[x.id]).map((x) => ({ id: x.id, texto: diz[x.id] }));
+    if (opcoes.length < 2) return null;
+    const r = aCartaDaFrase(T.frase, { opcoes, quem: {} }, { leitura: obj(T.leitura) });
+    if (!r) return null;
+    if (r.tipo === "marca") return { marca: r.opcao };
+    return arr(r.opcoes).length >= 2 ? { empate: r.opcoes.slice() } : null;
+  } catch { return null; }
+}
+
 export function oCartaoDianteDaFrase(estado, turno) {
   const e = obj(estado);
   if (!e || e.fase !== "escolha") return null;
@@ -360,6 +409,10 @@ export function oCartaoDianteDaFrase(estado, turno) {
     const naoMarca = !!leitura && O_CARTAO_ESPERA.naoMarca.some((k) => leitura[k]);
     const idQ = naoMarca ? null : aEscolhaDoCartaoPelaFrase(e, { familia: leitura ? leitura.familia : "", alvo: oAlvoDoTurno(leitura), pericia: T.pericia });
     if (idQ) return { marca: idQ, linha: A_FRASE_DIANTE_DO_CARTAO.marcada };
+    /* Pacote K: a escolha dita pelo que ela é; no empate, o cartão pergunta (`ditas`: não é «Do seu jeito») */
+    const k = naoMarca ? null : aEscolhaDoCartaoPeloConteudo(e, { frase: T.frase, leitura, escolhas });
+    if (k && k.marca) return { marca: k.marca, linha: A_FRASE_DIANTE_DO_CARTAO.marcada };
+    if (k && k.empate) return { espera: aLinhaDoEncontroAFrente(e), ditas: k.empate };
     return { espera: aLinhaDoEncontroAFrente(e) };
   } catch { return { espera: aLinhaDoEncontroAFrente(e) }; }
 }

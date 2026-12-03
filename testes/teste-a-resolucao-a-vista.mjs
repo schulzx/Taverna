@@ -294,7 +294,9 @@ sec("§5 a fiação no App");
   t("o resolvido diz a linha da tela, em calou", /aLinhaDaResolucao\(e\)/.test(s) && /calou\("a linha da resolução"/.test(s));
   t("o sinal e a escolha pousam na bandeja com o grau do sistema", corpo("const lerOSinal").includes("aBandeja(oLancamentoDaResolucao(novo.percepcao))") && corpo("const escolherNoEncontro").includes("aBandeja(oLancamentoDaResolucao(r.teste))"));
   const c = corpo("const oCartaoDianteDaFraseAgora = (acao) => {");
-  t("a espera vira «Do seu jeito» quando a frase age, em calou, sem IA", /if \(d\.espera\) \{/.test(c) && /oSeuJeitoDaFrase\(ep, \{ frase: acao/.test(c) && /pousarOEncontro\(sj\.estado\)/.test(c) && /calou\("o seu jeito no cartão"/.test(c) && !/enviar\(/.test(c));
+  /* MOVIDA (03/12, segunda etapa do Pacote K): a espera ganhou a condição `ditas` — a frase que disse duas escolhas do
+     cartão não vira «Do seu jeito» (o-confronto-da-quest.js#aEscolhaDoCartaoPeloConteudo); o resto da espera vira, como antes */
+  t("a espera vira «Do seu jeito» quando a frase age, em calou, sem IA", /if \(d\.espera && !\(Array\.isArray\(d\.ditas\) && d\.ditas\.length\)\) \{/.test(c) && /oSeuJeitoDaFrase\(ep, \{ frase: acao/.test(c) && /pousarOEncontro\(sj\.estado\)/.test(c) && /calou\("o seu jeito no cartão"/.test(c) && !/enviar\(/.test(c));
   const iHook = app.indexOf("if (confrontoNaChegadaRef.current) confrontoNaChegadaRef.current();");
   const iPedido = app.indexOf("const { saida: { pauta, nota, combateAntes, corpo, novoHist, base } } = oPedidoDoTurno(");
   const iPreludio = app.indexOf("= await oPreludioDoTurno(");

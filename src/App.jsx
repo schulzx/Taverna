@@ -488,7 +488,7 @@ import { oEncontroNaEstrada, avistar, escolhasDoEncontro, resolverEscolha, oFato
 import { oSeuJeitoDaFrase, oLancamentoDaResolucao, aEscolhaQueContinua } from "./motor/a-resolucao-a-vista.js";
 /* 03/12 (Pacote K do lote da 21.ª): a quest diz a verdade até o fim */
 import { oFatoDoConfronto } from "./motor/a-resolucao-a-vista.js";
-import { aCartaDaFrase, aEscolhaAbertaNaPauta, aPautaDaEscolhaComAVerdade, oGestoQueNaoFecha, aFamiliaDaFrase, osMortosDeVerdade } from "./motor/a-quest-ate-o-fim.js";
+import { aCartaDaFrase, quemFicaComAFrase, aCartaFicaComAFrase, aEscolhaAbertaNaPauta, aPautaDaEscolhaComAVerdade, oGestoQueNaoFecha, aFamiliaDaFrase, osMortosDeVerdade } from "./motor/a-quest-ate-o-fim.js";
 import { noLugarDoPasso as noLugarDaRevelacao } from "./a-quest-manda.js";
 /* C2b (29/11): a luta é a cena — a surpresa que a frase desfaz e o desfecho na linha da essência */
 import { oEncontroDianteDoTurno, oAlvoDaLeitura, aLinhaDaEssencia, osAdversariosDoEncontro } from "./a-luta-e-a-cena.js";
@@ -7996,6 +7996,15 @@ export default function Taverna() {
       escolhasCacheRef.current = { espinha: E.espinha, factos: E.factos, personagem: E.personagem, npcs: E.npcs, saber: E.saber, historia: E.historia, dia: E.dia, cidade: E.cidadeAtual, base: E.baseMundo, lista };
       return lista;
     } catch (e) { calou("BQ7 · as escolhas abertas", e); return []; }
+  };
+  /* Pacote K (segunda etapa): a carta da decisão aberta que a frase casa pelo conteúdo — a mesma conta na
+     encruzilhada e antes da IA leitora (a carta ganha da troca: não há troca a desempatar) */
+  const aCartaDaFraseAgora = (frase, leitura) => {
+    try {
+      const lista = escolhasAgora();
+      const alvo = (escolhaAberta && lista.find((x) => x.quest === escolhaAberta.quest && x.chave === escolhaAberta.chave)) || (lista.length === 1 ? lista[0] : null);
+      return { alvo, kc: alvo ? aCartaDaFrase(frase, alvo, { leitura: leitura || null }) : null };
+    } catch (e) { calou("K · a carta da frase", e); return { alvo: null, kc: null }; }
   };
   /* O DIÁRIO: cada quest projetada (missoesDasQuests) com a vista dela
      (estadoDaQuest), e o cartaz da sombra. «comQuem» (quem anda contigo, na
@@ -19434,7 +19443,8 @@ export default function Taverna() {
          nenhuma escolha do cartão vira a escolha «Do seu jeito», com o veredito antes do clique
          (motor/a-resolucao-a-vista.js#oSeuJeitoDaFrase); a espera fica para o que não age */
       try {
-        if (d.espera) {
+        /* Pacote K (03/12): a frase que disse duas escolhas do cartão (`ditas`) não é «Do seu jeito» — o cartão pergunta */
+        if (d.espera && !(Array.isArray(d.ditas) && d.ditas.length)) {
           const sj = oSeuJeitoDaFrase(ep, { frase: acao, leitura: r && r.leitura ? r.leitura : null, pericia, armamento });
           if (sj) { pousarOEncontro(sj.estado); d = { marca: sj.marca, linha: sj.linha }; }
         }
@@ -29866,7 +29876,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
         if (lr && lr.frase === e0 && lr.emVoo) return;
         if (!(lr && lr.frase === e0)) {
           const r0 = aPortaDaFrase(e0);
-          const pedido = r0 && r0.leitoraDecide ? oPedidoDaLeitora(e0, retratoDoOuvido()) : null;
+          /* Pacote K (segunda etapa): a frase que casa com uma carta da decisão aberta fica com a carta — não há troca a desempatar */
+          const pedido = r0 && r0.leitoraDecide && !aCartaFicaComAFrase(aCartaDaFraseAgora(e0, r0.leitura).kc) ? oPedidoDaLeitora(e0, retratoDoOuvido()) : null;
           if (!pedido) leitoraRef.current = { frase: e0, emVoo: false, resposta: null };
           else {
             leitoraRef.current = { frase: e0, emVoo: true, resposta: null };
@@ -29894,16 +29905,21 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
          a troca que a porta única nega ou pergunta não abre a encruzilhada */
       let rBQ = null;
       try { const e0 = String(entrada || "").trim(); if (mestreVivoLigado() && lista.length && e0 && !e0.startsWith("/") && !e0.startsWith("[")) rBQ = aPortaDaFrase(e0); } catch (e) { calou("Mestre vivo · a porta única na encruzilhada", e); rBQ = null; }
-      if (lista.length && !carregando && !rolagem && !combateRef.current && !(rBQ && rBQ.troca && (rBQ.caminho === "nao" || rBQ.caminho === "pergunta" || rBQ.caminho === "cartao"))) {
-        const c = aEscolhaDaFrase(entrada, lista);
-        const esc = c ? lista.find((x) => x.quest === c.quest && x.chave === c.chave) : null;
-        if (esc) { abrirAEscolha(esc, { preEscolhida: c.opcao, frase: entrada.trim() }); setEntrada(""); return; }
+      if (lista.length && !carregando && !rolagem && !combateRef.current) {
         /* 03/12 (Pacote K, a 23.ª sessão, A-T14): a frase que escolhe com outras palavras casa-se com as cartas
            pelo conteúdo delas — uma só marca a carta (o botão confirma); duas no páreo, o sistema pergunta, e
-           nada vai ao Narrador */
-        try {
-          const alvoK = (escolhaAberta && lista.find((x) => x.quest === escolhaAberta.quest && x.chave === escolhaAberta.chave)) || (lista.length === 1 ? lista[0] : null);
-          const kc = alvoK ? aCartaDaFrase(entrada, alvoK, { leitura: rBQ && rBQ.leitura }) : null;
+           nada vai ao Narrador. Segunda etapa: ANTES da troca — a troca que a porta única nega, pergunta ou
+           põe no cartão (frase 34) só fica com a frase que não casa com carta nenhuma
+           (a-quest-ate-o-fim.js#quemFicaComAFrase) */
+        const { alvo: alvoK, kc } = aCartaDaFraseAgora(entrada, rBQ && rBQ.leitura);
+        let quemFica = "verbo";
+        try { quemFica = quemFicaComAFrase(rBQ, kc); } catch (e) { calou("K · quem fica com a frase", e); quemFica = "verbo"; }
+        if (quemFica === "verbo") {
+          const c = aEscolhaDaFrase(entrada, lista);
+          const esc = c ? lista.find((x) => x.quest === c.quest && x.chave === c.chave) : null;
+          if (esc) { abrirAEscolha(esc, { preEscolhida: c.opcao, frase: entrada.trim() }); setEntrada(""); return; }
+        }
+        if (quemFica !== "troca") try {
           if (kc && kc.tipo === "marca") { abrirAEscolha(alvoK, { preEscolhida: kc.opcao, frase: entrada.trim() }); setEntrada(""); return; }
           if (kc && kc.tipo === "pergunta") { pushMsgs([{ autor: "jogador", texto: entrada.trim() }, { autor: "sistema", texto: kc.linha }]); abrirAEscolha(alvoK, { frase: entrada.trim() }); setEntrada(""); try { salvar(); } catch (e) { calou("K · a pergunta da carta no save", e); } return; }
         } catch (e) { calou("K · a frase que escolhe uma carta", e); }

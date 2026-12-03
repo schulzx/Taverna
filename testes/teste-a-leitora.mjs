@@ -222,7 +222,9 @@ sec("§8 a fiação no App — só com a chave, nunca custa o turno");
   t("o bloco do envio existe, e é um só", i >= 0 && app.split("/* A IA LEITORA (25/11, a-leitora.js)").length === 2);
   t("só com o Mestre vivo (sem a chave, nada é chamado)", /if \(mestreVivoLigado\(\) && e0/.test(bloco));
   t("em try/catch com calou", /^\s*\/\*[\s\S]*?\*\/\s*try \{/.test(bloco) && /catch \(e\) \{ calou\("a IA leitora · o envio", e\); \}/.test(bloco));
-  t("só quando a porta diz que ela decide (r0.leitoraDecide)", /r0 && r0\.leitoraDecide \? oPedidoDaLeitora\(/.test(bloco));
+  /* MOVIDA (03/12, segunda etapa do Pacote K): e não quando a frase casa com uma carta da decisão aberta
+     (a-quest-ate-o-fim.js#aCartaFicaComAFrase) — a carta ganha da troca, e não há troca a desempatar */
+  t("só quando a porta diz que ela decide (r0.leitoraDecide), e a carta da decisão aberta não fica com a frase", /r0 && r0\.leitoraDecide && !aCartaFicaComAFrase\(aCartaDaFraseAgora\(e0, r0\.leitura\)\.kc\) \? oPedidoDaLeitora\(/.test(bloco));
   t("uma chamada por frase: a frase já julgada não chama de novo, e a em voo espera", /if \(lr && lr\.frase === e0 && lr\.emVoo\) return;/.test(bloco) && /if \(!\(lr && lr\.frase === e0\)\)/.test(bloco));
   t("a chamada passa pelo recuo da tabela (perguntarALeitora) e pela rota de sempre", /perguntarALeitora\(\(p\) => chamarModelo\(p\.system, p\.messages, p\.maxTokens, p\.formato, p\.tarefa\), pedido\)/.test(bloco));
   t("a resposta que chega tarde de uma frase velha não pisa na nova", /if \(!\(agora && agora\.frase === e0 && agora\.emVoo\)\) return;/.test(bloco));
