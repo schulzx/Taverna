@@ -35,6 +35,16 @@ com os convidados jogando.
 
 **A porta fechou em 02/12, com a v9.688 no ar** (598/598 suítes e 29/29 varredores em cópia limpa). Conferido em produção, sem a chave: a campanha abre, o Mestre narra, e uma frase de furto sem ninguém por perto recebeu «Não há ninguém aqui para isso» do sistema, com a prosa de acordo. O link pode ir aos convidados. O que a 19.ª e a 20.ª sessões deixaram e não segura o beta está nos relatórios delas e entra na fila abaixo, atrás do que os convidados mostrarem.
 
+**A 21.ª sessão (02/12, v9.688, 47 turnos em duas campanhas; `mestre-vivo-sessao-21.md`)** confirmou ao
+vivo as três correções da v9.688 e a quest que termina, e achou, jogando fora do trilho, o que as duas
+sessões anteriores tinham deixado como «não segura»: **a frase que o sistema não executa é executada pela
+prosa** (ir, voltar, levar alguém, falar com quem está longe), cinco vezes em 47 turnos, uma delas com seis
+turnos perdidos sem saber por que a quest não fechava. Pela régua de 01/12 isso é *enganoso*. A lista por
+classe, com a pista de cada conserto, está no relatório (nove classes; as cinco primeiras são as que
+enganam mais: a não-execução calada, a partida inferida sem proposta, o paradeiro inventado, a compra
+negada e entregue, o confronto por conversa sem narração). **Se os convites esperam por este lote é
+decisão da pessoa** (perguntado em 02/12).
+
 **Saem da porta, por decisão de 01/12** (correm com o beta): a divergência zero entre prosa e bolsa
 (a ficha não mente; a prosa pode enfeitar), o dado «onde um mestre real pediria», os três números da
 chegada (P0-5), a porta de convites (P0-4: o teto global já protege o gasto de um beta por link) e o
