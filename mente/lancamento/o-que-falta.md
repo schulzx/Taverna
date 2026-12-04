@@ -48,6 +48,15 @@ frase que muda o mundo acaba em fato, cartão ou recusa dita, e o balanço do tu
 aconteceu. **Os convites esperam a sessão jogada do portão do lote**: nenhuma ação narrada que o sistema
 não executou.
 
+**Onde o portão está (04/12, depois da 25.ª sessão; v9.693 no ar).** Quatro sessões de portão foram jogadas
+(22.ª a 25.ª), e cada uma fechou o que a anterior achou: na 25.ª (37 turnos, duas quests cumpridas) a decisão
+por palavras próprias, o andar só por cartão, a escolta, a figura da gente e o nome escondido valeram ao vivo.
+**O portão ainda não passou:** andando por caminhos novos (a carroça, a luta, a viagem de um dia, a segunda
+quest) apareceram quatro ações narradas que o sistema não executou, a mais grave delas a compra por frase
+narrada como feita com a ficha igual. O **quinto passo** (`lote-da-21a.md`, pacotes T a X) fecha por porta o que
+vinha sendo fechado por frase, e muda a ordem do turno para a quest ser conferida antes de narrar. **Os
+convites continuam esperando a sessão do portão (a 26.ª).**
+
 **Saem da porta, por decisão de 01/12** (correm com o beta): a divergência zero entre prosa e bolsa
 (a ficha não mente; a prosa pode enfeitar), o dado «onde um mestre real pediria», os três números da
 chegada (P0-5), a porta de convites (P0-4: o teto global já protege o gasto de um beta por link) e o
