@@ -133,7 +133,7 @@ import { asLinhasDasDividas, quemEstaNaMesa, comAQuitacao } from "./dividas-na-m
 import { comAsDividasDaQuest, semAsDividasDerivadas, oFurtoPorTransacao, oVereditoDoFurto, aCompraNaBanca, oPagamentoABanca, aCompraNoBalcao, aVendaNaBanca, oQueOMundoDa, asChavesQuePagaram, aChaveDoCaminho } from "./os-caminhos-da-posse.js";
 import { asReacoesDoTurno, asLinhasDaReacao, asLinhasDoTurno, comAAfeicaoCaida, aMaoFoiVista } from "./a-reacao-da-vitima.js";
 import { aMaoDoTurno, oRetratoDaMao } from "./a-mao-do-turno.js";
-import { A_MAO_DO_TURNO } from "./a-mao-do-turno.js";
+import { aMaoFechou } from "./a-mao-do-turno.js";
 import { asPendencias, comAsSaidas, asNovidadesAVista, comoDitas } from "./pendencias-a-vista.js";
 import { A_CENA_DO_OUVIDO } from "./motor/a-cena-do-ouvido.js";
 import { idDoLugar } from "./livro-de-factos.js";
@@ -236,7 +236,7 @@ import { ehProcura, procuraDeGente, nomeProcurado, papelProcurado, procurarPesso
 import { leituraDaPessoa, envelopeDaLeitura } from "./leitura-de-pessoa.js";
 import { compraNaFrase, compraNaBanca, falaDaCompra, envelopeDaCompra, vetoDaCompra, balcaoParaPauta, dadivaNaFrase, falaDaDadiva, envelopeDaDadiva, vetoDaDadiva, mochilaDepoisDaDadiva, MARCA_DA_DADIVA, compraSemQuemVenda, falaDaCompraSemQuemVenda, vetoDaCompraSemQuemVenda } from "./bolsa-da-frase.js";
 import { fichaDaCenaNaPauta, quemNaoEstaNaCena, falaDeQuemNaoEsta, oRegateioNaBanca, balcaoComPechincha, procuraNaCoisaDeAlguem, O_REGATEIO_NA_BANCA, aCoisaDaFrase, nomesDoAchado, pautaDosAusentesDaHistoria, osPrecosDaPergunta, oBalcaoComoBanca } from "./a-ficha-da-cena.js";
-import { conferirAProsa, conferirOBalanco, quemFicaCalado, aBolsaAgora, oQueEntrou, O_CONFERENTE, podarAEntradaNaMao } from "./motor/o-conferente-da-prosa.js";
+import { conferirAProsa, conferirOBalanco, quemFicaCalado, aBolsaAgora, oQueEntrou, O_CONFERENTE, podarAEntradaNaMao, conferirOPrecoNaProsa } from "./motor/o-conferente-da-prosa.js";
 import { aCoisaNegadaNoLivro, oQueAindaNaoEMeu } from "./motor/a-coisa-negada.js";
 import { aCoisaAoToqueDaFrase, oQueOAchadoDa, telaDoAchadoNaCoisa, envelopeDoAchadoNaCoisa } from "./o-que-ha-nas-coisas.js";
 import { coisasQueAFraseNomeia } from "./cena-do-momento.js";
@@ -11721,7 +11721,9 @@ export default function Taverna() {
         if (mf) porNaPautaDoTurno(mf);
         bolsaDoUltimoEnvioRef.current = retE;
         /* 03/12 (Pacote M, S2): «A MÃO … nada mudou de mão» foi ao Narrador — a resposta é conferida contra isso, frase ou cartão */
-        try { maoFechadaDoTurnoRef.current = mf && Array.isArray(mf.mao) && mf.mao[0] === A_MAO_DO_TURNO.mao.fechada ? { bolsa: aBolsaAgora(fichaViva() || persAtual || personagem) } : null; } catch (e) { calou("Mestre vivo · a mão fechada do turno", e); maoFechadaDoTurnoRef.current = null; }
+        /* 04/12 (Pacote T, a 25.ª, V1): e também quando o fato do turno é uma RECUSA (a-mao-do-turno.js#aMaoFechou) — a compra
+           recusada foi narrada como feita, e o conferente da mão fechada nem corria, porque havia fato */
+        try { maoFechadaDoTurnoRef.current = aMaoFechou(mf) ? { bolsa: aBolsaAgora(fichaViva() || persAtual || personagem) } : null; } catch (e) { calou("Mestre vivo · a mão fechada do turno", e); maoFechadaDoTurnoRef.current = null; }
       } catch (e) { calou("Mestre vivo · a mão do turno", e); }
       pendenciasNoFio(null);
       /* 03/12 (Pacote F do lote da 21.ª): A COISA NEGADA (a-coisa-negada.js). A 21.ª viu o tônico que a troca
@@ -12019,6 +12021,22 @@ export default function Taverna() {
           }
         }
       } catch (e) { calou("Mestre vivo · a coisa que entra na mão", e); }
+      /* 04/12 (Pacote T do lote da 21.ª, a 25.ª, V8): O PREÇO NA BOCA DE QUEM VENDE (o-conferente-da-prosa.js#conferirOPrecoNaProsa).
+         O sistema disse ◉ 18 pelo arco e o mercador disse «Dou-lhe por dezesseis»: o número dito (algarismo ou por extenso)
+         que é preço de uma coisa à venda na cena troca-se pelo preço vigente dela, antes da tela. Sem chamada nova. */
+      try {
+        if (mestreVivoLigado() && !combateRef.current && resp && typeof resp.narrativa === "string" && resp.narrativa.trim()) {
+          const pPr = persAtual || personagemRef.current || personagem || {};
+          let precosPr = [];
+          try { precosPr = [...bancasDaCena().flatMap((b) => (b && Array.isArray(b.estoque) ? b.estoque : [])), ...(balcaoAbertoAgora() || [])].filter((it) => it && it.nome && Number.isFinite(Number(it.preco))).map((it) => ({ nome: it.nome, preco: Number(it.preco) })); } catch (e) { calou("o preço na prosa · as bancas", e); precosPr = []; }
+          const frasePr = (() => { try { const pb = lerOPedido(conteudo); return pb && pb.doJogador ? pb.texto : ""; } catch { return ""; } })();
+          const cpr = precosPr.length ? conferirOPrecoNaProsa(resp.narrativa, { precos: precosPr, frase: frasePr, conhecidos: [Number(pPr.moedas)].filter(Number.isFinite) }) : null;
+          if (cpr && cpr.trocados.length && cpr.narrativa.trim()) {
+            resp = { ...resp, narrativa: cpr.narrativa };
+            try { console.info("[o preço na prosa] " + JSON.stringify({ trocados: cpr.trocados })); } catch (e) { calou("o preço na prosa · a medida", e); }
+          }
+        }
+      } catch (e) { calou("Mestre vivo · o preço na prosa", e); }
       /* MEMÓRIA ENXUTA: no histórico vai SÓ a narrativa (dentro do molde JSON,
          para o modelo manter o formato). Antes ia o JSON completo com mudancas,
          sugestões e campos de combate — ~3× mais tokens por mensagem antiga,

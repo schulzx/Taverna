@@ -216,6 +216,11 @@ export const O_OUVIDO = Object.freeze({
   aForca: /\b(sem (ele|ela|ninguem|que (ele|ela|ninguem)) (ver|perceber|notar)|escondid\w*|as escondidas|de fininho|na surdina|a forca|das? maos?)\b/,
   /* a preposição depois de «por» que não é contrapartida («por favor», «por bem») */
   porSemContra: Object.freeze(["favor", "bem", "aqui", "ali", "la", "enquanto", "isso", "que", "acaso", "sorte", "fim", "cima", "dentro", "fora", "perto", "baixo", "tras"]),
+  /* 04/12 (Pacote T, a 25.ª sessão, V1): o nome do PRÓPRIO preço depois do «por» («pelo preço que combinamos»,
+     «pelo valor de antes», «pelo combinado», «pelo mesmo preço») não é coisa que volta em troca: é a referência
+     ao preço que o sistema já conhece daquela coisa naquela venda (o da banca, o pechinchado incluído). Lido
+     como coisa, fazia da compra um escambo em que o herói «dava» o que queria receber. */
+  precoReferido: Object.freeze(["preco", "precos", "valor", "valores", "combinado", "combinada", "acertado", "acertada", "ajustado", "ajustada", "tratado", "tratada", "quantia", "mesmo", "mesma", "custo"]),
   /* a coisa que volta a quem a tinha, dita sem o verbo de devolver */
   retorno: /\bde volta\b/,
   /* a contrapartida dita por locução (o mesmo papel do «por») */
@@ -1411,7 +1416,9 @@ function ler(L, frase, pedeTroca, forcada) {
            o nu («por um quarto», «por lenha») — o definido é por onde («pela janela») */
         const indefinido = j === kPor + 1 || ["um", "uma", "uns", "umas"].includes(toks[kPor + 1].s);
         const vale = (g && ["trocar", "divida"].includes(g.classe)) || indefinido;
-        if (vale && w.length >= 3 && !O_OUVIDO.porSemContra.includes(w) && !ehInfinitivo(w) && !marcaEm(j)) contra = { tipo: oQue && oQue.tipo === "moedas" ? "servico" : "item" };
+        /* o preço referido (O_OUVIDO.precoReferido): volta moeda, a do preço vigente — nunca coisa */
+        if (O_OUVIDO.precoReferido.includes(w)) { contra = { tipo: "moedas", referido: true }; base.precoReferido = true; }
+        else if (vale && w.length >= 3 && !O_OUVIDO.porSemContra.includes(w) && !ehInfinitivo(w) && !marcaEm(j)) contra = { tipo: oQue && oQue.tipo === "moedas" ? "servico" : "item" };
       }
     }
     /* o «pra + infinitivo» é um favor comprado quando quem age é o outro («pra ele esquecer») e o herói
@@ -1529,7 +1536,10 @@ function ler(L, frase, pedeTroca, forcada) {
     try { fv = osTracosDaForma(); } catch { fv = null; }
     const temOutro = !!(vocativo || primeiraPessoa(todos)) || O_OUVIDO.aMim.test(txtTudo);
     const temCoisa = marcas.some((x) => ["COISA", "MOEDA", "N"].includes(x.tipo) && ks.includes(x.i));
-    if (fv && fv.subtipo && fv.temGesto && temCoisa && temOutro) {
+    /* 04/12 (Pacote T, V1): ou a coisa à venda que vem ao herói contra a moeda DITA (a quantia, ou o preço referido:
+       «fico com o escudo pelo mesmo preço») — a forma é compra mesmo sem gesto de troca nem pessoa nomeada */
+    const compraDita = !!(fv && fv.subtipo === "comprar" && fv.contraDita && fv.oQue === "item");
+    if (fv && fv.subtipo && temCoisa && ((fv.temGesto && temOutro) || compraDita)) {
       forma = fv;
       if (O_OUVIDO.aFormaManda.includes(fv.subtipo)) { familia = "trocar"; subtipo = fv.subtipo; confianca = C.estrutura; }
     }
@@ -1576,6 +1586,16 @@ function ler(L, frase, pedeTroca, forcada) {
       }
       if (coisa && base.propostaDeEmTroca && coisa.k != null && base.propostaDeEmTroca.k != null && coisa.k === base.propostaDeEmTroca.k) coisa = null;
       if (coisa && ["outra", "coisa"].includes(sem(coisa.nome))) coisa = null;
+      /* 04/12 (Pacote T, V1): A DIREÇÃO DA POSSE SAI DO ESTADO. No escambo, `coisa` é o que o herói DÁ; a coisa
+         que é do outro (à venda na cena, e não na bolsa do herói) é o que ele quer RECEBER, e nunca vai para o
+         lado de dar. Sem outra coisa do herói na frase, é compra (o preço é o vigente); com uma coisa que não é
+         dele do outro lado («pelo cavalo», sem cavalo na bolsa), os lados trocam de lugar e o veredito diz a
+         verdade sobre o que ele não tem. */
+      if (coisa && coisa.tipo === "dele") {
+        const outra = base.propostaDeEmTroca;
+        if (!outra || (outra.k != null && outra.k === coisa.k)) { subtipo = "comprar"; base.propostaDeEmTroca = null; }
+        else if (outra.tipo !== "dele") { base.propostaDeEmTroca = coisa; coisa = outra; }
+      }
     }
     if (subtipo === "subornar" && coisa && coisa.tipo !== "moeda") { const cm = depois.map(marcaEm).find((x) => x && x.tipo === "MOEDA"); coisa = cm ? { nome: "moeda", tipo: "moeda" } : (temN ? { nome: "moeda", tipo: "moeda" } : null); }
     if (["cobrar", "pagar"].includes(subtipo) && !coisa && temN) coisa = { nome: "moeda", tipo: "moeda" };

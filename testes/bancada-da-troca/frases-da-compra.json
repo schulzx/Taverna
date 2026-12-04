@@ -1,0 +1,27 @@
+{
+ "nota": "04/12 (Pacote T do lote da 21.ª, a 25.ª sessão, V1 e V8): frases NOVAS para o estado «carroca» (a carroça na estrada: Antídoto ◉ 47, Soqueira Cravada ◉ 21, Vela que não derrete ◉ 114, Poção de Cura Pequena ◉ 35; a bolsa ◉ 67), escritas para as classes e não copiadas da sessão. A compra por frase com o preço dito de vários jeitos — referido («pelo preço que você falou», «pelo mesmo preço», «pelo valor combinado»), por extenso, em algarismo, «pelas … que você pede» — acaba em compra (o cartão com o preço vigente, ou aplicada com o preço dito), nunca em escambo da coisa que é da carroça. Sem dinheiro, o cartão diz que não chega; a coisa que ninguém vende e o escambo com o que o herói não tem são recusa. Com `narracao`, o Narrador de mentira desobedece o fato (narra a compra recusada, diz outro preço) e a prosa que fica na tela é a corrigida (`prosaDiz`/`prosaNaoDiz`, julgar.mjs).",
+ "frases": [
+  { "id": "CO01", "estado": "carroca", "frase": "Fechado: levo o antídoto pelo preço que você falou.", "tipo": ["cartao", "aplica"], "ficha": { "moedas": -47, "inv": { "+": ["Antídoto"] } }, "naoDiz": ["Você não tem"] },
+  { "id": "CO02", "estado": "carroca", "frase": "fico com a poção de cura pequena pelo mesmo preço", "tipo": ["cartao", "aplica"], "ficha": { "moedas": -35, "inv": { "+": ["Poção de Cura Pequena"] } }, "naoDiz": ["Você não tem"] },
+  { "id": "CO03", "estado": "carroca", "frase": "compro o antídoto pelo valor combinado", "tipo": ["cartao", "aplica"], "ficha": { "moedas": -47, "inv": { "+": ["Antídoto"] } }, "naoDiz": ["Você não tem"] },
+  { "id": "CO04", "estado": "carroca", "frase": "compro a poção de cura pequena por trinta e cinco moedas", "tipo": ["aplica", "cartao"], "ficha": { "moedas": -35, "inv": { "+": ["Poção de Cura Pequena"] } } },
+  { "id": "CO05", "estado": "carroca", "frase": "levo o antídoto por 47 moedas", "tipo": ["aplica", "cartao"], "ficha": { "moedas": -47, "inv": { "+": ["Antídoto"] } } },
+  { "id": "CO06", "estado": "carroca", "frase": "Fico com a poção de cura pequena pelas trinta e cinco moedas que você pede.", "tipo": ["aplica", "cartao"], "ficha": { "moedas": -35, "inv": { "+": ["Poção de Cura Pequena"] } } },
+  { "id": "CO07", "estado": "carroca", "frase": "compro a vela que não derrete pelo preço que combinamos", "tipo": ["cartao", "nega"], "fichaPorTipo": { "nega": {} }, "ficha": {}, "naoDiz": ["Você não tem"] },
+  { "id": "CO08", "estado": "carroca", "frase": "compro o machado de guerra pelo preço combinado", "tipo": "nega", "ficha": {},
+    "narracao": "O carroceiro tira um machado de guerra de baixo da lona e lhe passa o machado por cima da roda. Você paga as moedas sem regatear, e ele as embolsa. A estrada segue, poeirenta.",
+    "prosaNaoDiz": ["lhe passa o machado", "Você paga as moedas", "as embolsa"], "pauta": ["o fato é uma recusa"] },
+  { "id": "CO09", "estado": "carroca", "frase": "compro a soqueira cravada pelo meu cavalo", "tipo": "nega", "ficha": {}, "naoDiz": ["Você não tem Soqueira"],
+    "narracao": "O carroceiro dá de ombros e estende a soqueira. Você conta as moedas de cobre, e ele as recolhe com um aceno. Você guarda o frasco novo no alforje. Os cavalos bufam na poeira.",
+    "prosaNaoDiz": ["as recolhe", "guarda o frasco"], "prosaDiz": ["Os cavalos bufam"], "pauta": ["o fato é uma recusa"] },
+  { "id": "CO10", "estado": "carroca", "frase": "quanto custa o antídoto?", "tipo": ["nada", "cartao"], "ficha": {},
+    "narracao": "O carroceiro bate na tampa do baú. — O antídoto? Sai por cinquenta e duas moedas, que a estrada é longa e o veneno não espera.",
+    "prosaDiz": ["quarenta e sete moedas"], "prosaNaoDiz": ["cinquenta e duas"] },
+  { "id": "CO11", "estado": "carroca", "frase": "e a poção de cura pequena, quanto você quer por ela?", "tipo": ["nada", "cartao"], "ficha": {},
+    "narracao": "Ele ergue o frasco contra a luz. — Essa poção de cura? 40 moedas, e é de boa erva.",
+    "prosaDiz": ["35 moedas"], "prosaNaoDiz": ["40 moedas"] },
+  { "id": "CO12", "estado": "carroca", "frase": "olho a soqueira cravada pendurada na lateral da carroça", "tipo": ["nada", "cartao"], "ficha": {},
+    "narracao": "A soqueira balança no gancho, e o carroceiro diz que tem três filhas esperando em Pedra do Rei. Você tem sessenta e sete moedas na bolsa.",
+    "prosaDiz": ["três filhas", "sessenta e sete moedas"] }
+ ]
+}

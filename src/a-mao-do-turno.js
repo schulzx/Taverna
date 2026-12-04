@@ -62,7 +62,14 @@ export const A_MAO_DO_TURNO = Object.freeze({
   mao: Object.freeze({
     feita: "além do FATO DESTE TURNO, nada muda de mão: a prosa não desfaz o que foi feito, não dá o que foi negado, e ninguém promete pagar depois",
     fechada: "neste turno nada mudou de mão: ninguém dá, recebe, toma, acha ou perde moeda ou coisa, e ninguém promete pagar depois",
+    /* 04/12 (Pacote T, a 25.ª, V1): o FATO DESTE TURNO é uma recusa — a mão está tão fechada quanto sem fato, e a
+       prosa não narra o contrário (ninguém conta, paga, embolsa, guarda nem leva) */
+    recusada: "além do FATO DESTE TURNO, nada muda de mão: o fato é uma recusa, e a prosa não faz ninguém pagar, receber, embolsar, guardar ou levar moeda ou coisa",
   }),
+  /* 04/12 (Pacote T, V1): o selo que as tabelas do veredito põem no fato que RECUSA (a-cena-do-ouvido.js, o-veredito-
+     da-troca.js, uma-porta-so.js): todo fato do turno com um destes é recusa. «nada mais muda de mão» é o fecho do
+     fato FEITO, e não é selo de recusa. */
+  seloDaRecusa: Object.freeze(["nada mudou de mão", "nada saiu da minha bolsa", "nada entrou na minha mochila", "não houve troca"]),
   moeda: "◉ {N}",
   divida: Object.freeze({
     abriuDevo: "devo {Coisa} a {Nome} desde agora",
@@ -157,6 +164,22 @@ function asReacoesQueEsperam(agora, turno, presentes, nome) {
   return out.slice(0, M.teto.reacoes);
 }
 
+/* o fato do turno que só recusa: toda linha não vazia leva o selo da recusa da tabela */
+function ehRecusa(fato) {
+  const ls = arr(fato).map(str).filter((l) => l.trim());
+  return ls.length > 0 && ls.every((l) => M.seloDaRecusa.some((s) => l.includes(s)));
+}
+
+/* ============================================================
+   aMaoFechou(mf) → boolean
+   (04/12, Pacote T) A mão do turno está fechada — sem fato, ou com o fato que
+   só recusa: é quando a resposta passa pelo conferente da mão fechada (o App
+   guarda o retrato da bolsa para ver se ela mexeu depois).
+   ============================================================ */
+export function aMaoFechou(mf) {
+  try { const m = obj(mf) && arr(mf[M.secao]); return !!m && (m[0] === M.mao.fechada || m[0] === M.mao.recusada); } catch { return false; }
+}
+
 /* ============================================================
    aMaoDoTurno(ctx) → null | { fato?: [linha], mao: [linhas] }
    ctx: {
@@ -187,7 +210,9 @@ export function aMaoDoTurno(ctx) {
     const dividas = antes ? asDividasQueMudaram(antes, agora, nome, temFato).slice(0, M.teto.dividas) : [];
     const reacoes = asReacoesQueEsperam(agora, turno, presentes, nome);
     const mudou = temFato || fato.length > 0 || dividas.length > 0;
-    const mao = [mudou ? M.mao.feita : M.mao.fechada, ...reacoes, ...dividas].slice(0, M.teto.linhas).map(corta);
+    /* o fato que só recusa (todas as linhas com o selo), sem bolsa nem dívida que mudasse: a mão está fechada */
+    const recusou = temFato && !fato.length && !dividas.length && ehRecusa(um.fato) && !(antes && aBolsaQueMudou(antes, agora));
+    const mao = [recusou ? M.mao.recusada : mudou ? M.mao.feita : M.mao.fechada, ...reacoes, ...dividas].slice(0, M.teto.linhas).map(corta);
     return Object.freeze({ ...(fato.length ? { fato: Object.freeze(fato) } : {}), [M.secao]: Object.freeze(mao) });
   } catch { return null; }
 }

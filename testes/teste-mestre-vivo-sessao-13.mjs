@@ -176,7 +176,11 @@ sec("E1 · o mundo fechado na rede: o que o sistema não mudou de mão, a prosa 
   console.log(`      sessões 9 a 13: ${total} frases de prosa citadas; a rede nova corta ${disparos.length}:`);
   for (const d of disparos) console.log(`        · ${d}`);
   /* os cinco, à mão: s10 T60 o escudo inventado; s13 T6 o pão, T7 a chave, T10 a chave no bolso, T49 a bolsa — todos invenções que os relatórios apontaram */
-  const ESPERADOS = ["s10 T60", "s13 T6", "s13 T7", "s13 T10", "s13 T49"];
+  /* MOVIDA em 04/12 (Pacote T, a 25.ª, V1), e o motivo: a rede passou a ler a moeda que o outro guarda pelo pronome
+     («…as cinco moedas e as guardou no cinto»), e com isso corta também s9 T34 — que o relatório da 9.ª marca «D»
+     com a ficha «igual»: o suborno não saiu da bolsa e a prosa pôs as moedas no cinto de Gwynn. É invenção, não
+     falso positivo. A intenção fica: a rede só corta o que os relatórios apontaram. */
+  const ESPERADOS = ["s9 T34", "s10 T60", "s13 T6", "s13 T7", "s13 T10", "s13 T49"];
   t(`os cortes no corpus são as invenções que os relatórios apontaram (${ESPERADOS.join(", ")}) — falsos positivos: 0`,
     total === 0 || (disparos.length === ESPERADOS.length && ESPERADOS.every((e) => disparos.some((d) => d.startsWith(e + ":")))), disparos.join(" | "));
 }

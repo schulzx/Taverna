@@ -114,6 +114,11 @@ async function medir(pag, infra, f) {
   infra.narrador.fila.push(...(Array.isArray(f.narracaoAntes) ? f.narracaoAntes : []));
   for (const a of f.antes || []) { if (a === "[rolar]") { await M.rolar(pag); await M.esperarFim(pag); continue; } await M.digitar(pag, a); await M.esperarFim(pag); }
   infra.narrador.fila.length = 0;
+  /* 04/12 (Pacote T do lote da 21.ª, a 25.ª): `narracao` — a prosa que o Narrador de mentira devolve ao turno MEDIDO
+     (o Narrador que desobedece o fato: narra a compra que o sistema recusou, diz outro preço). É ela que o conferente
+     tem de corrigir antes da tela; `prosaDiz`/`prosaNaoDiz` (julgar.mjs) leem a prosa que ficou. Sem o campo, a
+     narração fixa de sempre. */
+  if (typeof f.narracao === "string" && f.narracao) infra.narrador.fila.push(f.narracao);
   const cartoesAntes = (await M.cartao(pag)) || [];
   const fichaAntes = await M.ficha(pag);
   const n0 = (await M.mensagens(pag)).length;

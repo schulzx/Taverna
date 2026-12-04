@@ -88,7 +88,10 @@ sec("§1 S2 — a coisa que entra na mão do herói, sem fato");
   t("par: sem saber da bolsa, o conferente da frase não corta por isto", /moeda/.test(conferirAProsa("O cais range. Na sua palma, a moeda que o barqueiro lhe enfiou, pedindo silêncio, apesar de você não querer.", { ...ctxC, pagou: null, entrou: null, mundoFechado: false }).narrativa));
 
   /* a fiação: em todo turno narrado com «A MÃO» fechada, frase ou não */
-  t("App: o envio guarda se a mão do turno ficou fechada (o fecho da tabela)", /maoFechadaDoTurnoRef\.current = mf && Array\.isArray\(mf\.mao\) && mf\.mao\[0\] === A_MAO_DO_TURNO\.mao\.fechada/.test(APP));
+  /* MOVIDA em 04/12 (Pacote T, a 25.ª, V1), e o motivo: a mão fechada deixou de ser só «sem fato» — o fato que
+     RECUSA a troca fecha a mão também, e a pergunta passou para o órgão (a-mao-do-turno.js#aMaoFechou, provada em
+     teste-a-mao-e-o-preco.mjs). A intenção fica: o envio guarda se a mão do turno ficou fechada, pela tabela. */
+  t("App: o envio guarda se a mão do turno ficou fechada (o fecho da tabela)", /maoFechadaDoTurnoRef\.current = aMaoFechou\(mf\)/.test(APP));
   t("App: a resposta passa por podarAEntradaNaMao fora da luta, com a bolsa que não mexeu", /podarAEntradaNaMao\(resp\.narrativa, \{/.test(APP) && /oQueEntrou\(mfc\.bolsa, aBolsaAgora\(/.test(APP));
 }
 

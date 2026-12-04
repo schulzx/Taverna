@@ -78,6 +78,12 @@ import { oInventadoDaProsa, aGenteInventadaDaProsa, MEMORIA_DO_INVENTADO } from 
 import { podarOAusente, podarAChegada, podarACompanhia } from "./poda-do-ausente.js";
 /* 21/11 (a nona sessão, T34): a moeda do suborno que não saiu da bolsa — a leitura é a do veredito da troca */
 import { oSubornoDaFrase } from "../o-veredito-da-troca.js";
+/* 04/12 (Pacote T, V8): o número por extenso e o leitor do dinheiro são os da casa (um leitor só) */
+import { NUMERO_POR_EXTENSO } from "../cobranca.js";
+import { oDinheiroDaProsa } from "../juiz-de-fidelidade.js";
+
+/* as palavras do número por extenso, da mais longa à mais curta (a alternância casa a maior) */
+const NUMEROS_DITOS = Object.keys(NUMERO_POR_EXTENSO).sort((a, b) => b.length - a.length).join("|");
 
 const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : null);
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -392,7 +398,13 @@ export const O_CONFERENTE = Object.freeze({
     daAVoce: /\b(?:entrega|entregou|da|deu|devolve|devolveu)-(?:lhe|lha|lho|te|to|ta)\b|\b(?:lhe|te)\s+(?:entrega|entregou|da|deu|devolve|devolveu)\b|\b(?:entrega|entregou|deu|devolve|devolveu)\b[^.!?]{0,30}\b(?:a|para)\s+voce\b/,
     aDevolve: /(?:^|\be\s+|,\s*)(?:a|o|as|os)\s+(?:devolve|devolveu|entrega|entregou)\b/,
     pediuDeVolta: /\bme\s+(?:devolve|devolva|entrega|entregue|da|de|passa|passe)\b/,
-    voceDa: /\bvoce\s+(?:entrega|entregou|da|deu|paga|pagou|larga|largou)\s+(?:(?:o|a|os|as|um|uma|suas|seus|sua|seu)\s+)?(?:(?:tres|duas|dois|cinco|dez|poucas|algumas)\s+)?([a-z-]+)/,
+    /* 04/12 (Pacote T, a 25.ª): a quantia por extenso vem da tabela do número (cobranca.js#NUMERO_POR_EXTENSO), e não
+       de uma lista curta — «Você paga as dezoito moedas» passava; «vinte e uma» também se lê */
+    voceDa: new RegExp(`\\bvoce\\s+(?:entrega|entregou|da|deu|paga|pagou|larga|largou)\\s+(?:(?:o|a|os|as|um|uma|suas|seus|sua|seu)\\s+)?(?:(?:${NUMEROS_DITOS}|\\d+|poucas|algumas)(?:\\s+e\\s+(?:${NUMEROS_DITOS}))?\\s+)?([a-z-]+)`),
+    /* 04/12 (Pacote T, a 25.ª, V1): a moeda contada e o outro que a EMBOLSA pelo pronome («Você conta as peças de
+       prata, e ele as embolsa») — o «, e» parte as orações, e a moeda fica numa e o gesto na outra; lê-se a frase
+       inteira. Contar e desistir, contar e devolver, não é pagar (o gesto de guardar é que fecha). */
+    contaEEmbolsa: /\b(?:moedas?|pecas?|pratas?|cobres?|coroas?|dinheiro|ouro)\b[^.!?]{0,80}?\b(?:as|os)\s+(?:embols\w*|guard\w*|recolh\w*|apanh\w*|aceit\w*|enfi\w*)\b|\b(?:moedas?|pecas?|pratas?|cobres?|coroas?|dinheiro|ouro)\b[^.!?]{0,80}?\b(?:embols\w*|guard\w*|recolh\w*|apanh\w*)-(?:as|os)\b/,
     pegaAsMoedas: /\b(?:pega|pegou|recolhe|recolheu|embolsa|embolsou|guarda|guardou|aceita|aceitou|toma|tomou)\s+(?:as|os)\s+(?:[a-z]+\s+)?(?:moedas|coroas|pratas|cobres)\b|\b(?:pega|pegou|recolhe|recolheu|embolsa|embolsou)\s+as\s+(?:tres|duas|cinco|dez)\b/,
     trava: Object.freeze(["quase", "talvez", "poderia", "quer", "queria", "oferece", "ofereceu", "mostra", "mostrou", "estende", "estendeu"]),
     /* «se você der…», «se ele aceitar»: o condicional não é o gesto */
@@ -436,6 +448,27 @@ export const O_CONFERENTE = Object.freeze({
     nega: Object.freeze(["ninguem", "sem"]),
     janelaDaNega: 3,
     janelaDaCoisa: 60,
+  }),
+  /* 04/12 (Pacote T, a 25.ª, V8): O PREÇO NA BOCA DE QUEM VENDE. O sistema dizia ◉ 18 pelo arco (a pechincha
+     aceita) e o mercador disse «Dou-lhe por dezesseis». O número dito (algarismo, «◉», ou por extenso, pelo leitor
+     do Juiz) que é preço de uma coisa à venda na cena e não é o preço dela troca-se pelo do sistema, escrito do
+     mesmo jeito. A coisa é a nomeada na frase da prosa, senão na frase anterior (`janela`), senão na frase do
+     jogador. Fica: o preço certo, o preço de outra coisa que a mesa tem, o número que o jogador disse (a oferta
+     que se repete para recusar), a bolsa, e o número sem coisa (o portão morde só o necessário). */
+  precoNaProsa: Object.freeze({
+    janela: 1, cabeca: 4,
+    /* o «e um/uma» depois da dezena redonda («vinte e uma») */
+    eUm: /^\s+e\s+(?:uma|um)\b/,
+    /* o dinheiro que se tem, na frase do número: não é preço («você tem vinte moedas na bolsa») */
+    daBolsa: /\b(?:voce tem|tenho|bolsa|bolso|algibeira|alforje|bornal|sobram|sobra|restam|resta)\b/,
+    /* o número antes da moeda que é feminina leva «uma», «duas» («vinte e uma moedas») */
+    moedaFeminina: /^\s*(?:de\s+)?(?:moedas?|pecas?|pratas?|coroas?|lascas?|escamas?|fichas?)\b/,
+    /* a escrita do número por extenso em PT-BR (até 999): o preço trocado sai na voz em que foi dito */
+    unidades: Object.freeze(["", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"]),
+    dezenas: Object.freeze(["", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"]),
+    centenas: Object.freeze(["", "cento", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"]),
+    cem: "cem",
+    feminino: Object.freeze({ um: "uma", dois: "duas" }),
   }),
   /* o desafio da régua → a família do resultado (o mesmo mapa da régua,
      FAMILIA_DO_DESAFIO, só para os ids que o teste do turno guarda) */
@@ -862,6 +895,8 @@ export function aMaoQueMudaNaProsa(nar, ctx) {
   try {
     /* 03/12 (Pacote F, A-T7): a negação vale na oração dela — «a estrada não avança, e o tônico recém-comprado
        pesa no bolso» não é uma frase negada. Com «;», «:» ou «, e» a frase lê-se oração a oração. */
+    /* 04/12 (Pacote T, V1): a moeda contada e embolsada pelo pronome atravessa o «, e» — lê-se antes de partir */
+    { const s0 = sem(nar), w0 = ws(nar); if (MF.contaEEmbolsa.test(s0) && !negadoNa(w0) && !MF.condicional.test(s0) && !w0.includes("quase") && !(obj(ctx) && obj(ctx).moedaDaTroca)) return "pagamento"; }
     const oracoes = String(nar || "").split(C.oracoes).filter((x) => x && x.trim());
     if (oracoes.length > 1) { for (const o of oracoes) { const r = aMaoQueMudaNaProsa(o, ctx); if (r) return r; } return ""; }
     const c = obj(ctx) || {};
@@ -1000,21 +1035,105 @@ export function podarAEntradaNaMao(prosa, ctx) {
   if (!texto.trim()) return nada;
   try {
     const c = obj(ctx) || {};
-    const doSistema = new Set(ws(arr(c.doSistema).map(txt).join(" ")).filter((x) => x.length >= 4).map(raiz));
+    /* 04/12 (Pacote T, a 25.ª): a linha do sistema que NEGA («🛒 Ninguém aqui vende machado.», «🎒 Você não tem
+       cavalo.») não deu nada a ninguém — o nome que ela diz não protege a coisa na prosa (era a recusa que blindava
+       o «lhe passa o machado») */
+    const doSistema = new Set(ws(arr(c.doSistema).map(txt).filter((l) => !ws(l).some((x) => NEGA.has(x) || EM.nega.includes(x))).join(" ")).filter((x) => x.length >= 4).map(raiz));
     const opc = { posses: c.posses, doSistema, pessoas: arr(c.pessoas) };
     const ps = pedacosDe(texto);
     const fora = new Set();
     const podadas = [];
     for (const p of ps) {
       if (!p.nar.trim()) continue;
-      const r = aCoisaQueEntraNaMao(p.nar, opc);
-      if (r) { fora.add(p); podadas.push({ motivo: "objeto", frase: p.texto.trim() }); }
+      /* 04/12 (Pacote T, a 25.ª, V1): a mão fechada vale nos DOIS sentidos — a coisa ou a moeda que entra na mão do
+         herói, e a que sai dela ou que ele guarda («Você conta as peças de prata, e ele as embolsa… Você guarda o
+         arco», no turno em que o fato recusou a troca). A régua da saída é a do mundo fechado (aMaoQueMudaNaProsa),
+         a mesma que o conferente da frase já usa: mostrar, oferecer, o «quase», o «se» e a negação não cortam. */
+      const r = aCoisaQueEntraNaMao(p.nar, opc) || aMaoQueMudaNaProsa(p.nar, { posses: c.posses, doSistema, frase: "", pessoas: arr(c.pessoas), moedaDaTroca: false });
+      if (r) { fora.add(p); podadas.push({ motivo: r === "pagamento" ? "pagamento" : "objeto", frase: p.texto.trim() }); }
     }
     if (!fora.size) return nada;
     let t = remontar(texto, ps, fora, null);
     if (t.trim()) { const o = cortarOrfas(texto, t); for (const f of o.orfas) podadas.push({ motivo: "orfa", frase: f }); t = o.texto; }
     if (t.replace(/\s+/g, " ").trim().length < C.minLetras) t = C.troca.objeto;
     return { narrativa: t, podadas };
+  } catch { return nada; }
+}
+
+/* ============================================================
+   oNumeroPorExtenso(n, feminino) → "dezoito" | "vinte e uma" | String(n)
+   (04/12, Pacote T, V8) A escrita do número em PT-BR, da tabela (até 999;
+   acima, o algarismo). `feminino`: «uma», «duas» (as moedas).
+   ============================================================ */
+export function oNumeroPorExtenso(n, feminino) {
+  const P = C.precoNaProsa;
+  const v = Math.round(Number(n));
+  if (!Number.isFinite(v) || v < 1 || v > 999) return String(n);
+  const fem = (w) => (feminino && P.feminino[w] ? P.feminino[w] : w);
+  const ate99 = (x) => (x < 20 ? fem(P.unidades[x]) : P.dezenas[Math.floor(x / 10)] + (x % 10 ? " e " + fem(P.unidades[x % 10]) : ""));
+  if (v === 100) return P.cem;
+  const c = Math.floor(v / 100), r = v % 100;
+  const centena = c ? (feminino && c > 1 ? P.centenas[c].replace(/os$/, "as") : P.centenas[c]) : "";
+  return [centena, r ? ate99(r) : ""].filter(Boolean).join(" e ");
+}
+
+/* ============================================================
+   conferirOPrecoNaProsa(prosa, ctx) → { narrativa, trocados: [{ de, para, coisa }] }
+   (04/12, Pacote T, a 25.ª, V8) O preço na boca de quem vende é o do
+   sistema. ctx: { precos: [{ nome, preco }] (o preço VIGENTE de cada coisa à
+   venda na cena: a pechincha aceita incluída), frase (a do jogador: os
+   números dela são eco), conhecidos: [n] (a bolsa e outros valores do
+   sistema) }. Lixo devolve a prosa como veio.
+   ============================================================ */
+const singularDe = (w) => w.replace(/oes$/, "ao").replace(/aes$/, "ao").replace(/ns$/, "m").replace(/s$/, "");
+export function conferirOPrecoNaProsa(prosa, ctx) {
+  const texto = typeof prosa === "string" ? prosa : "";
+  const nada = { narrativa: texto, trocados: [] };
+  if (!texto.trim()) return nada;
+  try {
+    const P = C.precoNaProsa;
+    const c = obj(ctx) || {};
+    const cabecaDe = (nome) => palavras(nome).map(singularDe).find((w) => w.length >= P.cabeca && !VAZIAS.has(w)) || "";
+    const precos = arr(c.precos).filter((x) => obj(x) && txt(x.nome) && Number.isFinite(Number(x.preco)))
+      .map((x) => ({ nome: txt(x.nome), preco: Math.round(Number(x.preco)), cab: cabecaDe(x.nome) })).filter((x) => x.cab);
+    if (!precos.length) return nada;
+    const frase = typeof c.frase === "string" ? c.frase : "";
+    const livres = new Set([
+      ...precos.map((x) => x.preco),
+      ...arr(c.conhecidos).map(Number).filter(Number.isFinite),
+      ...oDinheiroDaProsa(frase, { eco: true }).map((d) => d.valor),
+      ...oDinheiroDaProsa(frase, { perguntou: true }).map((d) => d.valor),
+    ]);
+    const frases = [...texto.matchAll(/[^.!?…\n]+[.!?…]*["'”’»]?/g)].map((m) => ({ ini: m.index, fim: m.index + m[0].length }));
+    const nomeadas = (t) => { const w = new Set(palavras(t).map(singularDe)); return precos.filter((x) => w.has(x.cab)); };
+    const trocas = [];
+    for (const d0 of oDinheiroDaProsa(texto, {})) {
+      /* «vinte e uma moedas» é 21: o leitor do Juiz para antes do «e um/uma» (as sessões gravadas dele dependem
+         disso, e o replay de jogar-em-node.mjs também); aqui, depois da dezena redonda, o «e um/uma» soma */
+      const mUm = Number.isFinite(d0.nfim) && d0.valor >= 20 && d0.valor % 10 === 0 ? sem(texto.slice(d0.nfim, d0.nfim + 6)).match(P.eUm) : null;
+      const d = mUm ? { ...d0, valor: d0.valor + 1, nfim: d0.nfim + mUm[0].length } : d0;
+      if (livres.has(d.valor)) continue;
+      const k = frases.findIndex((f) => d.ini >= f.ini && d.ini < f.fim);
+      let cands = k >= 0 ? nomeadas(texto.slice(frases[k].ini, frases[k].fim)) : [];
+      for (let j = 1; !cands.length && k >= 0 && j <= P.janela && k - j >= 0; j++) cands = nomeadas(texto.slice(frases[k - j].ini, frases[k - j].fim));
+      if (!cands.length) cands = nomeadas(frase);
+      const ps = [...new Set(cands.map((x) => x.preco))];
+      if (ps.length !== 1) continue;
+      const fim = Number.isFinite(d.nfim) ? d.nfim : d.fim;
+      /* o dinheiro que se TEM (a bolsa, o bolso) não é preço */
+      const oracao = k >= 0 ? sem(texto.slice(frases[k].ini, frases[k].fim)) : "";
+      if (P.daBolsa.test(oracao)) continue;
+      const de = texto.slice(d.ini, fim);
+      const fem = /\b(uma|duas)\b/.test(sem(de)) || P.moedaFeminina.test(sem(texto.slice(fim, fim + 16)));
+      let para = /\d/.test(de) ? String(ps[0]) : oNumeroPorExtenso(ps[0], fem);
+      if (/^\p{Lu}/u.test(de)) para = para.charAt(0).toUpperCase() + para.slice(1);
+      if (!de.trim() || de === para) continue;
+      trocas.push({ ini: d.ini, fim, de, para, coisa: cands[0].nome });
+    }
+    if (!trocas.length) return nada;
+    let t = texto;
+    for (const x of [...trocas].sort((a, b) => b.ini - a.ini)) t = t.slice(0, x.ini) + x.para + t.slice(x.fim);
+    return { narrativa: t, trocados: trocas.map(({ de, para, coisa }) => ({ de, para, coisa })) };
   } catch { return nada; }
 }
 

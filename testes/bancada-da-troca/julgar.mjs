@@ -249,8 +249,16 @@ export function comparar(f, r) {
   for (const s of foraDeOrdem) motivos.push(`depoisDaFala: a linha «${s}» faltou ou veio antes da fala`);
   const repetidas = (Array.isArray(f.umaVez) ? f.umaVez : []).filter((s) => todas.filter((m) => m && m.autor === "sistema" && norm(m.texto).includes(norm(s))).length > 1);
   for (const s of repetidas) motivos.push(`umaVez: mais de uma linha da mesa com «${s}»`);
+  /* 04/12 (Pacote T do lote da 21.ª): `prosaDiz` / `prosaNaoDiz` — o que tem (e o que não pode ter) de estar na PROSA
+     que ficou na tela no turno medido (as mensagens do Mestre, depois do conferente). Com `narracao` (bancada.mjs),
+     prova que a prosa que desobedece o fato é corrigida antes da tela. Só o lote que os declara os usa. */
+  const prosa = norm(todas.filter((m) => m && m.autor === "mestre").map((m) => m.texto).join(" | "));
+  const faltamNaProsa = (Array.isArray(f.prosaDiz) ? f.prosaDiz : []).filter((s) => !prosa.includes(norm(s)));
+  const sobramNaProsa = (Array.isArray(f.prosaNaoDiz) ? f.prosaNaoDiz : []).filter((s) => prosa.includes(norm(s)));
+  for (const s of faltamNaProsa) motivos.push(`prosaDiz: esperava «${s}» na prosa`);
+  for (const s of sobramNaProsa) motivos.push(`prosaNaoDiz: «${s}» ficou na prosa`);
   return {
-    ok: tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !escolhaErrada && !chamouIA && !faltamNoCartao.length && !foraDeOrdem.length && !repetidas.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
+    ok: tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !escolhaErrada && !chamouIA && !faltamNoCartao.length && !foraDeOrdem.length && !repetidas.length && !faltamNaProsa.length && !sobramNaProsa.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
     deltaTexto: textoDoDelta(obs), motivos,
   };
 }

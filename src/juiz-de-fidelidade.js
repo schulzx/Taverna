@@ -415,14 +415,14 @@ function dinheiroDe(t, { moeda = "", eco = false, perguntou = false } = {}) {
     if (simbolo || comMoeda) {
       // "desliza uma moeda entre os dedos" é gesto: o um só é preço com pista
       if (!simbolo && n.valor === 1 && !eco && !perguntou && !porQuanto && !fraseTem(k, pistas.filter((w) => !ehMoeda(w, extra)), false)) { i = n.ate; continue; }
-      out.push({ valor: n.valor, ini: ws[i].ini, fim: (prox ? prox.fim : ws[n.ate].fim), forte: true, k });
+      out.push({ valor: n.valor, ini: ws[i].ini, fim: (prox ? prox.fim : ws[n.ate].fim), nfim: ws[n.ate].fim, forte: true, k });
       i = n.ate;
       continue;
     }
     if (eco) {
       // na frase do jogador basta o verbo de quem paga por perto: "pago as sete"
       const antes = ws.slice(Math.max(0, i - 3), i).map((x) => x.w);
-      if (antes.some((w) => /^(pag|ofere|dou|deixo|entreg|cont[oa])/.test(w))) out.push({ valor: n.valor, ini: ws[i].ini, fim: ws[n.ate].fim, forte: false, k });
+      if (antes.some((w) => /^(pag|ofere|dou|deixo|entreg|cont[oa])/.test(w))) out.push({ valor: n.valor, ini: ws[i].ini, fim: ws[n.ate].fim, nfim: ws[n.ate].fim, forte: false, k });
       i = n.ate;
       continue;
     }
@@ -434,10 +434,18 @@ function dinheiroDe(t, { moeda = "", eco = false, perguntou = false } = {}) {
     if (!(fimDeOracao || conectivo)) { i = n.ate; continue; }
     if (prox && LEXICO_DO_JUIZ.horas[prox.w]) { i = n.ate; continue; }
     if (!perguntou && !porQuanto && !fraseTem(k, pistas)) { i = n.ate; continue; }
-    out.push({ valor: n.valor, ini: ws[i].ini, fim: ws[n.ate].fim, forte: false, k });
+    out.push({ valor: n.valor, ini: ws[i].ini, fim: ws[n.ate].fim, nfim: ws[n.ate].fim, forte: false, k });
     i = n.ate;
   }
   return out;
+}
+
+/* 04/12 (Pacote T, a 25.ª, V8): o leitor do dinheiro, aberto ao conferente do preço da mesma resposta
+   (o-conferente-da-prosa.js#conferirOPrecoNaProsa). É o MESMO leitor do Juiz — algarismo, «◉ 18», por extenso
+   («dezesseis», «vinte e uma moedas»), o «por dezesseis» —, e não um segundo: o texto vai plano letra a letra, e as
+   posições (`ini`, `nfim`: o fim das palavras do número) valem no texto original. */
+export function oDinheiroDaProsa(texto, opcoes) {
+  try { return dinheiroDe(String(texto == null ? "" : texto), opcoes && typeof opcoes === "object" ? opcoes : {}); } catch { return []; }
 }
 
 /* o singular da palavra, para "Rações" casar com "ração" e "Odres" com "odre" */
