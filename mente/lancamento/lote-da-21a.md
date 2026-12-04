@@ -139,6 +139,36 @@ pessoa dita pelo que é e com verbo de outra porta; sexo e raça da gente; o pas
 procura; a estrada sem gente inventada; andar só por cartão; a chegada; e o que a 24.ª não cobriu (carroça, noite ao
 relento, luta, magia de área, celular).
 
+## O quinto passo (04/12, depois da 25.ª sessão)
+
+A 25.ª sessão (`mestre-vivo-sessao-25.md`, v9.693, 37 turnos, duas quests cumpridas) confirmou o quarto passo
+inteiro: a decisão por palavras próprias valeu quatro vezes seguidas, e com ela a figura da gente, o passo na pauta
+cheia, o nome escondido, o andar só por cartão e a chegada. **O portão não passou** por caminhos que nenhuma sessão
+tinha andado (a carroça, a luta, a viagem de um dia, a segunda quest): quatro ações narradas que o sistema não
+executou. Cinco pacotes, dois de cada vez, e os miúdos no fim:
+
+| pacote | as classes da 25.ª | o que fica |
+|---|---|---|
+| **T — a mão e o preço dizem a verdade** | V1, V8 | a coisa que a frase quer **receber** nunca é lida como a coisa que o herói **dá** (o que não está na bolsa dele e está à venda na cena é compra, não escambo); quando o fato do turno é uma recusa, a prosa não pode fazer coisa nem moeda mudar de mão: o conferente corta, e não só na entrada; o preço na boca do NPC se confere também por extenso |
+| **U — uma pessoa, um nome; a cena é de agora** | V2, V7, V11 | uma pessoa tem uma designação só por pedido, em todas as linhas e envelopes (a régua do nome escondido passa a valer também nos envelopes da luta, ou cede quando a mesa já mostra o nome); a luta que termina diz quem caiu e quem está de pé; a gente da cena é limpa quando o herói viaja, e o ouvido não responde «aqui» por quem ficou para trás; a figura de quem está à frente se deriva como a da gente do passo; o bordão é de quem o tem; morto sai das listas, dos vetos e das cartas |
+| **V — andar e procurar** | V3, V5, V6 (a orla), V9 | lugar conhecido que fica em outra cidade vira cartão de partir, ou recusa com o motivo; o nome de uma cidade não casa com um lugar por palavra comum; a cidade onde o herói está não é destino; vocativo com pergunta é fala; «procurar» uma pessoa nomeada é paradeiro e caminho, não busca no chão; um cartão por movimento; «fora dos muros» e «sair da cidade» dizem a mesma coisa para a quest e para quem lê |
+| **W — a quest sabe antes de narrar** | V4, V6 (a geografia) | o progresso da quest se confere depois do movimento e antes da pauta, e o passo que fecha no turno chega ao Narrador como fato (a conversa que a pessoa deve, a cena de fim, o prêmio); «conversou com X» exige dirigir-se a X, e não falar de X com outro; a falta nunca cita o que já foi feito; o passo do meio nasce no caminho entre a origem e o destino |
+| **X — o confronto ouve o falar** | V10 | o casador das opções do confronto tem todas as famílias do que a mesa oferece, e o verbo principal ganha da circunstância; o rótulo do encontro bate com o dano que o inimigo anuncia; na luta, a fala de quem joga vem antes do dado |
+
+**A lição desta sessão:** cada sessão que anda por um caminho novo acha a mesma falha num lugar novo, porque a
+lei do lote (fez, propõe ou recusa; nunca o silêncio) está provada frase a frase nas bancadas e não está provada
+**por porta**. O quinto passo fecha as portas que faltavam, e o W muda a ordem do turno: enquanto a quest for
+conferida depois da narração, toda sessão terá um turno em que a prosa não sabe o que o sistema acabou de decidir.
+E a recusa de ferro só vale se o conferente a fizer valer: uma linha que o Narrador pode desobedecer não é ferro.
+
+**Os miúdos** (chips que não se limpam, o envelope «O passado volta» com quem o herói nunca conheceu, a economia
+dos achados, «Pesado Rapieira», o feixe de tochas e o contador, o acampamento com o escoltado, o marco do
+anoitecer, o «tu» que sobrou no acervo) vão num pacote final ou para `o-que-falta.md`.
+
+**O portão continua sendo a sessão jogada** (a 26.ª): comprar por frase com o preço dito de três jeitos; a luta em
+que o inimigo tem o nome escondido; ir por frase a um lugar de outra cidade; o passo que fecha por chegada; procurar
+uma pessoa; falar no confronto; e o que a 25.ª não cobriu (magia de área, celular, o pedido perto do teto).
+
 ## O que fica de fora, e por quê
 
 - Magia em combate, furto, Guilda, segunda quest, celular: não foram jogados na 21.ª; entram na sessão do
