@@ -13,6 +13,7 @@
    comercio.js, comparar-item.js, itens.js). Aqui só se conta, ordena e diz.
    ============================================================ */
 import { fichaDoItem } from "./itens.js";
+import { faltaO, falta as faltaContada } from "./plural.js";
 
 const norm = (s) => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -292,9 +293,9 @@ export function vereditoDaCompra({ preco = 0, moedas = 0, nome = "" } = {}) {
     falta,
     fica: pode ? m - p : m,
     glifo: pode ? "✓" : "✕",
-    palavra: pode ? "você paga" : `faltam ${falta}`,
+    palavra: pode ? "você paga" : faltaO(falta),
     botao: `Comprar ${nome}`.trim(),
-    razao: pode ? `você fica com ${m - p}` : `faltam ${falta} ${falta === 1 ? "moeda" : "moedas"}`,
+    razao: pode ? `você fica com ${m - p}` : faltaContada(falta, "moeda"),
   };
 }
 

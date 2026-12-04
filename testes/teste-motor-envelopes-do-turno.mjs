@@ -750,7 +750,9 @@ sec("21 · o caminho: os casos percorrem o que o texto decide, e a prova morde")
   /* 02/12 (a porta do lugar): eram quatro; a recusa do rumo («rumoQueNaoMuda») e a meia-volta («meiaVolta») entraram
      na tabela do caminho — os fatos da estrada que motor/a-porta-do-lugar.js decide e o App executa. A asserção
      continua a fechar a lista inteira, para que uma forma nova não entre sem passar por aqui. */
-  t("as seis formas estão na tabela do caminho", Object.keys(ENVELOPES_DO_CAMINHO).length === 6 && ["movimentoRegistrado", "movimentoResolvido", "chegada", "destinoNaoReconhecido", "rumoQueNaoMuda", "meiaVolta"].every((q) => Object.hasOwn(ENVELOPES_DO_CAMINHO, q)));
+  /* 03/12 (Pacote N): eram seis; entra o destino que a lei do mundo fecha daqui («destinoFechado», a recusa dita da
+     porta do lugar com o motivo de mundo). A lista continua fechada inteira, pelo mesmo motivo de antes. */
+  t("as sete formas estão na tabela do caminho", Object.keys(ENVELOPES_DO_CAMINHO).length === 7 && ["movimentoRegistrado", "movimentoResolvido", "chegada", "destinoNaoReconhecido", "rumoQueNaoMuda", "meiaVolta", "destinoFechado"].every((q) => Object.hasOwn(ENVELOPES_DO_CAMINHO, q)));
   const P = oEnvelopeDoCaminho;
   const mordidas = [
     ["caminhoMovRegistrado", "o regresso sem o de onde", { oEnvelopeDoCaminho: (q, d) => P(q, { ...d, de: "?" }) }],

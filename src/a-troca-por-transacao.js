@@ -43,6 +43,7 @@
 import { QUEM_TEM_O_QUE, aplicarTransacao, dividasDe, posseDe } from "./quem-tem-o-que.js";
 import { idDe } from "./quem-e-quem.js";
 import { hashSemente } from "./semente.js";
+import { faltaO } from "./plural.js";
 
 /* ---------------- A TABELA ----------------
    `prazoDoEmprestimo`: os dias de um empréstimo sem prazo dito (a frase de
@@ -81,7 +82,8 @@ export const A_TROCA_POR_TRANSACAO = Object.freeze({
     outro: "🤝 Nada muda de mão: {texto}.",
     passou: "🤲 {De} lhe passa {Coisa}.{Divida}",
     pagou: " A dívida está paga.",
-    resta: " Ainda falta {Resto}.",
+    /* pacote N: {Falta} concorda com o resto («falta 1 moeda», «faltam 3 moedas»: plural.js#faltaO) */
+    resta: " Ainda {Falta}.",
     /* etapa 9: a entrega devida que não aconteceu (quem deve não tem) — a dívida continua */
     continuaDele: " {De} ainda lhe deve {Resto}.",
     continuaSua: " Você ainda deve {Resto} a {Para}.",
@@ -90,7 +92,7 @@ export const A_TROCA_POR_TRANSACAO = Object.freeze({
     recusa: "{Linha} Nada mudou de mão.",
     passou: "{De} me passou {Coisa}.{Divida}",
     pagou: " A dívida está paga.",
-    resta: " Ainda falta {Resto}.",
+    resta: " Ainda {Falta}.",
     continuaDele: " {De} ainda me deve {Resto}.",
     continuaSua: " Ainda devo {Resto} a {Para}.",
   }),
@@ -482,9 +484,9 @@ export function oVereditoDoQueVeio(res, nomes, veto, devida) {
   const abertas = abertasDe(r.posses);
   const resto = abertas.reduce((n, d) => n + d.quanto, 0);
   const oResto = abertas[0] ? aCoisa({ ...abertas[0].oQue, quantos: resto }) : "";
-  const Divida = !deviaAntes ? "" : resto ? tpl(A.tela.resta, { Resto: oResto }) : A.tela.pagou;
+  const Divida = !deviaAntes ? "" : resto ? tpl(A.tela.resta, { Resto: oResto, Falta: faltaO(oResto) }) : A.tela.pagou;
   const De = maiuscula(oNome(quem, nomes, "sujeito"));
-  return Object.freeze({ tipo: "transacao", estado: "aplicada", ficha: r.ficha, mudou: Object.freeze(linhas), linha: tpl(A.tela.passou, { De, Coisa, Divida }), fato: tpl(A.fato.passou, { De, Coisa, Divida: !deviaAntes ? "" : resto ? tpl(A.fato.resta, { Resto: oResto }) : A.fato.pagou }), veto: Object.freeze(veto ? [veto] : []) });
+  return Object.freeze({ tipo: "transacao", estado: "aplicada", ficha: r.ficha, mudou: Object.freeze(linhas), linha: tpl(A.tela.passou, { De, Coisa, Divida }), fato: tpl(A.fato.passou, { De, Coisa, Divida: !deviaAntes ? "" : resto ? tpl(A.fato.resta, { Resto: oResto, Falta: faltaO(oResto) }) : A.fato.pagou }), veto: Object.freeze(veto ? [veto] : []) });
 }
 
 /* ============================================================

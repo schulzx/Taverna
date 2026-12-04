@@ -29,6 +29,7 @@ import { GENEROS, ATRIBUTOS, PONTOS_TOTAIS, ATRIBUTO_MAX_CRIACAO } from "./const
 import { nomePessoa } from "./nomes.js";
 import { hashSemente, rng } from "./semente.js";
 import { aSessaoParaLembrar, oResumoDaSessao, osFatosDaUltimaVez } from "./registro-da-sessao.js";
+import { falta } from "./plural.js";
 
 /* ---------------- as tabelas do sorteio ----------------
    `generos`: de onde o sorteio tira o mundo. Só a fantasia, de propósito:
@@ -293,7 +294,7 @@ export function escolhasDaMesa(mesa) {
 /* «Começar» está impedido? A razão, ou null */
 export function razaoDeNaoComecar(mesa) {
   const r = pontosRestantes(mesa.heroi.pontos);
-  if (r > 0) return r > 1 ? `Faltam ${r} pontos por pôr.` : "Falta 1 ponto por pôr.";
+  if (r > 0) { const f = falta(r, "ponto"); return `${f[0].toUpperCase()}${f.slice(1)} por pôr.`; }
   if (r < 0) return "Há pontos a mais.";
   if (!String(mesa.heroi.nome || "").trim()) return "Falta o nome.";
   return null;

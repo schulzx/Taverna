@@ -69,7 +69,7 @@ import { TIPOS_DE_LACO } from "./npcs.js";
 import { SITUACOES } from "./mundo-base.js";
 import { ESTRUTURAS } from "./historia.js";
 import { contrair, comEm } from "./lugar.js";
-import { RESOLVER_NOME } from "./quem-e-quem.js";
+import { RESOLVER_NOME, genteDaCidade } from "./quem-e-quem.js";
 /* o acervo, do lote 4 em diante: um ficheiro por lote (src/acervo/) */
 import { QUESTS_LOTE_4 } from "./acervo/quests-lote-4.js";
 import { QUESTS_LOTE_5 } from "./acervo/quests-lote-5.js";
@@ -219,6 +219,39 @@ export const ESCOLTA_DA_QUEST = Object.freeze({
   verbos: Object.freeze(["levar", "entregar", "devolver", "trazer", "conduzir", "escoltar"]),
   entrega: Object.freeze({ lugar: Object.freeze(["esta_em", "lugar"]), pessoa: Object.freeze(["esta_com", "papel"]) }),
 });
+
+/* O GÊNERO NA CABEÇA DO RÓTULO (pacote N, 03/12, a 23.ª sessão). «O rapaz das
+   botas» foi o rótulo de uma mulher: o papel diz quem a pessoa é pela cabeça
+   da frase (o artigo e o substantivo: «o rapaz», «a dona», «o protegido»), e a
+   cabeça marca o gênero de quem a ocupa. Toda cabeça assim vai na forma dos
+   dois (`{papel:o rapaz|a moça} das botas`), que encher() escolhe pelo gênero
+   da pessoa (aGenteDoPapel). A catraca é a validação da ficha: um rótulo ou
+   uma alcunha de pessoa cuja cabeça é artigo + substantivo, fora da forma do
+   próprio papel, não valida. `isentas`: as cabeças que não falam da pessoa,
+   e sim de uma coisa dela («a voz de quem tem fome», «a mão que guarda…»), com
+   o porquê; «o que…»/«a que…» é pronome, não substantivo. */
+export const GENERO_DO_PAPEL = Object.freeze({
+  artigos: Object.freeze(["o", "a", "os", "as", "um", "uma"]),
+  pronomes: Object.freeze(["que", "qual", "quem"]),
+  isentas: Object.freeze({
+    mao: "a cabeça é a mão (o braço de alguém), uma coisa de gênero fixo",
+    voz: "a cabeça é a voz (o que a pessoa diz), uma coisa de gênero fixo",
+    nome: "a cabeça é o nome que corre (o boato), uma coisa de gênero fixo",
+  }),
+});
+/* a cabeça marcada que não está na forma dos dois do próprio papel, ou "" */
+export function aCabecaSemForma(texto, papel) {
+  if (typeof texto !== "string" || !texto.trim()) return "";
+  let s = texto.trim();
+  const f = s.match(/^\{([a-z0-9_]+):([^|{}]*)\|([^{}]*)\}/);
+  if (f) { if (f[1] === papel) return ""; s = (f[2] + s.slice(f[0].length)).trim(); }
+  const m = s.match(/^(\S+)\s+([^\s{},.;:]+)/);
+  if (!m) return "";
+  const art = semAcento(m[1]), sub = semAcento(m[2]);
+  const G = GENERO_DO_PAPEL;
+  if (!G.artigos.includes(art) || G.pronomes.includes(sub) || G.isentas[sub]) return "";
+  return `${m[1]} ${m[2]}`;
+}
 
 export const ESCALA_DA_FERA = Object.freeze({
   brasa: Object.freeze(["competente"]),
@@ -1880,7 +1913,7 @@ const A_HORA_MARCADA = quest({
   mao: { tipo: "confronto", contra: [6], papel: "vilao" },
   temperatura: "incendio",
   pressupoe: [["camada", "rosto"]],
-  gancho: "Há uma hora marcada, e a região inteira a conhece sem saber de onde a ouviu: amanhã, quando o sol bater em {palco}, acontece o que vinha sendo preparado desde o primeiro dia. Quem o vai fazer não é quem o quer feito — é {executor}, com a família trancada em algum lugar e a mão no lugar onde mandaram pôr. {guardiao} guarda a porta. Lá dentro, à espera da hora, {vilao}.",
+  gancho: "Há uma hora marcada, e a região inteira a conhece sem saber de onde a ouviu: amanhã, quando o sol bater em {palco}, acontece o que vinha sendo preparado desde o primeiro dia. Quem o vai fazer não é quem o quer feito — é {executor}, com a família trancada em algum lugar e a mão no lugar onde mandaram pôr. {guardiao} está de pé à porta. Lá dentro, à espera da hora, {vilao}.",
   etapas: [
     { id: "palco", texto: "Chegar a {palco} antes da hora", conclui: ["esteve", "lugar:palco"] },
     { id: "porta", texto: "Passar por {guardiao}",
@@ -2375,6 +2408,11 @@ export function validarQuest(ficha) {
        demonstração, a mesa que pede palavra) — o campo passa a ser de todo o fio */
     if (p.aceita !== undefined && !(p.de === "fio" && Array.isArray(p.aceita) && p.aceita.length && p.aceita.every((x) => NATUREZAS_DO_FIO[x]))) err(`o «aceita» de «${nome}» é de um papel do fio, e das NATUREZAS_DO_FIO`);
     if (p.idade !== undefined && !(p.de === "elenco" && IDADES_DO_PAPEL[p.idade])) err(`a «idade» de «${nome}» é de um papel do elenco, e das IDADES_DO_PAPEL`);
+    /* pacote N (GENERO_DO_PAPEL): a cabeça do rótulo e da alcunha de uma pessoa concorda com quem a ocupa */
+    if (d.tipo === "pessoa") for (const c of ["rotulo", "alcunha"]) {
+      const sem = aCabecaSemForma(p[c], nome);
+      if (sem) err(`o ${c} de «${nome}» marca o gênero na cabeça («${sem}») sem a forma do outro ({${nome}:…|…}) — GENERO_DO_PAPEL`);
+    }
   }
   if (!Object.keys(decl).length) err("sem papéis");
 
@@ -2824,13 +2862,47 @@ function encher(modelo, nomes) {
 /* o género de quem ocupa um papel: o que o papel traz, o registo da gente,
    ou o grupo — "f", "m", ou "" (não se sabe) */
 const semAcento = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-function generoDe(p, E) {
-  const nome = typeof p.nome === "string" ? p.nome : "";
-  const npcs = obj(obj(E) && E.npcs) || {};
-  const npc = nome ? (obj(npcs[nome]) || Object.values(npcs).find((n) => obj(n) && semAcento(n.nome) === semAcento(nome)) || null) : null;
-  const membro = nome ? arr(obj(obj(E) && E.personagem) && E.personagem.grupo).find((m) => obj(m) && semAcento(m.nome) === semAcento(nome)) || null : null;
-  const t = [p.genero, npc && npc.genero, membro && (membro.genero || membro.genero_pessoa)].map(semAcento).find(Boolean) || "";
-  return /^(f|mulher|femin|ela)/.test(t) ? "f" : t ? "m" : "";
+/* QUEM OCUPA O PAPEL, POR FORA (pacote N, 03/12, a 23.ª). O género vinha do
+   papel, do registo da gente e do grupo — e a gente da BASE (a da cidade,
+   refeita pela semente: `genero_pessoa`, `raca`) nunca entrava: o esqueleto
+   guarda no papel só o nome, a cidade e a casa de quem tira da base, e a
+   Wren, uma mulher, foi «o rapaz das botas». Uma leitura só, para a
+   concordância dos textos (generoDe) e para a figura que vai ao Narrador
+   (a-quest-manda.js#aFiguraDaGente): o papel, o registo, o grupo e, por
+   fim, a base da cidade do papel (a homônima pela casa).
+     aGenteDoPapel(papel, estado, mundo) → { sexo: "f"|"m"|"", raca } */
+const palavrasDoNomeQ = (s) => semAcento(s).replace(/[^a-z0-9-]+/g, " ").trim().split(" ").filter(Boolean).join(" ");
+export function aGenteDoPapel(papel, estado, mundo) {
+  try {
+    const p = obj(papel) || {};
+    const nome = typeof p.nome === "string" ? p.nome.trim() : "";
+    if (!nome) return { sexo: "", raca: "" };
+    const E = obj(estado) || {};
+    const W = obj(mundo) || {};
+    const ps = palavrasDoNomeQ(nome);
+    const npcs = obj(E.npcs) || {};
+    const idReg = typeof p.id === "string" && p.id.startsWith("npc|") ? p.id.slice(4) : "";
+    const npc = obj(npcs[idReg]) || obj(npcs[nome]) || Object.values(npcs).find((n) => obj(n) && palavrasDoNomeQ(n.nome) === ps) || null;
+    const membro = arr(obj(E.personagem) && E.personagem.grupo).find((m) => obj(m) && palavrasDoNomeQ(m.nome) === ps) || null;
+    const dito = (xs) => xs.find((x) => typeof x === "string" && x.trim()) || "";
+    let g0 = dito([p.genero, p.genero_pessoa, npc && npc.genero, npc && npc.genero_pessoa, membro && membro.genero, membro && membro.genero_pessoa]);
+    let raca = dito([p.raca, npc && npc.raca, membro && membro.raca]);
+    const cidade = typeof p.cidade === "string" ? p.cidade.trim() : "";
+    const semente = typeof W.semente === "string" ? W.semente : "";
+    if ((!g0 || !raca) && cidade && semente) {
+      const cid = arr(obj(E.mapa) && E.mapa.cidades).find((x) => obj(x) && x.nome === cidade) || arr(obj(W.mapa) && W.mapa.cidades).find((x) => obj(x) && x.nome === cidade);
+      const gente = cid ? arr(genteDaCidade(semente, cid, { genero: W.genero || (obj(E.mundo) || {}).genero, molde: W.molde || null, lex: W.lex || null })) : [];
+      const mesmos = gente.filter((x) => obj(x) && palavrasDoNomeQ(x.nome) === ps);
+      const casa = semAcento(p.local);
+      const b = (mesmos.length > 1 && casa ? mesmos.find((x) => semAcento(x.local) === casa) : null) || mesmos[0] || null;
+      if (b) { g0 = g0 || dito([b.genero_pessoa, b.genero]); raca = raca || dito([b.raca]); }
+    }
+    const t = semAcento(g0);
+    return { sexo: /^(f|mulher|femin|ela)/.test(t) ? "f" : t ? "m" : "", raca: String(raca).trim() };
+  } catch { return { sexo: "", raca: "" }; }
+}
+function generoDe(p, E, mundo) {
+  return aGenteDoPapel(p, E, mundo).sexo;
 }
 const maiuscula = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 /* a frase inteira: o nome que entra no começo de uma frase («a mão que
@@ -2854,7 +2926,7 @@ function vistaDosPapeis(F, R, E, mundo) {
   for (const nome of Object.keys(decl)) {
     const p = crus[nome];
     nomes[nome] = p.nome || PAPEIS_DA_CONDICAO[PREFIXO_DO_TIPO[p.tipo]].semNome;
-    if (p.tipo === "pessoa") generos[nome] = generoDe(p, E);
+    if (p.tipo === "pessoa") generos[nome] = generoDe(p, E, mundo);
   }
   nomes[GENEROS] = generos;
   const vistos = { ...crus };

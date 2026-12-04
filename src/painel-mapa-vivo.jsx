@@ -58,6 +58,7 @@ import { PORTES } from "./geografia.js";
 import { ESTACOES } from "./calendario.js";
 import { PERIGO_POR_NIVEL } from "./regiao.js";
 import { vereditoDaPartida } from "./partida.js";
+import { faltaO } from "./plural.js";
 import {
   itensDaFaixa, cristasDaFaixa, alvoDoFeixe, modoDaLuz, fundoDaCarta, camaraDaCarta, noEcra,
   curvaDaAresta, pontoNaCurva, colocarRotulos, vizinhoNaSeta, larguraDoTexto, textoDeHoras,
@@ -183,7 +184,7 @@ function ondeEmTexto(dados, chegada = null) {
     const j = h.jornada;
     const para = (noPorId(dados, j.paraId) || {}).nome || j.para;
     const feito = j.horasFeitas != null ? ` — ${textoDeHoras(j.horasFeitas).replace(" h", " h feitas")}` : "";
-    const falta = j.horasQueFaltam != null ? `, faltam ${textoDeHoras(j.horasQueFaltam)}` : "";
+    const falta = j.horasQueFaltam != null ? `, ${faltaO(textoDeHoras(j.horasQueFaltam))}` : "";
     const quando = chegadaEmTexto(chegada, dados.relogio);
     return `Na estrada ${prep("para", para)}${feito}${falta}${quando ? `; você ${quando}` : ""}.`;
   }
@@ -226,7 +227,7 @@ function precoDoVeredito(dados, v) {
 /* as horas do alvo na faixa: o veredito (com a rota), ou a aresta */
 function horasDoAlvo(dados, alvo, v, chegada = null) {
   const h = dados.heroi || {};
-  if (h.onde === "viagem" && h.jornada && h.jornada.horasQueFaltam != null) return [`faltam ${textoDeHoras(h.jornada.horasQueFaltam)}`, chegadaEmTexto(chegada, dados.relogio)].filter(Boolean).join(" · ");
+  if (h.onde === "viagem" && h.jornada && h.jornada.horasQueFaltam != null) return [faltaO(textoDeHoras(h.jornada.horasQueFaltam)), chegadaEmTexto(chegada, dados.relogio)].filter(Boolean).join(" · ");
   if (v) {
     const via = (v.rota || []).slice(1, -1).map((id) => (noPorId(dados, id) || {}).nome).filter(Boolean);
     return `${textoDeHoras(v.horas)} ${via.length ? `por ${via[0]}` : v.modo === "a_pe" ? "a pé" : "de estrada"}`;
@@ -795,7 +796,7 @@ function CartaoDoLugar({ dados, no, alvoId, veredito, chegada = null, telefone, 
   if (!aqui) {
     if (h.onde === "viagem") {
       const quando = chegadaEmTexto(chegada, dados.relogio);
-      verbo = { verbo: "Você já está na estrada", preco: [h.jornada && h.jornada.horasQueFaltam != null ? `faltam ${textoDeHoras(h.jornada.horasQueFaltam)}` : "", quando ? `você ${quando}` : ""].filter(Boolean).join(" · "), impedido: true };
+      verbo = { verbo: "Você já está na estrada", preco: [h.jornada && h.jornada.horasQueFaltam != null ? faltaO(textoDeHoras(h.jornada.horasQueFaltam)) : "", quando ? `você ${quando}` : ""].filter(Boolean).join(" · "), impedido: true };
     } else if (h.onde === "masmorra") {
       verbo = { verbo: "Você está lá dentro", preco: "saia primeiro para partir", impedido: true };
     } else if (v) {

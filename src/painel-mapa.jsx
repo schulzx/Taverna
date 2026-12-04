@@ -13,6 +13,7 @@ import { rastrearOTurno, ondeEstaOElenco } from "./geografo.js";
 import { linhaDePonto, formatarDistancia } from "./coordenadas.js";
 import { PlantaCidade } from "./planta-cidade.jsx";
 import { arredoresDaCidade } from "./arredores.js";
+import { faltaO } from "./plural.js";
 
 /* O ponto de leitura de um arredor no pergaminho: o RUMO verdadeiro, o raio
    de quem precisa enxergar. Um símbolo de mapa, como a montanha desenhada
@@ -181,7 +182,7 @@ export function PainelMapa({ mapa, faccaoJogador, cidadeAtual, devocao, divindad
         </div>
         {rast && rast.marcha && (
           <div className="tv-mono text-[10px] mt-1" style={{ color: T.violetSoft }}>
-            {formatarDistancia(rast.marcha.feitos)} desde {rast.marcha.de} · faltam {formatarDistancia(rast.marcha.faltam)} até {rast.marcha.para}
+            {formatarDistancia(rast.marcha.feitos)} desde {rast.marcha.de} · {faltaO(formatarDistancia(rast.marcha.faltam))} até {rast.marcha.para}
             {rast.marcha.rumo ? ` · seguindo ${rast.marcha.rumo.rotulo}` : ""}
           </div>
         )}

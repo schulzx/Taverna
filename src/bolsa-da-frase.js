@@ -39,6 +39,7 @@ import { semConfusao, nomeiaACoisa, cabecaDaCoisa } from "./economia.js";
 /* 21/11 (a oitava sessão do Mestre vivo): «dou duas moedas ao vendedor pelos
    sais» é COMPRA — a moeda vai, a coisa vem (o-veredito-da-troca.js) */
 import { aCompraPorMoeda, oFiadoDaFrase } from "./o-veredito-da-troca.js";
+import { oVerboDaConta } from "./plural.js";
 
 const norm = (s) => String(s == null ? "" : s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -543,7 +544,7 @@ export function mochilaDepoisDaDadiva(suprimentos, d) {
 export function falaDaDadiva(d, depois = null) {
   if (!d) return "";
   if (!d.da) return `🎒 Não há na mochila: ${juntar(d.falta.map((f) => `${contaDe({ id: f.id, quantos: f.quer })} (há ${f.tem})`))}.`;
-  const resto = depois ? ` (restam ${juntar(d.itens.map((x) => `${Number(depois[x.id]) || 0} ${O_QUE_SE_DA[x.id].nomes}`))})` : "";
+  const resto = depois ? ` (${oVerboDaConta("resta", juntar(d.itens.map((x) => `${Number(depois[x.id]) || 0} ${O_QUE_SE_DA[x.id].nomes}`)))})` : "";
   return `🤝 ${juntar(d.itens.map(contaDe))} para ${d.quem}${resto}.`;
 }
 

@@ -18,7 +18,7 @@
 import { M as NM } from "./no-mestre.mjs";
 import fs from "node:fs";
 import { N_CASOS } from "./combate-casos.mjs";
-import { recorteDeHoje, blocoComoFuncao, correrOBloco, fotoDoBloco, casosDoBloco, TROCAS_DECLARADAS } from "./combate-bloco.mjs";
+import { recorteDeHoje, blocoComoFuncao, correrOBloco, fotoDoBloco, casosDoBloco, TROCAS_DECLARADAS, TROCAS_DA_PORTA } from "./combate-bloco.mjs";
 import { sorteDoCaso } from "./combate-casos.mjs";
 import { aLutaDaResposta, retratoComOsFinais } from "../src/motor/luta-do-turno.js";
 
@@ -36,6 +36,7 @@ const hoje = blocoComoFuncao(recorte);
 sec("1 · o bloco inteiro, byte a byte contra o de antes");
 t(`o dourado do bloco é do commit de antes (7338870), ${N_CASOS} casos`, D.commit === "7338870" && Array.isArray(fotos) && fotos.length === N_CASOS);
 /* o dourado é o App de antes COM as trocas declaradas em combate-bloco.mjs (hoje uma: o painel que se dissolve, §2b) */
+t(`e ${TROCAS_DA_PORTA.length} trocas na porta de abrir (a ordem jogada, pacote N), cada uma de verdade`, TROCAS_DA_PORTA.length === 2 && TROCAS_DA_PORTA.every(([de, para]) => de && para && de !== para && para.includes("OrdemJogada")));
 t(`com ${TROCAS_DECLARADAS.length} troca declarada, e cada uma com o porquê escrito`, TROCAS_DECLARADAS.length === 1 && TROCAS_DECLARADAS.every(([de, para]) => de && para && de !== para));
 const novas = casos.map((k) => fotoDoBloco(correrOBloco(hoje, k, { novo: true })));
 const batem = novas.filter((f, i) => igual(f, fotos[i])).length;
@@ -43,7 +44,10 @@ const primeira = novas.findIndex((f, i) => !igual(f, fotos[i]));
 t(`${batem}/${N_CASOS} iguais ao App de antes`, batem === N_CASOS, primeira >= 0 ? `o caso ${primeira} diverge: ${JSON.stringify(novas[primeira]).slice(0, 300)} | antes ${JSON.stringify(fotos[primeira]).slice(0, 300)}` : "");
 {
   const conta = (f) => fotos.filter(f).length;
-  const vitoria = conta((x) => (x.nota || "").includes("[VITÓRIA")), abriu = conta((x) => (x.nota || "").includes("INICIATIVA ROLADA"));
+  /* MOVIDA (03/12, pacote N), E O MOTIVO: a nota da abertura deixou de dizer «INICIATIVA ROLADA» — o d20
+     não decide a vez, e a nota passou a dizer a ordem jogada (TROCAS_DA_PORTA); a luta que abre conta-se
+     pela marca nova, com o mesmo piso */
+  const vitoria = conta((x) => (x.nota || "").includes("[VITÓRIA")), abriu = conta((x) => (x.nota || "").includes("[ORDEM DA RODADA"));
   const dissolve = conta((x) => x.msgs.some((m) => m.includes("se dissolve"))), presenca = conta((x) => x.msgs.some((m) => m.includes("outra grandeza")));
   const chefe = conta((x) => (x.nota || "").includes("MASMORRA FOI CONCLUÍDA")), queda = conta((x) => (x.nota || "").includes("[A QUEDA]")), escapa = conta((x) => (x.nota || "").includes("[ELE ESCAPA]"));
   const rito = conta((x) => (x.nota || "").includes("RITO DE ASCENSÃO")), chao = conta((x) => x.msgs.some((m) => m.includes("No chão"))), nivel = conta((x) => x.msgs.some((m) => m.includes("NÍVEL")));

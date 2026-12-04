@@ -4504,14 +4504,15 @@ export const CARIMBO_DO_PRECO = {
 export const PALAVRAS_DO_QUADRO = {
   rotulo: "Pistas", saber: "Como se pode saber", seFalhar: "Se falhar",
   naMesma: "Você fica sabendo na mesma. Mas pode custar:", fecha: "Esse caminho se fecha e não volta.",
-  restam: "restam {n}", naoFezFalta: "não fez falta", feita: "feita", agora: "agora",
+  /* pacote N: {conta} é a contagem com o verbo que concorda (oVerboDaConta("resta", n), plural.js) */
+  restam: "{conta}", naoFezFalta: "não fez falta", feita: "feita", agora: "agora",
   leitor: {
     sinal: "Pistas: {sabe} de {de}.", novo: "Há uma nova.", abrir: "Abrir.", fechar: "Fechar.",
     gaveta: "Pistas: {pergunta}", porVir: "e mais {n} por vir", fecharGaveta: "Fechar as pistas", voltar: "Voltar a {pergunta}",
     costas: "{Forma}, por saber. Ver como se pode saber.", virada: "{Face}, {de}.", futura: "Por vir: {forma}.",
     perdida: "Se perdeu: {forma}.", sobra: "Não fez falta: {forma}.",
     caminho: "Escrever: {diz}.", custa: "Custa {n} moedas.", minutos: "{n} minutos",
-    vira: "Você sabe agora {face} — {de}.", fechou: "Esse caminho se fechou. Restam {n}.", perdeu: "O rastro se perdeu: {sobre}.",
+    vira: "Você sabe agora {face} — {de}.", fechou: "Esse caminho se fechou. {Conta}.", perdeu: "O rastro se perdeu: {sobre}.",
     dobra: "{numeral}, {estado}. {abrir}",
     revela: "Isto revela uma pista.",   /* §QQ 4: o chamado com carta em jogo */
   },

@@ -105,7 +105,8 @@ sec("2. A COBRANÇA");
   const resP = aplicarAsTransacoes(pouco, deve5.ficha, cobP.transacoes, c);
   const vP = oVereditoDoQueVeio(resP, { "npc|Bento": "Bento" }, "v", true);
   t("paga o que tem, e o resto continua devido", resP.ok && resP.ficha.moedas === 38 && dividasDe(resP.posses, "heroi").aReceber[0].quanto === 2, J(resP.motivo));
-  t("e o veredito diz o que falta, na coisa certa", /Ainda falta ◉ 2/.test(vP.linha) && /Ainda falta ◉ 2/.test(vP.fato), vP.linha);
+  /* 03/12 (Pacote N): o verbo concorda com a conta (plural.js#faltaO) — dois é plural («faltam ◉ 2») */
+  t("e o veredito diz o que falta, na coisa certa", /Ainda faltam ◉ 2/.test(vP.linha) && /Ainda faltam ◉ 2/.test(vP.fato), vP.linha);
   /* quem não tem nada: nada muda, e a dívida continua */
   const nada = comMoedas(deve5.posses, "npc|Bento", 0, c);
   const cobN = aCobrancaDaLeitura(leitura, ctxCob(nada));
@@ -210,7 +211,7 @@ sec("6. A QUITAÇÃO DITA");
   const ts1 = [tr("heroi", "banca|m1", moedas(2), { consentimento: "devido", chave: "q2" })];
   const r1 = aplicarAsTransacoes(f.posses, f.ficha, ts1, cf);
   const q1 = aQuitacaoDoTurno(ts1, f.posses, r1.posses, { "banca|m1": "Cornelius" });
-  t("pagar parte: a tela e o fato dizem o que ainda falta", /Ainda falta ◉ 4 para Cornelius/.test(q1.linha) && /Ainda devo ◉ 4 a Cornelius/.test(q1.fato), J(q1));
+  t("pagar parte: a tela e o fato dizem o que ainda falta", /Ainda faltam ◉ 4 para Cornelius/.test(q1.linha) /* 03/12 (Pacote N): o verbo concorda (faltaO) */ && /Ainda devo ◉ 4 a Cornelius/.test(q1.fato), J(q1));
   const ts2 = [tr("heroi", "banca|m1", moedas(4), { consentimento: "devido", chave: "q3" })];
   const r2 = aplicarAsTransacoes(r1.posses, r1.ficha, ts2, cf);
   const v2 = comAQuitacao({ linha: "💰 Você paga ◉ 4.", fato: "Paguei ◉ 4." }, ts2, r1.posses, r2.posses, { "banca|m1": "Cornelius" });

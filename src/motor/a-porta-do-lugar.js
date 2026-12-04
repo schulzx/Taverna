@@ -60,14 +60,15 @@
      aPortaDoLugar({ frase, lugar }) → null | {
        caminho: "cartao" | "recusa" | "pergunta",
        escolha: { candidatos, oQueDisse } | null,   // só na pergunta
-       tipo: "viagem" | "volta" | "seguir" | "sono" | "ausente" | "rumo",
+       tipo: "viagem" | "volta" | "seguir" | "sono" | "ausente" | "rumo" | "fechado",
        leitura: { …a leitura do cartão (aPropostaDaFrase) } | null,
        linha: "…a linha da tela" | "",
        fato: { qual, dados } | null,   // para oEnvelopeDoCaminho
        porque }
      lugar (o retrato): { cidade, lugar, jornada, mapa, extra, emLuta,
        encontro, masmorra, acampado, cena, sitios[{nome,onde,minutos}],
-       conhecidos[], presentes[], estado, sono: { longo, curto } }
+       conhecidos[], presentes[], estado, sono: { longo, curto },
+       fechadas[], travas[{ nome, lei, motivo, dica, guardiao }] }   // 03/12: o que a lei do mundo fecha daqui
 
    Puro, determinístico, sem React. Provado em testes/teste-a-porta-do-lugar.mjs.
    ============================================================ */
@@ -78,6 +79,7 @@ import { tempoDoAvanco, progressoDaViagem, ESTADOS, HORAS_MARCHA_POR_DIA } from 
 import { DESCANSO_DA_FRASE, descansoDaFrase } from "../descanso.js";
 import { oQueSeSabeDaPessoa } from "./a-proposta-da-frase.js";
 import { aCenaDoOuvido } from "./a-cena-do-ouvido.js";
+import { falaDaTrava, proximoAndar } from "../lei-da-forma.js";
 
 const ehObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -138,6 +140,21 @@ export const A_PORTA_DO_LUGAR = Object.freeze({
     norte: "fica ao norte", sul: "fica ao sul", leste: "fica a leste", oeste: "fica a oeste",
   }),
   porqueCalado: Object.freeze(["pelo nome"]),
+  /* 03/12 (Pacote N, a 23.ª A-T23 e «Partir para Andar 11»): O DESTINO QUE EXISTE E NÃO SE ALCANÇA AGORA.
+     A cidade que a lei do mundo fecha daqui (o retrato traz `travas`, a trava da forma de cada uma, e
+     `fechadas`, os nomes) não vira cartão com um «Partir» que não parte: vira a recusa dita — a linha
+     da trava (falaDaTrava: o motivo de mundo e o que abre, se o sistema sabe) e o fato do caminho para
+     o Narrador. O andar de cima dito sem nome («subo para o próximo andar», «atravesso o portal») é o
+     andar que a lei do guardião dá (proximoAndar), e não «a cidade mais perto» do mapa. */
+  fechado: Object.freeze({
+    fato: "destinoFechado",
+    lei: "guardiao",
+    /* a cidade fechada de que o retrato não trouxe a trava (só o nome): a recusa sem motivo inventado */
+    semMotivo: "⚿ Daqui não há caminho até {X} agora.",
+    /* o motivo de mundo do andar de cima, quando a trava da cidade pedida só diz que não há caminho direto */
+    junta: " ",
+    acima: /\b(?:(?:proxim[oa]|outro)\s+andar|andar\s+(?:de\s+cima|seguinte|acima|superior)|sub[a-z]*\s+(?:(?:de|o|um|para\s+o|pro|ao)\s+)?andar|(?:sub|atravess|pass|cruz|entr)[a-z]*\s+(?:(?:pel[oa]|n[oa]|o|a|para\s+o|pro|ao)\s+)?portal)\b/,
+  }),
   /* 03/12 (Pacote I): o para-onde da oração é um povoado («para a cidade…», «até uma vila», «para outra
      aldeia») — o movimento que precisa de uma cidade e, sem ela achada, pergunta. «Para a taverna da
      cidade» não: o para-onde é a taverna (um sítio daqui, das outras portas). */
@@ -443,6 +460,13 @@ export function aPortaDoLugar(entrada) {
        pelo mapa (DESTINO_RELATIVO, resolver.js); o empate é a pergunta numerada de sempre; e o destino de
        cidade que o resolver não acha pergunta, com as cidades que o herói conhece e os dias (o turno é a
        pergunta, e nada vai ao Narrador). O sítio daqui, a pessoa e o resto ficam com as outras portas. */
+    /* 03/12 (Pacote N): o andar de cima dito sem nome é o andar que a lei dá — aberto, o cartão; fechado, a recusa */
+    for (const a of move) {
+      if (!P.fechado.acima.test(sem(a.trecho))) continue;
+      const acima = oAndarDeCima(L);
+      if (!acima) break;
+      return com(a, acima.trava ? fechado(acima.nome, acima.trava, L) : { caminho: "cartao", tipo: "viagem", leitura: { frase, viagem: { destino: acima.nome, linhas: [], pelaPorta: true } }, linha: "", fato: null, porque: "o andar de cima é o que o portal deste andar dá" });
+    }
     for (const a of move) {
       if (!DESTINO_NA_ORACAO.verbo.test(sem(a.trecho))) continue;
       let r = null;
@@ -451,21 +475,25 @@ export function aPortaDoLugar(entrada) {
          saía da distância no mapa e dava um andar que o portal não alcança. A cidade que a lei do mundo fecha
          (`L.fechadas`, a trava da forma) só vale quando a frase a NOMEIA; achada por descrição, o mapa resolve
          de novo entre as que se alcançam. */
-      const fechadas = new Set(arr(L.fechadas).map(sem));
+      const fechadas = asFechadas(L);
       if (r && r.tipo === "achei" && fechadas.has(sem(r.escolha.cidade.nome)) && !arr(r.escolha.porque).some((x) => P.porqueCalado.includes(x))) {
-        const abertas = { ...(ehObj(L.mapa) ? L.mapa : {}), cidades: arr(ehObj(L.mapa) ? L.mapa.cidades : []).filter((c) => !(ehObj(c) && fechadas.has(sem(c.nome)))) };
         let r2 = null;
-        try { r2 = resolverLugar(a.trecho, abertas, { extra: arr(L.extra), excluir: L.cidade }); } catch { r2 = null; }
+        try { r2 = resolverLugar(a.trecho, oMapaAberto(L), { extra: arr(L.extra), excluir: L.cidade }); } catch { r2 = null; }
         r = r2 && (r2.tipo === "achei" || r2.tipo === "ambiguo") ? r2 : r;
       }
       if (!r || r.naoParte) continue;
+      /* 03/12 (Pacote N): a cidade achada (pelo nome, ou a única que a descrição dá) que a lei fecha daqui é a recusa dita, nunca o cartão */
+      if (r.tipo === "achei" && fechadas.has(sem(r.escolha.cidade.nome))) return com(a, fechado(r.escolha.cidade.nome, aTravaDe(L, r.escolha.cidade.nome), L));
       if (r.tipo === "achei") return com(a, oCartaoDaPartidaInferida(r, frase));
       if (r.tipo === "ambiguo") return aPergunta(perguntaDeAmbiguidade(r, frase), r.candidatos, frase, "a descrição serve a mais de uma cidade: escolher é do jogador");
       if (!P.destinoDeCidade.test(sem(a.trecho))) continue;
       if (r.tipo === "vago") return aPergunta(perguntaDeVaguidade(r, frase), null, frase, "a descrição é vaga demais para uma lista");
       let pq = null;
-      try { pq = aPerguntaDoDestino(L.mapa, L.cidade); } catch { pq = null; }
+      /* 03/12 (Pacote N): a lista só tem as que se alcançam daqui; nenhuma, a recusa dita com o motivo de mundo */
+      try { pq = aPerguntaDoDestino(L.mapa, L.cidade, { fora: [...arr(L.fechadas).map(limpo), ...asTravas(L).map((t) => limpo(t.nome))] }); } catch { pq = null; }
       if (pq) return aPergunta(pq.texto, pq.candidatos, frase, "o destino de cidade que o mapa não acha: o sistema pergunta, nunca o silêncio");
+      const porQue = aTravaQueExplica(L);
+      if (porQue) return com(a, fechado(porQue.nome, porQue.trava, L));
     }
     return null;
   } catch {
@@ -500,6 +528,59 @@ function aPergunta(linha, candidatos, frase, porque) {
   if (!limpo(linha)) return null;
   return { caminho: "pergunta", tipo: "destino", leitura: null, linha, escolha: arr(candidatos).length ? { candidatos: arr(candidatos), oQueDisse: limpo(frase) } : null, fato: null, porque };
 }
+
+/* ---------------- O DESTINO FECHADO (03/12, Pacote N) ----------------
+   O retrato traz `fechadas` (os nomes que a trava da forma fecha daqui) e
+   `travas` ([{ nome, lei, motivo, dica, guardiao }], a trava de cada uma).
+   As duas listas são do App (travaDaFormaDaqui); a porta só as lê. */
+const asTravas = (L) => arr(ehObj(L) ? L.travas : []).filter((t) => ehObj(t) && limpo(t.nome) && limpo(t.motivo));
+const asFechadas = (L) => new Set([...arr(ehObj(L) ? L.fechadas : []).map(sem), ...asTravas(L).map((t) => sem(t.nome))].filter(Boolean));
+const aTravaDe = (L, nome) => asTravas(L).find((t) => mesmoNome(t.nome, nome)) || null;
+const oMapaAberto = (L) => {
+  const fechadas = asFechadas(L);
+  const m = ehObj(L.mapa) ? L.mapa : {};
+  return { ...m, cidades: arr(m.cidades).filter((c) => !(ehObj(c) && fechadas.has(sem(c.nome)))) };
+};
+/* o andar de cima que a lei do guardião dá daqui: { nome, trava } (trava null: o portal está aberto) — fora da Torre, null */
+export function oAndarDeCima(L) {
+  if (!ehObj(L) || !limpo(L.cidade)) return null;
+  const daTorre = L.lei === P.fechado.lei || asTravas(L).some((t) => t.lei === P.fechado.lei);
+  if (!daTorre) return null;
+  let prox = null;
+  try { prox = proximoAndar(L.mapa, L.cidade); } catch { prox = null; }
+  if (!ehObj(prox) || !limpo(prox.nome)) return null;
+  return { nome: prox.nome, trava: aTravaDe(L, prox.nome) };
+}
+/* a trava que diz por que nenhuma das conhecidas se alcança: a do andar de cima, se há; senão a da mais perto */
+function aTravaQueExplica(L) {
+  const acima = oAndarDeCima(L);
+  if (acima && acima.trava) return acima;
+  const t = asTravas(L)[0];
+  return t ? { nome: t.nome, trava: t } : null;
+}
+/* a recusa dita: a linha da trava (o motivo de mundo e o que abre) e o fato do caminho para o Narrador */
+export function oDestinoFechado(nome, trava, L) {
+  const F = P.fechado;
+  const X = limpo(nome);
+  if (!X) return null;
+  const t = ehObj(trava) && limpo(trava.motivo) ? trava : null;
+  let linha = t ? falaDaTrava(t) : tpl(F.semMotivo, { X });
+  let motivo = t ? limpo(t.motivo) : "", dica = t ? limpo(t.dica) : "";
+  /* «não há caminho direto até o Andar 11» diz só a metade: o andar de cima também fechado é o motivo de mundo */
+  const acima = t && !t.guardiao ? oAndarDeCima(L) : null;
+  if (acima && acima.trava && acima.trava.guardiao && !mesmoNome(acima.nome, X)) {
+    const a = falaDaTrava(acima.trava).replace(/^⚿\s*/, "");
+    linha = `${linha}${F.junta}${a}`;
+    motivo = `${motivo}; e ${limpo(acima.trava.motivo)}`;
+    dica = limpo(acima.trava.dica) || dica;
+  }
+  return {
+    caminho: "recusa", tipo: "fechado", leitura: null, linha,
+    fato: { qual: F.fato, dados: { de: limpo(ehObj(L) ? L.cidade : ""), para: X, motivo, dica } },
+    porque: "o destino que existe e não se alcança agora é a recusa dita, nunca um botão que não parte",
+  };
+}
+const fechado = (nome, trava, L) => oDestinoFechado(nome, trava, L);
 
 function seguir(j, frase) {
   const p = progressoDaViagem(j);

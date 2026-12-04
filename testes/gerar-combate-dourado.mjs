@@ -36,7 +36,7 @@ import { devolverSegura } from "../src/gatilhos.js";
 import { abrirCombateTracos, iniciativaDeTraco } from "../src/tracos.js";
 import { avaliarEncontro, gastarDoDia, selo, resumoOrcamentoPrompt } from "../src/orcamento.js";
 import { reconciliarGraus } from "../src/presenca-divina.js";
-import { rolarIniciativa, resumoIniciativa, novosRecursos, acoesBonusDe } from "../src/combate.js";
+import { rolarIniciativa, resumoIniciativa, novosRecursos, acoesBonusDe, ordemJogada, linhaDaOrdemJogada, notaDaOrdemJogada } from "../src/combate.js";
 import { atributoEfetivo } from "../src/regras-jogo.js";
 import { iniciativaDeItem } from "../src/dadivas.js";
 import { mapaEmTexto, ladoDe, tamanhoDe, alcanceNatural, montarGrade, posicionar } from "../src/grid.js";
@@ -49,7 +49,7 @@ import { dispensarTodas } from "../src/invocacoes.js";
 import { podeAbrirRito, iniciarRito, provaAtual } from "../src/ascensao.js";
 import { grauDe, tituloDe } from "../src/divindades.js";
 import { AGORA_DA_PROVA, N_CASOS } from "./combate-casos.mjs";
-import { recorteDeAntes, blocoComoFuncao, correrOBloco, fotoDoBloco, casosDoBloco, TROCAS_DECLARADAS } from "./combate-bloco.mjs";
+import { recorteDeAntes, blocoComoFuncao, correrOBloco, fotoDoBloco, casosDoBloco, TROCAS_DECLARADAS, TROCAS_DA_PORTA } from "./combate-bloco.mjs";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const COMMIT = process.argv[2] || "7338870";
@@ -161,12 +161,18 @@ const ORGAOS = {
       corte("  const abrirCombate = (inimigosCrus, { pers: persEntra = null, jaNoRef = false, situacao = \"cena\" } = {}) => {", "  /* O TABULEIRO NASCE DO LUGAR (v9.34)"),
       corte("  const montarGrid = (pers, inimigos, situacao = \"cena\") => {", "  /* Um passo dentro da MESMA região"),
     ].join("\n"),
+    /* AS TROCAS DECLARADAS sobre a porta de antes (o dourado é o App de antes
+       COM elas), com o porquê: pacote N (03/12, a 23.ª sessão) — a linha
+       «🎲 Iniciativa — 1º … (14)» e a nota «Respeite essa ordem» prometiam
+       uma ordem que o motor não joga (herói, inimigos, grupo); passam a dizer
+       a ordem jogada (combate.js#ordemJogada). O resto da porta, à letra. */
+    trocas: TROCAS_DA_PORTA,
     correr: (fn, k) => {
       const publicados = [], codex = [], agendas = [], presencas = [], calados = [];
       const pA = k.plantaA;
       const S = {
         completarInimigo, devolverSegura, abrirCombateTracos, avaliarEncontro, gastarDoDia, selo, resumoOrcamentoPrompt,
-        reconciliarGraus, rolarIniciativa, resumoIniciativa, novosRecursos, acoesBonusDe, acoesPorRodada, atributoEfetivo,
+        reconciliarGraus, rolarIniciativa, resumoIniciativa, ordemJogada, linhaDaOrdemJogada, notaDaOrdemJogada, novosRecursos, acoesBonusDe, acoesPorRodada, atributoEfetivo,
         iniciativaDeTraco, iniciativaDeItem, mapaEmTexto, ladoDe, tamanhoDe, alcanceNatural, montarGrade, posicionar, rng, hashSemente,
         territorioEmLutaRef: ref("território de antes"), fichaViva: () => null, personagem: null,
         combateRef: ref(copia(k.combateNoRefA)), combateOciosoRef: ref(3), reacaoUsadaRef: ref(true), expiracoesSeguidasRef: ref(2),
@@ -272,13 +278,17 @@ if (isMain) {
   const casos = casosDoCombate();
   const out = { commit: COMMIT, casos: casos.length, orgaos: {} };
   for (const [nome, o] of Object.entries(ORGAOS)) {
-    const fonte = o.texto();
+    let fonte = o.texto();
+    for (const [de, para] of o.trocas || []) {
+      if (fonte.split(de).length !== 2) throw new Error("a troca declarada não bate uma vez só: " + de.slice(0, 60));
+      fonte = fonte.replace(de, para);
+    }
     const fn = (S) => new Function("S", `with (S) {\n${fonte}\nreturn ${o.nome};\n}`)(S);
     out.orgaos[nome] = casos.map((k) => o.correr(fn, k));
   }
   /* o bloco do combate inteiro (6.ª fatia): o bloco e os quinze órgãos de antes, à letra (combate-bloco.mjs) */
   {
-    const antes = blocoComoFuncao(recorteDeAntes(app, { trocas: TROCAS_DECLARADAS }));
+    const antes = blocoComoFuncao(recorteDeAntes(app, { trocas: TROCAS_DECLARADAS, trocasDaPorta: TROCAS_DA_PORTA }));
     out.orgaos.blocoDoCombate = casosDoBloco(N_CASOS).map((k) => fotoDoBloco(correrOBloco(antes, k, { novo: false })));
   }
   fs.writeFileSync(path.join(AQUI, "combate-dourado.json"), JSON.stringify(out));

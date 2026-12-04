@@ -36,6 +36,7 @@ import { QUADRO_DA_TELA, PALAVRAS_DO_QUADRO, MOLDURA_POR_DEGRAU, ALVOS, TIPOS, a
 import { Glifo, MarcaDaPorta, IconeChevronEsq } from "./ui.jsx";
 import { tocarCarta, tocarDaLuta } from "./som-da-mesa.js";
 import { frase } from "./espolio-na-tela.js";
+import { oVerboDaConta } from "./plural.js";
 import {
   estadoDaCarta, abreAlgo, paviosDaCarta, arrumarOQuadro, carimboDaCarta, linhaDoCaminho, fichasDoSeFalhar,
   sinalDoQuadro, estadoDoSinal, textoDoSinal, nomeDoSinal, cronogramaDaPista, saltoDaPista, nomeDaCarta, falaDaPista,
@@ -352,7 +353,7 @@ export function CaminhosDaCarta({ carta, aoEscrever }) {
           {extra && pv ? (
             <span className="flex items-center" style={{ gap: 8 }}>
               <Pavios total={pv.total} acesos={pv.acesos} />
-              <span className="tv-mono" style={{ fontSize: TIPOS.maquina, color: T.inkMeio }}>{frase(W.restam, { n: pv.acesos })}</span>
+              <span className="tv-mono" style={{ fontSize: TIPOS.maquina, color: T.inkMeio }}>{frase(W.restam, { n: pv.acesos, conta: oVerboDaConta("resta", pv.acesos) })}</span>
             </span>
           ) : null}
           {fichas.length ? (

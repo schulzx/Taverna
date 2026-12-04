@@ -393,7 +393,9 @@ console.log("\n10. as recusas do combate — a âncora e o literal");
     /* redigida em W2 §3: a antiga ("Longe demais — …") media 62 com o nome
        vazio contra um teto de 54. A âncora é a cauda da frase nova, que é a
        única parte que nenhuma das outras três partilha. */
-    ["alcance", "m — faltam ", "golpe"],
+    /* 03/12 (Pacote N): a cauda virou «m — ${faltaO(…)}» (o verbo concorda com os metros: «falta 1,5 m»,
+       «faltam 10,5 m»); a âncora é a parte que continua literal no código */
+    ["alcance", "m — ${faltaO(", "golpe"],
     ["economia", "Você já usou sua ação nesta rodada"],
     ["economia", "Você já cobriu os"],
     ["teto", "fora de combate uso uma habilidade por vez"],

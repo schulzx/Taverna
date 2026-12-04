@@ -72,6 +72,12 @@ t(`o dourado tem as ${N_DA_PAUTA} fotos, de um commit`, D.fotos.length === N_DA_
    a árvore de HEAD, que a única linha diferente é essa («, em Ponte do Sul» →
    «, anda comigo»). A pauta, a nota, a saída, os outros refs e as portas não
    mudaram; as outras 241 fotos ficaram byte a byte. */
+/* 03/12 (Pacote N, a ordem da rodada), E O MOTIVO: a ECONOMIA DE AÇÃO do system dizia que a ordem dos turnos
+   «vem da INICIATIVA rolada no início do combate» — e o d20 rolado não decide nada: quem age é o herói, os
+   inimigos e o grupo (combate.js#ORDEM_JOGADA). A frase passou a «é a que o sistema diz (herói, inimigos,
+   grupo)». 272 fotos (rede, tamRede, refs, e o system dos da amostra) foram refeitas com o MESMO recorte
+   guardado, depois de provar caso a caso que a rede nova, com a frase velha devolvida, dá a impressão digital
+   guardada byte a byte, e que a saída, a pauta, a nota, as portas e o erro não mudaram. As outras 15 ficaram. */
 t("o recorte corre de novo e dá as mesmas fotos (o dourado não é de outra árvore)", conta(R) === N_DA_PAUTA, `${conta(R)}/${N_DA_PAUTA}`);
 t("o escopo do recorte não achou nome sem dublê (faltas: 0)", R.every((f) => f.faltas.length === 0), R.flatMap((f) => f.faltas).slice(0, 5).join());
 const comRede = R.filter((f) => f.redeInteira);

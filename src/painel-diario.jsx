@@ -93,6 +93,7 @@ import { lerSecundaria } from "./secundaria-planeada.js";
    só para a missão que a abertura pôs na mesa — as outras continuam com
    o rumo da etapa, que já é delas. */
 import { proximoPasso } from "./abertura.js";
+import { faltaO, oVerboDaConta } from "./plural.js";
 
 const D = DIARIO_DE_MISSOES;
 const OURO = MOLDURA_POR_DEGRAU.ouro;
@@ -443,7 +444,7 @@ function MissaoAFrente({ m, todas, abertura, pers, relogios, telefone, compacto,
           <div className="flex items-center gap-2">
             <RelogioDoPrazo segmentos={prazo.segmentos} cheios={prazo.cheios} lado={RELOGIO_DO_PRAZO.lado} />
             <div className="flex flex-col">
-              <span className="tv-body" style={{ fontSize: TIPOS.corpo, color: prazo.restam <= RELOGIO_DO_PRAZO.apertaCom ? T.danger : T.ink, fontWeight: 600 }}>faltam {plural(prazo.restam, "noite", "noites")}</span>
+              <span className="tv-body" style={{ fontSize: TIPOS.corpo, color: prazo.restam <= RELOGIO_DO_PRAZO.apertaCom ? T.danger : T.ink, fontWeight: 600 }}>{faltaO(plural(prazo.restam, "noite", "noites"))}</span>
               <span className="tv-body" style={{ fontSize: TIPOS.piso, color: T.inkDim }}>de {prazo.segmentos} · cheio, a missão falha</span>
             </div>
           </div>
@@ -694,7 +695,7 @@ function linhaDoIndice(m, relogios, todas, abertura, q = null) {
   let pista = "";
   if (m.tipo === "principal") { try { pista = proximoPasso({ abertura, missoes: todas }); } catch { pista = ""; } }
   const prazo = prazoDe(m, relogios);
-  const resto = prazo && prazo.restam <= RELOGIO_DO_PRAZO.apertaCom ? ` · restam ${plural(prazo.restam, "noite", "noites")}` : "";
+  const resto = prazo && prazo.restam <= RELOGIO_DO_PRAZO.apertaCom ? ` · ${oVerboDaConta("resta", plural(prazo.restam, "noite", "noites"))}` : "";
   return `→ ${rumoDe(m, e, pista)}${resto}`;
 }
 function ItemDoIndice({ m, escolhida, aoEscolher, relogios, todas, abertura, q = null }) {

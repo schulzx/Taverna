@@ -38,7 +38,7 @@
    PURO E DETERMINÍSTICO. Nada de sorte nem relógio; o `null` e o lixo dão
    lista vazia, `null` ou o livro de antes — nunca lançam.
    ============================================================ */
-import { questPorId, estadoDaQuest, oClimaxDaQuest, PAPEIS_DA_QUEST } from "./biblioteca-de-quests.js";
+import { questPorId, estadoDaQuest, oClimaxDaQuest, PAPEIS_DA_QUEST, aGenteDoPapel } from "./biblioteca-de-quests.js";
 import { garantirQuestsDaEspinha } from "./motor/quests-do-turno.js";
 import { garantirEsqueleto } from "./esqueleto.js";
 import { garantirHistoria } from "./historia.js";
@@ -105,6 +105,26 @@ export const PISTA_DO_PASSO = Object.freeze({
   }),
   teto: 200,
 });
+
+/* ---------------- A FIGURA DA GENTE DA QUEST (pacote N, 03/12, a 23.ª) ----------------
+   Antes de o herói a conhecer, a gente da quest chegava ao Narrador só pelo
+   nome e pelo rótulo do papel — e a prosa inventou o corpo: «O gnomo?» de um
+   rapaz, «Ele escuta tudo» da Runa, que é mulher. O sexo e a raça moram no
+   save: no papel (`genero`, que o esqueleto põe a quem cria), no registo da
+   gente (`npcs`) e na gente da base (genteDaCidade, refeita pela semente:
+   `genero_pessoa`, `raca`) — a leitura é uma só, a da concordância dos
+   textos (biblioteca-de-quests.js#aGenteDoPapel). A figura é a forma curta,
+   «mulher, meio-orc»; vazia quando o save não sabe (nunca se adivinha).
+     aFiguraDaGente(papel, estado, mundo) → "mulher, meio-orc" | "" */
+export const FIGURA_DA_GENTE = Object.freeze({ mulher: "mulher", homem: "homem", juntar: ", " });
+export function aFiguraDaGente(papel, estado, mundo) {
+  try {
+    const g = aGenteDoPapel(papel, estado, mundo);
+    const F = FIGURA_DA_GENTE;
+    const sexo = g.sexo === "f" ? F.mulher : g.sexo === "m" ? F.homem : "";
+    return [sexo, String(g.raca || "").trim().toLowerCase()].filter(Boolean).join(F.juntar);
+  } catch { return ""; }
+}
 
 /* a preposição com o artigo do nome («em O Malho» → «no Malho») */
 const CONTRAI = Object.freeze({
@@ -265,7 +285,9 @@ export function oPassoDaQuest(ficha, registo, contexto) {
       const escondido = doFio(papel) && !viuOPapel(papel);
       const prim = semAc(nome).split(/[\s,]+/)[0] || "";
       const rot = v.rotulos && typeof v.rotulos[papel] === "string" ? v.rotulos[papel].trim() : "";
-      elenco.push(Object.freeze({ nome, papel, ...(pp.id ? { id: String(pp.id) } : {}), ...(rot ? { rotulo: rot } : {}),
+      /* pacote N: o sexo e a raça que o save tem (aFiguraDaGente) — a do vilão escondido não vai */
+      const fig = escondido ? "" : aFiguraDaGente(pp, obj(contexto) && contexto.estado, obj(contexto) && contexto.mundo);
+      elenco.push(Object.freeze({ nome, papel, ...(pp.id ? { id: String(pp.id) } : {}), ...(rot ? { rotulo: rot } : {}), ...(fig ? { figura: fig } : {}),
         sabido: !escondido && (viuOPapel(papel) || (prim.length >= 3 && lidas.has(prim))), escondido,
         ...(typeof pp.local === "string" && pp.local.trim() ? { onde: pp.local.trim() } : {}),
         ...(typeof pp.cidade === "string" && pp.cidade.trim() ? { cidade: pp.cidade.trim() } : {}) }));

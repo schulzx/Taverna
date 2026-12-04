@@ -72,7 +72,7 @@ const NOMES = {
   leiDaForma: ["guardiaoPorNome"],
   presenca: ["reconciliarGraus", "resolverPresenca"],
   divindades: ["grauDe", "tituloDe"],
-  combateMod: ["gerarEspolios", "rolarIniciativa", "resumoIniciativa", "novosRecursos", "acoesBonusDe"],
+  combateMod: ["gerarEspolios", "rolarIniciativa", "resumoIniciativa", "novosRecursos", "acoesBonusDe", "ordemJogada", "linhaDaOrdemJogada", "notaDaOrdemJogada"],
   profissoes: ["moedasDeEspolio", "despojosExtras"],
   loot: ["essenciaDeEspolio", "gerarEspolioItem", "essenciaDoChefe", "RARIDADE_ROTULO"],
   chao: ["achadoDeEquipamento", "achadoDeConsumivel", "achadoDeComponente", "resumoDoChao", "porNoChao"],
@@ -150,9 +150,9 @@ const ORGAOS_COMUNS = [
 ];
 /* o App de antes: o bloco inteiro, os órgãos e a porta de abrir com o
    equipamento e o tabuleiro, e o retrato do topo */
-export function recorteDeAntes(app, { trocas = [] } = {}) {
+export function recorteDeAntes(app, { trocas = [], trocasDaPorta = [] } = {}) {
   const corte = corteDe(app);
-  const orgaos = [
+  let orgaos = [
     corte("function retratoComOsFinais(antes, finais) {", "\n}\n") + "\n}",
     corte("  const temAcaoBonus = (p) =>", "  /* v9.54: `acoesPorRodada`"),
     corte("  const economiaNova = (p) =>", "  /* ---------------- O PREÇO DE VESTIR"),
@@ -162,6 +162,13 @@ export function recorteDeAntes(app, { trocas = [] } = {}) {
     ...ORGAOS_COMUNS.map(([de, ate]) => corte(de, ate)),
   ];
   let bloco = corte("    if (resp.mudancas) {\n      const combateAntes = combateRef.current;", "    /* v9.49: aqui morava o cão de guarda");
+  /* as trocas da PORTA de abrir (TROCAS_DA_PORTA, abaixo): sobre os órgãos, cada uma uma vez só */
+  let juntos = orgaos.join("\n");
+  for (const [de, para] of trocasDaPorta) {
+    if (juntos.split(de).length !== 2) throw new Error("a troca da porta não bate uma vez só: " + de.slice(0, 60));
+    juntos = juntos.replace(de, para);
+  }
+  orgaos = [juntos];
   /* as trocas DECLARADAS (um defeito consertado depois do commit de antes): cada uma tem de bater uma vez só */
   for (const [de, para] of trocas) {
     if (bloco.split(de).length !== 2) throw new Error("a troca declarada não bate uma vez só: " + de);
@@ -176,6 +183,17 @@ export function recorteDeAntes(app, { trocas = [] } = {}) {
       fatia, teste-motor-luta §2b. */
 export const TROCAS_DECLARADAS = [
   ["limparConjuracoesDaLuta(null);", "pers = limparConjuracoesDaLuta(pers);"],
+];
+/* AS TROCAS DA PORTA DE ABRIR (o órgão `abrirCombate` de antes), com o porquê:
+   pacote N (03/12, a 23.ª sessão) — a linha «🎲 Iniciativa — 1º … (14)» e a
+   nota «Respeite essa ordem» prometiam uma ordem que o motor não joga (o
+   herói, depois os inimigos pela ordem da lista, depois o grupo); passam a
+   dizer a ordem jogada (combate.js#ordemJogada). O d20 continua rolado e
+   guardado em `combate.ordem`, à letra. Valem para o órgão sozinho e para o
+   bloco (gerar-combate-dourado.mjs lê esta lista nas duas fotos). */
+export const TROCAS_DA_PORTA = [
+  ["msgs.push(`🎲 Iniciativa — ${resumoIniciativa(ordem)}`);", "{ const jogada = ordemJogada(pers, g.inimigos); if (jogada.length) msgs.push(linhaDaOrdemJogada(jogada)); }"],
+  ["[INICIATIVA ROLADA PELO SISTEMA] Ordem do combate: ${resumoIniciativa(eq.combate.ordem)}. Respeite essa ordem ao narrar quem age quando.`;", "${notaDaOrdemJogada(ordemJogada(pers, eq.combate.inimigos))}`;"],
 ];
 /* o App de hoje: a fiação que ficou — as portas, a chamada, os invólucros */
 export function recorteDeHoje(app) {

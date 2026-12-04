@@ -154,7 +154,7 @@ const O_FUNDO_DA_TOCA = quest({
   mao: { tipo: "confronto", contra: [6], papel: "vilao" },
   temperatura: "incendio",
   pressupoe: [["camada", "rosto"]],
-  gancho: "Há uma boca na terra em {toca}, e o que vive lá dentro já não sai: chegou ao tamanho em que tudo lhe vem trazido. Lá embaixo, entre ossos arrumados por tamanho, está {levado} — com vida, diz {guia}, porque {vilao} não come o que pode servir de isco. {guarda} vigia a boca. O resto do caminho é para baixo, e às escuras.",
+  gancho: "Há uma boca na terra em {toca}, e o que vive lá dentro já não sai: chegou ao tamanho em que tudo lhe vem trazido. Lá embaixo, entre ossos arrumados por tamanho, está {levado} — com vida, diz {guia}, porque {vilao} não come o que pode servir de isco. {guarda} não sai da entrada. O resto do caminho é para baixo, e às escuras.",
   etapas: [
     { id: "boca", texto: "Chegar à boca de {toca}", conclui: ["esteve", "lugar:toca"] },
     { id: "passagem", texto: "Passar por {guarda}",
@@ -208,7 +208,7 @@ const O_FUNDO_DA_TOCA = quest({
       selar: {
         texto: "deitar abaixo a boca de {toca}, com {vilao} lá dentro",
         ganha: "Nem sangue nem fuga: a terra se fecha por cima, e o que lá estava fica com a escuridão que escolheu.",
-        custa: "Uma toca fechada continua sendo uma toca. Um dia alguém vai cavar — e o que subir vai lembrar-se de quem fechou a porta.",
+        custa: "Uma toca fechada continua sendo uma toca. Um dia alguém vai cavar — e o que subir vai se lembrar de quem fechou a porta.",
       },
     } },
   },
@@ -602,7 +602,7 @@ const AS_MAOS_QUE_CURAM = quest({
       pagar: {
         texto: "comprar as cartas a {servo}, pelo preço que pede",
         ganha: "Ninguém sangra, ninguém arromba nada: as cartas passam de mão em mão, atadas com fita, e {curadora} deixa de marcar portas nessa mesma noite.",
-        custa: "Sessenta moedas da sua bolsa, direto para a bolsa de quem queima casas. E {servo} sabe ler: quem guardou umas cartas guarda as cópias.",
+        custa: "Sessenta moedas da sua bolsa, direto para a bolsa de quem queima casas. E {servo} sabe ler: quem teve umas cartas na mão fica com as cópias.",
         efeitos: [{ tipo: "moedas", n: -60 }, { tipo: "relogio_do_fio", n: 1 }],
       },
     } },

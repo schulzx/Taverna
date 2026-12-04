@@ -41,6 +41,11 @@ const diferem = (fotos, casos) => casos.length - conta(fotos, casos);
 sec("1. O dourado: o recorte à letra, e o recorte de novo dá as mesmas fotos");
 const R = await correrOsCasos(D, { lado: "recorte" });
 t(`o dourado tem as ${N_PRELUDIO} fotos (${N_CASOS} do pedido e ${N_PRELUDIO - N_CASOS} montados), de um commit`, D.fotos.length === N_PRELUDIO && N_PRELUDIO > N_CASOS && /^[0-9a-f]{7,}$/.test(D.commit), D.commit);
+/* 03/12 (Pacote N, a ordem da rodada), E O MOTIVO: nove casos montados (299…) abrem a luta, e a abertura
+   (motor/combate-do-turno.js) passou a dizer a ordem JOGADA («⚔ Ordem de cada rodada: …» e a nota [ORDEM DA
+   RODADA]) em vez do «🎲 Iniciativa —» de um d20 que não decide nada. As fotos deles (saída, refs, portas)
+   foram refeitas com o MESMO recorte guardado, depois de provar que, com o combate-do-turno.js de antes (HEAD)
+   no lugar, os 347 casos davam as fotos guardadas byte a byte — a única causa é a abertura. */
 t("o recorte corre de novo e dá as mesmas fotos (o dourado não é de outra árvore)", conta(R) === N_PRELUDIO, `${conta(R)}/${N_PRELUDIO}`);
 t("o escopo do recorte não achou nome sem dublê (faltas: 0)", R.every((f) => f.faltas.length === 0), R.flatMap((f) => f.faltas).slice(0, 5).join());
 t("o trecho lê só a frase de `enviar`, e entrega ao pedido as oito que escreve", JSON.stringify(D.entrada) === JSON.stringify(["conteudo"]) && D.saida.length === 8 && D.saida.every((n) => ENTRADA_DO_PEDIDO.includes(n)), D.saida.join());

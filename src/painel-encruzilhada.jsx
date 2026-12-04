@@ -41,6 +41,7 @@ import { createPortal } from "react-dom";
 import { T, TIPOS, ALVOS, alfa, ENCAIXE, MOLDURA_POR_DEGRAU, ENCRUZILHADA, GRAVIDADE_DA_ESCOLHA, TIRA_DA_MESA, SOLEIRA_DO_MOMENTO } from "./estilo.js";
 import { Glifo, TextoComMoeda } from "./ui.jsx";
 import { GlifoAR } from "./painel-ar-pecas.jsx";
+import { falta } from "./plural.js";
 
 const E = ENCRUZILHADA;
 const OURO = MOLDURA_POR_DEGRAU.ouro;   /* o aro do cartão e da folha (317:452 · 318:1137) */
@@ -99,7 +100,7 @@ function nomeDaCarta(o, bolsa) {
   const custo = custoDe(o);
   if (custo > 0) {
     const f = impedidaDe(o) ? faltamDe(o, bolsa) : null;
-    partes.push(impedidaDe(o) ? (f ? `Faltam ${f} moedas.` : `${custo} moedas da sua bolsa, e não chegam.`) : `${custo} moedas da sua bolsa.`);
+    partes.push(impedidaDe(o) ? (f ? `${falta(f, "moeda").replace(/^f/, "F")}.` : `${custo} moedas da sua bolsa, e não chegam.`) : `${custo} moedas da sua bolsa.`);
   }
   if (o.fecha) partes.push(G.fecha.frase);
   const vida = fraseDaVida(o);

@@ -334,7 +334,8 @@ sec("3 · 8. as peças: a pílula, a intenção, as casas marcadas, os rótulos"
   t("AS CASAS MARCADAS: as nove casas do sopro e a do golpe livre, com o aro tracejado (4/3)", quantos(emCasas(INTENCAO_NA_MESA.area.tracejado)) === 10, String(quantos(emCasas(INTENCAO_NA_MESA.area.tracejado))));
   t("e o destino com o aro tracejado (5/3)", quantos(emCasas(CAMINHO_NO_CHAO.destino.tracejado)) === 1);
   t("a casa do alvo diz a previsão no nome acessível", /aria-label="G9 · Bandido, 8 de 8 PV[^"]*78% de acertar, 6 a 13 de dano, 40% de o abater"/.test(g), (g.match(/aria-label="G9[^"]*"/) || [""])[0]);
-  t("o caminho no chão: o rótulo «3 m · sobra 6» junto ao destino", texto(g).includes("3 m · sobra 6"));
+  /* 03/12 (Pacote N): o verbo concorda com o que sobra (plural.js#oVerboDaConta) — «sobram 6», «sobra 1,5» */
+  t("o caminho no chão: o rótulo «3 m · sobram 6» junto ao destino", texto(g).includes("3 m · sobram 6"));
   t("o caminho desenha a linha pelos centros, traço 3", g.includes(`<path d="M5.5 7.5 L6.5 7.5 L7.5 8.5" fill="none" stroke="${T.amber}" stroke-width="${CAMINHO_NO_CHAO.traco / CASA_NA_JANELA}"`));
   t("os glifos desenhados na casa: as nove chamas, as espadas do golpe livre e a caveira de quem caiu", (g.match(/scale\(0\.01[0-9]*\)/g) || []).length >= 11);
   t("o inimigo diz «toque para prever o golpe» a quem ouve", /aria-label="J3[^"]*Dragão Jovem[^"]*toque para prever o golpe"/.test(g), (g.match(/aria-label="J3[^"]*"/) || [""])[0]);
@@ -529,7 +530,9 @@ sec("10. CB 17: o dado no alvo e o turno deles");
   const ordem = fila.rostos.map((x) => x.nome);
   const posicoes = ordem.map((n) => grupoDaFila.indexOf(`>${n}<`));
   t(`A FILA SEGUE A ORDEM DO MOTOR (${ordem.join(" → ")}), e não a iniciativa`, posicoes.every((p, i) => p >= 0 && (i === 0 || p > posicoes[i - 1])), J(posicoes));
-  t("a iniciativa aparece como número ao lado do nome («Bandido 12»)", texto(grupoDaFila).includes("Bandido 12") && texto(grupoDaFila).includes("Bran 15"));
+  /* MOVIDA (03/12, pacote N, a 23.ª), E O MOTIVO: o d20 da iniciativa não decide a vez (a fila já é a
+     ordem jogada); o número ao lado do nome prometia uma ordem que a mesa não cumpre, e sai */
+  t("a iniciativa rolada não aparece como número ao lado do nome", !texto(grupoDaFila).includes("Bandido 12") && !texto(grupoDaFila).includes("Bran 15") && texto(grupoDaFila).includes("Bandido"));
   const eco = economiaDaVez(COMBATE, HEROI, { passoTotalM: 9 });
   /* MOVIDA (19/11, F4 §10): a economia mora em «o que resta na vez» */
   t("A ECONOMIA LÊ economiaDaVez: ação, bónus e reação como o motor os conta", eco.acao.resta === 1 && eco.bonus.tem && /aria-label="ação livre, bônus livre, reação livre, passo 6 de 9 m"/.test(tela));

@@ -43,6 +43,7 @@
 import { aBolsaQueMudou, O_VEREDITO_DA_TROCA } from "./o-veredito-da-troca.js";
 import { QUEM_TEM_O_QUE, garantirPosses } from "./quem-tem-o-que.js";
 import { A_REACAO_DA_VITIMA, garantirReacoes } from "./a-reacao-da-vitima.js";
+import { faltaO } from "./plural.js";
 
 /* ---------------- A TABELA ----------------
    `secao`: a secção da pauta de um turno (pauta.js, SECOES: «A MÃO», de
@@ -67,7 +68,8 @@ export const A_MAO_DO_TURNO = Object.freeze({
     abriuDevo: "devo {Coisa} a {Nome} desde agora",
     abriuMeDeve: "{Nome} me deve {Coisa} desde agora",
     fechou: "a dívida entre mim e {Nome} está quitada",
-    resta: "entre mim e {Nome} ainda faltam {Coisa}",
+    /* pacote N: {Falta} é o verbo que concorda com o que falta (plural.js#faltaO) */
+    resta: "entre mim e {Nome} ainda {Falta}",
   }),
   reacao: Object.freeze({
     confrontar: "{Nome} viu que lhe tomei {Coisa} e me cobra de volta, cara a cara; {Paciencia}, e se eu não devolver vai à guarda",
@@ -134,7 +136,7 @@ function asDividasQueMudaram(antes, agora, nome, comFato) {
     const outro = d.de === H ? d.para : d.de;
     const m = { Nome: nome(outro), Coisa: aCoisa({ ...d.oQue, quantos: d.quanto }) };
     if (!era) out.push(tpl(d.de === H ? M.divida.abriuDevo : M.divida.abriuMeDeve, m));
-    else if (era.quanto > d.quanto && !comFato) out.push(tpl(M.divida.resta, m));
+    else if (era.quanto > d.quanto && !comFato) out.push(tpl(M.divida.resta, { ...m, Falta: faltaO(m.Coisa) }));
   }
   if (!comFato) for (const a of A) if (!D.some((x) => x.id === a.id)) out.push(tpl(M.divida.fechou, { Nome: nome(a.de === H ? a.para : a.de) }));
   return out;

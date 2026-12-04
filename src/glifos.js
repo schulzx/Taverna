@@ -826,7 +826,7 @@ export const MORADA_DA_LINHA = [
     porque: "é bastidor de turno; a mesa de batalha já mostrou de quem é a vez" },
   { morada: "luta", pecas: [48, 49, 50], padrao: /^\S+\s+[^:→]+ → [^:·—]+: /u,
     porque: "o golpe 'quem → alvo: ...' já foi visto na batalha, no rastro (peça 104); na T8 o mesmo golpe saiu em duas linhas seguidas (N2)" },
-  { morada: "luta", pecas: [46], padrao: /^(?:🗺 Terreno: |🎲 Iniciativa — |📏 .+ \(\d+×\d+ quadrados|⚔ .+ entra no combate!)/u,
+  { morada: "luta", pecas: [46], padrao: /^(?:🗺 Terreno: |🎲 Iniciativa — |⚔ Ordem de cada rodada: |📏 .+ \(\d+×\d+ quadrados|⚔ .+ entra no combate!)/u,
     porque: "a abertura da luta (terreno, tamanho, iniciativa, quem entra) a mesa de batalha mostra inteira" },
   { morada: "luta", pecas: [51, 52], padrao: /^(?:⚔ REAÇÃO — |⚡ Ataque de oportunidade — |⚔ Todos os inimigos caíram|🏃 |☠ .+ — .+ de uma vez\.$)/u,
     porque: "reação, oportunidade, golpe final e fuga a batalha já disse no instante" },

@@ -1855,16 +1855,27 @@ function ordemDosVivos(ordem, oc) {
   let algumInimigo = false;
   for (const c of ordem) {
     if (!c || typeof c.nome !== "string" || !c.nome) continue;
-    if (c.lado === "heroi" || (!c.lado && c.nome === heroiNome)) { out.push(c.nome); continue; }
+    if (c.lado === "heroi" || (!c.lado && c.nome === heroiNome)) { out.push({ nome: c.nome, vez: 0 }); continue; }
     const lado = c.lado === "aliado" ? [aliados] : c.lado === "inimigo" ? [inimigos] : [inimigos, aliados];
     const onde = lado.find((m) => (m.get(c.nome) || 0) > 0);
     if (!onde) continue;
     onde.set(c.nome, onde.get(c.nome) - 1);
     if (onde === inimigos) algumInimigo = true;
-    out.push(c.nome);
+    out.push({ nome: c.nome, vez: onde === inimigos ? 1 : 2 });
   }
   /* sem inimigo de pé a luta acabou: não há rodada a ordenar */
-  return algumInimigo ? out : [];
+  if (!algumInimigo) return [];
+  /* PACOTE N (03/12): A ORDEM QUE SE JOGA, e não a rolada. O motor joga
+     sempre o herói, depois os inimigos pela ordem da lista da luta, depois
+     o grupo pela ordem do grupo (combate.js#ordemJogada) — a rolagem guardada
+     em `ordem` não decide nada, e a linha que a repetia mandava o Narrador
+     pôr o Zumbi a agir antes de quem de fato agiu. A rolagem só diz QUEM
+     está na luta; a ordem sai da lista. */
+  const pos = (lista, nome) => { const i = (Array.isArray(lista) ? lista : []).findIndex((e) => e && e.nome === nome); return i < 0 ? 1e6 : i; };
+  return out
+    .map((x, i) => ({ ...x, i, k: x.vez === 1 ? pos(oc.inimigos, x.nome) : x.vez === 2 ? pos(oc.grupo, x.nome) : 0 }))
+    .sort((a, b) => a.vez - b.vez || a.k - b.k || a.i - b.i)
+    .map((x) => x.nome);
 }
 
 export function resumoGridPrompt(grade, ocupantes = {}) {

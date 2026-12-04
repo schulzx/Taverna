@@ -802,7 +802,7 @@ const A_VIGIA_TROCADA = quest({
       viver: {
         texto: "dizer a {quem} que quem morre no nosso lugar nos deixa uma vida para viver, e não para devolver",
         ganha: "{quem} ouve de você o que nunca se atreveu a dizer a si {quem:mesmo|mesma}: que estar vivo não é um roubo.",
-        custa: "Pões em causa onze anos de moedas e de noites sem dormir. Se {quem} não acreditar, vai ouvir nisto que a dívida não conta — e a culpa não sabe ficar sem nada para fazer.",
+        custa: "Você põe em dúvida onze anos de moedas e de noites sem dormir. Se {quem} não acreditar, vai ouvir nisto que a dívida não conta — e a culpa não sabe ficar sem nada para fazer.",
       },
     } },
     vigia: { etapa: "vigia", opcoes: {

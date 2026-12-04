@@ -11,7 +11,7 @@ import { sorteDaCasa, comSorte } from "./semente.js";
 import { criaturasDoGenero, CRIATURAS_FANTASIA, ARQUETIPOS } from "./bestiario.js";
 import { gerarLoot } from "./loot.js";
 import { garantirSuprimentos } from "./ermos.js";
-import { contagem } from "./plural.js";
+import { contagem, oVerboDaConta } from "./plural.js";
 
 const d = (n) => Math.floor(sorteDaCasa() * n);
 /* v9.53: era `arr[d(arr.length)]`, e `d(n)` devolve 1..n — nunca 0. O
@@ -498,7 +498,7 @@ export function entrarNaSala(mm, id) {
   const tochas = Math.max(0, (mm.tochas || 0) - gasto);
   const msgs = [];
   if (tochas === 0 && (mm.tochas || 0) > 0) msgs.push("🕯 Sua última tocha se apaga — daqui em diante é no escuro (desvantagem e mais perigo).");
-  else if (gasto > 1 && tochas > 0) msgs.push(`🕯 Passo cauteloso: ${gasto} tochas queimadas — restam ${tochas}.`);
+  else if (gasto > 1 && tochas > 0) msgs.push(`🕯 Passo cauteloso: ${gasto} tochas queimadas — ${oVerboDaConta("resta", tochas)}.`);
   const salas = mm.salas.map((s) => s.id === id ? { ...s, visitada: true } : s);
   /* MM14: `jaLimpa` é o estado da sala ANTES do passo — quem chama decide
      por ele se o conteúdo dela acontece de novo (nunca). A entrada é

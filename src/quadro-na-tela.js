@@ -34,6 +34,7 @@ import { QUADRO_DA_TELA, CARIMBO_DO_PRECO, PALAVRAS_DO_QUADRO } from "./estilo.j
 import { PRECO_DA_FALHA, CAMINHOS_DA_EXTRA } from "./quadro-da-quest.js";
 import { PERICIAS } from "./pericias.js";
 import { frase } from "./espolio-na-tela.js";
+import { oVerboDaConta } from "./plural.js";
 
 const M = QUADRO_DA_TELA.momento, W = PALAVRAS_DO_QUADRO, L = W.leitor;
 const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : null);
@@ -366,7 +367,7 @@ export function falaDaPista(vira) {
   if (!c) return "";
   if (v.perdeu) {
     const restam = arr(c.caminhos).length;
-    if (c.estado !== "perdida" && restam > 0) return frase(L.fechou, { n: restam });
+    if (c.estado !== "perdida" && restam > 0) return frase(L.fechou, { n: restam, Conta: oVerboDaConta("resta", restam).replace(/^r/, "R") });
     return frase(L.perdeu, { sobre: txt(c.sobre) || txt(c.costas) });
   }
   const linha = txt(c.linha) || txt(obj(v.preco) && v.preco.linha);

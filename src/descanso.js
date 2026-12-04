@@ -36,6 +36,7 @@
 /* 13/10 (10.ª sessão): a peneira da casa, para o sono escrito (descansoDaFrase) */
 import { sorteDaCasa } from "./semente.js";
 import { soODeclarado } from "./peneira.js";
+import { oVerboDaConta, contagem } from "./plural.js";
 
 /* ---------------- O DADO DE VIDA ----------------
    Vem da classe, e a escala é a mesma do PV base que ela já
@@ -77,7 +78,7 @@ export function gastarDadoDeVida(pers, { lados = 8, modVigor = 0, sorte = sorteD
   return {
     ok: true, rolado, cura: vida - (pers.vida || 0), lados,
     pers: { ...pers, vida, dadosVida: { total: d.total, gastos: d.gastos + 1 } },
-    texto: `🩹 Dado de vida: d${lados} → ${rolado}${modVigor ? ` ${modVigor >= 0 ? "+" : "−"} ${Math.abs(modVigor)}` : ""} = ${cura} PV · ${vida}/${pers.vidaMax} · restam ${d.total - d.gastos - 1} dado(s)`,
+    texto: `🩹 Dado de vida: d${lados} → ${rolado}${modVigor ? ` ${modVigor >= 0 ? "+" : "−"} ${Math.abs(modVigor)}` : ""} = ${cura} PV · ${vida}/${pers.vidaMax} · ${oVerboDaConta("resta", contagem(d.total - d.gastos - 1, "dado"))}`,
   };
 }
 

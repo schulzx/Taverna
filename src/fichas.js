@@ -47,6 +47,7 @@ import { cabecaDaCoisa } from "./economia.js";
 import { nomeProcurado } from "./procura.js";
 import { DIAS_ANO } from "./calendario.js";
 import { conheceu, esteve, pessoaDoLivro } from "./livro-de-factos.js";
+import { faltaO } from "./plural.js";
 
 const norm = (s) => String(s == null ? "" : s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const palavras = (s) => norm(s).split(/[^a-z0-9]+/).filter(Boolean);
@@ -164,7 +165,8 @@ export const PRECO_NA_TELA = {
   crime: "é crime aqui",
   comigo: "rompe com quem anda com você",
   moeda: "◉ {n}",
-  falta: "faltam ◉ {n}",
+  /* pacote N: o verbo concorda com o que falta (faltaO, plural.js) — «falta ◉ 1», «faltam ◉ 3» */
+  falta: "◉ {n}",
 };
 
 /* ---------------- O QUE A TELA DIZ ----------------
@@ -475,7 +477,7 @@ function verbosDe(x, variante, f, ctx) {
     if (v.golpe) ({ preco, tom, veredito } = precoDoGolpe(x, f, ctx));
     if (v.compra && x.preco != null) {
       preco = vars(PRECO_NA_TELA.moeda, { n: x.preco });
-      if (bolsa != null && bolsa < x.preco) impedido = vars(PRECO_NA_TELA.falta, { n: x.preco - bolsa });
+      if (bolsa != null && bolsa < x.preco) impedido = faltaO(vars(PRECO_NA_TELA.falta, { n: x.preco - bolsa }));
     }
     if (v.distancia && txt(x.distancia)) preco = `a ${txt(x.distancia)}`;
     return { id: v.id, verbo: v.verbo, frase: maiuscula(frase), preco, tom, impedido, ...(veredito ? { veredito } : {}) };

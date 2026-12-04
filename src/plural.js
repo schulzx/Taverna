@@ -83,6 +83,42 @@ export function contagem(n, nome) {
 }
 
 /* falta(n, coisa) → «falta 1 avanço», «faltam 3 avanços» */
+/* O VERBO QUE CONCORDA COM O QUE FALTA (pacote N, 03/12, a 23.ª sessão: «faltam
+   1 avanço» voltou noutro cartão). A conta já vem pronta de quem a monta — «1
+   h», «◉ 3», «1 ração e 2 águas», «1.500» — e o verbo saía sempre «faltam», ou
+   sempre «falta». Aqui ele sai do que vem: um número só, entre 1 e 2 (1, «1,5
+   m»), é singular; dois números ou mais (a soma de coisas, «1 h 30 min») ou um
+   número maior, plural; sem número, o plural só pela palavra que abre
+   (`plurais`), e o resto é singular («falta pouca coisa»).
+     faltaO("1 h")     → "falta 1 h"      faltaO(3)          → "faltam 3"
+     faltaO("◉ 12")    → "faltam ◉ 12"    faltaO("1.500 fiéis") → "faltam 1.500 fiéis"
+   O varredor (testes/teste-as-sobras-do-terceiro-passo.mjs) recusa no código a
+   contagem colada a «falta»/«faltam» que não passa por aqui nem por `falta`. */
+export const FALTA_QUE_CONCORDA = Object.freeze({
+  um: "falta", varios: "faltam",
+  /* a mesma conta vale para todo verbo de contagem (o que resta, o que sobra): [singular, plural] */
+  verbos: Object.freeze({ falta: Object.freeze(["falta", "faltam"]), resta: Object.freeze(["resta", "restam"]), sobra: Object.freeze(["sobra", "sobram"]) }),
+  plurais: Object.freeze(["os", "as", "uns", "umas", "dois", "duas", "tres", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "varios", "varias", "muitos", "muitas"]),
+});
+export function faltaO(quanto) {
+  return oVerboDaConta("falta", quanto);
+}
+/* oVerboDaConta("resta", 1) → "resta 1"; oVerboDaConta("sobra", "3 tochas") → "sobram 3 tochas" */
+export function oVerboDaConta(verbo, quanto) {
+  const F = FALTA_QUE_CONCORDA;
+  const V = F.verbos[verbo] || F.verbos.falta;
+  const t = typeof quanto === "number" ? (Number.isFinite(quanto) ? String(quanto) : "") : (quanto == null ? "" : String(quanto)).trim();
+  if (!t) return "";
+  const nums = t.match(/\d[\d.]*(?:,\d+)?/g) || [];
+  let um;
+  if (nums.length === 1) {
+    const v = Number(nums[0].replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."));
+    um = Number.isFinite(v) && v >= 1 && v < 2;
+  } else if (nums.length > 1) um = false;
+  else um = !F.plurais.includes(t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().split(/\s+/)[0]);
+  return `${um ? V[0] : V[1]} ${t}`;
+}
+
 export function falta(n, coisa) {
   const q = Number(n);
   if (!Number.isFinite(q) || typeof coisa !== "string" || !coisa.trim()) return "";

@@ -42,6 +42,7 @@
    dentro dele é bastidor, e bastidor não vai para a tela.
    ============================================================ */
 
+import { falta } from "./plural.js";
 export const ESTRUTURAS = [
   {
     id: "jornada",
@@ -464,7 +465,7 @@ export function podeVirar(h, motor = {}) {
      antigo, mundo sem mapa) ele não vem, e a conta é a de sempre. */
   const pendentes = Number(motor && motor.marcosPendentes);
   if (Number.isFinite(pendentes) && pendentes > 0) return { pode: false, motivo: `o ato ainda tem ${pendentes} marco(s) de pé`, pendentes };
-  if (hh.marcos < custo) return { pode: false, motivo: `faltam ${custo - hh.marcos} marcos`, falta: custo - hh.marcos };
+  if (hh.marcos < custo) return { pode: false, motivo: falta(custo - hh.marcos, "marco"), falta: custo - hh.marcos };
   /* v9.84: A REGRA 2 VALE PARA A SEGUNDA METADE INTEIRA. Ela já protegia o
      último momento — "O Retorno" sem ninguém do outro lado não é desfecho.
      Mas "O Abismo" sem antagonista é igualmente vazio, e um jogador que

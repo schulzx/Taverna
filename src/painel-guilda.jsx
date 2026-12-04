@@ -19,6 +19,7 @@
 import React from "react";
 import { T } from "./constantes.js";
 import { Botao, Glifo } from "./ui.jsx";
+import { faltaO, falta } from "./plural.js";
 import {
   oficioPorId, leisDa, nomeDoPosto, degrauDaCasa, DEGRAUS, resumoDaGuilda,
   podeMandar, podeDelegar, faixaDeAtrito, NIVEL_PARA_FUNDAR, CUSTO_DE_FUNDAR,
@@ -170,7 +171,7 @@ export function PainelGuilda({
         <div className="mt-2.5">
           {r.proximo && (
             <div className="tv-mono text-[9px] mb-1 text-right" style={{ color: T.amberSoft }}>
-              faltam {r.falta} para {r.proximo}
+              {faltaO(r.falta)} para {r.proximo}
             </div>
           )}
           <Barra frac={frac} cor={T.amber} />
@@ -304,7 +305,7 @@ export function PainelGuilda({
         <div className="rounded-xl px-3 py-2.5" style={{ background: T.panelSoft, border: `1px solid ${podeTomar.pode ? T.amber : T.line}` }}>
           <Rotulo>Tomar esta cidade para a casa</Rotulo>
           {podeTomar.emCurso ? (
-            <div className="tv-body text-xs" style={{ color: T.amberSoft }}>⚑ {podeTomar.emCurso.cidade} — faltam {podeTomar.emCurso.faltam} dia{podeTomar.emCurso.faltam === 1 ? "" : "s"}.</div>
+            <div className="tv-body text-xs" style={{ color: T.amberSoft }}>⚑ {podeTomar.emCurso.cidade} — {falta(podeTomar.emCurso.faltam, "dia")}.</div>
           ) : podeTomar.pode ? (
             <>
               <button onClick={() => aoTomar && aoTomar()} className="w-full tv-mono text-[11px] px-3 py-2 rounded-lg"

@@ -403,7 +403,9 @@ sec("5. prova comportamental — o fato aparece de verdade no texto que a funç�
   const ordem = [{ nome: "Goblin", lado: "inimigo", iniciativa: 18 }, { nome: "Vera", lado: "heroi", iniciativa: 12 }, { nome: "Ogro", lado: "inimigo", iniciativa: 5 }];
   const comOrdem = resumoGridPrompt(campo, { heroi, grupo: [], inimigos: [ogroNaVala, goblin], ordem });
   t("regra · #142 · resumoGridPrompt diz a ordem da rodada",
-    comOrdem.includes(`${ROTULOS_DO_TABULEIRO.ordemDaRodada} Goblin, Vera, Ogro.`));
+    /* 03/12 (Pacote N): a linha diz a ordem JOGADA (o herói, os inimigos na ordem da luta, o grupo), e não a
+       rolada — o d20 da iniciativa não decide quem age. A intenção (a ordem a cada turno) é a mesma */
+    comOrdem.includes(`${ROTULOS_DO_TABULEIRO.ordemDaRodada} Vera, Ogro, Goblin.`));
 
   const { resumoDaqui } = await import("../src/mundo-base.js");
   t("mundo-base.js#resumoDaqui existe e devolve string (fixture completo é caro demais para esta suíte; a chamada real já é provada na seção 3)", typeof resumoDaqui === "function");

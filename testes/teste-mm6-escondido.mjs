@@ -223,7 +223,11 @@ sec("7. a linha da luta");
      vezes no pedido mais caro. Ficou a linha do fato (ROTULOS_DO_TABULEIRO.fato,
      grid.js); o resto da linha da luta continua letra por letra a de antes,
      que é o que esta asserção guarda. */
-  const ANTES = "TERRENO DA LUTA (do sistema — obedeça): na estrada: você, Goblin | na vala: Ogro (grande) | na encosta: —. Distâncias até mim: Ogro a 6 m (atrás de cobertura), Goblin a 5 m. Ordem da rodada: Goblin, Vera, Ogro.\nEstas posições são FATO: quem se move, se move pelo sistema.";
+  /* MOVIDA em 03/12 (pacote N, a 23.ª): «Ordem da rodada» deixou de seguir
+     o d20 guardado em `ordem` (Goblin, Vera, Ogro), que não decide nada, e
+     passou a dizer a ordem que o motor joga — o herói, depois os inimigos
+     pela ordem da lista da luta (Ogro, Goblin). O resto, letra por letra. */
+  const ANTES = "TERRENO DA LUTA (do sistema — obedeça): na estrada: você, Goblin | na vala: Ogro (grande) | na encosta: —. Distâncias até mim: Ogro a 6 m (atrás de cobertura), Goblin a 5 m. Ordem da rodada: Vera, Ogro, Goblin.\nEstas posições são FATO: quem se move, se move pelo sistema.";
   t("sem escondido, a linha da luta é a de antes, letra por letra", resumoGridPrompt(campo, oc) === ANTES);
   t("quemMeVe null ou ausente dá o mesmo", resumoGridPrompt(campo, { ...oc, quemMeVe: null }) === ANTES && resumoGridPrompt(campo, { ...oc, quemMeVe: undefined }) === ANTES);
   const com = resumoGridPrompt(campo, { ...oc, quemMeVe: { naoVeem: ["Orc", "Goblin"], veem: [{ nome: "Ogro", porque: "passiva" }] } });

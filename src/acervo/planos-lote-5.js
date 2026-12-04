@@ -78,7 +78,7 @@ export const PLANOS_LOTE_5 = {
       passo("juntar as testemunhas dos meus piores dias",
         "alguém pergunta nas tabernas por quem me viu falhar, e paga o copo a quem se lembra",
         "três pessoas que me viram no pior dia da minha vida se mudaram para a mesma cidade, e alguém lhes paga a renda",
-        "uma testemunha se recusa a falar, e as outras passam a lembrar-se com mais pormenor",
+        "uma testemunha se recusa a falar, e as outras passam a se lembrar com mais detalhe",
         ["tenente", "recurso"], ["relacao", "relogio"], "gente", 1),
       passo("passar a limpo o livro dos meus erros, com data e lugar",
         "um copista anda passando a limpo histórias que eu reconheço, e só erra nos nomes dos mortos",

@@ -1381,6 +1381,43 @@ export function resumoIniciativa(ordem) {
   return (ordem || []).map((c, i) => `${i + 1}º ${c.nome} (${c.iniciativa})`).join(" · ");
 }
 
+/* A ORDEM QUE DE FATO SE JOGA (pacote N, 03/12, a 23.ª sessão). A linha 🎲
+   da abertura mostrava «1º Zumbi (14) · 2º Doran (9)…» rolado com d20 e a
+   nota mandava o Narrador «respeitar essa ordem» — mas o turno é jogado
+   sempre do mesmo jeito: o herói age, e o mundo responde na mesma batida,
+   primeiro os inimigos (pela ordem da lista da luta, `turnoDosInimigos`) e
+   depois o grupo (pela ordem do grupo, `turnoDosCompanheiros`). É a mesma
+   ordem que a fila da tela já desenha (vez-na-mesa.js#filaDaRodada). Na
+   B14 a linha disse «Zumbi primeiro» e o jogador agiu primeiro.
+   A rolagem não decide nada (nem a surpresa do encontro, que só soma ao
+   d20): por isso deixa de aparecer como dado, e a tela e a nota dizem a
+   ordem jogada, sem número. `combate.ordem` continua guardado como era (o
+   save não muda), para o dia em que a iniciativa de verdade nascer.
+     ordemJogada(pers, inimigos) → [{ nome, lado: "heroi"|"inimigo"|"aliado" }] */
+export const ORDEM_JOGADA = Object.freeze({
+  linha: "⚔ Ordem de cada rodada: ",
+  junta: " → ",
+  nota: Object.freeze(["[ORDEM DA RODADA — do sistema] Em cada rodada: ", ". O herói age primeiro; depois os inimigos; por fim o grupo. Narre quem age nessa ordem."]),
+});
+export function ordemJogada(pers, inimigos) {
+  const p = pers && typeof pers === "object" ? pers : {};
+  const nome = (x) => (x && typeof x === "object" && typeof x.nome === "string" && x.nome ? x.nome : "");
+  const fora = (x) => !!(x && (x.derrotado || (x.vida != null && Number(x.vida) <= 0)));
+  return [
+    ...(nome(p) ? [{ nome: p.nome, lado: "heroi" }] : []),
+    ...(Array.isArray(inimigos) ? inimigos : []).filter((e) => nome(e) && !fora(e)).map((e) => ({ nome: e.nome, lado: "inimigo" })),
+    ...(Array.isArray(p.grupo) ? p.grupo : []).filter((g) => nome(g) && !fora(g)).map((g) => ({ nome: g.nome, lado: "aliado" })),
+  ];
+}
+export function linhaDaOrdemJogada(ordem) {
+  const l = (Array.isArray(ordem) ? ordem : []).map((c) => c && c.nome).filter(Boolean);
+  return l.length ? `${ORDEM_JOGADA.linha}${l.join(ORDEM_JOGADA.junta)}` : "";
+}
+export function notaDaOrdemJogada(ordem) {
+  const l = (Array.isArray(ordem) ? ordem : []).map((c) => c && c.nome).filter(Boolean);
+  return l.length ? `${ORDEM_JOGADA.nota[0]}${l.join(ORDEM_JOGADA.junta)}${ORDEM_JOGADA.nota[1]}` : "";
+}
+
 /* RECURSOS DO TURNO: ação, ação bônus e reação. Reação repõe no início
    da SUA vez; ação e bônus repõem a cada turno seu. */
 export function novosRecursos() {
@@ -1537,4 +1574,4 @@ export function testeConcentracao(dano, modVigor, nomeDaMagia) {
   };
 }
 
-export const ECONOMIA_ACAO_PROMPT = `ECONOMIA DE AÇÃO (5e — o sistema controla, você narra): cada combatente tem por rodada UMA ação, UMA ação bônus (só se a classe conceder), UMA reação e seu movimento. A ordem dos turnos vem da INICIATIVA rolada no início do combate — respeite-a na narração (não faça um inimigo agir fora da vez dele). Ataque de oportunidade é REAÇÃO: só acontece quando alguém sai do alcance, e só uma vez por rodada. CONCENTRAÇÃO: um conjurador mantém no máximo UMA magia de duração por vez; se ele apanhar, o sistema testa e pode quebrar — quando quebrar, narre o efeito se desfazendo na hora.`;
+export const ECONOMIA_ACAO_PROMPT = `ECONOMIA DE AÇÃO (5e — o sistema controla, você narra): cada combatente tem por rodada UMA ação, UMA ação bônus (só se a classe conceder), UMA reação e seu movimento. A ordem dos turnos é a que o sistema diz (herói, inimigos, grupo) — respeite-a na narração (não faça um inimigo agir fora da vez dele). Ataque de oportunidade é REAÇÃO: só acontece quando alguém sai do alcance, e só uma vez por rodada. CONCENTRAÇÃO: um conjurador mantém no máximo UMA magia de duração por vez; se ele apanhar, o sistema testa e pode quebrar — quando quebrar, narre o efeito se desfazendo na hora.`;

@@ -31,6 +31,7 @@ import { HORAS_MARCHA_POR_DIA, nomeDeLugar, progressoDaViagem } from "./viagem.j
 import { pontoDoHeroi } from "./rastro.js";
 import { consumoDiario, garantirSuprimentos } from "./ermos.js";
 import { horaTxt } from "./calendario.js";
+import { faltaO } from "./plural.js";
 
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : null);
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -397,7 +398,7 @@ export function ondeEstaNaCarta(dados, chegada = null) {
     const j = h.jornada;
     const para = (noPorId(d, j.paraId) || {}).nome || j.para;
     if (estradaNoFim(h)) return `${nomeDeLugar(para)} está à vista: falta só chegar.`;
-    const falta = finito(j.horasQueFaltam) ? `, faltam ${textoDeHoras(j.horasQueFaltam)}` : "";
+    const falta = finito(j.horasQueFaltam) ? `, ${faltaO(textoDeHoras(j.horasQueFaltam))}` : "";
     const quando = obj(chegada) && chegada.hora ? `; você chega às ${chegada.hora}${chegada.noite ? ", de noite" : ""}` : "";
     return `Na estrada ${preposicao("para", para)}${falta}${quando}.`;
   }
@@ -445,7 +446,7 @@ export function mantimentosDaViagem(noites, bocas, suprimentos) {
   const faltam = [faltamRacoes ? plural(faltamRacoes, "ração", "rações") : "", faltamAgua ? plural(faltamAgua, "água", "águas") : ""].filter(Boolean).join(" e ");
   return {
     noites: n, racoes, agua, temRacoes: s.racoes, temAgua: s.agua, faltamRacoes, faltamAgua,
-    texto: faltam ? `Gasta ${gasto} — ${leva}: faltam ${faltam}.` : `Gasta ${gasto} (${leva}).`,
+    texto: faltam ? `Gasta ${gasto} — ${leva}: ${faltaO(faltam)}.` : `Gasta ${gasto} (${leva}).`,
     falta: !!faltam,
   };
 }
@@ -477,7 +478,7 @@ export function partidaNaCarta(dados, no, veredito, opcoes) {
       if (j.paraId === n.id || (!j.paraId && para && para === n.nome)) return { verbo: `Chegar ${preposicao("a", n.nome)}`, impedido: null, chegar: true, preco: "A estrada acabou: só falta entrar.", mantimentos: null, caminho: [], perigo: null };
       return { verbo: "Você já está na estrada", impedido: para ? `chegue ${preposicao("a", para)} primeiro` : "termine a viagem antes de partir de novo", preco: "", mantimentos: null, caminho: [], perigo: null };
     }
-    return { verbo: "Você já está na estrada", impedido: [finito(j.horasQueFaltam) ? `faltam ${textoDeHoras(j.horasQueFaltam)}` : "", ch && ch.hora ? `você chega às ${ch.hora}` : ""].filter(Boolean).join(" · ") || "termine a viagem antes de partir de novo", preco: "", mantimentos: null, caminho: [], perigo: null };
+    return { verbo: "Você já está na estrada", impedido: [finito(j.horasQueFaltam) ? faltaO(textoDeHoras(j.horasQueFaltam)) : "", ch && ch.hora ? `você chega às ${ch.hora}` : ""].filter(Boolean).join(" · ") || "termine a viagem antes de partir de novo", preco: "", mantimentos: null, caminho: [], perigo: null };
   }
   if (h.onde === "masmorra") return { verbo: "Você está lá dentro", impedido: "saia primeiro para partir", preco: "", mantimentos: null, caminho: [], perigo: null };
   if (!v) {

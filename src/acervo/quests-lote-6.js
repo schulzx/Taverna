@@ -666,7 +666,7 @@ const O_POSTO_DO_CAPITAO_MORTO = quest({
       virar: {
         texto: "oferecer a {servo} as chaves de capitão, a troco de mudar de lado",
         ganha: "Ninguém sangra no pátio. {servo} aceita, e com a mudança vem a guarda inteira, que obedece a quem sempre obedeceu. A porta fica fechada na noite marcada.",
-        custa: "Pões as chaves da vila na mão de quem empurrou o capitão da muralha. {viuva} vai cruzar-se com essas chaves na rua todos os dias — e quem muda de lado uma vez sabe o caminho de volta.",
+        custa: "Você põe as chaves da vila na mão de quem empurrou o capitão da muralha. {viuva} vai cruzar com essas chaves na rua todos os dias — e quem muda de lado uma vez sabe o caminho de volta.",
         efeitos: [{ tipo: "aliado", papel: "servo" }, { tipo: "afeicao", papel: "viuva", n: -2 }],
       },
       expor: {
@@ -1027,7 +1027,7 @@ const A_CABECA_QUE_NAO_SE_BAIXA = quest({
   ponte: "{arena} é paga por quem paga a quem manda nele, numa cidade por onde um passo dele vai passar",
   temperatura: "chama",
   pressupoe: [["convivencia", "papel:quem", 3], ["afeicao", "papel:quem", 1]],
-  gancho: "Em todas as tabernas por onde passam, {quem} se senta de costas para os cartazes da arena. Ontem um deles tinha um nome escrito a vermelho — {rival} — e {quem} o arrancou da parede sem uma palavra, o dobrou em quatro e o guardou. Esta noite, ao pé do fogo, se pôs a afiar uma lâmina que não usa há anos, com os gestos de quem já foi muito bom nisto e quer lembrar-se das mãos.",
+  gancho: "Em todas as tabernas por onde passam, {quem} se senta de costas para os cartazes da arena. Ontem um deles tinha um nome escrito a vermelho — {rival} — e {quem} o arrancou da parede sem uma palavra, o dobrou em quatro e o guardou. Esta noite, ao pé do fogo, se pôs a afiar uma lâmina que não usa há anos, com os gestos de quem já foi muito bom nisto e quer se lembrar das mãos.",
   etapas: [
     { id: "sinal", texto: "Perguntar a {quem} quem é {rival}",
       espera: 2, acende: ["todos", ["acompanha", "papel:quem"], ["afeicao", "papel:quem", 1]],
@@ -1211,7 +1211,7 @@ const O_QUE_O_TIO_DEIXOU = quest({
     },
     assinatura: {
       ficar: [{ texto: "{quem} molha a pena e assina, com a letra grande de quem aprendeu tarde. O notário sopra a tinta. Lá fora, {caseira} continua cavando, sem levantar a cabeça." }],
-      devolver: [{ texto: "{quem} pega na escritura com as duas mãos e a rasga ao meio, e outra vez, e outra vez, até ser pó de papel. O notário se levanta da cadeira e volta a sentar-se." }],
+      devolver: [{ texto: "{quem} pega na escritura com as duas mãos e a rasga ao meio, e outra vez, e outra vez, até ser pó de papel. O notário se levanta da cadeira e volta a se sentar." }],
       vender: [{ texto: "O comprador já tem o dinheiro contado num saco de couro, como se soubesse o preço antes de o perguntar. {quem} assina sem ler, e saem de {herdade} antes do meio-dia." }],
     },
   },

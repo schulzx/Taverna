@@ -32,7 +32,9 @@ sec("1. CB9 · A FILA DA RODADA — a ordem em que o motor joga");
   t("o herói abre a rodada e é a vez dele (agir encerra o turno dele, depois o mundo responde)", f.rostos[0].nome === "Bran" && f.rostos[0].estado === "vez" && f.rostos[0].heroi);
   t("depois os inimigos pela ordem da lista da luta (a de turnoDosInimigos), não pela iniciativa", J(f.rostos.filter((r) => r.lado === "inimigo" && r.estado !== "caido").map((r) => r.nome)) === J(["Bandido 1", "Bandido 2"]));
   t("e o grupo por último, pela ordem do grupo", f.rostos.findIndex((r) => r.nome === "Quorin") > f.rostos.findIndex((r) => r.nome === "Bandido 2"));
-  t("a iniciativa vai com cada rosto, para quem a quiser ler", f.rostos.find((r) => r.nome === "Bandido 2").iniciativa === 18 && f.rostos.find((r) => r.nome === "Quorin").iniciativa === null);
+  /* MOVIDA (03/12, pacote N, a 23.ª), E O MOTIVO: a iniciativa rolada não decide a vez, e o número ao
+     lado do nome prometia uma ordem que a mesa não cumpre; o campo fica, sempre null */
+  t("a iniciativa rolada não vai como número em rosto nenhum (não decide a vez)", f.rostos.every((r) => r.iniciativa === null));
   t("os caídos vão para o fim, a «caido» (a Elma a 0, o Bandido 3 derrotado)", J(f.rostos.slice(-2).map((r) => [r.nome, r.estado])) === J([["Bandido 3", "caido"], ["Elma", "caido"]]));
   t("a marca da rodada seguinte diz quem a abre", f.rodada === 2 && f.seguinte.rodada === 3 && f.seguinte.abre === "Bran");
   const durante = filaDaRodada(COMBATE, BRAN, { vez: "Bandido 2", agiram: ["Bran", "Bandido 1"] });

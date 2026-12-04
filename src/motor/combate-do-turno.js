@@ -41,7 +41,7 @@ import { devolverSegura } from "../gatilhos.js";
 import { abrirCombateTracos, iniciativaDeTraco } from "../tracos.js";
 import { avaliarEncontro, gastarDoDia, selo, resumoOrcamentoPrompt } from "../orcamento.js";
 import { reconciliarGraus } from "../presenca-divina.js";
-import { rolarIniciativa, resumoIniciativa, novosRecursos, acoesBonusDe } from "../combate.js";
+import { rolarIniciativa, novosRecursos, acoesBonusDe, ordemJogada, linhaDaOrdemJogada, notaDaOrdemJogada } from "../combate.js";
 /* CB3: o bónus de quem tem a surpresa mora na tabela do encontro */
 import { DESFECHOS_DO_ENCONTRO } from "../encontro-na-estrada.js";
 import { atributoEfetivo } from "../regras-jogo.js";
@@ -374,7 +374,9 @@ export function abrirOCombate(estado, ctx) {
   msgsEq.push(`🗺 Terreno: ${mapaEmTexto(g.grade, { heroi: g.heroi, grupo: g.aliados, inimigos: g.inimigos })}`);
   const grandes = g.inimigos.filter((e) => ladoDe(e) > 1);
   if (grandes.length) msgsEq.push(`📏 ${grandes.map((e) => `${e.nome} é ${tamanhoDe(e).nome.toLowerCase()} (${ladoDe(e)}×${ladoDe(e)} quadrados, alcança ${alcanceNatural(e)} m)`).join(" · ")}`);
-  msgsEq.push(`🎲 Iniciativa — ${resumoIniciativa(ordem)}`);
+  /* pacote N: a ordem que se joga, e não o d20 que não decide nada (combate.js#ORDEM_JOGADA) */
+  const jogada = ordemJogada(pers, g.inimigos);
+  if (jogada.length) msgsEq.push(linhaDaOrdemJogada(jogada));
   /* a luta posta */
   let combateNoRef = equipado;
   msgs.push(...msgsEq);
@@ -389,7 +391,7 @@ export function abrirOCombate(estado, ctx) {
   for (const e of equipado.inimigos) {
     if (e.nome && !descobertas.some((d) => d.toLowerCase() === e.nome.toLowerCase())) descobertas = [...descobertas, e.nome];
   }
-  const nota = `${aval ? resumoOrcamentoPrompt(aval, diaLuta) + "\n" : ""}[INICIATIVA ROLADA PELO SISTEMA] Ordem do combate: ${resumoIniciativa(equipado.ordem)}. Respeite essa ordem ao narrar quem age quando.`;
+  const nota = `${aval ? resumoOrcamentoPrompt(aval, diaLuta) + "\n" : ""}${notaDaOrdemJogada(jogada)}`;
   return { abriu: true, saida: { pers, msgs, nota, combate: equipado }, combateNoRef, diaLuta, descobertas };
 }
 

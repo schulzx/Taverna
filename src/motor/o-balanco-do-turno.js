@@ -181,6 +181,10 @@ export const O_BALANCO_DO_TURNO = Object.freeze({
     elenco: "quem é quem: {Lista}",
     um: "{Nome}, {R}",
     juntar: "; ",
+    /* pacote N (03/12, a 23.ª: «O gnomo?», «Ele escuta tudo» de uma mulher): quem a frase cita e quem o
+       passo pede vão com o sexo e a raça que o save tem (a-quest-manda.js#aFiguraDaGente), em forma curta —
+       só nesse turno, e só eles (o resto do elenco, como era). {F} a figura. */
+    nome: "{Nome} ({F})",
   }),
   /* A CONVERSA QUE O PASSO PEDIA (R3): o passo de escuta («Ouvir X») fecha pela conversa (a régua da ficha,
      ficha-de-ator.js#comQuemAFraseConversa, a mesma que o registo da cena lê); no turno em que ela acontece,
@@ -794,8 +798,17 @@ export function oBalancoDoTurno(ctx) {
           /* o passo que o DE FATO já diz (o paradeiro da gente do passo: «o que tenho a fazer: …») não se repete */
           const passoDito = linhas.some((x) => sem(x).includes(sem(pq.texto)));
           if (!conta1 && T && !passoDito) premissa.push(corta(tpl(PR.soPasso, { T }), PR.chars));
-          const quem = elenco.filter((e) => e.quest === str(pq.quest) && e.sabido && !e.escondido && str(e.rotulo).trim()).slice(0, PR.max);
-          if (quem.length) premissa.push(corta(tpl(PR.elenco, { Lista: quem.map((e) => tpl(PR.um, { Nome: curto(e.nome), R: str(e.rotulo).trim() })).join(PR.juntar) }), PR.chars));
+          /* pacote N: a figura (sexo e raça) de quem a frase cita e de quem o passo pede — antes de o herói
+             a conhecer, era o corpo que a prosa inventava. Eles entram primeiro (a linha corta pelo fim) */
+          const doPasso = (e) => arr(pq.quem).some((q) => obj(q) && (q.id && e.id ? q.id === e.id : mesmaPessoa(q.nome, e.nome)));
+          const comFigura = (e) => !!str(e.figura).trim() && (nomeados.includes(e) || doPasso(e));
+          const daQuest = elenco.filter((e) => e.quest === str(pq.quest) && !e.escondido);
+          const quem = [...daQuest.filter(comFigura), ...daQuest.filter((e) => !comFigura(e) && e.sabido && str(e.rotulo).trim())].slice(0, PR.max);
+          const umDe = (e) => {
+            const Nome = comFigura(e) ? tpl(PR.nome, { Nome: curto(e.nome), F: str(e.figura).trim() }) : curto(e.nome);
+            return e.sabido && str(e.rotulo).trim() ? tpl(PR.um, { Nome, R: str(e.rotulo).trim() }) : Nome;
+          };
+          if (quem.length) premissa.push(corta(tpl(PR.elenco, { Lista: quem.map(umDe).join(PR.juntar) }), PR.chars));
           const G = !conta1 ? comeco(pq.gancho, PR.gancho) : "";
           if (G) premissa.push(corta(tpl(PR.historia, { G }), PR.chars));
         }

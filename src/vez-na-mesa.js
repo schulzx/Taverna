@@ -88,7 +88,10 @@ export function filaDaRodada(combate, pers, o) {
   const p = obj(pers);
   if (!cb || !p || !p.nome) return null;
   const c = obj(o) || {};
-  const ini = new Map(lista(cb.ordem).filter((x) => obj(x) && x.nome).map((x) => [String(x.nome), fin(x.iniciativa) ? Number(x.iniciativa) : null]));
+  /* PACOTE N (03/12): a iniciativa rolada não decide a vez (a fila já é a
+     ordem jogada), e um número de dado ao lado do nome prometia uma ordem
+     que a mesa não cumpre. O campo fica, sempre `null`, para a tela que o lê. */
+  const ini = new Map();
   const agiram = new Set(lista(c.agiram).map(String));
   const vez = typeof c.vez === "string" && c.vez ? c.vez : p.nome;
   const grupoVivo = new Map(lista(p.grupo).filter(obj).map((g) => [g.nome, g]));

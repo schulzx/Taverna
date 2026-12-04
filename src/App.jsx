@@ -301,7 +301,7 @@ import { lexicoDoMundo } from "./lexico-do-mundo.js";
 import { oPedidoDoAtor, aRespostaDoAtor } from "./motor/pedido-do-ator.js";
 import { aFichaDeAtor } from "./motor/ficha-de-ator.js";
 import { asPistasDoPasso, perguntarPelaPista } from "./motor/a-pista-como-cartao.js";
-import { aPropostaDaFrase, aPessoaChamada, propostaAindaVale } from "./motor/a-proposta-da-frase.js";
+import { aPropostaDaFrase, aPessoaChamada, propostaAindaVale, A_PROPOSTA_DA_FRASE } from "./motor/a-proposta-da-frase.js";
 import { aPortaDoLugar, aJornadaDeVolta, aLeituraDaVolta, oCartaoDaPartidaInferida, A_PORTA_DO_LUGAR, asLinhasDoOutroPedido } from "./motor/a-porta-do-lugar.js";
 import { aTrocaDoOuvido, oRegistroDoOuvido, osPratosDaCasa } from "./motor/a-cena-do-ouvido.js";
 import { aPortaUnica, UMA_PORTA_SO, oPrecoQueODadoDeixou, oFatoDoPreco } from "./motor/uma-porta-so.js";
@@ -322,7 +322,7 @@ import { asPropostasDaAbertura, oRumoDaBusca, semPortaRepetida } from "./propost
 import { aMaoDaFrase } from "./motor/a-mao-da-frase.js";
 /* 21/11 (a oitava sessão do Mestre vivo): a troca sai decidida antes do Narrador */
 import { oVereditoDaTroca, aIntencaoDaTroca, aVendaDoUso, nomeiaOItem, O_TEXTO_DA_VENDA_DE_USO, oSubornoDaFrase, aBuscaSemAchado, oFiadoDaFrase, O_VEREDITO_DA_TROCA, oItemDaFrase, oFatoDaTroca, oDadoDaTrocaSemRolar, oCompradorDaFrase, aVendaSemComprador, oCompradorDito, oFatoDaTrocaFeita, oMundoFechadoDoTurno, aPortaFinalDaTroca, aIntencaoDoDadoDaTroca, quemDaFrase } from "./o-veredito-da-troca.js";
-import { falta, contagem } from "./plural.js";
+import { falta, faltaO, contagem, oVerboDaConta } from "./plural.js";
 import { Bandeja, momentoDoChamado } from "./painel-bandeja.jsx";
 import { oChamado, O_CHAMADO, saberDoHeroi, porQueNaoChama, saberComumDe, envelopeDoSaberComum, esperaDoChamado, chamadoDaRolagem } from "./motor/o-mestre-chama.js";
 /* V3 (16/11): o lance do dado no centro da página — uma forma só para todo
@@ -3192,7 +3192,7 @@ function PainelLateral({ abasAbertas = [], estadoDasAbas = {}, portaoFechado = n
                               <div className="tv-body text-[10px] italic" style={{ color: T.amberSoft }}>{conta.governador.linhas.join(" · ")}</div>
                             )}
                             {emObra ? (
-                              <div className="tv-body text-[11px]" style={{ color: T.amberSoft }}>{emObra.icone} {emObra.nome} — faltam {faltam} dia{faltam === 1 ? "" : "s"}.</div>
+                              <div className="tv-body text-[11px]" style={{ color: T.amberSoft }}>{emObra.icone} {emObra.nome} — {falta(faltam, "dia")}.</div>
                             ) : (
                               <div className="flex flex-wrap gap-1">
                                 {OBRAS.filter((o) => !gv.obras.includes(o.id)).map((o) => {
@@ -7260,7 +7260,7 @@ export default function Taverna() {
            a linha com seta que o relato abre num toque. O mundo não dita
            caminho de interface. */
         pushMsgs([
-          { autor: "sistema", texto: `🥖 ${falta.diz}${oQue ? ` Faltam ${oQue}.` : ""}` },
+          { autor: "sistema", texto: `🥖 ${falta.diz}${oQue ? ` ${faltaO(oQue).replace(/^f/, "F")}.` : ""}` },
           ...((balcaoAqui() || []).length ? [{ autor: "sistema", texto: "▸ Mercado — há mantimentos à venda aqui" }] : []),
         ]);
       }
@@ -14957,7 +14957,7 @@ export default function Taverna() {
       /* só a PRIMEIRA pergunta custa PM: a magia foi conjurada uma vez */
       const pers = ses.restam === PERGUNTAS_AOS_MORTOS ? cobrar(p0) : p0;
       mortosSessaoRef.current = r.sessao;
-      pushMsgs([linhaJogador, { autor: "sistema", texto: `🔮 ${m.nome}${r.sessao.quem ? ` · ${r.sessao.quem}` : ""}: restam ${r.restam} pergunta${r.restam === 1 ? "" : "s"}${ses.restam === PERGUNTAS_AOS_MORTOS ? ` · −${m.custo} PM` : ""}` }]);
+      pushMsgs([linhaJogador, { autor: "sistema", texto: `🔮 ${m.nome}${r.sessao.quem ? ` · ${r.sessao.quem}` : ""}: ${oVerboDaConta("resta", contagem(r.restam, "pergunta"))}${ses.restam === PERGUNTAS_AOS_MORTOS ? ` · −${m.custo} PM` : ""}` }]);
       enviar(envelopeDoMorto(r.sessao, r.pergunta), pers);
       return true;
     }
@@ -15938,7 +15938,7 @@ export default function Taverna() {
       const nomes = usadas.map((u) => u.h.nome);
       pushMsgs([
         { autor: "jogador", texto: `${nomes.join(" + ")} — ${acao}` },
-        { autor: "sistema", texto: `Você gastou ${custoTotal} PM · restam ${pers.mana}/${pers.manaMax}${usadas.some((u) => u.recH > 0) ? ` · ⏳ recarga: ${usadas.filter((u) => u.recH > 0).map((u) => `${u.h.nome} ${u.recH}t`).join(", ")}` : ""}` },
+        { autor: "sistema", texto: `Você gastou ${custoTotal} PM · ${oVerboDaConta("resta", pers.mana)}/${pers.manaMax}${usadas.some((u) => u.recH > 0) ? ` · ⏳ recarga: ${usadas.filter((u) => u.recH > 0).map((u) => `${u.h.nome} ${u.recH}t`).join(", ")}` : ""}` },
         ...linhas.map((t) => ({ autor: "sistema", texto: t })),
       ]);
       const listaTxt = usadas.map((u) => `"${u.h.nome}" (${u.custo} PM${u.h.descricao ? ` — ${u.h.descricao}` : ""})`).join(" e depois ");
@@ -16044,7 +16044,7 @@ export default function Taverna() {
       const buffC = aplicarBuffDeHabilidade(habCitada, pers);
       pers = mudarFicha(() => buffC.pers);
       habUsadaRef.current = true;
-      pushMsgs([{ autor: "jogador", texto: acao }, { autor: "sistema", texto: `✦ ${habCitada.nome} · gastou ${custo} PM · restam ${pers.mana}/${pers.manaMax}${recC > 0 ? ` · ⏳ recarga ${recC}t` : ""}` }, ...linhasCit.map((t) => ({ autor: "sistema", texto: t })), ...(buffC.texto ? [{ autor: "sistema", texto: buffC.texto }] : []), ...(buffC.troca ? [{ autor: "sistema", texto: buffC.troca }] : [])]);
+      pushMsgs([{ autor: "jogador", texto: acao }, { autor: "sistema", texto: `✦ ${habCitada.nome} · gastou ${custo} PM · ${oVerboDaConta("resta", pers.mana)}/${pers.manaMax}${recC > 0 ? ` · ⏳ recarga ${recC}t` : ""}` }, ...linhasCit.map((t) => ({ autor: "sistema", texto: t })), ...(buffC.texto ? [{ autor: "sistema", texto: buffC.texto }] : []), ...(buffC.troca ? [{ autor: "sistema", texto: buffC.troca }] : [])]);
       if (buffC.nota) notaRef.current = `${notaRef.current ? notaRef.current + "\n" : ""}${buffC.nota}`;
       const miraCitada = miraRef.current; miraRef.current = null; setMira(null);
       const desfechoC = resolverHabilidadeOfensiva(habCitada, acao, pers, { mira: miraCitada });
@@ -18032,7 +18032,7 @@ export default function Taverna() {
        nada: custo de lixo não gasta, custo maior que o saldo não vira
        dívida, meia casa não some na conta. */
     const sobra = passoAposAndar(eco && eco.movM, passo.metros, chk.custoM);
-    const linhas = [{ autor: "sistema", texto: `👣 Você vai ${nomeDe === nomePara ? `${metrosTxt(chk.custoM)} m dentro ${comDe(nomePara)}` : `${comDe(nomeDe)} para ${nomePara}`}${passo.voando ? " (voando)" : ""} — ${metrosTxt(chk.custoM)} m gastos, ${sobra > 0 ? `restam ${metrosTxt(sobra)} m` : "acabou o passo desta rodada"}.` }];
+    const linhas = [{ autor: "sistema", texto: `👣 Você vai ${nomeDe === nomePara ? `${metrosTxt(chk.custoM)} m dentro ${comDe(nomePara)}` : `${comDe(nomeDe)} para ${nomePara}`}${passo.voando ? " (voando)" : ""} — ${metrosTxt(chk.custoM)} m gastos, ${sobra > 0 ? oVerboDaConta("resta", `${metrosTxt(sobra)} m`) : "acabou o passo desta rodada"}.` }];
     if (colados.length) {
       const ops = oportunidadesContraOJogador(colados, pers, grauDe(divindadeRef.current));
       let dano = 0;
@@ -18565,7 +18565,7 @@ export default function Taverna() {
       setPersonagem(g.pers); personagemRef.current = g.pers;
       setRolagem({ ...rolagem, vantagem: true, desvantagem: false });
       setHeroAberto(false);
-      pushMsgs([{ autor: "sistema", texto: `✧ Vantagem comprada — dois dados, vale o maior. Restam ${g.restam} ponto(s).` }]);
+      pushMsgs([{ autor: "sistema", texto: `✧ Vantagem comprada — dois dados, vale o maior. ${oVerboDaConta("resta", contagem(g.restam, "ponto")).replace(/^r/, "R")}.` }]);
       return;
     }
 
@@ -18580,7 +18580,7 @@ export default function Taverna() {
       golpeRecenteRef.current = null;
       setPersonagem(p2); personagemRef.current = p2; salvar({ personagem: p2 });
       setHeroAberto(false);
-      pushMsgs([{ autor: "sistema", texto: `🛡 Você aguenta: o golpe de ${golpe.dano} vira ${golpe.dano - devolve} — ${p2.vida}/${p2.vidaMax} PV. Restam ${g.restam} ponto(s).` }]);
+      pushMsgs([{ autor: "sistema", texto: `🛡 Você aguenta: o golpe de ${golpe.dano} vira ${golpe.dano - devolve} — ${p2.vida}/${p2.vidaMax} PV. ${oVerboDaConta("resta", contagem(g.restam, "ponto")).replace(/^r/, "R")}.` }]);
       notaRef.current = (notaRef.current ? notaRef.current + "\n" : "") + oEnvelopeDoCorpo("aguenteiOGolpe", { oponente: golpe.nome, dano: golpe.dano, devolve });
       return;
     }
@@ -18592,7 +18592,7 @@ export default function Taverna() {
       setHeroAberto(false);
       pushMsgs([
         { autor: "jogador", texto: `Declaro: ${v.texto}` },
-        { autor: "sistema", texto: `✧ Declaração paga (2 pontos) — isto agora é cânone. Restam ${g.restam} ponto(s).` },
+        { autor: "sistema", texto: `✧ Declaração paga (2 pontos) — isto agora é cânone. ${oVerboDaConta("resta", contagem(g.restam, "ponto")).replace(/^r/, "R")}.` },
       ]);
       enviar(envelopeDeclaracao(v.texto), g.pers);
       return;
@@ -23047,7 +23047,7 @@ export default function Taverna() {
     personagemRef.current = r.pers;
     setPersonagem(r.pers);
     salvar({ personagem: r.pers });
-    pushMsgs([{ autor: "sistema", texto: `✦ ${nomeAttr} → +${r.valor} (−${r.custo} ponto${r.custo > 1 ? "s" : ""}, restam ${r.pers.pontosAtr})` }]);
+    pushMsgs([{ autor: "sistema", texto: `✦ ${nomeAttr} → +${r.valor} (−${r.custo} ponto${r.custo > 1 ? "s" : ""}, ${oVerboDaConta("resta", r.pers.pontosAtr)})` }]);
     notaRef.current = (notaRef.current ? notaRef.current + "\n" : "") + oEnvelopeDaFicha("atributo", { atributo: nomeAttr, valor: r.valor });
   };
 
@@ -27696,7 +27696,7 @@ export default function Taverna() {
       setGuilda(guildaRef.current);
     } else if (ex.tipo === "espera") {
       const faltam = ex.dias - (diaRef.current - (ex.desde || diaRef.current));
-      if (faltam > 0) { pushMsgs([{ autor: "sistema", texto: `⛔ ${p.nome} ainda quer ver: faltam ${faltam} dia${faltam === 1 ? "" : "s"}.` }]); return; }
+      if (faltam > 0) { pushMsgs([{ autor: "sistema", texto: `⛔ ${p.nome} ainda quer ver: ${falta(faltam, "dia")}.` }]); return; }
     } else if (ex.tipo === "inimigo") {
       const emGuerra = potenciasAqui().some((x) => x.tratado === "guerra" && x.nome !== p.nome);
       if (!emGuerra) { pushMsgs([{ autor: "sistema", texto: `⛔ ${p.nome} quer ver sangue antes: declare guerra a alguém.` }]); return; }
@@ -28395,7 +28395,10 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
                (comOAvanco + aPropostaDaFrase) — dois botões para o mesmo avanço com duas contas eram duas verdades */
             ...(() => {
               try {
-                const cS = aPropostaDaFrase(comQuemVai(comOAvanco({ frase: "", seguir: { para: jornada.para, faltam: p.turnosRestantes } })), {});
+                /* 03/12 (Pacote N, a 23.ª S17 de novo): com a frase vazia o cartão não nasce (aPropostaDaFrase pede
+                   uma frase), e o botão caía sempre na conta de baixo — a «mesma conta» nunca corria. A frase do botão
+                   é o verbo dele (a tabela do cartão), e o tempo e o aviso saem de uma conta só */
+                const cS = aPropostaDaFrase(comQuemVai(comOAvanco({ frase: A_PROPOSTA_DA_FRASE.verbo.seguir.replace("{D}", jornada.para), seguir: { para: jornada.para, faltam: p.turnosRestantes } })), {});
                 if (cS && cS.verbo) return { verbo: cS.verbo, preco: emTempo(cS.minutos), retorno: (cS.linhas || []).join(" · ") };
               } catch (e) { calou("o botão da estrada: o rótulo do cartão", e); }
               return { verbo: `Seguir para ${jornada.para}`, preco: emTempo(oAvancoNaTela(jornada).minutos), retorno: [falta(p.turnosRestantes, "avanço"), oAvancoNaTela(jornada).aviso].filter(Boolean).join(" · ") };
@@ -29094,8 +29097,15 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
     try { for (const x of quemAgeAqui(quemAgora())) if (x && x.nome) presentes.push(x.nome); } catch (e) { calou("a porta do lugar: quem está à vista", e); }
     for (const g of aCompanhiaDe(p)) if (g && g.nome) presentes.push(g.nome);
     /* 03/12 (Pacote L, a 23.ª A-T23): as cidades que a trava da forma fecha daqui («a mais próxima» é a que se alcança) */
-    let fechadas = [];
-    try { if (!jornadaRef.current) fechadas = ((mapaRef.current && mapaRef.current.cidades) || []).filter((c) => c && c.nome && c.nome !== cidadeAtualRef.current && travaDaFormaDaqui(c.nome)).map((c) => c.nome); } catch (e) { calou("a porta do lugar: as cidades fechadas", e); fechadas = []; }
+    /* 03/12 (Pacote N): e a trava de cada uma, para a recusa dizer o motivo de mundo (o portal fechado, o que o abre) */
+    let fechadas = [], travas = [];
+    try {
+      if (!jornadaRef.current) for (const c of ((mapaRef.current && mapaRef.current.cidades) || [])) {
+        if (!c || !c.nome || c.nome === cidadeAtualRef.current) continue;
+        const tv = travaDaFormaDaqui(c.nome);
+        if (tv) { fechadas.push(c.nome); travas.push({ nome: c.nome, lei: tv.lei || "", motivo: tv.motivo || "", dica: tv.dica || "", guardiao: !!tv.guardiao }); }
+      }
+    } catch (e) { calou("a porta do lugar: as cidades fechadas", e); fechadas = []; travas = []; }
     try {
       sitios = lugaresDaqui().filter((l) => l && l.nome && l.onde !== "comodo").map((l) => {
         let minutos = null;
@@ -29117,7 +29127,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       emLuta: !!combateRef.current, encontro: !!encontroPendenteRef.current, masmorra: !!(masmorraRef.current && !masmorraRef.current.encerrada),
       acampado: !!acampadoRef.current,
       foraDosMuros: !jornadaRef.current && (!cidadeAtualRef.current || !!(lg && lg.distancia && lg.distancia !== "dentro")),
-      retratoDoOuvido: retrato, sitios, conhecidos: [...gente], presentes, estado, fechadas,
+      retratoDoOuvido: retrato, sitios, conhecidos: [...gente], presentes, estado, fechadas, travas,
       sono: { longo, curto: { preco: VEREDITO_DO_DESCANSO.curto.preco, retorno: VEREDITO_DO_DESCANSO.curto.retorno } },
     };
   };
@@ -29299,6 +29309,9 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       /* 03/12 (Pacote L): a compra da frase vai no próprio cartão sem o Mestre vivo — aí não fica por fazer */
       if (rP && rP.caminho === "cartao" && rP.leitura) Object.assign(L, comOPrecoDaPorta(rP.leitura, mestreVivoLigado() ? rP : { ...rP, outros: (rP.outros || []).filter((x) => x && x.familia !== "trocar") }));
       L.portaDoLugar = rP ? { caminho: rP.caminho, tipo: rP.tipo } : null;
+      /* 03/12 (Pacote N): o destino que a lei do mundo fecha daqui não vira cartão com um «Partir» calado — é a recusa
+         dita no turno (a linha da trava e o fato; a partida pelo nome já recusa pela recusarPartida de sempre) */
+      if (L.viagem && L.viagem.impedido) L.portaDoLugar = { caminho: "recusa", tipo: "fechado" };
     } catch (e) { calou("a proposta: a porta do lugar", e); }
     /* a compra: as mesmas duas leituras da bolsa da frase (registarABolsaDaFrase) */
     try {
@@ -30781,7 +30794,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       } catch (err) { calou("V4 · a estampa da página", err); }
       if (estampa) estampaDaSessaoRef.current = { lugar: estampa.lugar, cena: estampa.cena };
       let prazo = "";
-      try { const p = prazosDaCinta(relogios); if (p && p.length) prazo = p[0].noites <= 0 ? "o prazo é hoje" : p[0].noites === 1 ? "falta 1 noite" : "faltam " + p[0].noites + " noites"; } catch (err) { calou("V4 · o prazo na vela", err); }
+      try { const p = prazosDaCinta(relogios); if (p && p.length) prazo = p[0].noites <= 0 ? "o prazo é hoje" : falta(p[0].noites, "noite"); } catch (err) { calou("V4 · o prazo na vela", err); }
       let falaDaHora = "";
       try { const l = luzDaHora(Math.floor((minuto || 0) / 60)) || ""; falaDaHora = ["O tempo", l, horaCheiaFalada(horaTxt(minuto)), clima && clima.rotulo].filter(Boolean).join(", "); } catch (err) { calou("V4 · a fala da vela", err); }
       return {

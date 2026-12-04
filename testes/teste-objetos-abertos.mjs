@@ -119,7 +119,8 @@ sec("7. a banca — o veredito antes do clique (glifo + palavra, nunca cor só)"
   t("pode: ✓ «você paga», fica com o resto", pode.pode && pode.glifo === "✓" && pode.palavra === "você paga" && pode.fica === 13 && pode.botao === "Comprar Tocha");
   const nao = vereditoDaCompra({ preco: 22, moedas: 15, nome: "Loriga" });
   t("não pode: ✕ «faltam 7», e a razão escrita no botão", !nao.pode && nao.glifo === "✕" && nao.palavra === "faltam 7" && nao.razao === "faltam 7 moedas" && nao.falta === 7);
-  t("falta uma: «moeda» no singular", vereditoDaCompra({ preco: 5, moedas: 4 }).razao === "faltam 1 moeda");
+  /* 03/12 (Pacote N): a asserção guardava o defeito da classe («faltam 1 moeda»); o verbo concorda agora (falta) */
+  t("falta uma: «moeda» e o verbo no singular", vereditoDaCompra({ preco: 5, moedas: 4 }).razao === "falta 1 moeda");
   t("preço igual às moedas: pode, e fica com zero", vereditoDaCompra({ preco: 9, moedas: 9 }).pode && vereditoDaCompra({ preco: 9, moedas: 9 }).fica === 0);
   t("entrada torta não quebra (NaN, negativo)", vereditoDaCompra({ preco: "x", moedas: -3 }).pode === true && vereditoDaCompra().pode === true);
   const venda = vereditoDaVenda({ valor: 9, moedas: 15, quem: { nome: "Brenna" } });

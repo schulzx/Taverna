@@ -161,11 +161,13 @@ export function aEstradaEntre(mapa, de, para) {
   if (!de || !para) return null;
   return ((mapa && mapa.rotas) || []).find((r) => r && ((norm(r.de) === norm(de) && norm(r.para) === norm(para)) || (norm(r.de) === norm(para) && norm(r.para) === norm(de)))) || null;
 }
-/* as cidades por distância a partir de `aqui`: [{ cidade, dias, d }] — d é a régua (os dias da estrada; sem estrada direta, a posição, depois de todas as que têm estrada) */
-export function asCidadesPorDistancia(mapa, aqui, alvo) {
+/* as cidades por distância a partir de `aqui`: [{ cidade, dias, d }] — d é a régua (os dias da estrada; sem estrada direta, a posição, depois de todas as que têm estrada).
+   03/12 (Pacote N): `fora` (os nomes que a lei do mundo fecha daqui) não entra — a mais perto é a que se alcança */
+export function asCidadesPorDistancia(mapa, aqui, alvo, { fora = [] } = {}) {
   const de = typeof aqui === "string" ? conhecidas(mapa).find((c) => norm(c.nome) === norm(aqui)) || { nome: aqui } : aqui;
   if (!de || !de.nome) return [];
-  const lista = (alvo || conhecidas(mapa)).filter((c) => c && c.nome && norm(c.nome) !== norm(de.nome));
+  const semEstas = new Set((Array.isArray(fora) ? fora : []).map(norm));
+  const lista = (alvo || conhecidas(mapa)).filter((c) => c && c.nome && norm(c.nome) !== norm(de.nome) && !semEstas.has(norm(c.nome)));
   const comEstrada = lista.map((c) => { const r = aEstradaEntre(mapa, de.nome, c.nome); return { cidade: c, dias: r && Number(r.dias) > 0 ? Number(r.dias) : null }; });
   const temAlguma = comEstrada.some((x) => x.dias != null);
   const pos = (c) => (Number.isFinite(Number(c.x)) && Number.isFinite(Number(de.x)) ? Math.hypot(Number(c.x) - Number(de.x), Number(c.y) - Number(de.y)) : null);
@@ -349,9 +351,12 @@ export const PERGUNTA_DO_DESTINO = Object.freeze({
   fecho: "(responda com o número ou o nome)",
   teto: 8,
 });
-export function aPerguntaDoDestino(mapa, aqui) {
+/* 03/12 (Pacote N): `fora` — as cidades que a lei do mundo fecha daqui não entram na lista (a pergunta só
+   oferece o que se alcança); sem nenhuma que se alcance, null, e quem chama diz a recusa com o motivo */
+export function aPerguntaDoDestino(mapa, aqui, { fora = [] } = {}) {
   const P = PERGUNTA_DO_DESTINO;
-  const todas = conhecidas(mapa).filter((c) => !aqui || norm(c.nome) !== norm(aqui));
+  const semEstas = new Set((Array.isArray(fora) ? fora : []).map(norm));
+  const todas = conhecidas(mapa).filter((c) => (!aqui || norm(c.nome) !== norm(aqui)) && !semEstas.has(norm(c.nome)));
   if (!todas.length) return null;
   const ord = aqui ? asCidadesPorDistancia(mapa, aqui, todas) : [];
   const vistos = new Set(ord.map((x) => x.cidade.nome));

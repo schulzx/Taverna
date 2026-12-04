@@ -687,15 +687,19 @@ sec("MM2. o Narrador vê o tabuleiro — cobertura e linha de visão na linha da
   ];
   const brisa = { nome: "Brisa", x: 2, y: 4, vida: 30 };
   const comOrdem = linha(resumoGridPrompt(grade(), { heroi, grupo: [brisa], inimigos: [orc, goblin], ordem }));
-  t("com ordem: a frase vem depois das distâncias, na ordem rolada",
-    comOrdem.endsWith(`Goblin a 3 m. ${R.ordemDaRodada} Orc, Vera, Brisa, Goblin.`));
+  /* MOVIDAS (03/12, pacote N, a 23.ª), E O MOTIVO: a ordem rolada não decide
+     a vez — o motor joga o herói, depois os inimigos pela ordem da lista da
+     luta, depois o grupo. A linha passa a dizer essa; a rolagem só diz quem
+     está na fila (o filtro dos caídos e dos repetidos continua o mesmo). */
+  t("com ordem: a frase vem depois das distâncias, na ordem que se joga (herói, inimigos, grupo)",
+    comOrdem.endsWith(`Goblin a 3 m. ${R.ordemDaRodada} Vera, Orc, Goblin, Brisa.`));
   t("sem ordem: a linha é a de antes, letra por letra",
     linha(resumoGridPrompt(grade(), { heroi, grupo: [], inimigos: [orc, goblin] })) === aberto);
   const caiu = linha(resumoGridPrompt(grade(), { heroi, grupo: [{ ...brisa, vida: 0 }], inimigos: [orc, { ...goblin, vida: 0 }], ordem }));
-  t("quem caiu sai da fila, o herói fica", caiu.endsWith(`${R.ordemDaRodada} Orc, Vera.`));
+  t("quem caiu sai da fila, o herói fica", caiu.endsWith(`${R.ordemDaRodada} Vera, Orc.`));
   const doisGoblins = [{ nome: "Goblin", lado: "inimigo" }, { nome: "Vera", lado: "heroi" }, { nome: "Goblin", lado: "inimigo" }];
   const umDeDois = linha(resumoGridPrompt(grade(), { heroi, inimigos: [goblin, { ...goblin, x: 6, derrotado: true }], ordem: doisGoblins }));
-  t("dois com o mesmo nome e um caído: fica um só na fila", umDeDois.endsWith(`${R.ordemDaRodada} Goblin, Vera.`));
+  t("dois com o mesmo nome e um caído: fica um só na fila", umDeDois.endsWith(`${R.ordemDaRodada} Vera, Goblin.`));
   const fim = linha(resumoGridPrompt(grade(), { heroi, inimigos: [{ ...orc, vida: 0 }], ordem }));
   t("sem inimigo de pé, não há ordem a dizer", !fim.includes(R.ordemDaRodada));
   let lixoOk = true;

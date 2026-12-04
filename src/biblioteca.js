@@ -44,6 +44,7 @@
 
 import { sorteDaCasa } from "./semente.js";
 import { ESCOLAS, JOGADAS, GESTOS, escolaPorId, jogadaPorId, gestoPorId } from "./estante.js";
+import { falta } from "./plural.js";
 
 /* Reexportados porque o acervo e a consulta são a mesma ferramenta vista
    de dois lados: quem importa "a biblioteca" quer os dois, e obrigar o
@@ -537,7 +538,7 @@ export function podeFormaDeCena(situacao, estante) {
   if (s.emCombate) return { pode: false, porque: "o turno de luta já vem cheio de voz de sistema" };
   const c = cadenciaDe(s.temperatura);
   if (!c.cada) return { pode: false, porque: c.porque };
-  if (e.desdeCena < c.cada) return { pode: false, porque: `faltam ${c.cada - e.desdeCena} turnos para a próxima (mesa ${s.temperatura}: ${c.porque})` };
+  if (e.desdeCena < c.cada) return { pode: false, porque: `${falta(c.cada - e.desdeCena, "turno")} para a próxima (mesa ${s.temperatura}: ${c.porque})` };
   return { pode: true, porque: c.porque };
 }
 

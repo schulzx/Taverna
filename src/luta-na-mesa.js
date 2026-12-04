@@ -450,7 +450,8 @@ export const REACAO_NA_MAO = Object.freeze({
   largura: Object.freeze({ ate2: 308, tres: 202, piso: 200 }),
   carta: Object.freeze({ glifo: 22, xGlifo: 12, yGlifo: 11, xNome: 42, yCusto: 40, yResultado: 66, raio: 6 }),
   glifo: Object.freeze({ escudo_arcano: "escudo", aparar: "espada", esquiva_agil: "fuga", contramagia: "ban", contratempo: "relogio", contra_ataque: "espadas", oportunidade: "raio", deixar: "recuo" }),
-  palavras: Object.freeze({ acerta: "acerta você", vem: "vêm de", tem: "você tem", semCusto: "sem custo", restam: "restam", leva: "você leva de", levaCurto: "leva", inteiro: "leva o golpe inteiro", deixar: "Deixar passar", a: "a" }),
+  /* `restam` (pacote N): o verbo de contagem que concorda com o saldo (oVerboDaConta, plural.js) — «resta 1», «restam 4» */
+  palavras: Object.freeze({ acerta: "acerta você", vem: "vêm de", tem: "você tem", semCusto: "sem custo", restam: "resta", leva: "você leva de", levaCurto: "leva", inteiro: "leva o golpe inteiro", deixar: "Deixar passar", a: "a" }),
 });
 
 /* a vela da reação na mão: a caixa − 28; no celular, 56 */

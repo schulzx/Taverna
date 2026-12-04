@@ -58,6 +58,7 @@ import { podeDisputar, destinoDoEmpurrao } from "./disputa.js";
 import { POSTURA_DO_ATIRADOR } from "./atirador.js";
 /* Pacote E (03/12): de longe ou de perto, pela fonte única do catálogo */
 import { armaDeLonge, fichaDoItem } from "./itens.js";
+import { faltaO } from "./plural.js";
 
 /* ============================================================
    A TABELA DOS ALCANCES
@@ -393,7 +394,8 @@ export const TETO_DA_LINHA = {
    linha que está ao lado dele é pior do que número nenhum. */
 export const LINHAS_DO_GOLPE = {
   semAlvo:   { fixo: 29, monta: ()        => `Ninguém de pé ao seu alcance.` },
-  distancia: { fixo: 26, monta: (n, d, f) => `${n} a ${d} m — faltam ${f} m.` },
+  /* pacote N: o verbo concorda com os metros (plural.js#faltaO); o `fixo` é o do número mais largo («10,5»), plural */
+  distancia: { fixo: 26, monta: (n, d, f) => `${n} a ${d} m — ${faltaO(`${f} m`)}.` },
   parede:    { fixo: 29, monta: (n, d)    => `${n} a ${d} m — parede, contorne.` },
   aoAlcance: { fixo: 23, monta: (n, d)    => `${n} a ${d} m — ao alcance.` },
 };

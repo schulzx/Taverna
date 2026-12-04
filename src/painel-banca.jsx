@@ -27,6 +27,7 @@ import { linhaDoPreco, chancesDaPechincha, oQueAPracaSente } from "./comercio.js
 import { ranksDoPersonagem } from "./classes.js";
 import { fichaDoItem, armasRecomendadas, armadurasRecomendadas } from "./itens.js";
 import { Retrato } from "./ui.jsx";
+import { faltaO } from "./plural.js";
 
 const arr = (x) => (Array.isArray(x) ? x : []);
 const TINTA = T.tintaDoPergaminho, TINTA_DIM = T.tintaDoPergaminhoDim;
@@ -138,7 +139,7 @@ function VereditoDaCompra({ pers, banca, item, moedas, aoComprar, praca }) {
         <Rotulo>O preço</Rotulo>
         <div className="flex flex-wrap items-center" style={{ gap: 10 }}>
           <Moeda n={item.preco} grande />
-          <span style={{ color: v.pode ? TINTA : T.perigoNoPergaminho, ...letraDaMesa("servico"), fontWeight: 400 }}>você tem {moedas} · {v.pode ? `fica com ${v.fica}` : `faltam ${v.falta}`}</span>
+          <span style={{ color: v.pode ? TINTA : T.perigoNoPergaminho, ...letraDaMesa("servico"), fontWeight: 400 }}>você tem {moedas} · {v.pode ? `fica com ${v.fica}` : faltaO(v.falta)}</span>
         </div>
         {porque ? <Nota>{porque}.</Nota> : null}
         {banca && banca.barganha ? <Nota>{banca.barganha.texto}.</Nota> : null}

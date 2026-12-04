@@ -33,6 +33,7 @@ import { compararItem, raridadeDoItem, iconeDoItem, encaixeDoItem, fraseDaTroca 
 import { linhaDoPreco, generoPorId } from "./comercio.js";
 import { ranksDoPersonagem } from "./classes.js";
 import { fichaDoItem, armasRecomendadas, armadurasRecomendadas } from "./itens.js";
+import { faltaO } from "./plural.js";
 
 const M = MERCADO;
 const OURO = MOLDURA_POR_DEGRAU.ouro;
@@ -121,7 +122,7 @@ function PecaDaBanca({ item, pers, moedas, escolhida, aoTocar }) {
   const treino = treinoDe(pers, item);
   return (
     <button type="button" onClick={aoTocar} aria-pressed={escolhida}
-      aria-label={`${item.nome}, ${item.preco} moedas${cara ? `, faltam ${item.preco - moedas}` : ""}`}
+      aria-label={`${item.nome}, ${item.preco} moedas${cara ? `, ${faltaO(item.preco - moedas)}` : ""}`}
       className="tv-peca-banca tv-anel-foco flex flex-col items-center text-center"
       style={{
         gap: M.peca.folga, padding: M.enchimento, borderRadius: M.peca.raio, minHeight: ALVOS.piso,
@@ -207,7 +208,7 @@ function VereditoDaCompra({ pers, banca, item, moedas, aoComprar }) {
       ) : null}
       <div className="flex flex-col" style={{ gap: M.peca.folga }}>
         {((cmp && cmp.linhas) || []).map((l) => <LinhaDaComparacao key={l.id} rotulo={l.rotulo} antes={l.antes} depois={l.depois} sinal={SINAL[l.sinal] || "igual"} />)}
-        <LinhaDaComparacao rotulo="Moedas" antes={`${mo(moedas)}`} depois={pode ? `${mo(moedas - item.preco)}` : `faltam ${mo(item.preco - moedas)}`} sinal={pode ? "igual" : "piora"} />
+        <LinhaDaComparacao rotulo="Moedas" antes={`${mo(moedas)}`} depois={pode ? `${mo(moedas - item.preco)}` : faltaO(mo(item.preco - moedas))} sinal={pode ? "igual" : "piora"} />
       </div>
       {cmp && cmp.dorme ? <p className="tv-body" style={{ margin: 0, fontSize: TIPOS.rotulo, color: T.inkMeio }}>Pede sintonia: o poder dorme até te sintonizares com ela.</p> : null}
       {treino === false ? <p className="tv-body" style={{ margin: 0, fontSize: TIPOS.rotulo, color: T.danger }}>Sem treino: desvantagem ao usar, e magia travada se for armadura.</p> : null}
@@ -216,7 +217,7 @@ function VereditoDaCompra({ pers, banca, item, moedas, aoComprar }) {
       </p>
       {pode
         ? <VerboComPreco papel="armado" verbo={`Comprar ${item.nome}`} preco={`${mo(item.preco)} · ${destino} · você fica com ${mo(moedas - item.preco)}`} aoTocar={aoComprar} />
-        : <VerboComPreco verbo={`Comprar ${item.nome}`} preco={`${mo(item.preco)}`} impedido={`faltam ${mo(item.preco - moedas)}`} />}
+        : <VerboComPreco verbo={`Comprar ${item.nome}`} preco={`${mo(item.preco)}`} impedido={faltaO(mo(item.preco - moedas))} />}
     </div>
   );
 }
@@ -263,7 +264,7 @@ function Balcao({ balcao, moedas, aoComprar }) {
           {[1, 5].map((q) => (s.id === "kit" && q > 1) ? null : (
             moedas >= s.preco * q
               ? <VerboComPreco key={q} verbo={q > 1 ? `Comprar ${q}` : "Comprar"} preco={`${mo(s.preco * q)} · você fica com ${mo(moedas - s.preco * q)}`} aoTocar={() => aoComprar(s.id, q)} />
-              : <VerboComPreco key={q} verbo={q > 1 ? `Comprar ${q}` : "Comprar"} preco={`${mo(s.preco * q)}`} impedido={`faltam ${mo(s.preco * q - moedas)}`} />
+              : <VerboComPreco key={q} verbo={q > 1 ? `Comprar ${q}` : "Comprar"} preco={`${mo(s.preco * q)}`} impedido={faltaO(mo(s.preco * q - moedas))} />
           ))}
         </div>
       ))}

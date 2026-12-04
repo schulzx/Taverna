@@ -161,7 +161,7 @@ export const PLANOS_LOTE_4 = {
       passo("fechar a região dentro do desenho",
         "toda a região sente, sem saber por quê, que alguma coisa está quase acabando",
         "a região acordou numa ordem nova que ninguém votou, e tudo encaixa como se sempre tivesse estado ali",
-        "o desenho fica por fechar, e começa a desfazer-se por onde foi menos cuidado",
+        "o desenho fica por fechar, e começa a se desfazer por onde foi menos cuidado",
         ["confronto"], ["postura", "base", "relogio"], "tudo", 1.5),
     ],
   },

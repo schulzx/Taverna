@@ -49,6 +49,7 @@ import { calcularFama } from "../fama.js";
 import { dominiosDe } from "../gestao.js";
 import { MAX_COMPANHEIROS } from "../constantes.js";
 import { aRespostaPelaPorta } from "./portas-do-narrador.js";
+import { oVerboDaConta } from "../plural.js";
 
 const objeto = (x) => (x && typeof x === "object" ? x : {});
 const mundoDe = (op) => objeto(typeof op.mundo === "function" ? op.mundo() : op.mundo);
@@ -431,7 +432,7 @@ export function milagreInvocado(estado, id, origem = "jogador") {
   const novo = { ...dv, pf: Math.max(0, dv.pf - mil.pf), ultimoFeitoDia: e0.dia };
   saida.divindade = novo; saida.efeitos.push({ tipo: "divindade", divindade: novo });
   const msgs = saida.msgs;
-  msgs.push({ autor: "sistema", texto: `${mil.icone} MILAGRE — ${mil.nome} (−${mil.pf} PF · restam ${novo.pf})` });
+  msgs.push({ autor: "sistema", texto: `${mil.icone} MILAGRE — ${mil.nome} (−${mil.pf} PF · ${oVerboDaConta("resta", novo.pf)})` });
   const ef = mil.efeito || {};
   let notaMestre = `[MILAGRE INVOCADO — efeito JÁ APLICADO pelo sistema] "${mil.nome}": ${mil.desc} Custou ${mil.pf} PF${origem === "jogador" ? " (o jogador invocou)" : ""}. Narre a manifestação à altura do domínio${novo.dominio ? ` (${novo.dominio})` : ""} — visceral, pública, inesquecível. NÃO recalcule números.`;
   const aplicarNaFicha = (fn) => {

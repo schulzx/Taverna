@@ -1,0 +1,11 @@
+{
+ "nota": "03/12 (o lote da 21.ª, Pacote N — as sobras do terceiro passo, item 5; motor/a-porta-do-lugar.js): frases NOVAS, escritas para o estado «torre» (o save real do começo da 23.ª sessão: Andar 1 — sem Teto, o guardião vivo, o portal fechado; o herói conhece de nome o Andar 11, o 18 e o 32, todos acima e nenhum alcançável). A classe: o destino que existe e não se alcança agora é a recusa dita — a linha da trava na tela (o motivo de mundo e o que abre o portal) e o fato do caminho ao Narrador —, nunca o cartão com um «Partir» que não parte, nem a lista de cidades que não se alcançam. PN06 é o par: a frase que não é movimento não ganha recusa nenhuma. O tipo aceita «nada» ou «nega»: o juiz classifica a linha ⚿ pela forma (umas vezes recusa, outras linha de sistema), e o que separa os lados são `linhas` e `naoDiz`; no PN06 a linha do passo da quest (⚑ … ainda não basta) é de outra porta e conta como «nega».",
+ "frases": [
+  { "id": "PN01", "estado": "torre", "frase": "Vamos para a cidade mais próxima", "tipo": [  "nada",  "nega" ], "ficha": {}, "linhas": [  "ainda respira" ], "naoDiz": [  "Partir para" ] },
+  { "id": "PN02", "estado": "torre", "frase": "Subo para o próximo andar", "tipo": [  "nada",  "nega" ], "ficha": {}, "linhas": [  "ainda respira" ], "naoDiz": [  "Partir para" ] },
+  { "id": "PN03", "estado": "torre", "frase": "Partimos para o Andar 18 — da Chuva", "tipo": [  "nada",  "nega" ], "ficha": {}, "linhas": [  "Não há caminho direto até Andar 18" ], "naoDiz": [  "Partir para Andar 18" ] },
+  { "id": "PN04", "estado": "torre", "frase": "Atravesso o portal deste andar", "tipo": [  "nada",  "nega" ], "ficha": {}, "linhas": [  "ainda respira" ], "naoDiz": [  "Partir para" ] },
+  { "id": "PN05", "estado": "torre", "frase": "Quero ir para outra cidade", "tipo": [  "nada",  "nega" ], "ficha": {}, "linhas": [  "ainda respira" ], "naoDiz": [  "Para qual cidade",  "Partir para" ] },
+  { "id": "PN06", "estado": "torre", "frase": "Olho em volta, devagar, para ver quem está por aqui", "tipo": [  "nada",  "nega" ], "ficha": {}, "naoDiz": [  "ainda respira",  "Partir para" ] }
+ ]
+}

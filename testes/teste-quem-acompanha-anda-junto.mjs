@@ -238,13 +238,19 @@ sec("§4 S14 e os miúdos");
   const dest = (f, extra) => { const r = aPortaDoLugar({ frase: f, lugar: { ...CID, ...extra } }); return r && r.leitura && r.leitura.viagem ? r.leitura.viagem.destino : null; };
   t("«a cidade mais próxima», sem lei a fechar: a do mapa (Fundo do Junco)", dest("partimos para a cidade mais próxima") === "Fundo do Junco");
   t("com Fundo do Junco fechado pela lei do mundo, a mais próxima é a que se alcança", dest("partimos para a cidade mais próxima", { fechadas: ["Fundo do Junco"] }) === "Pedra Alta");
-  t("par: pelo nome, a fechada continua a ser pedida (a trava dita é do clique)", dest("partimos para Fundo do Junco", { fechadas: ["Fundo do Junco"] }) === "Fundo do Junco");
-  t("App: o retrato da porta leva as cidades que a trava da forma fecha", /fechadas = \(\(mapaRef\.current && mapaRef\.current\.cidades\) \|\| \[\]\)\.filter\([\s\S]{0,120}travaDaFormaDaqui\(c\.nome\)/.test(APP));
+  /* 03/12 (Pacote N): a asserção mudou de lado — o destino fechado pedido pelo nome já não é cartão com o «Partir»
+     calado (a trava dita só no clique): é a recusa dita na hora, com o motivo de mundo (teste-as-sobras-do-terceiro-passo §5) */
+  t("par: pelo nome, a fechada é a recusa dita (nenhum cartão com botão que não parte)", dest("partimos para Fundo do Junco", { fechadas: ["Fundo do Junco"] }) === null && aPortaDoLugar({ frase: "partimos para Fundo do Junco", lugar: { ...CID, fechadas: ["Fundo do Junco"] } }).caminho === "recusa");
+  /* 03/12 (Pacote N): o retrato passou a levar também a trava de cada uma (`travas`, para a recusa dizer o motivo); o
+     filtro virou um laço que guarda os dois — a intenção (as fechadas saem da trava da forma) é a mesma */
+  t("App: o retrato da porta leva as cidades que a trava da forma fecha", /const tv = travaDaFormaDaqui\(c\.nome\);\s*if \(tv\) \{ fechadas\.push\(c\.nome\);/.test(APP));
   /* «faltam 1 avanço» */
   t("«falta 1 avanço na estrada», «faltam 2 avanços na estrada»", aFaltaDaEstrada(1) === "falta 1 avanço na estrada" && aFaltaDaEstrada(2) === "faltam 2 avanços na estrada" && aFaltaDaEstrada(0) === "");
   t("o cartão da meia-volta com um avanço só concorda", aPropostaDaFrase({ frase: "volto", volta: { para: "Vau Cinzento", minutos: 120, faltam: 1, estrada: "2 h" } }, {}).linhas.includes("falta 1 avanço na estrada"));
   /* S17: o botão da estrada e o cartão da frase, uma conta só */
-  t("S17 — App: o «Seguir para» da soleira sai da mesma conta do cartão (comOAvanco + aPropostaDaFrase)", /const cS = aPropostaDaFrase\(comQuemVai\(comOAvanco\(\{ frase: "", seguir: \{ para: jornada\.para, faltam: p\.turnosRestantes \} \}\)\), \{\}\);/.test(APP));
+  /* 03/12 (Pacote N): a frase do botão deixou de ser "" — com ela vazia aPropostaDaFrase devolvia null e o botão caía
+     sempre na conta de baixo; a frase é agora o verbo da tabela do cartão. A intenção (uma conta só) é a mesma */
+  t("S17 — App: o «Seguir para» da soleira sai da mesma conta do cartão (comOAvanco + aPropostaDaFrase)", /const cS = aPropostaDaFrase\(comQuemVai\(comOAvanco\(\{ frase: A_PROPOSTA_DA_FRASE\.verbo\.seguir\.replace\("\{D\}", jornada\.para\), seguir: \{ para: jornada\.para, faltam: p\.turnosRestantes \} \}\)\), \{\}\);/.test(APP));
 }
 
 console.log(`\nquem acompanha anda junto: ${bons} ok · ${maus} falhas`);

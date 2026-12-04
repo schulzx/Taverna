@@ -28,6 +28,7 @@
    ============================================================ */
 import { QUEM_TEM_O_QUE, dividasDe, tomadasDe, aDividaVenceu } from "./quem-tem-o-que.js";
 import { idDe } from "./quem-e-quem.js";
+import { faltaO } from "./plural.js";
 
 /* ---------------- A TABELA ----------------
    `secao`: a secção da pauta de um turno onde a linha entra (PAUTA_DE_UM_TURNO).
@@ -55,7 +56,7 @@ export const DIVIDAS_NA_MESA = Object.freeze({
     prazo: " (até o dia {Prazo})",
   }),
   quitacao: Object.freeze({
-    tela: Object.freeze({ paga: " A dívida com {Nome} está paga.", resta: " Ainda falta {Resto} para {Nome}." }),
+    tela: Object.freeze({ paga: " A dívida com {Nome} está paga.", resta: " Ainda {Falta} para {Nome}." }), /* pacote N: {Falta} concorda (plural.js#faltaO) */
     fato: Object.freeze({ paga: " A minha dívida com {Nome} está paga.", resta: " Ainda devo {Resto} a {Nome}." }),
   }),
 });
@@ -151,7 +152,7 @@ export function aQuitacaoDoTurno(transacoes, antes, depois, nomes) {
       const n = resta.reduce((s, d) => s + d.quanto, 0);
       const Nome = semAposto(obj(nomes) && nomes[k.para]) || nomeDoId(k.para);
       const Resto = aCoisa({ tipo: k.tipo, nome: (resta[0] && resta[0].oQue.nome) || k.nome, quantos: n });
-      linha += tpl(n ? D.quitacao.tela.resta : D.quitacao.tela.paga, { Nome, Resto });
+      linha += tpl(n ? D.quitacao.tela.resta : D.quitacao.tela.paga, { Nome, Resto, Falta: faltaO(Resto) });
       fato += tpl(n ? D.quitacao.fato.resta : D.quitacao.fato.paga, { Nome, Resto });
     }
     return { linha, fato };

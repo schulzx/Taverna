@@ -8,6 +8,7 @@ import { Glifo } from "./ui.jsx";
 import { GRAUS, MILAGRES, NIVEL_DESPERTAR, grauDe, tituloDe, proximoPatamar, pfMaximo, pfPorDia, garantirDivindade, bonusDivino, imunePorEscopo } from "./divindades.js";
 import { estadoFe, feDaCidade, fieisDaCidade, temploDaCidade, temploDe, resumoNumerico } from "./devocao.js";
 import { provaAtual, provasDoCaminho } from "./ascensao.js";
+import { faltaO } from "./plural.js";
 
 export function PainelAscensao({ divindade, nivel, onDespertar, onRecalibrar, recalibrando, onMilagre, mapa, devocao, onEncararProva, onDesistirRito }) {
   const dv = divindade || garantirDivindade(null);
@@ -135,7 +136,7 @@ export function PainelAscensao({ divindade, nivel, onDespertar, onRecalibrar, re
         {prox ? (
           <div className="mt-3">
             <div className="flex justify-between tv-mono text-[10px] mb-1" style={{ color: T.inkDim }}>
-              <span>rumo a GD {prox.gd} · {prox.titulo}</span><span>faltam {prox.falta.toLocaleString("pt-BR")} fiéis</span>
+              <span>rumo a GD {prox.gd} · {prox.titulo}</span><span>{faltaO(`${prox.falta.toLocaleString("pt-BR")} ${prox.falta === 1 ? "fiel" : "fiéis"}`)}</span>
             </div>
             <div className="h-1.5 rounded-full overflow-hidden" style={{ background: T.panelSoft }}>
               <div className="h-full rounded-full" style={{ width: `${Math.round(prox.progresso * 100)}%`, background: T.amber }} />

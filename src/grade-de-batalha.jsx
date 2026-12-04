@@ -88,6 +88,7 @@ import { TAPETE, PECA_NO_TAPETE, estadoDaPeca, contasDosInimigos, faixaDaRegua, 
   ETIQUETA_DE_DANO, ondePousaODano, deslocamentoDaEtiqueta, etiquetaDoGolpe } from "./luta-na-mesa.js";
 import { SOMBRA_DA_MESA } from "./estilo.js";
 import { letraDaMesa } from "./mesa-do-mestre.js";
+import { oVerboDaConta } from "./plural.js";
 
 const K = (x, y) => `${x},${y}`;
 
@@ -2452,7 +2453,7 @@ export function GridDeBatalha({ combate, grupo = [], heroiFicha = null, previsao
           return (
             <span className="tv-mono" style={{ position: "absolute", zIndex: 2, left: `${((d.x + 0.5) / g.largura) * 100}%`, top: `${((d.y + 1) / g.altura) * 100}%`, transform: "translate(-50%, 2px)",
               fontSize: CAMINHO_NO_CHAO.rotulo, fontWeight: 700, color: T.ink, background: T.pagina, border: `1px solid ${T.amber}`, borderRadius: PREVISAO_DO_GOLPE.raio, padding: "2px 8px", whiteSpace: "nowrap" }}>
-              {metrosTxt(caminho.metros)} m{caminho.sobraM != null ? ` · sobra ${metrosTxt(caminho.sobraM)}` : ""}
+              {metrosTxt(caminho.metros)} m{caminho.sobraM != null ? ` · ${oVerboDaConta("sobra", metrosTxt(caminho.sobraM))}` : ""}
               {/* CB 18.4 c: o preço do perigo no mesmo rótulo — «· [bolhas] atravessa veneno · −3» */}
               {caminhoPerigoso && caminhoPerigoso.avisos.map((a) => (
                 <span key={`av${a.tipo}`} style={{ color: T.danger }}> · {a.glifo && <Glifo nome={a.glifo} tamanho={TIPOS.piso} cor={SUPERFICIES_NO_CHAO.tipos[a.tipo].traco} />} {a.texto}</span>

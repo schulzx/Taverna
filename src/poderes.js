@@ -57,6 +57,7 @@ import { CLASSES } from "./classes.js";
 import { estaInvisivel } from "./gatilhos.js";
 import { estaSintonizado } from "./sintonia.js";
 import { efeitosDe, condicoesDe } from "./efeitos.js";
+import { falta } from "./plural.js";
 
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
 
@@ -375,7 +376,7 @@ export function falaDoPoder(v) {
   if (v.tipo === "itemQueNaoTenho") return `⛔ Você não tem ${v.icone} ${v.nome} na bolsa.`;
   if (v.tipo === "semRecurso") {
     return v.turnos
-      ? `⛔ ${v.nome} ainda está recarregando — faltam ${v.turnos} turno${v.turnos === 1 ? "" : "s"}.`
+      ? `⛔ ${v.nome} ainda está recarregando — ${falta(v.turnos, "turno")}.`
       : `⛔ ${v.nome} custa ${v.custo} PM e você tem ${v.tenho}.`;
   }
   return "";
@@ -399,7 +400,7 @@ REGRA DESTE ENVELOPE (obrigatória): nada foi bebido, aplicado nem gasto. NÃO m
   }
   if (v.tipo === "semRecurso") {
     return v.turnos
-      ? `[RECUSADO PELO SISTEMA — AINDA RECARREGANDO] Eu disse: "${dito}". Eu TENHO ${v.nome}, mas ela ainda está recarregando: faltam ${v.turnos} turno${v.turnos === 1 ? "" : "s"}.
+      ? `[RECUSADO PELO SISTEMA — AINDA RECARREGANDO] Eu disse: "${dito}". Eu TENHO ${v.nome}, mas ela ainda está recarregando: ${falta(v.turnos, "turno")}.
 REGRA DESTE ENVELOPE (obrigatória): não saiu. Narre o gesto que não completa — a palavra que morre na boca, a mão que se fecha sem nada dentro — e siga. NÃO deixe funcionar "mais fraco" e NÃO adiante a recarga.`
       : `[RECUSADO PELO SISTEMA — SEM RECURSO] Eu disse: "${dito}". Eu TENHO ${v.nome}, mas ela custa ${v.custo} PM e eu estou com ${v.tenho}.
 REGRA DESTE ENVELOPE (obrigatória): não saiu, e não sai de graça. Narre o esforço que não fecha — o cansaço, o vazio onde havia poder — e siga. NÃO cobre um preço alternativo em sangue ou em vida, NÃO deixe sair pela metade e NÃO me dê o efeito "só desta vez": quem decide o preço é o sistema, e ele já decidiu.`;

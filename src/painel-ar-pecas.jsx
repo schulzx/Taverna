@@ -40,6 +40,7 @@ import {
 } from "./estilo.js";
 import { tracoNaGrelha } from "./glifos.js";
 import { Glifo, TextoComMoeda } from "./ui.jsx";
+import { falta } from "./plural.js";
 
 const OURO = MOLDURA_POR_DEGRAU.ouro;
 const FAMILIAS = { etapa: ICONES_DA_ETAPA, talento: ICONES_DO_TALENTO, interface: ICONES_DA_INTERFACE };
@@ -168,7 +169,7 @@ export function RelogioDoPrazo({ segmentos = 0, cheios = 0, lado = RELOGIO_DO_PR
   };
   return (
     <svg width={lado} height={lado} viewBox={`0 0 ${lado} ${lado}`} role="img" focusable="false"
-      aria-label={`faltam ${restam} ${restam === 1 ? "noite" : "noites"} de ${n}`} style={{ flexShrink: 0 }}>
+      aria-label={`${falta(restam, "noite")} de ${n}`} style={{ flexShrink: 0 }}>
       {Array.from({ length: n }, (_, i) => (
         <path key={i} d={gomo(i)} fill={i < c ? corCheio : R.vazio.chao} stroke={i < c ? corCheio : R.vazio.aro} strokeWidth="1" />
       ))}

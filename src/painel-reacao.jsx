@@ -25,6 +25,7 @@ import { SOMBRA_DA_MESA, alfa } from "./estilo.js";
 import { REACAO_NA_MAO as RM, alturaDaVela, larguraDaCartaDaReacao, oQueFicaDaReacao } from "./luta-na-mesa.js";
 import { Glifo } from "./ui.jsx";
 import { letraDaMesa } from "./mesa-do-mestre.js";
+import { oVerboDaConta } from "./plural.js";
 
 /* O QUE A MESA SABE E O APP NÃO PASSA AO CARTÃO: a intenção anunciada de quem
    acerta (a faixa do golpe) e a altura da caixa da mão. Quem dá é a tela da
@@ -371,7 +372,7 @@ export function PainelReacao({
         <div className="flex" style={{ flexShrink: mesa.celular ? 1 : 0, marginLeft: "auto", gap: RM.entre, flexWrap: "nowrap", width: mesa.celular ? "100%" : undefined }}>
           {todas.map(({ r }, i) => {
             const fica = oQueFicaDaReacao(r, faixa);
-            const custo = r ? ((r.pm || 0) > 0 ? (mesa.celular ? `${r.pm} PM` : `${r.pm} PM · ${P.restam} ${Math.max(0, saldo - r.pm)}`) : P.semCusto) : P.semCusto;
+            const custo = r ? ((r.pm || 0) > 0 ? (mesa.celular ? `${r.pm} PM` : `${r.pm} PM · ${oVerboDaConta(P.restam, Math.max(0, saldo - r.pm))}`) : P.semCusto) : P.semCusto;
             const efeito = r ? partesDoPreco(r).resto.replace(/^\d+ PM — /, "") : P.inteiro;
             const ditoFica = fica ? `${P.leva} ${faixaEmPalavras(fica)}` : "";
             const curtoFica = fica ? `${P.levaCurto} ${fica.min === fica.max ? fica.min : `${fica.min}–${fica.max}`}` : "";

@@ -207,7 +207,8 @@ sec("6 · a porta única de abrir combate (abrirCombate → abrirOCombate)");
   };
   const batem = casos.filter((k, i) => igual(foto(k), fotos[i])).length;
   t(`${batem}/${N_CASOS} iguais ao App de antes`, batem === N_CASOS);
-  const abriu = fotos.filter((f) => f.nota && f.nota.includes("[INICIATIVA ROLADA")).length, vazias = fotos.filter((f) => f.nota === "").length;
+  /* MOVIDA (03/12, pacote N), E O MOTIVO: a nota da abertura diz a ordem jogada, e não «INICIATIVA ROLADA» (o d20 não decide a vez) */
+  const abriu = fotos.filter((f) => f.nota && f.nota.includes("[ORDEM DA RODADA")).length, vazias = fotos.filter((f) => f.nota === "").length;
   const gd = fotos.filter((f) => (f.msgs || []).some((m) => m.startsWith("✦"))).length, grandes = fotos.filter((f) => (f.msgs || []).some((m) => m.startsWith("📏"))).length;
   const calou = fotos.filter((f) => f.calados.length).length, estourou = fotos.filter((f) => f.erro).length;
   console.log(`      abriu ${abriu} · ninguém para lutar ${vazias} · o grau divino ${gd} · os grandes ${grandes} · a rede da planta calou ${calou} · estourou ${estourou}`);
