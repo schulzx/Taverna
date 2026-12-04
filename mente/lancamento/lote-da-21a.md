@@ -110,6 +110,24 @@ na árvore integrada estão no bloco «o terceiro passo» de `mente/diario.md`. 
 jogada**: a decisão por palavras próprias, o nome que a carta promete, quem está à frente no confronto, o que falta
 para o passo, a escolta da frase composta até a entrega, a pechincha na carroça, a noite na estrada.
 
+## O quarto passo (03/12, depois da 24.ª sessão)
+
+A 24.ª sessão (`mestre-vivo-sessao-24.md`, v9.691, 18 turnos) jogou a quest inteira: o confronto por palavras
+próprias, o dado, a escolta de dois pedidos e a recompensa valem ao vivo, e **o portão não passou**. A decisão
+escrita com palavras próprias falhou duas vezes, e nas duas a prosa narrou a escolha como feita, contra o fato de
+ferro. Três pacotes, dois de cada vez:
+
+| pacote | as classes da 24.ª | o que fica |
+|---|---|---|
+| **P — a decisão é do sistema** | U1, U2 | com a decisão aberta, a frase que age sobre a gente ou a coisa das cartas vai às cartas antes de qualquer outra porta (troca, levar, mover): marca uma, ou pergunta qual, e não chega ao Narrador como ação; a pessoa dita pelo que é («a menina») é a pessoa do papel; a negação se mede contra o que a carta diz (a carta pode ser uma negação); substantivo que nomeia alguém da cena nunca é coisa de troca |
+| **Q — a figura e o texto da gente** | U3, U4 e os nomes repetidos | uma fonte só para a semente do mundo (o save real não a guarda); quem está à frente no confronto chega dizendo o que é (bicho ou gente, sexo, raça); o texto da quest concorda com quem ocupa o papel, ou o papel escolhe pelo sexo; dois nomes iguais na mesma cidade não entram na mesma quest nem duas vezes no mesmo veto |
+| **R — a pauta cabe o que importa** | U5 a U9 e os miúdos | «quem está aqui» dito uma vez; gente de outra cidade só quando a frase a cita; o passo aberto sempre chega, e uma vez só; o «ouvir» que fecha pela procura entrega a conversa; a estrada leva os vetos de gente e trabalho inventados; a frase só anda por cartão; a chegada diz uma coisa só; o que falta, curto e sem repetir |
+
+**A lição desta sessão:** a bancada da decisão passava (13 de 13) com frases que não tinham negação, não chamavam
+ninguém pelo que é e não usavam o verbo de outra porta. E a figura passava na suíte com a semente no estado, que o
+save de verdade não tem. Os estados de bancada passam a sair de um save jogado, e as frases da decisão ganham as três
+famílias que faltavam.
+
 ## O que fica de fora, e por quê
 
 - Magia em combate, furto, Guilda, segunda quest, celular: não foram jogados na 21.ª; entram na sessão do
