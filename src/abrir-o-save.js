@@ -53,6 +53,7 @@
    ============================================================ */
 import { migrarPersonagem } from "./regras-jogo.js";
 import { nomeDaCampanha } from "./arquivo.js";
+import { aSementeDoMundo } from "./quem-e-quem.js";
 import { garantirGeografia, gerarGeografia, pisarNaCidade } from "./geografia.js";
 import { moldePorId, MOLDE_PADRAO } from "./moldes.js";
 import { guildasDoMundo, garantirGuilda } from "./guildas.js";
@@ -92,10 +93,12 @@ const ehObj = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 const semAcento = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
 
 /* A semente do mundo de um save: a do `semearACasa` do topo do load e a da
-   migração das tarefas */
+   migração das tarefas. 04/12 (Pacote Q): a conta é a da fonte única
+   (quem-e-quem.js#aSementeDoMundo); aqui entra só o nome que o save deriva
+   quando não o guarda (arquivo.js#nomeDaCampanha, «A saga de <herói>») */
 export const aSementeDoSave = (sv) => {
   const s = ehObj(sv) ? sv : {};
-  return `${nomeDaCampanha(s) || ABRIR_O_SAVE.semNome}|${(ehObj(s.mundo) && s.mundo.genero) || ""}`;
+  return aSementeDoMundo({ nomeCampanha: nomeDaCampanha(s) || ABRIR_O_SAVE.semNome, mundo: ehObj(s.mundo) ? s.mundo : null });
 };
 
 /* O HERÓI NOVO NASCE COMO O LOAD O ABRE (Fase 4, trilha A, 29/10/2026).

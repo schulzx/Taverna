@@ -127,6 +127,7 @@ import { CAMPOS } from "./estado.js";
 import { lerOPedido } from "./escuta.js";
 import { nomeDaMoeda } from "./lexico.js";
 import { cenarioAtivo } from "./cenario.js";
+import { aSementeDoMundo } from "./quem-e-quem.js";
 import { moldePorId, MOLDE_PADRAO } from "./moldes.js";
 import { entradaDoJuiz } from "./motor/juiz-do-turno.js";
 import { vetosDoVeredito, andarOsVetos } from "./motor/correcao-do-juiz.js";
@@ -192,7 +193,8 @@ export function aCasaDoTurno(estado) {
   return `${aSementeDoMundo(e)}|${oPontoDe(e)}`;
 }
 /* o `sementeMundo()` do App e o `pontoDaSorte()` dele, do estado */
-const aSementeDoMundo = (e) => `${e.nomeCampanha || TURNO_NO_SERVIDOR.semNome}|${(ehObjeto(e.mundo) && e.mundo.genero) || ""}`;
+/* 03/12 (Pacote Q): a semente do mundo é a da fonte única (quem-e-quem.js#aSementeDoMundo, com o mesmo «aventura»
+   de TURNO_NO_SERVIDOR.semNome quando a campanha não tem nome) */
 const oPontoDe = (e) => pontoDaSorte({ dia: e.dia, minuto: e.minuto, falas: Array.isArray(e.mensagens) ? e.mensagens.length : 0 });
 
 /* O ESTADO QUE O PEDIDO RECEBE, como o App o monta desde 1409f0b

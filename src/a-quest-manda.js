@@ -45,6 +45,7 @@ import { garantirHistoria } from "./historia.js";
 import { anotarTurno } from "./livro-de-factos.js";
 import { perguntaDoSistemaPorId, grauPorId, chaveDoFato } from "./oraculo.js";
 import { oCaminhoAlcancavel } from "./o-caminho-alcancavel.js";
+import { povoNoGenero } from "./nomes.js";
 
 const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : null);
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -122,7 +123,10 @@ export function aFiguraDaGente(papel, estado, mundo) {
     const g = aGenteDoPapel(papel, estado, mundo);
     const F = FIGURA_DA_GENTE;
     const sexo = g.sexo === "f" ? F.mulher : g.sexo === "m" ? F.homem : "";
-    return [sexo, String(g.raca || "").trim().toLowerCase()].filter(Boolean).join(F.juntar);
+    /* 03/12 (Pacote Q): o povo concorda com o sexo («homem, anã» era o povo cru do léxico) */
+    const raca = String(g.raca || "").trim();
+    const povo = sexo ? povoNoGenero(raca, sexo) : raca;
+    return [sexo, povo.toLowerCase()].filter(Boolean).join(F.juntar);
   } catch { return ""; }
 }
 

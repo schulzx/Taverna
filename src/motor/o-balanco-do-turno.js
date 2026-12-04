@@ -213,6 +213,20 @@ const semArtigo = (x) => palavras(x).filter((w, i) => !(i === 0 && ["o", "a", "o
 const tpl = (s, m) => str(s).replace(/\{(\w+)\}/g, (_, k) => str(m[k]));
 const corta = (l, n = B.teto.chars) => (l.length > n ? l.slice(0, n - 1).replace(/[\s,;:]+\S*$/, "") + "…" : l);
 const curto = (n) => str(n).split(",")[0].trim().slice(0, B.teto.nome);
+/* 03/12 (Pacote Q): a figura de `e` ({ nome, figura }) colada ao nome na primeira linha da lista que o diz como
+   palavra inteira e ainda sem figura — a lista é a de trabalho do turno (troca-se o item, nada de fora muda).
+   → se colou */
+const escaparRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function colarAFigura(lista, e, soNaCabeca) {
+  const N = curto(e && e.nome), F = str(e && e.figura).trim();
+  if (!N || !F) return false;
+  /* soNaCabeca: só a linha que começa pelo nome seguido de «:» (o paradeiro do DE FATO) */
+  const rx = soNaCabeca ? new RegExp(`^()(${escaparRx(N)})(?=:)`, "u") : new RegExp(`(^|[^\\p{L}\\p{N}])(${escaparRx(N)})(?![\\p{L}\\p{N}]| \\()`, "u");
+  const i = lista.findIndex((l) => rx.test(str(l)));
+  if (i < 0) return false;
+  lista[i] = str(lista[i]).replace(rx, (m, a, n) => a + tpl(B.premissa.nome, { Nome: n, F }));
+  return true;
+}
 const primeiro = (n) => palavras(curto(n))[0] || "";
 /* o primeiro nome como foi escrito (a cauda da linha não repete o nome inteiro) */
 const primeiroDito = (n) => curto(n).split(/\s+/)[0] || curto(n);
@@ -811,9 +825,20 @@ export function oBalancoDoTurno(ctx) {
           const comFigura = (e) => !!str(e.figura).trim() && (nomeados.includes(e) || doPasso(e));
           const daQuest = elenco.filter((e) => e.quest === str(pq.quest) && !e.escondido);
           const quem = daQuest.filter((e) => e.sabido && str(e.rotulo).trim()).slice(0, PR.max);
-          if (quem.length) premissa.push(corta(tpl(PR.elenco, { Lista: quem.map((e) => tpl(PR.um, { Nome: curto(e.nome), R: str(e.rotulo).trim() })).join(PR.juntar) }), PR.chars));
+          /* 04/12 (Pacote Q, a 24.ª, T1 e T17): a linha à parte nunca chegou ao vivo — com a pauta da pergunta
+             ao Mestre cheia, cedia ao MOMENTO e ao corte. Quem o herói AINDA NÃO CONHECE (fora de quem é quem: a
+             mãe da quest antes de a ouvir) leva a figura colada ao nome na linha que já o diz — o passo de agora
+             («ouvir Varek (homem, elfo)») ou o paradeiro do DE FATO («Varek (homem, elfo): pelo que sei, anda…») —,
+             que é a que chega: era exatamente o corpo que a prosa inventava. Quem o herói já conhece está em quem
+             é quem, e a figura dele fica na linha à parte, que cede primeiro: colá-la a outra linha derrubava
+             quem é quem na pauta cheia (a bancada da quest caiu de 19 para 14), e a lei de 8bd73b25 é que o
+             acréscimo nunca derruba o que já cabia. Só a linha que DIZ o nome à cabeça («Nome:» do paradeiro) leva
+             a figura no DE FATO; a que outros leitores citam palavra a palavra («Perrine não está aqui») não. */
           const figuras = daQuest.filter(comFigura).slice(0, PR.max);
-          if (figuras.length) premissa.push(corta(tpl(PR.figuras, { Lista: figuras.map((e) => tpl(PR.nome, { Nome: curto(e.nome), F: str(e.figura).trim() })).join(PR.juntar) }), PR.chars));
+          const naoConhece = (e) => !quem.includes(e);
+          const soltas = figuras.filter((e) => !(naoConhece(e) && (colarAFigura(premissa, e) || colarAFigura(linhas, e, true))));
+          if (quem.length) premissa.push(corta(tpl(PR.elenco, { Lista: quem.map((e) => tpl(PR.um, { Nome: curto(e.nome), R: str(e.rotulo).trim() })).join(PR.juntar) }), PR.chars));
+          if (soltas.length) premissa.push(corta(tpl(PR.figuras, { Lista: soltas.map((e) => tpl(PR.nome, { Nome: curto(e.nome), F: str(e.figura).trim() })).join(PR.juntar) }), PR.chars));
           const G = !conta1 ? comeco(pq.gancho, PR.gancho) : "";
           if (G) premissa.push(corta(tpl(PR.historia, { G }), PR.chars));
         }

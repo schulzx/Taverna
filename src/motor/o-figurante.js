@@ -58,8 +58,7 @@
    React. Provado em `testes/teste-o-figurante.mjs`.
    ============================================================ */
 import { oQueExisteAqui } from "../mundo-base.js";
-import { MOLDE_PADRAO, moldePorId } from "../moldes.js";
-import { cenarioAtivo } from "../cenario.js";
+import { oMundoDaGente } from "../quem-e-quem.js";
 import { tiposPedidos } from "../lugar.js";
 import { rngDe } from "../geografia.js";
 import { COMO_FALA } from "../nucleo.js";
@@ -221,13 +220,8 @@ export const FIGURANTE_DO_SITIO = Object.freeze({
 
 /* o mundo da campanha: a mesma semente da pauta e da pessoa do passo */
 function oMundo(e) {
-  const r = ehObj(e.render) ? e.render : {};
-  const mundo = ehObj(e.mundo) ? e.mundo : ehObj(r.mundo) ? r.mundo : {};
-  const nome = limpo(e.nomeCampanha) || limpo(r.nomeCampanha) || "aventura";
-  let genero = limpo(mundo.genero), molde = null, padrao = "";
-  try { padrao = cenarioAtivo().generos.padrao; } catch { padrao = ""; }
-  try { molde = moldePorId(mundo.molde || MOLDE_PADRAO); } catch { molde = null; }
-  return { semente: `${nome}|${genero}`, genero: genero || padrao, molde, lex: mundo.lexico || null };
+  /* 03/12 (Pacote Q): a conta é a da fonte única (quem-e-quem.js#oMundoDaGente) */
+  return oMundoDaGente(e);
 }
 
 /* O TIPO DO SÍTIO: a cidade sem sítio é a rua; o sítio que é uma casa da

@@ -125,7 +125,7 @@ import { ehDeclaracaoDeAtaque, lerAgressao, falaDaAgressao, falaDoCompanheiro, e
 import { montarEmCena, quemNaFrase, foraDoChipEmCena, semACriaturaCaida } from "./em-cena.js";
 import { fichasDaCena, marcasDaProsa, quemNoEnvio, bancasDoToque, garantirMemoriaDoSave, lembrarFicha, lembrarCompra, paginasDoCodice, procuraNaMemoria } from "./fichas.js";
 import { garantirFactos } from "./livro-de-factos.js";
-import { garantirPessoas } from "./quem-e-quem.js";
+import { garantirPessoas, aSementeDoMundo } from "./quem-e-quem.js";
 import { garantirPosses, posseDe, QUEM_TEM_O_QUE } from "./quem-tem-o-que.js";
 import { oDesafioDaTrocaAoDado, quemTemACoisa, aCoisaNaPosse } from "./o-que-e-de-outro.js";
 import { aplicarAsTransacoes, nomesDasTransacoes, oVereditoDaRecusa, oVereditoDoQueVeio, oLadoDaTroca } from "./a-troca-por-transacao.js";
@@ -6366,7 +6366,8 @@ export default function Taverna() {
     pushMsgs([{ autor: "sistema", texto: `🌍 Não consegui ler o seu mundo — ${m.genero === "Universo próprio" ? "a sua descrição" : "o gênero escolhido"} não virou vocabulário próprio, e a campanha começa com o genérico. Comece uma campanha nova para tentar de novo; o texto que você escreveu é o que alimenta essa leitura, e quanto mais concreto ele for, melhor ela sai.` }]);
   };
 
-  const sementeMundo = () => `${nomeCampanhaRef.current || nomeCampanha || "aventura"}|${(mundoAtual() && mundoAtual().genero) || ""}`;
+  /* 03/12 (Pacote Q): a semente do mundo sai da fonte única (quem-e-quem.js#aSementeDoMundo) */
+  const sementeMundo = () => aSementeDoMundo({ nomeCampanha: nomeCampanhaRef.current || nomeCampanha, mundo: mundoAtual() });
   /* A SORTE DO TURNO (T1-A, 27/10): todo sorteio do App sai daqui, de
      `dadoDo(semente do mundo, ponto, evento, n)` — a regra mora em
      `src/motor/sorte-do-turno.js`, e lá está o porquê. Aqui só a fiação: o
@@ -12684,7 +12685,7 @@ export default function Taverna() {
        já existe, e o load nunca passa por este ponto — um save antigo fica
        com o continente que tem. Se a região estourar, o continente; a
        criação nunca pode custar a campanha. */
-    const sementeDoMapa = `${nomeCampanha || "aventura"}|${(mundo && mundo.genero) || ""}`;
+    const sementeDoMapa = aSementeDoMundo({ nomeCampanha, mundo });
     const moldeDoMapa = moldePorId((mundo && mundo.molde) || MOLDE_PADRAO);
     let geo = geoDaNoiteRef.current || null;
     if (!geo && !cap) {
@@ -12979,7 +12980,7 @@ export default function Taverna() {
        recado do anfitriao da sala, que chega por aqui a cada turno. */
     if (!silencioso) recomecarAPorta();
     arquivoDaSessaoRef.current = null; /* a sessão como arquivo: uma sentada nova abre no primeiro envio */
-    try { semearACasa(`${nomeDaCampanha(sv) || "aventura"}|${(sv.mundo && sv.mundo.genero) || ""}`); } catch (e) { calou("semear a casa (continuar)", e); }
+    try { semearACasa(aSementeDoMundo({ nomeCampanha: nomeDaCampanha(sv), mundo: sv.mundo })); } catch (e) { calou("semear a casa (continuar)", e); }
     try {
       /* MM15 (3): a mesma reposição que uma falha de ligação usa para
          devolver o turno ao que era — aqui, redundante de propósito: cada
@@ -26992,11 +26993,19 @@ export default function Taverna() {
     try {
       const q = e && e.quest;
       if (!e || e.tabela !== "confronto" || !q) return null;
-      let conhece = false;
-      try { conhece = passosDasQuestsAgora().some((x) => x && x.quest === q.quest && (x.elenco || []).some((g) => g && g.papel === q.papel && g.sabido)); } catch (er) { calou("K · quem o herói conhece no confronto", er); }
+      let conhece = false, figura = "";
+      try {
+        const g0 = passosDasQuestsAgora().filter((x) => x && x.quest === q.quest).flatMap((x) => x.elenco || []).find((g) => g && g.papel === q.papel) || null;
+        conhece = !!(g0 && g0.sabido);
+        /* 03/12 (Pacote Q): o que a pessoa é (sexo e raça da gente da quest), para o fato do confronto */
+        figura = (g0 && g0.figura) || "";
+      } catch (er) { calou("K · quem o herói conhece no confronto", er); }
       let presentes = [];
       try { presentes = (presencaAgora("tela").tela || []).map((x) => x && x.nome).filter(Boolean); } catch (er) { calou("K · quem está na cena do confronto", er); }
-      return { npcs: npcsRef.current, conhece, presentes };
+      /* 03/12 (Pacote Q): o mundo da base, para o fato dizer se quem está à frente é bicho ou gente */
+      let mundoQ = null;
+      try { mundoQ = mundoDaBase(); } catch (er) { calou("Q · o mundo do confronto", er); }
+      return { npcs: npcsRef.current, conhece, presentes, ...(figura ? { figura } : {}), ...(mundoQ ? { mundo: mundoQ } : {}) };
     } catch (er) { calou("K · quem está à frente", er); return null; }
   };
   const narrarOEncontro = (e, p) => {
@@ -31833,7 +31842,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
         aoCriarMundo={() => setFase("mundo")} aoMontarFicha={() => setFase("personagem")}
         lendoMundo={lendoMundo} mundo={mundo} nomeCampanha={nomeCampanha}
         aoSair={() => { largarASala(); setFase("menu"); }} /></div>}
-      {fase === "mundo" && <div className="flex-1 min-h-0 overflow-y-auto tv-scroll"><TelaMundo concluir={(m, nome) => { setMundo(m); mundoRef.current = m; setNomeCampanha(nome); nomeCampanhaRef.current = nome; try { semearACasa(`${nome || "aventura"}|${(m && m.genero) || ""}`); } catch (e) { calou("semear a casa (o mundo nasce)", e); } if (convertidoRef.current) { const c = convertidoRef.current; convertidoRef.current = null; noiteRef.current = null; torneioRef.current = null; lerOMundo(m); iniciar(c); return; } setFase(salaRef.current ? "sala" : "personagem"); lerOMundo(m); if (salaRef.current) setTimeout(() => publicarSala(), 60); }} /></div>}
+      {fase === "mundo" && <div className="flex-1 min-h-0 overflow-y-auto tv-scroll"><TelaMundo concluir={(m, nome) => { setMundo(m); mundoRef.current = m; setNomeCampanha(nome); nomeCampanhaRef.current = nome; try { semearACasa(aSementeDoMundo({ nomeCampanha: nome, mundo: m })); } catch (e) { calou("semear a casa (o mundo nasce)", e); } if (convertidoRef.current) { const c = convertidoRef.current; convertidoRef.current = null; noiteRef.current = null; torneioRef.current = null; lerOMundo(m); iniciar(c); return; } setFase(salaRef.current ? "sala" : "personagem"); lerOMundo(m); if (salaRef.current) setTimeout(() => publicarSala(), 60); }} /></div>}
       {fase === "personagem" && <div className="flex-1 min-h-0 overflow-y-auto tv-scroll"><TelaPersonagem mundo={mundo} concluir={(pers) => { if (!salaRef.current) return iniciar(pers); const nova = sentarMinhaFicha(pers); if (souAnfitriaoRef.current) { if (todosProntos(nova)) iniciar(pers); else { setFase("sala"); } } }} lendoMundo={lendoMundo} mundoLido={!!(mundo && mundo.lexico && mundo.lexico.gerado)} /></div>}
 
       {fase === "jogo" && personagem && (

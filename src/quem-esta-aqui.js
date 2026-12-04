@@ -59,7 +59,7 @@ import { quemAtende } from "./elenco-do-lugar.js";
 import { oficioNoGenero } from "./nomes.js";
 import { ESTADO_SEM_VOLTA } from "./npcs.js";
 import { SO_DA_PROSA } from "./em-cena.js";
-import { catalogoDasListas, oNomeDitoDiz, candidatos, catalogoDoElenco, idDe, idNaPresenca, idsDaGente, QUEM_E_QUEM_DITO, rotuloDe, palavrasDoNome } from "./quem-e-quem.js";
+import { catalogoDasListas, oNomeDitoDiz, candidatos, catalogoDoElenco, idDe, idNaPresenca, idsDaGente, QUEM_E_QUEM_DITO, rotuloDe, palavrasDoNome, nomesSemRepetir } from "./quem-e-quem.js";
 
 const ehObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -574,8 +574,16 @@ export function linhaDeQuemNaoEsta(q, ctx) {
   const T = QUEM_ESTA_AQUI_TABELA.naoEstao;
   const ondes = [...new Set(nao.map((y) => y.onde).filter(Boolean))];
   /* o grupo anda com o herói (e só entra em quemAgeAqui quando o registo o tem) */
-  const aqui = [...new Set([...arr(ehObj(q) ? q.grupo : []), ...quemAgeAqui(q).map((n) => nomeDe(n))].filter(Boolean))].slice(0, T.max);
-  const linha = T.linha(nao.map((y) => y.nome), ondes.length === 1 ? ondes[0] : "", aqui);
+  const aqui = nomesSemRepetir([...arr(ehObj(q) ? q.grupo : []), ...quemAgeAqui(q).map((n) => nomeDe(n))].filter(Boolean)).slice(0, T.max);
+  /* 03/12 (Pacote Q, a 24.ª): dois do mesmo nome (os dois Varek de Rio escura) não saem «Varek, Varek» — o ofício
+     da gente da base os separa (quem-e-quem.js#nomesSemRepetir) */
+  const gente = arr(ehObj(ctx) ? ctx.gente : []);
+  const comOficio = nao.map((y) => {
+    const g = gente.find((p) => ehObj(p) && sem(p.nome) === sem(y.nome) && sem(p.local) === sem(y.onde)) || null;
+    const gen = g ? str(g.genero_pessoa || g.genero) : "";
+    return { nome: y.nome, oficio: g ? oficioNoGenero(str(g.papel || g.oficio).trim(), gen) : "", genero: gen };
+  });
+  const linha = T.linha(nomesSemRepetir(comOficio), ondes.length === 1 ? ondes[0] : "", aqui);
   return linha.length > T.letras ? linha.slice(0, T.letras - 1) + "…" : linha;
 }
 

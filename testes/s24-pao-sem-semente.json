@@ -1,0 +1,223 @@
+{
+ "nota": "Recorte do save REAL do turno 1 da 24.ª sessão (estados/pao.json da bancada, que é o save byte a byte): só o que a conta da gente lê — o nome da campanha, o mundo (sem semente, como o save o guarda), a cidade onde o herói está e o registo da quest «O Pão Que Sai de Noite». Sem mensagens. Feito por um script de uma vez (Pacote Q); não se regenera.",
+ "versao": 2,
+ "nomeCampanha": "A lenda de Gareth",
+ "mundo": {
+  "genero": "Fantasia medieval",
+  "molde": "sobremundo",
+  "lexico": {
+   "v": 1,
+   "gerado": true,
+   "chamado": {
+    "masmorra": "ruína",
+    "moeda": "peças de prata",
+    "autoridade": "a milícia do senhor"
+   },
+   "funciona": {
+    "heroi": "Errantes são os sem-terra que vivem do perigo dos outros; ganham nome resolvendo o que o senhor local não resolve, e perdem-no no primeiro roubo.",
+    "poder": "A força vem do treino, da fé ou de um dom de sangue; os que sobem de nível dizem que sobreviveram ao que matou os outros, e ninguém pergunta como.",
+    "fama": "A fama anda de taverna em taverna na boca de bardos e carroceiros; chega antes do herói às cidades vizinhas e cresce a cada caneca.",
+    "ameaca": "O perigo grande tem nome e covil: um dragão, um necromante, um barão sem lei; os reinos pagam tributo em vez de pagar exército.",
+    "masmorra": "Masmorras são fortalezas e templos caídos, com salas lacradas e um senhor no fundo; entra-se pela porta que restou e sai-se com o que se carrega.",
+    "viagem": "Viaja-se a pé, a cavalo ou de carroça pelas estradas reais; entre as aldeias há bandidos, pedágios de senhores e o que vem da floresta à noite.",
+    "cidade": "A cidade cresce dentro de muralhas: o mercado na praça, o templo no alto, a guarda no portão, e o medo do fogo, da peste e do cerco.",
+    "justica": "Quem rouba vai ao tronco, quem mata vai à forca; o juiz é o senhor ou o seu magistrado, e o que paga bem costuma ser inocente.",
+    "fe": "O povo reza aos deuses do panteão em capelas de pedra; os sacerdotes curam, casam e cobram, e a heresia ainda se queima em praça.",
+    "mercado": "Compra-se em bancas de feira e em lojas de ofício, a dinheiro ou a troca; venenos e relíquias roubadas só nos fundos, com quem se conhece."
+   },
+   "povos": [],
+   "oficios": [],
+   "criaturas": [],
+   "naoExiste": [
+    "pólvora",
+    "bancos",
+    "relógios de bolso",
+    "imprensa"
+   ],
+   "cidades": [],
+   "tavernas": [],
+   "lugares": [
+    {
+     "tipo": "taverna",
+     "chamado": "estalagem",
+     "nomes": []
+    },
+    {
+     "tipo": "quartel",
+     "chamado": "quartel da milícia",
+     "nomes": []
+    },
+    {
+     "tipo": "guilda",
+     "chamado": "salão da guilda",
+     "nomes": []
+    }
+   ],
+   "faccoes": [
+    {
+     "nome": "a Coroa",
+     "quer": "impostos em dia e nenhum barão forte demais"
+    },
+    {
+     "nome": "o Culto da Lua Velha",
+     "quer": "o retorno de um deus esquecido"
+    },
+    {
+     "nome": "a Guilda dos Mercadores",
+     "quer": "estradas seguras e portagens baixas"
+    }
+   ],
+   "nomes": {
+    "masc": [],
+    "fem": [],
+    "sobrenome": [],
+    "cidadeA": [],
+    "cidadeB": [],
+    "continente": "Valdória"
+   },
+   "racas": [
+    {
+     "raca": "Humano",
+     "chamado": "Filho do Vale"
+    },
+    {
+     "raca": "Elfo",
+     "chamado": "Lumério"
+    },
+    {
+     "raca": "Anão",
+     "chamado": "Povo da Bigorna"
+    },
+    {
+     "raca": "Halfling",
+     "chamado": "Pé-de-Trevo"
+    },
+    {
+     "raca": "Meio-orc",
+     "chamado": "Brunhado"
+    },
+    {
+     "raca": "Draconato",
+     "chamado": "Escamado"
+    },
+    {
+     "raca": "Tiefling",
+     "chamado": "Filho do Pacto"
+    },
+    {
+     "raca": "Gnomo",
+     "chamado": "Gente do Alambique"
+    },
+    {
+     "raca": "Meio-elfo",
+     "chamado": "Entremeio"
+    },
+    {
+     "raca": "Goliath",
+     "chamado": "Gente do Cume"
+    }
+   ],
+   "equipamento": {},
+   "profissoes": [],
+   "afixos": {
+    "prefixos": {},
+    "sufixos": []
+   },
+   "aLei": "O sangue nobre manda e o dinheiro compra: um plebeu rico vale mais que um cavaleiro pobre, mas nunca diante do rei.",
+   "comoSeFala": "O povo fala por provérbios e juramentos; nome de morto recente não se diz em voz alta à mesa.",
+   "passado": [
+    "A Muralha do Norte foi erguida contra algo que ninguém viu desde então, e a guarnição continua lá.",
+    "A Guerra dos Dois Reis, há trinta anos, deixou viúvas em toda aldeia e um trono que ainda se disputa.",
+    "O Grande Incêndio da capital, há vinte invernos, nunca teve culpado — mas todos têm um suspeito."
+   ],
+   "titulos": [
+    "o Lobo do Vau",
+    "a Viúva de Ferro",
+    "o Segundo Sol",
+    "o Último Paladino",
+    "a Bruxa do Pântano",
+    "o Carrasco Manso",
+    "a Mão Fria",
+    "o Rei Sem Coroa"
+   ]
+  }
+ },
+ "cidadeAtual": "Rio escura",
+ "mapa": {
+  "cidades": [
+   {
+    "nome": "Rio escura",
+    "tipo": "capital",
+    "porte": "capital",
+    "populacao": 76270,
+    "regiao": "Colinas do Vento",
+    "continente": "Valdória",
+    "bioma": "costa",
+    "faccao": null,
+    "relacao": "neutra",
+    "locais": [],
+    "sede": false,
+    "notas": "",
+    "x": 50,
+    "y": 50,
+    "descoberta": true,
+    "pisada": true
+   }
+  ]
+ },
+ "npcs": {},
+ "espinha": {
+  "quests": {
+   "registos": [
+    {
+     "v": 1,
+     "id": "o_pao_que_sai_de_noite",
+     "tipo": 1,
+     "inicio": 1,
+     "ultimoAvanco": 1,
+     "papeis": {
+      "mae": {
+       "nome": "Varek",
+       "cidade": "Rio escura",
+       "local": "O Posto Perdido",
+       "tipo": "pessoa",
+       "id": "Rio escura|gente|Varek"
+      },
+      "crianca": {
+       "nome": "Hilda",
+       "cidade": "Rio escura",
+       "local": "O Posto Perdido",
+       "genero": "mulher",
+       "tipo": "pessoa",
+       "id": "npc|Hilda"
+      },
+      "covil": {
+       "nome": "O Trapiche de Ferro",
+       "cidade": "Rio escura",
+       "chave": "Rio escura|docas",
+       "tipo": "lugar",
+       "id": "Rio escura|docas"
+      },
+      "fera": {
+       "nome": "Quimera o Segundo Sol",
+       "tipo": "pessoa",
+       "id": ""
+      }
+     },
+     "feitas": {},
+     "escolhas": {},
+     "acesas": {
+      "ouvir": 1
+     },
+     "reviravoltas": [],
+     "consequencias": [],
+     "estado": "aberta",
+     "motivo": null,
+     "desfecho": null,
+     "fecho": null,
+     "fechouEm": null
+    }
+   ]
+  }
+ }
+}

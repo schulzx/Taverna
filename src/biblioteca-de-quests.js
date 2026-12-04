@@ -69,7 +69,7 @@ import { TIPOS_DE_LACO } from "./npcs.js";
 import { SITUACOES } from "./mundo-base.js";
 import { ESTRUTURAS } from "./historia.js";
 import { contrair, comEm } from "./lugar.js";
-import { RESOLVER_NOME, genteDaCidade } from "./quem-e-quem.js";
+import { RESOLVER_NOME, genteDaCidade, oMundoDaGente } from "./quem-e-quem.js";
 /* o acervo, do lote 4 em diante: um ficheiro por lote (src/acervo/) */
 import { QUESTS_LOTE_4 } from "./acervo/quests-lote-4.js";
 import { QUESTS_LOTE_5 } from "./acervo/quests-lote-5.js";
@@ -251,6 +251,63 @@ export function aCabecaSemForma(texto, papel) {
   const G = GENERO_DO_PAPEL;
   if (!G.artigos.includes(art) || G.pronomes.includes(sub) || G.isentas[sub]) return "";
   return `${m[1]} ${m[2]}`;
+}
+
+/* O TEXTO CONCORDA COM QUEM OCUPA O PAPEL (03/12, Pacote Q, a 24.ª). O papel
+   «mãe» d'O Pão Que Sai de Noite ficou com Varek, um homem, e o gancho disse
+   «ontem ficou acordada» — a abertura e a conversa repetiram-no. O rótulo já
+   tinha catraca (GENERO_DO_PAPEL); o corpo dos textos não. Duas saídas, a que
+   for certa para cada papel:
+     · o papel que É de um sexo (o título diz «a Ama») declara `sexo` ("f" ou
+       "m", destes `sexos`), e o esqueleto escolhe quem o ocupa pelo sexo
+       (esqueleto.js, `alguem`) — o texto pode marcar o gênero à vontade;
+     · o papel que qualquer um ocupa (o elenco, o companheiro do grupo) fala
+       de quem o ocupa na forma dos dois, «{mae:acordado|acordada}», que
+       encher() escolhe pelo sexo da pessoa (aGenteDoPapel).
+   A catraca (validarQuest, asMarcasSemForma): num texto da ficha, a palavra
+   de um gênero (`m`/`f`: o pronome e os adjetivos que a biblioteca cola a
+   gente) cujo nome mais perto para trás, na mesma frase, é um papel desses
+   sem `sexo` — e sem um nome do mesmo gênero no meio («a coleira… com ela»:
+   `artigos`, o artigo de outro nome a duas ou mais palavras) — não valida.
+   O possessivo colado ao nome («o filho dele») não para a busca: é de quem
+   vem antes. O papel do fio (o vilão, o servo) não entra: é gente ou bicho
+   que vem da espinha, e o sexo dele não se escolhe nem se sabe antes. */
+export const MARCAS_DE_GENERO = Object.freeze({
+  m: Object.freeze(["ele", "dele", "nele", "sozinho", "acordado", "encostado", "descalço", "cansado", "calado", "sentado", "deitado"]),
+  f: Object.freeze(["ela", "dela", "nela", "sozinha", "acordada", "encostada", "descalça", "cansada", "calada", "sentada", "deitada"]),
+  possessivos: Object.freeze(["dele", "dela"]),
+  artigos: Object.freeze({
+    m: Object.freeze(["o", "os", "um", "do", "dos", "no", "nos", "ao", "aos", "pelo", "pelos", "num"]),
+    f: Object.freeze(["a", "as", "uma", "da", "das", "na", "nas", "à", "às", "pela", "pelas", "numa"]),
+  }),
+  papeis: Object.freeze(["elenco", "grupo"]),
+  sexos: Object.freeze({ f: "mulher", m: "homem" }),
+});
+/* as marcas de um gênero coladas a um papel que qualquer um ocupa, num texto:
+   [{ papel, marca }]. `papeis`: a declaração da ficha. */
+export function asMarcasSemForma(texto, papeis) {
+  if (typeof texto !== "string" || !texto.trim()) return [];
+  const decl = obj(papeis) || {};
+  const M = MARCAS_DE_GENERO;
+  const ambos = (k) => { const d = obj(decl[k]); return !!d && M.papeis.includes(d.de) && !M.sexos[d.sexo]; };
+  const out = [];
+  for (const frase0 of texto.split(/(?<=[.!?»;:—])\s+/)) {
+    const toks = frase0.replace(/\{[a-z0-9_]+:[^{}]*\}/g, " § ").split(/\s+/).map((w) => w.replace(/^[«"(]+|[»"),.;:!?—]+$/g, "")).filter(Boolean);
+    toks.forEach((w0, i) => {
+      const w = w0.toLowerCase();
+      const g = M.m.includes(w) ? "m" : M.f.includes(w) ? "f" : "";
+      if (!g) return;
+      let ref = null;
+      for (let j = i - 1; j >= 0; j--) {
+        const m = toks[j].match(/^\{([a-z0-9_]+)\}$/);
+        if (m) { ref = m[1]; break; }
+        const colado = M.possessivos.includes(w) && j === i - 2;
+        if (M.artigos[g].includes(toks[j].toLowerCase()) && j + 1 < i && !colado && !/^[{§]/.test(toks[j + 1])) break;
+      }
+      if (ref && ambos(ref) && !out.some((x) => x.papel === ref && x.marca === w)) out.push({ papel: ref, marca: w });
+    });
+  }
+  return out;
 }
 
 export const ESCALA_DA_FERA = Object.freeze({
@@ -602,7 +659,7 @@ const A_CARTA_QUE_NAO_SE_ABRE = quest({
     carta: { etapa: "carta", opcoes: {
       abrir: {
         texto: "abrir a carta com {quem}",
-        ganha: "Você fica sabendo o que {ferido} escreveu, e {quem} deixa de carregar isto sozinho.",
+        ganha: "Você fica sabendo o que {ferido} escreveu, e {quem} deixa de carregar isto {quem:sozinho|sozinha}.",
         custa: "O que está escrito não se desescreve. E {quem} vai ter de ouvir isso da sua boca.",
       },
       guardar: {
@@ -1764,7 +1821,7 @@ const O_ULTIMO_A_SAIR = quest({
   },
   solucoes: {
     sobrevivente: {
-      achou: [{ texto: "{sobrevivente} está sentado no escuro de {esconderijo} com uma faca de cozinha no colo, e não a larga enquanto falas. Só a larga quando percebe que você não lhe perguntou o nome." }],
+      achou: [{ texto: "{sobrevivente} está {sobrevivente:sentado|sentada} no escuro de {esconderijo} com uma faca de cozinha no colo, e não a larga enquanto você fala. Só a larga quando percebe que você não lhe perguntou o nome." }],
       lamina: [
         { id: "poupou", quando: ["poupou", "papel:limpador"],
           texto: "{limpador} fica no chão e não se volta a erguer, mas respira. Você deixa assim. Quem {limpador} serve vai saber que o serviço ficou por acabar — e por causa de quem.",
@@ -2127,7 +2184,7 @@ const O_SANGUE_DO_OUTRO_LADO = quest({
   },
   solucoes: {
     sangue: {
-      esperanca: [{ texto: "{quem} te ouve calado e, no fim, embrulha a lâmina num pano. Não a deita fora. Mas a embrulha." }],
+      esperanca: [{ texto: "{quem} te ouve {quem:calado|calada} e, no fim, embrulha a lâmina num pano. Não a deita fora. Mas a embrulha." }],
       verdade: [{ texto: "Você diz o que se diz. {quem} acena devagar, como quem confirma uma conta, e não volta a falar até o fim do dia." }],
     },
     segredo: {
@@ -2175,7 +2232,7 @@ const O_SANGUE_DO_OUTRO_LADO = quest({
       texto: "{quem} morreu sem saber quem abriu a porta, nem por quê. {irmao} o soube pela boca de outros, e dizem que nessa noite cortou a fita do pulso." },
     { id: "sangue_contra_sangue",
       quando: ["todos", ["escolheu", "segredo", "contar"], ["nenhum", ["afeicao", "papel:quem", 2]], ["nenhum", ["consultou", "papel:irmao"]]],
-      texto: "{quem} foi de noite perguntar por quê. {irmao} respondeu como aprendeu a responder em dez anos ao serviço daquela mão: antes de ver quem era. Você encontra {quem} de manhã à porta de {casa}, e {irmao} sentado ao lado, com a fita cortada numa mão e, na outra, a lâmina que não consegue largar.",
+      texto: "{quem} foi de noite perguntar por quê. {irmao} respondeu como aprendeu a responder em dez anos ao serviço daquela mão: antes de ver quem era. Você encontra {quem} de manhã à porta de {casa}, e {irmao} {irmao:sentado|sentada} ao lado, com a fita cortada numa mão e, na outra, a lâmina que não consegue largar.",
       efeitos: [{ tipo: "morte", papel: "quem" }] },
   ],
   abandono: { semAvancar: 15, desfecho: "o_sangue_calado" },
@@ -2262,7 +2319,7 @@ const AS_CARTAS_DE_OUTRA_CASA = quest({
   },
   solucoes: {
     bilhete: {
-      levar: [{ texto: "A primeira carta que você leva vem com resposta no mesmo dia, dobrada em quatro e com cheiro de alfazema. {quem} a lê de costas para você, e se ri sozinho de uma coisa que não te conta." }],
+      levar: [{ texto: "A primeira carta que você leva vem com resposta no mesmo dia, dobrada em quatro e com cheiro de alfazema. {quem} a lê de costas para você, e se ri {quem:sozinho|sozinha} de uma coisa que não te conta." }],
       recusar: [{ texto: "{quem} te ouve sem discutir e guarda as cartas dentro da camisa. Nessa noite sai do acampamento sem dizer para onde, e volta de madrugada com as botas molhadas." }],
       contar: [{ texto: "{prometido} te ouve até o fim com as mãos atrás das costas, agradece com uma mesura pequena, e manda servir vinho a você. É o vinho mais amargo que você já bebeu." }],
     },
@@ -2408,6 +2465,8 @@ export function validarQuest(ficha) {
        demonstração, a mesa que pede palavra) — o campo passa a ser de todo o fio */
     if (p.aceita !== undefined && !(p.de === "fio" && Array.isArray(p.aceita) && p.aceita.length && p.aceita.every((x) => NATUREZAS_DO_FIO[x]))) err(`o «aceita» de «${nome}» é de um papel do fio, e das NATUREZAS_DO_FIO`);
     if (p.idade !== undefined && !(p.de === "elenco" && IDADES_DO_PAPEL[p.idade])) err(`a «idade» de «${nome}» é de um papel do elenco, e das IDADES_DO_PAPEL`);
+    /* Pacote Q: o papel que é de um sexo escolhe quem o ocupa por ele (esqueleto.js) — só no elenco, que se escolhe */
+    if (p.sexo !== undefined && !(p.de === "elenco" && MARCAS_DE_GENERO.sexos[p.sexo])) err(`o «sexo» de «${nome}» é de um papel do elenco, e de MARCAS_DE_GENERO.sexos`);
     /* pacote N (GENERO_DO_PAPEL): a cabeça do rótulo e da alcunha de uma pessoa concorda com quem a ocupa */
     if (d.tipo === "pessoa") for (const c of ["rotulo", "alcunha"]) {
       const sem = aCabecaSemForma(p[c], nome);
@@ -2636,6 +2695,8 @@ export function validarQuest(ficha) {
       if (!decl[k]) err(`${onde}: o texto cita «{${m[1]}}», que não é papel`);
       else if (g && decl[k].tipo !== "pessoa") err(`${onde}: o género de «${k}» só se marca em gente`);
     }
+    /* Pacote Q (MARCAS_DE_GENERO): o corpo do texto concorda com quem ocupa o papel */
+    for (const x of asMarcasSemForma(s, papeis)) err(`${onde}: «${x.marca}» marca o gênero de {${x.papel}}, que qualquer um ocupa — a forma dos dois ({${x.papel}:…|…}) ou o «sexo» do papel (MARCAS_DE_GENERO)`);
   }
   /* TE2: as premissas, do vocabulário fechado, e de gente declarada (o
      esqueleto só passa pessoas de uma quest para a seguinte) */
@@ -2888,10 +2949,12 @@ export function aGenteDoPapel(papel, estado, mundo) {
     let g0 = dito([p.genero, p.genero_pessoa, npc && npc.genero, npc && npc.genero_pessoa, membro && membro.genero, membro && membro.genero_pessoa]);
     let raca = dito([p.raca, npc && npc.raca, membro && membro.raca]);
     const cidade = typeof p.cidade === "string" ? p.cidade.trim() : "";
-    const semente = typeof W.semente === "string" ? W.semente : "";
-    if ((!g0 || !raca) && cidade && semente) {
+    /* 03/12 (Pacote Q, a 24.ª): a semente do mundo é DERIVADA (o save não a guarda) — a fonte é uma só,
+       quem-e-quem.js#oMundoDaGente, com o léxico e o molde do mesmo jeito */
+    if ((!g0 || !raca) && cidade) {
+      const MG = oMundoDaGente(E, W);
       const cid = arr(obj(E.mapa) && E.mapa.cidades).find((x) => obj(x) && x.nome === cidade) || arr(obj(W.mapa) && W.mapa.cidades).find((x) => obj(x) && x.nome === cidade);
-      const gente = cid ? arr(genteDaCidade(semente, cid, { genero: W.genero || (obj(E.mundo) || {}).genero, molde: W.molde || null, lex: W.lex || null })) : [];
+      const gente = cid ? arr(genteDaCidade(MG.semente, cid, MG)) : [];
       const mesmos = gente.filter((x) => obj(x) && palavrasDoNomeQ(x.nome) === ps);
       const casa = semAcento(p.local);
       const b = (mesmos.length > 1 && casa ? mesmos.find((x) => semAcento(x.local) === casa) : null) || mesmos[0] || null;

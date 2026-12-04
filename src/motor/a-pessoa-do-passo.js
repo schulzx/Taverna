@@ -119,13 +119,11 @@ import { segredosReveladosNoTurno } from "../saga.js";
 import { garantirAbertura } from "../abertura.js";
 import { oQueExisteAqui } from "../mundo-base.js";
 import { fichaDaPessoa } from "../gente-por-dentro.js";
-import { MOLDE_PADRAO, moldePorId } from "../moldes.js";
-import { cenarioAtivo } from "../cenario.js";
 import { comEm } from "../lugar.js";
 import { oficioNoGenero } from "../nomes.js";
 import { osPassosDasQuests } from "../a-quest-manda.js";
 import { MISSAO_DA_QUEST } from "../biblioteca-de-quests.js";
-import { idsDaGente } from "../quem-e-quem.js";
+import { idsDaGente, oMundoDaGente } from "../quem-e-quem.js";
 import { osQueAcompanham } from "../o-acompanhante.js";
 
 const ehObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
@@ -255,13 +253,8 @@ export function aHoraDita(minuto) {
 
 /* o mundo da campanha: a mesma semente da pauta (`sementeMundo`) */
 function oMundo(e) {
-  const r = ehObj(e.render) ? e.render : {};
-  const mundo = ehObj(e.mundo) ? e.mundo : ehObj(r.mundo) ? r.mundo : {};
-  const nome = limpo(e.nomeCampanha) || limpo(r.nomeCampanha) || "aventura";
-  let genero = limpo(mundo.genero), molde = null, padrao = "";
-  try { padrao = cenarioAtivo().generos.padrao; } catch { padrao = ""; }
-  try { molde = moldePorId(mundo.molde || MOLDE_PADRAO); } catch { molde = null; }
-  return { semente: `${nome}|${genero}`, genero: genero || padrao, molde, lex: mundo.lexico || null };
+  /* 03/12 (Pacote Q): a conta é a da fonte única (quem-e-quem.js#oMundoDaGente) */
+  return oMundoDaGente(e);
 }
 
 /* onde o herói está, para `estaEm` (missoes.js) */

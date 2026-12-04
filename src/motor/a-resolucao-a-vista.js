@@ -45,6 +45,8 @@ import { O_OUVIDO } from "../o-ouvido.js";
 import { menteDaCriatura } from "../adversario.js";
 import { periciaPorId } from "../pericias.js";
 import { lancamento, comOVeredito } from "./a-bandeja.js";
+import { chefePorNome } from "../mundo-base.js";
+import { sexoDoNome } from "../nomes.js";
 
 export const A_RESOLUCAO_A_VISTA = Object.freeze({
   /* as famílias do ouvido que não agem sobre ninguém: o olhar, a espera, a pergunta ao Mestre */
@@ -175,8 +177,15 @@ export function oLancamentoDaResolucao(teste) {
      quemEstaAFrente(estado, { npcs, conhece, presentes }) → { quem, outros } | null
      oFatoDoConfronto(estado, contexto) → o de oFatoDoEncontro, com a pessoa
    Fora do confronto (o encontro da estrada) é o fato de sempre, byte a byte. */
+/* 03/12 (Pacote Q, a 24.ª, T10): «ACABOU DE Quimera o Segundo Sol, em cena» — o papel era a fera (um bicho, servo
+   do vilão), e a prosa fez dela um homem que recebe um embrulho e tem um navio. O fato diz agora O QUE a coisa é:
+   bicho (`bicho`, e a espécie quando o nome não a traz: chefesDoMundo#especie, pelo mundo que quem chama passa)
+   ou gente (mulher ou homem — o registo, a figura da gente da quest que quem chama passa em `figura`, ou o
+   primeiro nome do chefe que é gente —, o povo, o ofício, o título). Em forma curta, dentro do fato que já existe.
+     contexto: { npcs, conhece, presentes, mundo?, figura? } */
 export const O_FATO_DO_CONFRONTO = Object.freeze({
   generos: Object.freeze({ f: "uma mulher", m: "um homem" }),
+  bicho: "um bicho",
   figura: "{rotulo} ({figura})",
   naoE: "dar a fala, o gesto ou o lugar de quem está à frente a {outros}: quem está à frente é {quem}, e não é nenhum deles",
   junta: ", ",
@@ -185,6 +194,11 @@ export const O_FATO_DO_CONFRONTO = Object.freeze({
 });
 const generoDe = (g) => { const s = sem(g); return /^(f|mulher|femin|ela)/.test(s) ? "f" : /^(m|homem|mascul|ele)/.test(s) ? "m" : ""; };
 export function quemEstaAFrente(estado, contexto) {
+  const a = aFrente(estado, contexto);
+  return a ? { quem: a.quem, outros: a.outros } : null;
+}
+/* a conta inteira: também a figura sozinha e o nome, para o fato da luta (o nome da mesa) */
+function aFrente(estado, contexto) {
   try {
     const e = obj(estado);
     const q = e && obj(e.quest);
@@ -197,22 +211,46 @@ export function quemEstaAFrente(estado, contexto) {
     const npc = nome ? (obj(npcs[nome]) || Object.values(npcs).find((n) => obj(n) && sem(n.nome) === sem(nome)) || null) : null;
     const O = O_FATO_DO_CONFRONTO;
     const titulo = nome.includes(",") ? limpo(nome.slice(nome.indexOf(",") + 1)) : "";
-    const g = generoDe(npc && npc.genero);
-    const partes = [g ? O.generos[g] : "", limpo(npc && npc.raca), limpo(npc && npc.oficio), titulo].filter(Boolean);
+    /* bicho ou gente: a ficha do chefe pelo nome (o servo do vilão), com o mundo que quem chama passa */
+    const W = obj(k.mundo);
+    let ficha = null;
+    try { ficha = W && nome ? chefePorNome(W.semente, W.mapa, W.genero, nome, W.lex) : null; } catch { ficha = null; }
+    const bicho = !!ficha && !limpo(ficha.nome).includes(",");
+    const deFora = limpo(k.figura).split(/,\s*/).filter(Boolean);
+    const gFora = generoDe(deFora[0]);
+    const g = generoDe(npc && npc.genero) || gFora || (ficha && !bicho ? generoDe(sexoDoNome(ficha.nomeCurto)) : "");
+    const raca = limpo(npc && npc.raca) || (gFora ? limpo(deFora[1]) : limpo(deFora[0]));
+    const especie = bicho ? limpo(ficha.especie) : "";
+    const partes = bicho
+      ? [O.bicho, especie && !sem(nome).includes(sem(especie)) ? especie.toLowerCase() : ""].filter(Boolean)
+      : [g ? O.generos[g] : "", raca, limpo(npc && npc.oficio), titulo].filter(Boolean);
     const figura = [...new Set(partes)].join(O.junta);
     const conhece = k.conhece === true && !!nome;
-    const quem = conhece ? (figura && !titulo ? `${nome} (${figura})` : nome) : figura && rotulo && sem(rotulo) !== sem(nome) ? O.figura.replace("{rotulo}", rotulo).replace("{figura}", figura) : rotulo || nome;
+    /* 04/12 (Pacote Q, a 24.ª, T10): o rótulo que É o nome (a fera do vilão chega com a criatura = o nome dela)
+       também leva a figura — senão o bicho saía só «Quimera o Segundo Sol», e a prosa fez dele um homem */
+    const rot = rotulo || nome;
+    const quem = conhece ? (figura && !titulo ? `${nome} (${figura})` : nome) : figura && rot && (sem(rot) !== sem(nome) || !titulo) ? O.figura.replace("{rotulo}", rot).replace("{figura}", figura) : rot;
     const fora = new Set([sem(nome), sem(rotulo)].filter(Boolean));
     const outros = [...new Set(arr(k.presentes).map((x) => limpo(obj(x) ? x.nome : x)).filter((x) => x && !fora.has(sem(x))))].slice(0, O.outros);
-    return { quem, outros };
+    return { quem, outros, figura: titulo ? "" : figura, nome };
   } catch { return null; }
 }
 export function oFatoDoConfronto(estado, contexto) {
   const base = oFatoDoEncontro(estado);
   try {
-    const p = quemEstaAFrente(estado, contexto);
+    const p = aFrente(estado, contexto);
     if (!p || !p.quem) return base;
-    const f = oFatoDoEncontro({ ...estado, criatura: p.quem });
+    /* 04/12 (Pacote Q, a 24.ª, T10): com a luta aberta o fato diz o nome da MESA (os inimigos), e não a
+       criatura — a figura ia embora com ela, e «Quimera o Segundo Sol» saiu sem dizer que é um bicho. O
+       inimigo que é quem está à frente leva a figura junto do nome */
+    const comFigura = (x) => {
+      const n = limpo(obj(x) ? x.nome : x);
+      if (!p.figura || !n || sem(n) !== sem(p.nome)) return x;
+      const nn = n + " (" + p.figura + ")";
+      return obj(x) ? { ...x, nome: nn } : nn;
+    };
+    const inimigos = Array.isArray(estado.inimigos) ? { inimigos: estado.inimigos.map(comFigura) } : {};
+    const f = oFatoDoEncontro({ ...estado, criatura: p.quem, ...inimigos });
     const O = O_FATO_DO_CONFRONTO;
     const lista = p.outros.length > 1 ? p.outros.slice(0, -1).join(O.junta) + O.ultimo + p.outros[p.outros.length - 1] : p.outros[0] || "";
     const naoE = lista ? [O.naoE.replace("{outros}", lista).replace("{quem}", p.quem)] : [];

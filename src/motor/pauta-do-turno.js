@@ -44,6 +44,7 @@
    pauta byte a byte, os refs do fim e a ordem das portas, em
    teste-motor-pauta-do-turno.mjs.
    ============================================================ */
+import { aSementeDoMundo } from "../quem-e-quem.js";
 import { fioParaAPrincipal, garantirAbertura, proximoPasso, sinosForaDeHora, vetosDaAbertura } from "../abertura.js";
 import { secundariasAbertas, PORTAO_DAS_SECUNDARIAS } from "../portao-das-secundarias.js";
 import { envelopeDaVirada, intencaoDaVez, linhaDaLuta, menteDaCriatura } from "../adversario.js";
@@ -404,7 +405,8 @@ export function aPautaDoTurno(estado, entrada, portas) {
      — o Mestre vendia em "marcos" num mundo de moedas. 20/10: UM nome só por campanha (`nomeDaMoeda`),
      o mesmo da linha ECONOMIA do pedido; o léxico que chega tarde não o troca, e sem léxico é "moedas". */
   const moedaDoMundo = () => { try { return nomeDaMoeda((mundoAtual() || {}).lexico); } catch (e) { calou("a moeda do mundo", e); return ""; } };
-  const sementeMundo = () => `${$ref.nomeCampanha || $render.nomeCampanha || "aventura"}|${(mundoAtual() && mundoAtual().genero) || ""}`;
+  /* 03/12 (Pacote Q): a semente do mundo sai da fonte única (quem-e-quem.js#aSementeDoMundo) */
+  const sementeMundo = () => aSementeDoMundo({ nomeCampanha: $ref.nomeCampanha || $render.nomeCampanha, mundo: mundoAtual() });
   /* MM8c-2: o contexto e os nomes do elenco desta campanha — a gente que
      PESA na narração (resumoCenaPrompt, resumoNPCsParaPrompt, o cânone),
      não a lista para povoar (essa é `elencoParaPovoar`, mais abaixo). */

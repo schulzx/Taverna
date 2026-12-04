@@ -51,7 +51,12 @@ sec("1. A RÉGUA CONTRA O LOAD DO APP");
   t("os números da tabela são os do load (48 horas, uma hora depois do amanhecer, o dia do legado)", ABRIR_O_SAVE.horasAcordadoMax === 48 && ABRIR_O_SAVE.minutoDepoisDoAmanhecer === 60 && ABRIR_O_SAVE.diaDoLegado === 999999 && ABRIR_O_SAVE.estruturaPadrao === "jornada");
   t("os oito de NULO_QUE_O_LOAD_REFAZ são campos da peça", Object.keys(NULO_QUE_O_LOAD_REFAZ).every((c) => ABRIR_O_SAVE.campos.includes(c)) && Object.keys(NULO_QUE_O_LOAD_REFAZ).length === 8);
   /* a semente do mundo é a do topo do load (semearACasa) e a da MM14 */
-  t("a semente do save é a do semearACasa do load", corpo.includes("semearACasa(`${nomeDaCampanha(sv) || \"aventura\"}|${(sv.mundo && sv.mundo.genero) || \"\"}`)") && aSementeDoSave({ personagem: { nome: "Rufo" }, mundo: { genero: "Steampunk" } }) === "A saga de Rufo|Steampunk");
+  /* 04/12 (Pacote Q): a asserção mudou de lugar, e o motivo é este — a conta da semente do mundo vivia
+     copiada em oito lugares, e a 24.ª sessão mostrou que uma cópia que falta (a gente da quest lia só
+     mundo.semente) tira outra gente da cidade. O load chama agora a fonte única
+     (quem-e-quem.js#aSementeDoMundo) com o nome que o save deriva; a intenção — o load e a peça dão a
+     mesma semente — fica provada pela chamada e pelo valor. */
+  t("a semente do save é a do semearACasa do load", corpo.includes("semearACasa(aSementeDoMundo({ nomeCampanha: nomeDaCampanha(sv), mundo: sv.mundo }))") && aSementeDoSave({ personagem: { nome: "Rufo" }, mundo: { genero: "Steampunk" } }) === "A saga de Rufo|Steampunk" && aSementeDoSave({ nomeCampanha: "Vau", mundo: { genero: "Faroeste" } }) === "Vau|Faroeste");
 }
 
 sec("2. CAMPO A CAMPO");

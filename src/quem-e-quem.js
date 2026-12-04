@@ -47,6 +47,8 @@
 import { HOMONIMO, ESTADO_SEM_VOLTA, familiasDoOficio } from "./npcs.js";
 import { idDaGente, locaisDaCidade, genteDoLocal } from "./mundo-base.js";
 import { elencoDaCena } from "./cena.js";
+import { moldePorId, MOLDE_PADRAO } from "./moldes.js";
+import { cenarioAtivo } from "./cenario.js";
 
 /* ---------------- A TABELA ----------------
    `id`, `nome`: o tamanho do que se guarda (o livro usa os mesmos).
@@ -362,6 +364,78 @@ export function genteDaCidade(semente, cidade, opcoes) {
   return locaisDaCidade(semente, cidade, genero, molde, lex).flatMap((l) => genteDoLocal(semente, l, genero, molde, lex));
 }
 
+/* ---------------- A SEMENTE DO MUNDO, UMA FONTE SÓ (03/12, Pacote Q, a 24.ª) ----------------
+   O save não guarda semente nenhuma no mundo: a do mundo é DERIVADA — o nome
+   da campanha e o gênero (`A lenda de Gareth|Fantasia medieval`), a conta do
+   App (`sementeMundo`). Cada leitor tinha a sua cópia dessa conta (quem é
+   quem, as condições da quest, a pessoa do passo, o figurante, o servidor, o
+   motor) e um não a tinha: a gente da quest (biblioteca-de-quests.js#
+   aGenteDoPapel) lia só `mundo.semente`, e com o mundo do save a figura
+   («homem, elfo») saía vazia. A suíte e a bancada tinham a semente no estado,
+   e passavam. Agora a conta é uma, e todos a leem:
+     aSementeDoMundo(estado, mundo) → "nome|gênero"
+     oMundoDaGente(estado, mundo) → { semente, genero, molde, lex }
+   `estado`: a forma do save (`nomeCampanha`, `mundo`) ou a do turno (`render`
+   com os mesmos campos). `mundo`: o que quem chama já tem — o de
+   `mundoDaBase` (com `semente`, `genero`, `molde`, `lex`) ou o próprio
+   mundo do save (`genero`, `molde`, `lexico`); a semente dita manda sobre a
+   derivada. O gênero da semente é o CRU do mundo (o App não lhe põe o
+   padrão), o da geração tem o padrão do cenário. */
+export const SEMENTE_DO_MUNDO = Object.freeze({ semNome: "aventura", juntar: "|" });
+
+/* ---------------- O MESMO NOME DUAS VEZES NA LISTA (03/12, Pacote Q, a 24.ª) ----------------
+   Rio escura tem dois «Varek» (um recruta, um peregrino), e um veto saiu «Varek, Varek». A gente que a
+   semente gera não muda (os mundos salvos dependem dela); a LISTA que vai ao Narrador ou à tela não
+   repete o nome: quem tem o mesmo nome e um ofício que o separa sai «Varek, o recruta»; sem nada que os
+   separe, o nome vai uma vez só.
+     nomesSemRepetir([{ nome, oficio?, genero? } | "nome"]) → ["nome", "Nome, o ofício", …] */
+export const NOMES_SEM_REPETIR = Object.freeze({ distinto: "{nome}, {artigo} {oficio}", artigos: Object.freeze({ f: "a", m: "o" }) });
+export function nomesSemRepetir(lista) {
+  const L = arr(lista).map((x) => (obj(x) ? x : { nome: x })).filter((x) => typeof x.nome === "string" && x.nome.trim());
+  const chave = (s) => palavrasDoNome(s).join(" ");
+  const conta = new Map();
+  for (const x of L) conta.set(chave(x.nome), (conta.get(chave(x.nome)) || 0) + 1);
+  const out = [];
+  for (const x of L) {
+    const nome = x.nome.trim();
+    const of = typeof x.oficio === "string" ? x.oficio.trim().split(/\s+/).slice(0, 2).join(" ") : "";
+    const g = /^(f|mulher|fem)/i.test(String(x.genero || "")) ? "f" : "m";
+    const dito = conta.get(chave(nome)) > 1 && of ? NOMES_SEM_REPETIR.distinto.replace("{nome}", nome).replace("{artigo}", NOMES_SEM_REPETIR.artigos[g]).replace("{oficio}", of) : nome;
+    if (!out.includes(dito)) out.push(dito);
+  }
+  return out;
+}
+const doMundo = (E) => {
+  const e = obj(E) || {};
+  const r = obj(e.render) || {};
+  /* o nome CRU, como o App sempre o pôs na semente — o valor verdadeiro, como veio (aparar ou exigir texto
+     mudaria o mundo de quem tem espaço no nome, ou de um save torto: o dourado do depois prova-o byte a byte) */
+  return { nome: e.nomeCampanha || r.nomeCampanha || "", mundo: obj(e.mundo) || obj(r.mundo) || null };
+};
+export function aSementeDoMundo(estado, mundo) {
+  const m = obj(mundo) || {};
+  if (typeof m.semente === "string" && m.semente) return m.semente;
+  const d = doMundo(estado);
+  const w = d.mundo || m;
+  /* o gênero como o App o punha: o valor verdadeiro, qualquer que seja (`${g || ""}`) */
+  return `${d.nome || SEMENTE_DO_MUNDO.semNome}${SEMENTE_DO_MUNDO.juntar}${w.genero || ""}`;
+}
+export function oMundoDaGente(estado, mundo) {
+  const m = obj(mundo) || {};
+  const w = doMundo(estado).mundo || {};
+  let padrao = "";
+  try { padrao = cenarioAtivo().generos.padrao; } catch { padrao = ""; }
+  const moldeDito = m.molde || w.molde || MOLDE_PADRAO;
+  let molde = null;
+  try { molde = moldePorId(obj(moldeDito) && moldeDito.id ? moldeDito.id : moldeDito); } catch { molde = null; }
+  return {
+    semente: aSementeDoMundo(estado, mundo),
+    genero: (typeof m.genero === "string" && m.genero) || (typeof w.genero === "string" && w.genero) || padrao,
+    molde,
+    lex: obj(m.lex) || obj(m.lexico) || obj(w.lexico) || null,
+  };
+}
+
 /* oCatalogo(estado, { mundo, gente, nucleo }) → o catálogo (o de
    catalogoDoElenco) com a presença dentro (`presenca`)
    `estado`: a forma do save (estado.js). `gente`: a gente da base, se quem
@@ -369,11 +443,6 @@ export function genteDaCidade(semente, cidade, opcoes) {
    da campanha: o nome e o gênero), a da cidade onde o herói está. `nucleo`:
    o núcleo da campanha, se quem chama o tem (o estado não o leva). */
 const RX_PESSOA_DO_CANONE = /pessoa/i;
-function sementeDoEstado(E, m) {
-  if (m && typeof m.semente === "string" && m.semente) return m.semente;
-  const mundo = obj(E.mundo) || {};
-  return `${(typeof E.nomeCampanha === "string" && E.nomeCampanha) || "aventura"}|${mundo.genero || ""}`;
-}
 export function oCatalogo(estado, opcoes) {
   const E = obj(estado) || {};
   const o = obj(opcoes) || {};
@@ -381,11 +450,11 @@ export function oCatalogo(estado, opcoes) {
   const cidade = typeof E.cidadeAtual === "string" ? E.cidadeAtual : "";
   let gente = Array.isArray(o.gente) ? o.gente : null;
   if (!gente) {
-    const m = obj(o.mundo) || {};
-    const mundo = obj(E.mundo) || {};
     const cid = arr(obj(E.mapa) && E.mapa.cidades).find((x) => obj(x) && x.nome === cidade);
     try {
-      gente = cid ? genteDaCidade(sementeDoEstado(E, m), cid, { genero: m.genero || mundo.genero, molde: m.molde || mundo.molde, lex: m.lex || m.lexico || mundo.lexico }) : [];
+      /* 03/12 (Pacote Q): a semente e o mundo da gente saem da fonte única (oMundoDaGente) */
+      const W = oMundoDaGente(E, o.mundo);
+      gente = cid ? genteDaCidade(W.semente, cid, W) : [];
     } catch { gente = []; }
   }
   const canone = Object.entries(obj(E.canone) || {})

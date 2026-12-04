@@ -269,7 +269,7 @@ const A_NONA_NOITE = quest({
       romper: {
         texto: "dizer que não, do alto da porta, e sair na mesma",
         ganha: "Você fica sem dívida nenhuma, e com o campo todo pela frente.",
-        custa: "{vilao} responde antes de a porta se fechar, contra a madeira, com o corpo inteiro. A porta aguenta. {oferenda}, que estava encostada a ela do lado de dentro, não.",
+        custa: "{vilao} responde antes de a porta se fechar, contra a madeira, com o corpo inteiro. A porta aguenta. {oferenda}, que estava {oferenda:encostado|encostada} à porta do lado de dentro, não.",
         efeitos: [{ tipo: "situacao", papel: "oferenda", situacao: "ferida" }, { tipo: "rompe_laco", papel: "vilao" }],
       },
     } },
@@ -373,7 +373,7 @@ const A_NONA_NOITE = quest({
     texto: "Ninguém foi. Ao amanhecer do décimo dia, a vila abriu a porta pequena como tinha decidido, e o cerco acabou. A vila diz que funcionou. Ninguém fala de quem saiu.",
     efeitos: [{ tipo: "relogio_do_fio", n: 2 }] },
   fecho: {
-    texto: "As portas de {muralha} se abrem, e pela primeira vez em nove dias há fumaça de lareiras e não de vigias. {oferenda} é a primeira a sair, e fica muito tempo no meio do campo, sozinha, olhando para a serra.",
+    texto: "As portas de {muralha} se abrem, e pela primeira vez em nove dias há fumaça de lareiras e não de vigias. {oferenda} é {oferenda:o primeiro|a primeira} a sair, e fica muito tempo no meio do campo, {oferenda:sozinho|sozinha}, olhando para a serra.",
     efeitos: [{ tipo: "afeicao", papel: "oferenda", n: 1 }, { tipo: "favor", papel: "muralha" }],
   },
 });
@@ -918,7 +918,8 @@ const O_QUE_A_AMA_ESQUECEU = quest({
   quando: ["meio"],
   afim: ["misterio", "reinado"],
   papeis: {
-    ama: { de: "elenco", exige: ["vivo"], rotulo: "quem já não se lembra de nada" },
+    /* 03/12 (Pacote Q, MARCAS_DE_GENERO): o título diz «a Ama», e os textos dizem dela — o papel é de uma mulher, e o esqueleto escolhe por isso */
+    ama: { de: "elenco", sexo: "f", exige: ["vivo"], rotulo: "quem já não se lembra de nada" },
     asilo: { de: "lugar", e: "um lugar da cidade do ato", tipos: ["templo", "casa de banhos", "taverna"] },
     neta: { de: "elenco", proximo: "ama", rotulo: "quem cuida de {ama}" },
     servo: { de: "fio", papel: "tenente", aceita: ["gente"], alcunha: "quem leva o chá a {ama} todas as noites", rotulo: "quem leva o chá a {ama} todas as noites" },
@@ -1154,7 +1155,7 @@ const O_QUE_O_TIO_DEIXOU = quest({
     testamento: { de: "item", nome: "o testamento selado", nasce: "quem" },
   },
   mao: null,
-  ponte: "a dívida que tirou {herdade} à família de {caseira} foi escrita por quem escreve hoje para a mão que manda nele, numa cidade por onde um passo dele vai passar",
+  ponte: "a dívida que tirou {herdade} à família de {caseira} foi escrita por quem hoje escreve para o vilão, numa cidade por onde um passo dele vai passar",
   temperatura: "chama",
   pressupoe: [["convivencia", "papel:quem", 3], ["afeicao", "papel:quem", 1]],
   gancho: "Um correio alcançou vocês na estrada, com um selo de notário, e {quem} o leu duas vezes e riu — riu como você nunca tinha visto rir. Morreu um tio de {quem}, e deixou tudo: {herdade}, as terras em volta, e o nome da casa. {quem}, que nunca teve onde cair morto, passou a noite fazendo contas no chão com um pau. De manhã já não ria. Tinha lido a segunda folha.",
@@ -1284,7 +1285,7 @@ const O_JURAMENTO_A_CABECEIRA = quest({
     casa: { de: "lugar", vizinho: "alvo", tipos: ["templo", "forja", "mercado", "taverna"] },
   },
   mao: null,
-  ponte: "quem comprava o que o pai de {quem} vendia ainda compra, e hoje para a mão que manda nele, numa cidade por onde um passo dele vai passar",
+  ponte: "quem comprava o que o pai de {quem} vendia ainda compra, e hoje para o vilão, numa cidade por onde um passo dele vai passar",
   temperatura: "fogueira",
   pressupoe: [["convivencia", "papel:quem", 3], ["afeicao", "papel:quem", 1]],
   gancho: "{quem} tem uma frase que diz antes de dormir, baixinho, todas as noites, como outros rezam. Você achava que era uma oração. Ontem você a ouviu inteira, porque o vento estava do seu lado: é um nome, e uma promessa, e a promessa é de sangue. Esta manhã, numa encruzilhada, {quem} parou olhando para a placa de uma cidade e disse, sem se virar: «Está lá.»",
@@ -1341,13 +1342,13 @@ const O_JURAMENTO_A_CABECEIRA = quest({
     },
     noite: {
       deixar: [{ texto: "Você fica à porta, de costas para a casa, ouvindo a noite. Você ouve uma porta, passos, uma voz velha que diz um nome — o de {quem} — como quem já esperava ouvi-lo um dia." }],
-      perguntar: [{ texto: "Entram os dois. {alvo} está sentado ao fogo, e vira a cara para o barulho sem ver nada. {quem} tem a lâmina na mão, e a mão treme, e pergunta. A pergunta sai pequena, de criança." }],
+      perguntar: [{ texto: "Entram os dois. {alvo} está {alvo:sentado|sentada} ao fogo, e vira a cara para o barulho sem ver nada. {quem} tem a lâmina na mão, e a mão treme, e pergunta. A pergunta sai pequena, de criança." }],
       avisar: [{ texto: "Você bate à porta de {alvo} ao fim da tarde, sozinho, e diz o que você tem a dizer em poucas palavras. {alvo} ouve, acena, e te agradece — não pela vida, diz, mas por {neta}." }],
     },
   },
   reviravoltas: [
     { id: "a_frase",
-      texto: "{quem} conta. Tinha doze anos, e a mãe morria numa cama de palha, e antes de morrer lhe agarrou o pulso com uma força que já não tinha e o fez jurar: o nome de quem lhe matou o pai, e que esse nome não morria de velho. {quem} jurou. Diz a frase todas as noites desde então, para não se esquecer — ou para não se esquecer de que jurou.",
+      texto: "{quem} conta. Tinha doze anos, e a mãe morria numa cama de palha, e antes de morrer lhe agarrou o pulso com uma força que já não tinha e {quem:o|a} fez jurar: o nome de quem lhe matou o pai, e que esse nome não morria de velho. {quem} jurou. Diz a frase todas as noites desde então, para não se esquecer — ou para não se esquecer de que jurou.",
       gatilho: ["todos", ["etapa", "sinal"], ["conversou", "papel:quem", 3], ["nenhum", ["etapa", "noite"]]],
       efeitos: [{ tipo: "quem_e", papel: "quem", linha: "jurou à cabeceira da mãe matar quem lhe matou o pai" }] },
     { id: "o_que_o_pai_vendia",

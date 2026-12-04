@@ -92,7 +92,7 @@
    entra por argumento e nunca é mutado; o `null` e o lixo dão `null`.
    ============================================================ */
 import { dadoDo } from "./semente.js";
-import { BIBLIOTECA_DE_QUESTS, validarQuest, PAPEIS_DA_QUEST, QUANDO_DA_QUEST, MAOS_DO_VILAO, LIMITES_DA_QUEST, NATUREZAS_DO_FIO, TEMPERATURAS, PRESSUPOSTOS, IDADES_DO_PAPEL, ESCALA_DA_FERA } from "./biblioteca-de-quests.js";
+import { BIBLIOTECA_DE_QUESTS, validarQuest, PAPEIS_DA_QUEST, QUANDO_DA_QUEST, MAOS_DO_VILAO, LIMITES_DA_QUEST, NATUREZAS_DO_FIO, TEMPERATURAS, PRESSUPOSTOS, IDADES_DO_PAPEL, ESCALA_DA_FERA, MARCAS_DE_GENERO } from "./biblioteca-de-quests.js";
 import { nomePessoa, sexoDoNome } from "./nomes.js";
 import { nascerOVilao, garantirRegistroDoVilao, PLANOS_DO_ARQUETIPO, PLANO_DE_RECUO, FRAQUEZAS } from "./plano-do-vilao.js";
 import { FASES } from "./vilao.js";
@@ -381,7 +381,9 @@ function mundoDe(o, espinha, mapa) {
   };
   const genteDe = (c) => {
     const k = norm(c.nome);
-    if (!gente.has(k)) gente.set(k, locaisDe(c).flatMap((l) => genteDoSitio(l).map((p) => ({ nome: p.nome, cidade: c.nome, local: l.nome }))));
+    /* 03/12 (Pacote Q): o sexo da gente da base (`genero_pessoa`) vai junto, para o papel que é de um sexo
+       (MARCAS_DE_GENERO.sexos) — e não entra no registo da quest (só `genero` entra, o da criança criada) */
+    if (!gente.has(k)) gente.set(k, locaisDe(c).flatMap((l) => genteDoSitio(l).map((p) => ({ nome: p.nome, cidade: c.nome, local: l.nome, sexo: sexoDaBase(p) }))));
     return gente.get(k);
   };
   /* a cidade de cada ato: a mais repetida nos marcos dele (o perto → longe
@@ -427,12 +429,14 @@ function mundoDe(o, espinha, mapa) {
    «a mesma pessoa» por terem o mesmo nome) e que o esqueleto ainda não deu.
    A sorte é a da semente pelo papel — nenhum sorteio que já existia muda.
    `casa`: a de quem o papel diz estar perto; sem ela, a casa sai de casaDe. */
-function aCriancaDoPapel(S, cidade, chaveDoPapel, ocupada, casa) {
+function aCriancaDoPapel(S, cidade, chaveDoPapel, ocupada, casa, sexoQuer) {
   if (!cidade) return null;
   const r = dadoDo(S.W.semente, "crianca", chaveDoPapel);
   const daCidade = new Set(S.W.genteDe(cidade).map((g) => primeiroNome(g.nome)));
   for (let k = 0; k < ESQUELETO.tentativasDaCrianca; k++) {
     const sexo = r() < 0.5 ? "masc" : "fem";
+    /* Pacote Q: o papel que é de um sexo (MARCAS_DE_GENERO.sexos) só aceita a criança desse sexo */
+    if (sexoQuer && (sexo === "fem" ? "f" : "m") !== sexoQuer) continue;
     const nome = String(nomePessoa(S.generoDoMundo || undefined, sexo, r, S.lexDoMundo || null) || "").split(/\s+/)[0];
     if (!nome || daCidade.has(primeiroNome(nome)) || ocupada(nome)) continue;
     const s = sexoDoNome(nome);
@@ -441,6 +445,13 @@ function aCriancaDoPapel(S, cidade, chaveDoPapel, ocupada, casa) {
   }
   return null;
 }
+
+/* 03/12 (Pacote Q): o sexo da gente da base ("f" | "m" | "") e o do papel que é de um sexo (MARCAS_DE_GENERO.sexos) */
+function sexoDaBase(p) {
+  const g = norm(obj(p) ? p.genero_pessoa || p.genero : "");
+  return /^(f|mulher|fem)/.test(g) ? "f" : /^(m|homem|masc)/.test(g) ? "m" : "";
+}
+const sexoDoPapel = (p) => (obj(p) && MARCAS_DE_GENERO.sexos[p.sexo] ? p.sexo : "");
 
 function refsDe(p) {
   return [p.vizinho, p.do, p.proximo, p.nasce, ...arr(p.entre)].filter((r) => typeof r === "string");
@@ -528,15 +539,27 @@ function preencher(q, ato, S, extra) {
     return l ? { c, l } : null;
   };
 
-  /* a gente de uma cidade (e, se faltar, das vizinhas mais perto) */
-  const alguem = (cidades, sitio) => {
+  /* a gente de uma cidade (e, se faltar, das vizinhas mais perto).
+     03/12 (Pacote Q, a 24.ª): `sexo` — o do papel que é de um sexo (MARCAS_DE_GENERO.sexos): só quem o tem
+     (sem ninguém, o papel fica vazio e o ato procura outra quest). E entre os livres, QUEM TEM NOME ÚNICO NA
+     CIDADE primeiro: Rio escura tinha dois «Varek» (um recruta, um peregrino), a quest pegou um e a lista do
+     Narrador trazia os dois. A gente que a semente gera não muda (os mundos salvos dependem dela); muda quem a
+     quest prefere. O sorteio é o mesmo dado (um pickDe por lista não vazia): sem homônimos, sai quem saía */
+  const unicosDe = (lista, cidade) => {
+    const conta = new Map();
+    for (const g of W.genteDe(cidade)) conta.set(norm(g.nome), (conta.get(norm(g.nome)) || 0) + 1);
+    const u = lista.filter((g) => (conta.get(norm(g.nome)) || 0) <= 1);
+    return u.length ? u : lista;
+  };
+  const doSexo = (lista, sexo) => (sexo ? lista.filter((g) => g.sexo === sexo) : lista);
+  const alguem = (cidades, sitio, sexo) => {
     if (sitio) {
-      const daqui = W.genteDoSitio(sitio.l).map((g) => ({ nome: g.nome, cidade: sitio.c.nome, local: sitio.l.nome })).filter((g) => !ocupada(g.nome));
-      if (daqui.length) return pickDe(daqui);
+      const daqui = doSexo(W.genteDoSitio(sitio.l).map((g) => ({ nome: g.nome, cidade: sitio.c.nome, local: sitio.l.nome, sexo: sexoDaBase(g) })), sexo).filter((g) => !ocupada(g.nome));
+      if (daqui.length) return pickDe(unicosDe(daqui, sitio.c));
     }
     for (const c of cidades) {
-      const g = W.genteDe(c).filter((x) => !ocupada(x.nome));
-      if (g.length) return pickDe(g);
+      const g = doSexo(W.genteDe(c), sexo).filter((x) => !ocupada(x.nome));
+      if (g.length) return pickDe(unicosDe(g, c));
     }
     return null;
   };
@@ -648,10 +671,11 @@ function preencher(q, ato, S, extra) {
           const partilha = arr(ex.partilhaveis)
             .filter((g) => !pessoasAqui.has(norm(g.nome)) && !S.proibidos.has(norm(g.nome)) && !S.coracaoUsado.has(norm(g.nome))
               && !S.primeirosProibidos.has(primeiroNome(g.nome)) && !primeirosAqui().has(primeiroNome(g.nome)));
-          pessoa = pickDe(partilha);
+          /* Pacote Q: o papel que é de um sexo não pega a ponte (quem já carrega outra quest não diz o sexo aqui) */
+          pessoa = sexoDoPapel(p) ? null : pickDe(partilha);
           if (!pessoa) {
             const cs = [ex.cidadePonte, ...arr(ex.cidadesJanela)].filter(Boolean);
-            pessoa = alguem([...new Set(cs)], null);
+            pessoa = alguem([...new Set(cs)], null, sexoDoPapel(p));
           }
         } else if (arr(p.exige).includes("querido_do_heroi")) {
           /* «querido do herói»: alguém do núcleo que ele conhece por dentro —
@@ -666,11 +690,11 @@ function preencher(q, ato, S, extra) {
              estar perto (`proximo`) */
           const base = typeof p.proximo === "string" && cidadeDe[p.proximo] ? cidadeDe[p.proximo] : cAto;
           const casaPerto = typeof p.proximo === "string" && obj(out[p.proximo]) && typeof out[p.proximo].local === "string" ? out[p.proximo].local : "";
-          pessoa = aCriancaDoPapel(S, base, `${q.id}|${nome}|${ato}`, ocupada, casaPerto);
+          pessoa = aCriancaDoPapel(S, base, `${q.id}|${nome}|${ato}`, ocupada, casaPerto, sexoDoPapel(p));
         } else {
           const sitio = typeof p.do === "string" && localDe[p.do] ? { c: cidadeDe[p.do], l: W.locaisDe(cidadeDe[p.do]).find((l) => l.nome === localDe[p.do]) } : null;
           const base = typeof p.proximo === "string" && cidadeDe[p.proximo] ? cidadeDe[p.proximo] : (sitio ? sitio.c : cAto);
-          pessoa = alguem([base, ...W.perto(base).slice(0, ESQUELETO.vizinhas)], sitio && sitio.l ? sitio : null);
+          pessoa = alguem([base, ...W.perto(base).slice(0, ESQUELETO.vizinhas)], sitio && sitio.l ? sitio : null, sexoDoPapel(p));
         }
         if (pessoa) {
           const casa = casaDe(pessoa);

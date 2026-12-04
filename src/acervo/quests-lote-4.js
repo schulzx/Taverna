@@ -892,7 +892,7 @@ const A_VIDA_QUE_SE_DEVE = quest({
     tribunal: { de: "lugar", vizinho: "salvador", tipos: ["cadeia", "quartel", "templo"] },
   },
   mao: null,
-  ponte: "{filho} pegou fogo a uma casa por ordem da mão que tudo estraga, numa cidade por onde um passo dele vai passar",
+  ponte: "{filho} pegou fogo a uma casa por ordem da mão que tudo estraga, numa cidade por onde um passo do vilão vai passar",
   temperatura: "brasa",
   gancho: "Chegou uma carta para {quem}, sem selo, numa letra de quem escreve pouco. {quem} a leu de pé, duas vezes, e depois se sentou no chão. Só diz que alguém lhe salvou a vida há muitos anos, e que agora precisa de um favor. Não diz qual. Mas desde ontem não larga a carta, e olha para você como quem vai pedir uma coisa e ainda não sabe se tem o direito.",
   etapas: [
@@ -937,14 +937,14 @@ const A_VIDA_QUE_SE_DEVE = quest({
       acusar: {
         texto: "pôr {quem} a contar ao tribunal o que {filho} fez de verdade",
         ganha: "A verdade se diz diante da lei, e o nome de quem estava por trás pode vir com ela.",
-        custa: "{salvador} vai ouvir quem salvou do rio acusar o filho dele. E, se você não souber por que {filho} fez aquilo, não sabe quem mais está nisto — e quem acusa na frente do tribunal sai à noite pela mesma porta que todo mundo.",
+        custa: "{salvador} vai ouvir quem salvou do rio acusar o filho {salvador:dele|dela}. E, se você não souber por que {filho} fez aquilo, não sabe quem mais está nisto — e quem acusa na frente do tribunal sai à noite pela mesma porta que todo mundo.",
       },
     } },
   },
   solucoes: {
     conselho: {
       pagar: [{ texto: "{quem} dobra a carta em quatro e a guarda no peito, do lado onde se guardam as coisas que já estão decididas." }],
-      recusar: [{ texto: "{quem} fica calado muito tempo. Depois diz, mais para a fogueira do que para você, que {salvador} não sabia nadar." }],
+      recusar: [{ texto: "{quem} fica {quem:calado|calada} muito tempo. Depois diz, mais para a fogueira do que para você, que {salvador} não sabia nadar." }],
     },
     jura: {
       jurar: [{ texto: "{quem} põe a mão no livro e jura, com a voz firme de quem já mentiu por coisas piores. O juiz acena. {filho} olha para {quem} como quem olha para um desconhecido que o salvou." }],
@@ -1016,7 +1016,7 @@ const A_FARDA_DEBAIXO_DO_COLCHAO = quest({
     moinho: { de: "lugar", vizinho: "filho", tipos: ["forja", "mercado", "taverna"] },
   },
   mao: null,
-  ponte: "{filho} vai vestir a farda de quem serve a mão que tudo estraga, numa cidade por onde um passo dele vai passar",
+  ponte: "{filho} vai vestir a farda de quem serve a mão que tudo estraga, numa cidade por onde um passo do vilão vai passar",
   temperatura: "chama",
   gancho: "Em {moinho}, {quem} parou de repente no meio da rua, olhando para {filho}, que carregava sacos com o ombro torto de quem carrega desde criança. Não disse nada. Voltou lá no dia seguinte, e no outro, e de cada vez ficou do outro lado da rua, olhando. Ontem à noite perguntou a você, de olhos no fogo, se você achava que uma pessoa se reconhece pelo jeito de rir.",
   etapas: [

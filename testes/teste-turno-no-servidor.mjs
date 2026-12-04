@@ -89,6 +89,7 @@ const { oPedidoDoTurno, oEstadoDoPedido, REFS_DO_PEDIDO, RENDER_DO_PEDIDO } = aw
 const { REFS_DA_PAUTA } = await import("../src/motor/pauta-do-turno.js");
 const { pontoDaSorte } = await import("../src/motor/sorte-do-turno.js");
 const { semearACasa } = await import("../src/semente.js");
+const { aSementeDoMundo } = await import("../src/quem-e-quem.js");
 const { BOCAS_POR_TURNO } = await import("../src/falas.js");
 const { estadoNoTurno, correrOTurno, FORA_DA_REGUA, AINDA_DO_APP } = await import("../src/sessao.js");
 const L = await import("../src/licenca.js");
@@ -171,7 +172,14 @@ sec("1. AS PORTAS E A SEMENTE");
   t("a tabela tem os números dentro dos limites", TURNO_NO_SERVIDOR.caladosMax > 0 && Number.isInteger(TURNO_NO_SERVIDOR.caladosMax) && TURNO_NO_SERVIDOR.semNome === "aventura");
   const app = readFileSync(aqui("../src/App.jsx"), "utf8");
   t("a semente é a do envio do App (`${sementeMundo()}|${pontoDaSorte()}`)", app.includes("const casa = `${sementeMundo()}|${pontoDaSorte()}`; if (turnoDaSessao) turnoDaSessao.casa = casa; semearACasa(casa);"));
-  t("e o sementeMundo do App tem o nome que falta à campanha", app.includes("const sementeMundo = () => `${nomeCampanhaRef.current || nomeCampanha || \"aventura\"}|${(mundoAtual() && mundoAtual().genero) || \"\"}`;"));
+  /* Pacote Q (04/12): a asserção mudou de lugar, e o motivo é este — a conta da
+     semente do mundo vivia copiada em oito lugares (App, servidor, motor), e a
+     24.ª sessão mostrou o que a cópia custa: o save não guarda mundo.semente, e
+     quem não refazia a conta tirava outra gente da cidade. Agora há UMA fonte
+     (aSementeDoMundo, em quem-e-quem.js); o App só a chama. A intenção — o nome
+     que falta à campanha vira «aventura» — passa a ser provada na própria fonte. */
+  t("e o sementeMundo do App é a fonte única (aSementeDoMundo)", app.includes("const sementeMundo = () => aSementeDoMundo({ nomeCampanha: nomeCampanhaRef.current || nomeCampanha, mundo: mundoAtual() });"));
+  t("e a fonte dá o nome que falta à campanha", aSementeDoMundo({ nomeCampanha: "", mundo: { genero: "Fantasia" } }) === "aventura|Fantasia" && aSementeDoMundo({ nomeCampanha: "Vau", mundo: { genero: "Fantasia" } }) === "Vau|Fantasia");
   t("aCasaDoTurno(null) não estoura e é a semente vazia", aCasaDoTurno(null) === "aventura||0|0|0" && aCasaDoTurno({}) === aCasaDoTurno(undefined));
   const e = { nomeCampanha: "Vau", mundo: { genero: "Fantasia" }, dia: 3, minuto: 615, mensagens: [1, 2, 3, 4] };
   t("aCasaDoTurno lê o nome, o gênero, o dia, o minuto e as falas", aCasaDoTurno(e) === "Vau|Fantasia|3|615|4" && aCasaDoTurno(e) === casaDoApp(e));

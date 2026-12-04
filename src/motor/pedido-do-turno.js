@@ -35,6 +35,7 @@
    vai à rede byte a byte.
    ============================================================ */
 
+import { aSementeDoMundo } from "../quem-e-quem.js";
 import { garantirAbertura } from "../abertura.js";
 import { resumoArredoresPrompt } from "../arredores.js";
 import { resumoRitoPrompt } from "../ascensao.js";
@@ -374,7 +375,8 @@ export function oPedidoDoTurno(estado, entrada, portas) {
      remontado com campanha sem nome e mundo vazio toda vez que o cânone ou o
      registro de pessoas mudava, e o Mestre perdia contexto sem ninguém ver. */
   const mundoAtual = () => $ref.mundo || $render.mundo || null;
-  const sementeMundo = () => `${$ref.nomeCampanha || $render.nomeCampanha || "aventura"}|${(mundoAtual() && mundoAtual().genero) || ""}`;
+  /* 03/12 (Pacote Q): a semente do mundo sai da fonte única (quem-e-quem.js#aSementeDoMundo) */
+  const sementeMundo = () => aSementeDoMundo({ nomeCampanha: $ref.nomeCampanha || $render.nomeCampanha, mundo: mundoAtual() });
   /* MM8c-2: o contexto e os nomes do elenco desta campanha — a gente que
      PESA na narração (resumoCenaPrompt, resumoNPCsParaPrompt, o cânone),
      não a lista para povoar (essa é `elencoParaPovoar`, mais abaixo). */

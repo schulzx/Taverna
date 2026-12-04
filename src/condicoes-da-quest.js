@@ -86,7 +86,7 @@ import { garantirSaber } from "./antagonista.js";
 import { garantirElencoDoSave, VISTOS } from "./elenco.js";
 import { lacoDeAntes } from "./companheiro-inicial.js";
 /* etapa 4 da identidade: o homônimo da base e os apelidos de uma pessoa no livro */
-import { aliasDaPessoa, genteDaCidade, idsDaGente, palavrasDoNome } from "./quem-e-quem.js";
+import { aliasDaPessoa, genteDaCidade, idsDaGente, palavrasDoNome, oMundoDaGente } from "./quem-e-quem.js";
 
 /* ---------------- OS PAPÉIS ----------------
    O prefixo do argumento diz o tipo do papel: `papel:mentor` é uma pessoa,
@@ -362,8 +362,8 @@ const RX_ID_PESSOA = /^(npc\|.+|[^|]+\|gente\|.+)$/;
    como antes. */
 function aGenteDe(E, mundo) {
   const cache = new Map();
-  const m = obj(mundo) || obj(E.mundo) || {};
-  const semente = (typeof m.semente === "string" && m.semente) || `${(typeof E.nomeCampanha === "string" && E.nomeCampanha) || "aventura"}|${(obj(E.mundo) || {}).genero || ""}`;
+  /* 03/12 (Pacote Q): a semente e o mundo da gente saem da fonte única (quem-e-quem.js#oMundoDaGente) */
+  const W = oMundoDaGente(E, mundo);
   return (cidade) => {
     const nome = typeof cidade === "string" ? cidade.trim() : "";
     if (!nome) return [];
@@ -371,7 +371,7 @@ function aGenteDe(E, mundo) {
       let g = [];
       try {
         const cid = arr(obj(E.mapa) && E.mapa.cidades).find((x) => obj(x) && x.nome === nome);
-        g = cid ? genteDaCidade(semente, cid, { genero: m.genero || (obj(E.mundo) || {}).genero, molde: m.molde || null, lex: m.lex || m.lexico || null }) : [];
+        g = cid ? genteDaCidade(W.semente, cid, W) : [];
       } catch { g = []; }
       cache.set(nome, g);
     }

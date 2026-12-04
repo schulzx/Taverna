@@ -65,7 +65,7 @@ const O_PAO_QUE_SAI_DE_NOITE = quest({
   mao: { tipo: "tenente", contra: [1, 2], papel: "fera" },
   temperatura: "brasa",
   estabelece: [["camada", "mao"]],
-  gancho: "Há duas semanas que falta pão em casa de {mae}: um por noite, sempre o maior. {mae} pensou em ratos, depois em ladrões, e ontem ficou acordada. Era {crianca}, {crianca:descalço|descalça}, saindo pela janela com o pão debaixo do braço, e voltando de madrugada com as mãos limpas e a camisa cheirando a bicho. Não diz para onde vai. Diz só que prometeu.",
+  gancho: "Há duas semanas que falta pão em casa de {mae}: um por noite, sempre o maior. {mae} pensou em ratos, depois em ladrões, e ontem ficou {mae:acordado|acordada}. Era {crianca}, {crianca:descalço|descalça}, saindo pela janela com o pão debaixo do braço, e voltando de madrugada com as mãos limpas e a camisa cheirando a bicho. Não diz para onde vai. Diz só que prometeu.",
   etapas: [
     { id: "ouvir", texto: "Ouvir {mae}", conclui: ["conversou", "papel:mae"] },
     { id: "seguir", texto: "Seguir {crianca} de noite até {covil}",
@@ -89,7 +89,7 @@ const O_PAO_QUE_SAI_DE_NOITE = quest({
       afastar: {
         texto: "levar {crianca} para longe dali, e nunca mais {crianca:o|a} deixar sair de noite",
         ganha: "Ninguém sangra e ninguém mente: {crianca} dorme de porta fechada, e o que estava em {covil} fica sem quem lhe leve de comer.",
-        custa: "A fome não esquece um cheiro. {fera} vai vir procurar quem lhe levava o pão, e vem pela rua de {mae}. E {crianca} não te perdoa por ter quebrado uma promessa a ele.",
+        custa: "A fome não esquece um cheiro. {fera} vai vir procurar quem lhe levava o pão, e vem pela rua de {mae}. E {crianca} não te perdoa por ter quebrado uma promessa feita ao bicho.",
         efeitos: [{ tipo: "relogio_regional", n: 1 }, { tipo: "afeicao", papel: "crianca", n: -1 }],
       },
       isca: {
@@ -956,7 +956,7 @@ const A_ULTIMA_LICAO = quest({
     },
     prova: {
       avisar: [{ texto: "{quem} encontra {aprendiz} na fonte, de manhã cedo, e lhe mostra o antebraço antes de dizer uma palavra. Depois lhe mostra onde pôr a guarda." }],
-      denunciar: [{ texto: "{quem} se levanta no meio da guilda reunida e arregaça a manga. A sala se cala. {mestre}, sentado na primeira fila, não se vira." }],
+      denunciar: [{ texto: "{quem} se levanta no meio da guilda reunida e arregaça a manga. A sala se cala. {mestre}, {mestre:sentado|sentada} na primeira fila, não se vira." }],
       desafiar: [{ texto: "{quem} entra na sala antes de {aprendiz} e pousa a lâmina no chão, à frente de {mestre}, como manda a regra antiga. {mestre} olha para a cicatriz, e sorri." }],
     },
   },
@@ -973,7 +973,7 @@ const A_ULTIMA_LICAO = quest({
   desfechos: [
     { id: "a_lamina_partida",
       quando: ["todos", ["escolheu", "prova", "denunciar"], ["escolheu", "conselho", "cobrar"], ["afeicao", "papel:quem", 3], ["descobriu", "lugar:sala"]],
-      texto: "{quem} conta à guilda, à frente de todos, e conta as cinco cruzes da parede. Ao fundo da sala, um a um, levantam o braço da espada quatro velhos alunos de {mestre}, todos com a mesma cicatriz. A guilda parte a lâmina de {mestre} sobre o joelho. {aprendiz} faz a prova nessa tarde, com {quem} ensinando a ele a guarda baixa.",
+      texto: "{quem} conta à guilda, à frente de todos, e conta as cinco cruzes da parede. Ao fundo da sala, um a um, levantam o braço da espada quatro velhos alunos de {mestre}, todos com a mesma cicatriz. A guilda parte a lâmina de {mestre} sobre o joelho. {aprendiz} faz a prova nessa tarde, com {quem} lhe ensinando a guarda baixa.",
       efeitos: [{ tipo: "marco", papel: "quem" }, { tipo: "aliado", papel: "aprendiz" }] },
     { id: "a_guarda_baixa",
       quando: ["escolheu", "prova", "avisar"],
@@ -1109,7 +1109,7 @@ const O_SANGUE_DO_CARRASCO = quest({
       efeitos: [{ tipo: "quem_e", papel: "quem", linha: "comprou com a herança o direito de ninguém saber de quem é o seu sangue" }] },
     { id: "sangue_nao_e_casa",
       quando: ["todos", ["escolheu", "sangue", "reclamar"], ["afeicao", "papel:quem", 3]],
-      texto: "{quem} reclama a herança na cara de {primo}, e fica com ela. Nessa noite, à mesa, você prova o vinho antes {quem:dele|dela}, por desconfiança — e cospe. {primo} sai da terra antes do sol. De manhã, {quem} vai levar a {carrasco} a primeira parte do que herdou.",
+      texto: "{quem} reclama a herança na cara de {primo}, e fica com tudo. Nessa noite, à mesa, você prova o vinho antes {quem:dele|dela}, por desconfiança — e cospe. {primo} sai da terra antes do sol. De manhã, {quem} vai levar a {carrasco} a primeira parte do que herdou.",
       efeitos: [{ tipo: "vinculo", papel: "quem", n: 5 }, { tipo: "inimigo", papel: "primo" }] },
     { id: "as_luvas_no_verao", padrao: true,
       texto: "{quem} nunca volta à porta de {carrasco}. Passa a usar luvas, mesmo no verão, e quando há forca na praça vira as costas antes do fim.",
@@ -1123,7 +1123,7 @@ const O_SANGUE_DO_CARRASCO = quest({
       texto: "{quem} morreu sem dizer nada. A carta está na mão de {primo}, e as mãos iguais estão debaixo da terra. Só você sabe — e decide se {carrasco} passa a saber quem perdeu." },
     { id: "o_vinho_da_heranca",
       quando: ["todos", ["escolheu", "sangue", "reclamar"], ["nenhum", ["afeicao", "papel:quem", 3]]],
-      texto: "{quem} reclama a herança na cara de {primo}, e fica com ela. Nessa noite há festa na casa que {quem:o|a} criou, e ninguém prova o vinho antes {quem:dele|dela}. De manhã encontram {quem:ele|ela} à mesa, de cabeça pousada nas mãos — as mãos iguais às de quem, ao fundo da praça, foi o único a chorar.",
+      texto: "{quem} reclama a herança na cara de {primo}, e fica com tudo. Nessa noite há festa na casa que {quem:o|a} criou, e ninguém prova o vinho antes {quem:dele|dela}. De manhã encontram {quem:ele|ela} à mesa, de cabeça pousada nas mãos — as mãos iguais às de quem, ao fundo da praça, foi o único a chorar.",
       efeitos: [{ tipo: "morte", papel: "quem" }] },
   ],
   abandono: { semAvancar: 15, desfecho: "as_luvas_no_verao" },
@@ -1226,7 +1226,7 @@ const QUARENTA_INVERNOS = quest({
       efeitos: [{ tipo: "marco", papel: "quem" }, { tipo: "aliado", papel: "um" }] },
     { id: "a_figueira",
       quando: ["escolheu", "juizo", "um"],
-      texto: "{um} volta para casa, e {outro} fica. Na cela, {outro} pede a {quem} que regue a figueira do quintal, que {um} sempre esquece. {quem} a rega todas as manhãs. {um} se senta debaixo dela à tarde, olhando para o caminho da cadeia.",
+      texto: "{um} volta para casa, e {outro} fica. Na cela, {outro} pede a {quem} que regue a figueira do quintal, que {um} sempre esquece. {quem} a rega todas as manhãs. {um} se senta debaixo da figueira à tarde, olhando para o caminho da cadeia.",
       efeitos: [{ tipo: "vinculo", papel: "quem", n: 5 }, { tipo: "quem_e", papel: "quem", linha: "escolheu qual dos dois que o criaram voltava para casa, e rega uma figueira por isso" }] },
     { id: "o_prato_a_mais",
       quando: ["escolheu", "juizo", "outro"],

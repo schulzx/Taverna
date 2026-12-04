@@ -57,6 +57,7 @@
    byte a byte.
    ============================================================ */
 
+import { aSementeDoMundo } from "../quem-e-quem.js";
 import { garantirAbertura, muralLiberado, tramaTemEspaco } from "../abertura.js";
 import { secundariasAbertas } from "../portao-das-secundarias.js";
 import { arredoresDaCidade } from "../arredores.js";
@@ -425,7 +426,8 @@ export async function oPreludioDoTurno(estado, entrada, portas) {
      remontado com campanha sem nome e mundo vazio toda vez que o cânone ou o
      registro de pessoas mudava, e o Mestre perdia contexto sem ninguém ver. */
   const mundoAtual = () => $ref.mundo || $render.mundo || null;
-  const sementeMundo = () => `${$ref.nomeCampanha || $render.nomeCampanha || "aventura"}|${(mundoAtual() && mundoAtual().genero) || ""}`;
+  /* 03/12 (Pacote Q): a semente do mundo sai da fonte única (quem-e-quem.js#aSementeDoMundo) */
+  const sementeMundo = () => aSementeDoMundo({ nomeCampanha: $ref.nomeCampanha || $render.nomeCampanha, mundo: mundoAtual() });
   const pontoDaSorte = () => pontoDaSorteDe({ dia: $ref.dia, minuto: $ref.minuto, falas: ($ref.mensagens || []).length });
   const sorteDoTurno = (evento) => {
     try {
