@@ -102,6 +102,7 @@ antes de mexer, porque pode ser o provedor do dia.
 | P1-10 | **Ensaio de carga** (6.6) | não feito | 50 sessões simultâneas contra o teto e o Redis |
 | P1-11 | **Página de entrada, domínio, termos, lista de espera** (6.5) | nada feito; domínio é dinheiro e e-mail é dado pessoal — **da pessoa** | — |
 | P1-12 | **Jogar os concorrentes** (L0-4) | não feito; sem isto «ninguém tem» é opinião | as dez perguntas feitas a quatro jogos |
+| P1-13 | **A iniciativa decide alguma coisa, ou sai** | achado em 03/12 (pacote N): a rolagem só alimentava a tela; a ordem jogada é fixa. A abertura da luta já diz a ordem verdadeira, mas a ficha mostra o número, itens dão bônus nele e a dica ainda diz «decide quem age primeiro» | a ordem rolada joga a rodada (com as catracas de balanço refeitas), ou o número sai da ficha e dos itens |
 
 ## P2 — antes do meteoro
 

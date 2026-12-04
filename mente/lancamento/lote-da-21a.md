@@ -102,6 +102,14 @@ confronto e a escolta, que nunca tinham sido jogados até o fim, têm seis falha
 tinham suíte da peça. Os pacotes K e L gravam estados de bancada na decisão aberta, no confronto e na estrada com
 alguém acompanhando.
 
+**O que entrou do terceiro passo (03/12):** os três pacotes e um quarto, **N — as sobras** (a ordem da luta que a
+tela promete, sexo e raça da gente da quest, o papel que concorda, a conta que concorda, o andar da torre que não se
+alcança, o «Seguir para» com o tempo). O K teve duas etapas: a primeira deixou cinco frases vermelhas na bancada
+(a decisão dita com verbo de troca, a opção nomeada no encontro), e a segunda as fechou. As doze bancadas sem IA
+na árvore integrada estão no bloco «o terceiro passo» de `mente/diario.md`. **O portão continua sendo a sessão
+jogada**: a decisão por palavras próprias, o nome que a carta promete, quem está à frente no confronto, o que falta
+para o passo, a escolta da frase composta até a entrega, a pechincha na carroça, a noite na estrada.
+
 ## O que fica de fora, e por quê
 
 - Magia em combate, furto, Guilda, segunda quest, celular: não foram jogados na 21.ª; entram na sessão do
