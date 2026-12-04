@@ -40,6 +40,13 @@ import { aFormaDaTroca, aDirecaoDaTroca } from "./a-forma-da-troca.js";
 import { PESO_DO_PREFIXO } from "./afixos.js";
 
 /* ---------------- a tabela ---------------- */
+/* 03/12 (Pacote P do lote da 21.ª, a 24.ª sessão, U2): A PESSOA NÃO É COISA. «Pego a menina pela mão e a tiro
+   deste cais» foi lido como troca com `coisa=menina`, e a tela disse «🎒 Você não tem menina.». O nome comum
+   que diz o que uma pessoa é (a idade, o sexo, o parentesco) nunca é coisa que muda de mão: entra em
+   `naoECoisa`, e o verbo de mão cujo objeto é gente (`gente` ou o nome de alguém da cena) não é troca
+   (regra «a pessoa por objeto», mais abaixo). Sem «pequeno», «velho», «jovem»: são adjetivos de coisa também
+   («um pequeno frasco»). Nenhum bicho: a montaria e o animal de carga podem ser mercadoria. */
+const GENTE_DO_OUVIDO = Object.freeze(["menina", "meninas", "menino", "meninos", "crianca", "criancas", "garota", "garotas", "garoto", "garotos", "guria", "gurias", "guri", "guris", "moleque", "moleques", "mocinha", "mocinho", "miuda", "miudo", "bebe", "rapaz", "rapazes", "moca", "mocas", "moco", "mocos", "homem", "homens", "mulher", "mulheres", "senhor", "senhores", "senhora", "senhoras", "velhinho", "velhinha", "donzela", "pessoa", "pessoas", "sujeito", "filho", "filha", "filhos", "filhas", "mae", "pai", "irmao", "irma", "esposa", "marido", "viuva", "viuvo"]);
 export const O_OUVIDO = Object.freeze({
   familias: Object.freeze(["falar", "convencer", "olhar", "mover", "trocar", "usar", "agir", "lutar", "esperar", "perguntar_ao_mestre"]),
   subtipos: Object.freeze(["comprar", "vender", "pagar", "dar", "pedir", "pegar", "furtar", "emprestar", "devolver", "subornar", "escambo", "cobrar"]),
@@ -133,7 +140,15 @@ export const O_OUVIDO = Object.freeze({
   /* o que tem forma de nome e não é coisa que muda de mão */
   naoECoisa: Object.freeze(["conta", "divida", "preco", "silencio", "nome", "jeito", "papo", "pulo", "salto", "lida", "olhada", "espiada", "conferida", "coisa", "outra", "isso", "isto", "aquilo", "mao", "bico", "informacao", "novidade", "novidades", "volta", "tempo", "favor", "lealdade", "vista", "absurdo", "que", "tudo", "nada", "algo", "noite", "dia", "lugar", "vez", "pouco", "mais", "menos", "desconto", "chance", "sorte", "ideia", "caminho", "estrada", "trilha", "gente", "homem", "mulher", "cara", "moco", "moca", "senhor", "senhora", "porrada", "soco", "chute", "tapa", "murro", "golpe", "charme", "conversa", "ajuda", "resto", "frente", "lado", "cima", "baixo", "canto", "chao", "hora", "minuto", "missa", "manha", "tarde", "amanha", "hoje", "bolso", "cinto", "costas", "olho", "olhos", "ombro", "mim", "ti", "si", "bem",
     /* a bancada da troca (B11, B121): o pedido de desculpa e o demonstrativo não mudam de mão — «uma dessas cordas» é a corda */
-    "desculpa", "desculpas", "perdao", "licenca", "dessa", "desse", "dessas", "desses", "desta", "deste", "destas", "destes", "daquela", "daquele", "daquelas", "daqueles", "disso", "disto", "daquilo", "nessa", "nesse"]),
+    "desculpa", "desculpas", "perdao", "licenca", "dessa", "desse", "dessas", "desses", "desta", "deste", "destas", "destes", "daquela", "daquele", "daquelas", "daqueles", "disso", "disto", "daquilo", "nessa", "nesse",
+    /* 03/12 (Pacote P, U2): o que diz o que uma pessoa é */
+    ...GENTE_DO_OUVIDO]),
+  /* 03/12 (Pacote P, U2): o nome comum que diz o que uma pessoa é — nunca coisa de troca */
+  gente: GENTE_DO_OUVIDO,
+  /* … e as classes do gesto (gestoDoLema) cujo objeto direto é o que muda de mão: com gente por objeto
+     («pego a menina», «vendo o rapaz»), não há troca, há um gesto sobre alguém. Pagar, pedir, cobrar e
+     subornar têm a pessoa por objeto e a troca de pé («pago o guarda»): não estão aqui. */
+  maoQueMudaDeDono: Object.freeze(["tomar", "trocar", "oferecer"]),
   /* o demonstrativo com «de» que está no lugar do «de» depois do recipiente («um pedaço dessa corda») */
   deDemonstrativo: Object.freeze(["dessa", "desse", "dessas", "desses", "desta", "deste", "destas", "destes", "daquela", "daquele", "daquelas", "daqueles"]),
   /* o recipiente que diz uma PARTE da coisa, e não a porção que se serve: «um pedaço dessa corda» se pede, não se compra */
@@ -1061,9 +1076,34 @@ function ler(L, frase, pedeTroca, forcada) {
     const k = depois[j];
     return k != null && O_OUVIDO.vias.includes(toks[k].s) && !marcaEm(k);
   };
+  /* 03/12 (Pacote P, a 24.ª sessão, U2): A PESSOA POR OBJETO. O objeto direto do verbo de mão (logo depois
+     dele e do artigo) é gente — o nome comum de `gente`, ou alguém da cena pelo nome — e nenhuma coisa vem
+     depois dela: o gesto é sobre a pessoa («pego a menina pela mão»), não uma troca. Com uma coisa depois
+     («dou à menina o pão»), a pessoa é a quem se dá, e a troca fica. */
+  const aPessoaPorObjeto = () => {
+    const g = v && O_OUVIDO.gestoDoLema[lema];
+    if (!g || g.favor || !O_OUVIDO.maoQueMudaDeDono.includes(g.classe)) return false;
+    let j = 0;
+    while (j < depois.length && O_OUVIDO.artigos.includes(toks[depois[j]].s)) j++;
+    const k = depois[j];
+    if (k == null) return false;
+    const m = marcaEm(k);
+    const pessoa = m ? (m.i === k && m.tipo === "PESSOA" && !m.adversario) : O_OUVIDO.gente.includes(toks[k].s);
+    if (!pessoa) return false;
+    const fim = m ? m.j : k + 1;
+    const resto = depois.filter((x) => x >= fim);
+    /* a coisa depois: a da cena (marcada), ou o nome comum com artigo que não é verbo nem «não é coisa» */
+    return !resto.some((x, i) => {
+      const mm = marcaEm(x);
+      if (mm) return ["COISA", "MOEDA", "N"].includes(mm.tipo);
+      const w = toks[x].s, antes = i > 0 ? toks[resto[i - 1]].s : "";
+      return O_OUVIDO.artigos.includes(antes) && w.length >= 3 && !O_OUVIDO.naoECoisa.includes(w) && !verboDe(w) && !ehInfinitivo(w);
+    });
+  };
   if (v) {
     /* os verbos de muitos sentidos */
     if ((lema === "pegar" || O_OUVIDO.maoQueAnda.includes(vs)) && clitico !== "me" && aViaDepois()) ctx("mover");
+    else if (clitico !== "me" && aPessoaPorObjeto()) ctx("agir");
     else if (["passar", "passo"].includes(vs) || (lema === "agir" && /^pass/.test(vs))) {
       if (/^a mao\b/.test(txtDps) || /^(a )?mao (no|na|em)\b/.test(txtDps)) ctx("trocar", "furtar");
       else if (/^(a noite|o dia|o tempo|a tarde|a manha|horas)\b/.test(txtDps)) ctx("esperar");

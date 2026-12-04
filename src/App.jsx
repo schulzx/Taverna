@@ -488,7 +488,7 @@ import { oEncontroNaEstrada, avistar, escolhasDoEncontro, resolverEscolha, oFato
 import { oSeuJeitoDaFrase, oLancamentoDaResolucao, aEscolhaQueContinua } from "./motor/a-resolucao-a-vista.js";
 /* 03/12 (Pacote K do lote da 21.ª): a quest diz a verdade até o fim */
 import { oFatoDoConfronto } from "./motor/a-resolucao-a-vista.js";
-import { aCartaDaFrase, quemFicaComAFrase, aCartaFicaComAFrase, aEscolhaAbertaNaPauta, aPautaDaEscolhaComAVerdade, oGestoQueNaoFecha, aFamiliaDaFrase, osMortosDeVerdade } from "./motor/a-quest-ate-o-fim.js";
+import { aCartaDaFrase, asFigurasDaEscolha, quemFicaComAFrase, aCartaFicaComAFrase, aEscolhaAbertaNaPauta, aPautaDaEscolhaComAVerdade, oGestoQueNaoFecha, aFamiliaDaFrase, osMortosDeVerdade } from "./motor/a-quest-ate-o-fim.js";
 import { noLugarDoPasso as noLugarDaRevelacao } from "./a-quest-manda.js";
 /* C2b (29/11): a luta é a cena — a surpresa que a frase desfaz e o desfecho na linha da essência */
 import { oEncontroDianteDoTurno, oAlvoDaLeitura, aLinhaDaEssencia, osAdversariosDoEncontro } from "./a-luta-e-a-cena.js";
@@ -8004,7 +8004,17 @@ export default function Taverna() {
     try {
       const lista = escolhasAgora();
       const alvo = (escolhaAberta && lista.find((x) => x.quest === escolhaAberta.quest && x.chave === escolhaAberta.chave)) || (lista.length === 1 ? lista[0] : null);
-      return { alvo, kc: alvo ? aCartaDaFrase(frase, alvo, { leitura: leitura || null }) : null };
+      /* 03/12 (Pacote P, a 24.ª sessão, U1): a figura de quem ocupa cada papel (a idade, o sexo, a espécie) —
+         «a menina» é a Hilda das cartas (a-quest-ate-o-fim.js#asFigurasDaEscolha) */
+      let figuras = {};
+      try {
+        if (alvo) {
+          const E = estadoDasQuests();
+          const registo = (garantirQuestsDaEspinha(E.espinha.quests).registos || []).find((r) => r && r.id === alvo.quest) || null;
+          figuras = asFigurasDaEscolha(alvo, { registo, estado: E, mundo: mundoDoLivro() });
+        }
+      } catch (e) { calou("P · a figura dos papéis da escolha", e); figuras = {}; }
+      return { alvo, kc: alvo ? aCartaDaFrase(frase, alvo, { leitura: leitura || null, figuras }) : null };
     } catch (e) { calou("K · a carta da frase", e); return { alvo: null, kc: null }; }
   };
   /* O DIÁRIO: cada quest projetada (missoesDasQuests) com a vista dela

@@ -115,7 +115,9 @@ sec("§1 S4 — A ESCOLHA ABERTA: a frase que escolhe com outras palavras");
     ["o_celeiro_de_inverno", "trigo", "Abro as portas do celeiro ou queimo o trigo.", ["abrir", "queimar"]],
     ["os_dias_que_faltam", "cura", "Fico com a erva.", ["pagar", "roubar"]],
     ["o_que_desce_ao_anoitecer", "destino", "Levo a fera.", ["coleira", "monte"]],
-    ["o_enforcado_de_amanha", "forca", "Faço alguma coisa com a prova.", ["mostrar", "soltar", "guardar"]],
+    /* MOVIDA (Pacote P, a 24.ª sessão: o alcance do «não»): «soltar» diz «sem prova nem perdão» — a prova está
+       na oração negada dela, e quem faz alguma coisa COM a prova fala das duas cartas que a afirmam */
+    ["o_enforcado_de_amanha", "forca", "Faço alguma coisa com a prova.", ["mostrar", "guardar"]],
     ["as_armas_do_poco", "armas", "Decido o que fazer com as armas.", ["armar", "poco", "vender"]],
     ["a_carta_que_nao_se_abre", "carta", "Queimo a carta ou abro-a de uma vez.", ["abrir", "queimar"]],
   ];
@@ -549,8 +551,10 @@ sec("§6 A FIAÇÃO NO APP, O LIXO E O DETERMINISMO");
   const APP = fs.readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
   t("S4 · a frase com a escolha aberta passa por aCartaDaFrase: marca abre a carta escolhida; pergunta empurra a linha do sistema e não vai ao Narrador",
     /* MOVIDA (segunda etapa do K): a conta da carta saiu para aCartaDaFraseAgora (a mesma na encruzilhada e antes
-       da IA leitora), e corre antes da ordem da troca (quemFicaComAFrase) */
-    /const \{ alvo: alvoK, kc \} = aCartaDaFraseAgora\(entrada, rBQ && rBQ\.leitura\)/.test(APP) && /return \{ alvo, kc: alvo \? aCartaDaFrase\(frase, alvo, \{ leitura: leitura \|\| null \}\) : null \}/.test(APP)
+       da IA leitora), e corre antes da ordem da troca (quemFicaComAFrase).
+       MOVIDA de novo (Pacote P, a 24.ª sessão): a conta leva também a figura de quem ocupa cada papel
+       (asFigurasDaEscolha), para «a menina» ser a pessoa da carta — a mesma chamada, com `figuras` ao lado */
+    /const \{ alvo: alvoK, kc \} = aCartaDaFraseAgora\(entrada, rBQ && rBQ\.leitura\)/.test(APP) && /return \{ alvo, kc: alvo \? aCartaDaFrase\(frase, alvo, \{ leitura: leitura \|\| null, figuras \}\) : null \}/.test(APP)
     && /r0\.leitoraDecide && !aCartaFicaComAFrase\(aCartaDaFraseAgora\(e0, r0\.leitura\)\.kc\)/.test(APP) && /kc\.tipo === "marca"\) \{ abrirAEscolha\(alvoK, \{ preEscolhida: kc\.opcao/.test(APP) && /kc\.tipo === "pergunta"\) \{ pushMsgs\(\[\{ autor: "jogador"[^\n]*\{ autor: "sistema", texto: kc\.linha \}\]\); abrirAEscolha\(alvoK[^\n]*return; \}/.test(APP));
   t("S4 · o fato de ferro da escolha aberta vai pelo canal de um turno, fora da luta", /aEscolhaAbertaNaPauta\(escK\) : null;\s*if \(fa\) porNaPautaDoTurno\(fa\);/.test(APP));
   t("S5 · a carta confirmada leva a verdade (aPautaDaEscolhaComAVerdade, com «aqui» medido pelo lugar do passo)", /pautaK = aPautaDaEscolhaComAVerdade\(op, \{ aqui \}\)/.test(APP) && /noLugarDaRevelacao\(/.test(APP));

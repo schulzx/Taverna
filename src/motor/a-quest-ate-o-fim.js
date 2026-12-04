@@ -63,7 +63,8 @@
    PURO E DETERMINÍSTICO: nenhuma sorte, nenhuma IA, nunca lança; lixo dá
    null, "" ou [].
    ============================================================ */
-import { VERBOS_DO_OUVIDO } from "../o-ouvido.js";
+import { VERBOS_DO_OUVIDO, O_OUVIDO, oOuvido } from "../o-ouvido.js";
+import { questPorId, aGenteDoPapel } from "../biblioteca-de-quests.js";
 import { LINHA_DO_VILAO } from "../plano-do-vilao.js";
 import { pessoaDoLivro, poupou } from "../livro-de-factos.js";
 
@@ -83,12 +84,53 @@ export const A_QUEST_ATE_O_FIM = Object.freeze({
     basta: 2, vantagem: 2,
     /* as famílias do ouvido e as marcas da leitura que não escolhem */
     naoEscolhem: Object.freeze(["olhar", "esperar", "perguntar_ao_mestre"]),
-    marcas: Object.freeze(["pergunta", "negada", "condicional"]),
+    /* 03/12 (Pacote P, a 24.ª sessão, U1): a negada saiu desta lista — a negação mede-se contra a carta
+       (`oracoes`, abaixo); a marca `negada` do ouvido, numa frase sem palavra de negação que se possa
+       situar, nega a frase inteira */
+    marcas: Object.freeze(["pergunta", "condicional"]),
     /* a frase que põe duas cartas em alternativa («abro as portas ou queimo o trigo») não escolhe */
     alternativa: /\bou\b/,
-    /* a frase negada não escolhe, com o ouvido ou sem ele («não vou queimar o livro» — a bancada da decisão,
-       D9: sem a linha do ouvido, a carta marcava-se) */
+    /* a palavra de negação (aFraseNega: a porta do verbo, quests-do-turno.js, não escolhe pela frase negada) */
     nega: /\b(nao|nunca|jamais)\b/,
+    /* 03/12 (Pacote P, a 24.ª sessão, U1): O ALCANCE DO «NÃO». A carta pode ser ela mesma uma negação
+       («levar Hilda para longe dali, e nunca mais a deixar sair de noite»), e «não deixo mais que ela saia de
+       noite» é a carta, e não a recusa dela. A frase e o texto de cada carta partem-se em orações (a
+       pontuação e as conjunções que coordenam); a oração com uma palavra de negação (O_OUVIDO.negacoes) é
+       negada inteira. A palavra da frase concorda com a carta quando aparece nela com a mesma polaridade;
+       contradiz quando aparece só com a outra («não vou queimar o livro» contra «queimar o livro»). A
+       palavra que contradiz uma carta e não está em todas tira essa carta do páreo; a que está em todas não
+       separa nada, como antes. */
+    oracoes: /[,;:.!?…]+|\s(?:e|mas|ou|porem|entao|depois)\s/,
+    /* 03/12 (Pacote P, U1): A FRASE QUE AGE SOBRE A GENTE DAS CARTAS. Com a decisão aberta, a frase que é um
+       ato (não é fala, pergunta ao Mestre, olhar nem espera) e toca quem o texto de uma carta nomeia — pelo
+       nome, pelo rótulo, pelo papel ou pelo que a pessoa é (`peloQueE`) — é das cartas: marca uma pelo
+       conteúdo, ou o sistema pergunta qual, e não vai a outra porta nem ao Narrador como ação */
+    naoAgem: Object.freeze(["olhar", "esperar", "perguntar_ao_mestre", "falar", "convencer"]),
+    /* a fala sem o ouvido: entre aspas, ou aberta por quem se chama («Hilda, venha comigo») */
+    aspas: /["“”«»]/,
+    vocativo: 3,
+    /* 03/12 (Pacote P, U1): A PESSOA PELO QUE ELA É. «A menina» é a Hilda quando a carta nomeia uma criança
+       do sexo dela; «o bicho» é a fera do papel. A mesma família de a-resolucao-a-vista.js (o adversário pelo
+       que ele é), agora para a gente das cartas: a idade do papel (IDADES_DO_PAPEL, a ficha da quest), o
+       sexo de quem o ocupa (aGenteDoPapel) e a natureza do papel do fio que só aceita bicho. O pronome
+       («ela») vale pela única pessoa das cartas daquele sexo. Nenhuma palavra por quest. */
+    peloQueE: Object.freeze({
+      idade: Object.freeze({
+        crianca: Object.freeze({
+          f: Object.freeze(["menina", "meninas", "garota", "pequena", "miuda", "guria", "mocinha"]),
+          m: Object.freeze(["menino", "meninos", "garoto", "pequeno", "miudo", "guri", "moleque", "mocinho"]),
+          ambos: Object.freeze(["crianca", "criancas", "pequenos", "bebe"]),
+        }),
+      }),
+      sexo: Object.freeze({
+        f: Object.freeze(["mulher", "moca", "senhora", "dona", "donzela"]),
+        m: Object.freeze(["homem", "rapaz", "moco", "senhor", "sujeito"]),
+      }),
+      especie: Object.freeze({
+        fera: Object.freeze(["bicho", "bichos", "fera", "feras", "besta", "bestas", "criatura", "criaturas", "monstro", "monstros", "animal", "bicharoco"]),
+      }),
+      pronomes: Object.freeze({ f: Object.freeze(["ela"]), m: Object.freeze(["ele"]) }),
+    }),
     vazias: Object.freeze(["para", "com", "sem", "pela", "pelo", "pelas", "pelos", "numa", "num", "uma", "uns", "umas", "que", "quem", "onde", "como", "mais", "menos", "muito", "isto", "isso", "aquilo", "este", "esta", "esse", "essa", "dele", "dela", "deles", "delas", "seu", "sua", "seus", "suas", "meu", "minha", "teu", "tua", "frente", "todos", "todas", "fim", "ate", "vou", "quero", "ainda", "mesma", "mesmo", "mas", "antes", "depois", "entao", "agora", "aqui", "ali", "ele", "ela", "eles", "elas", "voce", "voces", "lhe", "lhes", "nos", "vos", "porque", "pois", "tambem", "nada", "tudo", "cada", "outro", "outra", "dos", "das", "aos", "nas", "nao", "sim", "bem", "vai", "foi", "ser", "estar", "tem", "ter", "faz", "fazer", "faco", "vez", "dia", "noite", "hoje"]),
     pergunta: "⚑ Qual destas você escolhe: {cartas}? Toque na carta, ou diga com outras palavras.",
     junta: " ou ",
@@ -145,14 +187,68 @@ export function aFraseNega(frase) {
   try { return C.nega.test(sem(frase)); } catch { return false; }
 }
 
+/* 03/12 (Pacote P, U1): as orações de um texto, cada uma com a polaridade e as palavras dela */
+function asOracoes(s) {
+  return sem(s).split(C.oracoes).map((o) => String(o || "")).filter((o) => o.trim()).map((o) => {
+    const crus = o.split(/[^a-z0-9]+/).filter(Boolean);
+    return { neg: crus.some((w) => O_OUVIDO.negacoes.includes(w)), ws: palavras(o) };
+  });
+}
+/* as palavras com que se fala de quem ocupa o papel, pela figura dele (a espécie cala o sexo) */
+function asPalavrasDaFigura(figura) {
+  const g = obj(figura);
+  if (!g) return [];
+  const P = C.peloQueE;
+  if (g.especie) return [...arr(P.especie[g.especie])];
+  const out = [];
+  const id = obj(P.idade[g.idade]);
+  if (id) out.push(...arr(id.ambos), ...(g.sexo ? arr(id[g.sexo]) : [...arr(id.f), ...arr(id.m)]));
+  if (g.sexo && !id) out.push(...arr(P.sexo[g.sexo]));
+  return out;
+}
+/* a leitura do ouvido: a que a porta deu, ou a do ouvido sem cena (o turno sem o Mestre vivo) */
+function aLeituraDe(frase, leitura) {
+  if (leitura) return leitura;
+  try { return obj(oOuvido(frase, {})); } catch { return null; }
+}
+/* as palavras que dizem o outro sexo de quem ocupa o papel (a idade e o sexo da tabela) */
+function doOutroSexo(figura) {
+  const g = obj(figura);
+  const outro = g && g.sexo === "f" ? "m" : g && g.sexo === "m" ? "f" : "";
+  if (!outro) return [];
+  const P = C.peloQueE;
+  return [...arr(P.sexo[outro]), ...arr(P.pronomes[outro]), ...Object.values(P.idade).flatMap((x) => arr(x[outro]))];
+}
+/* a frase é um ato do herói, e não fala, pergunta ao Mestre, olhar ou espera: pela leitura do ouvido, pelas
+   aspas e pelo vocativo (quem a carta nomeia, chamado antes da vírgula: «Hilda, venha comigo») */
+function eUmAto(frase, lida, escolha) {
+  if (C.aspas.test(frase)) return false;
+  const antes = sem(frase).split(",");
+  if (antes.length > 1) {
+    const ps = antes[0].split(/[^a-z0-9]+/).filter(Boolean);
+    const nomes = Object.values(obj(obj(escolha) && escolha.quem) || {}).flatMap((ns) => arr(ns).map((n) => sem(n)));
+    if (ps.length && ps.length <= C.vocativo && nomes.some((n) => n && ps.join(" ").includes(n))) return false;
+  }
+  if (!lida) return false;
+  return !(lida.pergunta || lida.condicional || lida.fala || C.naoAgem.includes(limpo(lida.familia)));
+}
+/* o verbo da carta (o infinitivo do texto e a chave): é ele que diz o ato, e não a coisa sobre que se age */
+const ehAto = (w) => O_OUVIDO.infinitivo.test(w) && !O_OUVIDO.naoInfinitivo.includes(w);
+
 export function aCartaDaFrase(frase, escolha, opcoes) {
   try {
     const f = limpo(frase);
     const e = obj(escolha);
     if (!f || !e || f.startsWith("/") || f.startsWith("[")) return null;
     const leitura = obj(obj(opcoes) && opcoes.leitura);
-    if (leitura && (C.marcas.some((k) => leitura[k]) || C.naoEscolhem.includes(limpo(leitura.familia)))) return null;
-    if (/\?\s*$/.test(f) || aFraseNega(f)) return null;
+    if (leitura && C.marcas.some((k) => leitura[k])) return null;
+    /* o olhar, a espera e a pergunta ao Mestre não escolhem — salvo pelo verbo da própria carta («fico ao lado
+       de Brann enquanto conta tudo» é a carta «ficar ao lado de…»): aí, só pelo ato (Pacote P, U1) */
+    const lida = aLeituraDe(f, leitura);
+    const soPeloAto = !!(leitura && C.naoEscolhem.includes(limpo(leitura.familia)));
+    if (/\?\s*$/.test(f)) return null;
+    /* 03/12 (Pacote P, U1): a figura de cada papel (a idade, o sexo, a espécie — asFigurasDaEscolha) */
+    const figuras = obj(obj(opcoes) && opcoes.figuras) || {};
     /* a carta que a bolsa não paga também se reconhece: marcada, a tela mostra o preço e o que falta */
     const cartas = arr(e.opcoes).filter((o) => obj(o) && o.id && limpo(o.texto));
     if (cartas.length < 2) return null;
@@ -166,10 +262,29 @@ export function aCartaDaFrase(frase, escolha, opcoes) {
     /* a chave da carta é o verbo dela (roubar, calar, queimar, poco): conta como texto — «roubo a erva»
        escolhe «levar a erva sem pagar» */
     const doTexto = cartas.map((o) => palavras(`${semAsExpressoes(o.texto)} ${String(o.id).replace(/_/g, " ")}`));
+    /* 03/12 (Pacote P, U1): o texto de cada carta por orações — o que ela afirma e o que ela nega */
+    const negadas = cartas.map((o) => asOracoes(semAsExpressoes(o.texto)).filter((x) => x.neg).flatMap((x) => x.ws));
+    const afirmadas = cartas.map((o, i) => doTexto[i].filter((w) => !negadas[i].includes(w) || asOracoes(semAsExpressoes(o.texto)).some((x) => !x.neg && x.ws.includes(w))));
+    /* quem o TEXTO de cada carta nomeia (a gente das cartas: o ganho e o custo não contam aqui) */
+    const textoDe = cartas.map((o) => sem(o.texto));
+    const nomeiam = cartas.map((o, i) => Object.entries(obj(e.quem) || {}).filter(([, ns]) => arr(ns).some((n) => limpo(n) && textoDe[i].includes(sem(n)))).map(([p]) => p));
     const doLado = cartas.map((o) => palavras(semAsExpressoes(`${o.ganha || ""} ${o.custa || ""}`)));
+    const atos = cartas.map((o, i) => [...doTexto[i].filter(ehAto), ...palavras(String(o.id).replace(/_/g, " "))]);
+    const porAto = cartas.map(() => false);
+    /* as palavras da frase que casaram com o texto de alguma carta */
+    const casadas = [];
     const ws = palavras(f);
+    /* a polaridade de cada palavra da frase: a oração negada nega as palavras dela; a marca do ouvido sem
+       palavra de negação que se situe nega a frase inteira */
+    const oracoesF = asOracoes(f);
+    const semNegacao = !oracoesF.some((x) => x.neg);
+    const negaTudo = !!(leitura && leitura.negada && semNegacao);
+    const naNegada = new Set(negaTudo ? ws : oracoesF.filter((x) => x.neg).flatMap((x) => x.ws));
+    const naAfirmada = new Set(negaTudo ? [] : oracoesF.filter((x) => !x.neg).flatMap((x) => x.ws));
     const dePapel = new Set();
     const proprios = [];
+    /* os papéis que a frase toca (pelo nome, pelo rótulo, pelo papel ou pelo que a pessoa é) */
+    const toca = new Set();
     /* a palavra que o texto de uma carta usa como conteúdo (depois de lhe tirar as expressões dos papéis)
        é da carta, mesmo que seja também o nome de um papel («as armas»): só a expressão comum de duas
        palavras, que é prova de que se fala da pessoa, a tira de qualquer jeito */
@@ -180,13 +295,33 @@ export function aCartaDaFrase(frase, escolha, opcoes) {
         const ps = palavras(String(n).replace(/_/g, " "));
         if (!ps.length) continue;
         const proprio = n === p || /^\p{Lu}/u.test(limpo(n).replace(/^(O|A|Os|As)\s+/, ""));
-        const bate = ws.filter((w) => tem(ps, w));
+        /* a palavra do outro sexo não é quem ocupa o papel («a menina» não é o papel «menino», pelo começo) */
+        const bate = ws.filter((w) => tem(ps, w) && !doOutroSexo(figuras[p]).includes(w));
         if (bate.length >= (proprio ? 1 : Math.min(2, ps.length))) {
           const forte = !proprio && bate.length >= 2;
           const fora = forte ? bate : bate.filter((w) => !deCarta(w));
           fora.forEach((w) => dePapel.add(w));
           if (proprio && fora.length && !proprios.includes(p)) proprios.push(p);
+          if (fora.length) toca.add(p);
         }
+      }
+    }
+    /* 03/12 (Pacote P, U1): a pessoa dita pelo que é, e o pronome que só uma pessoa das cartas aceita */
+    {
+      const crus = sem(f).split(/[^a-z0-9]+/).filter(Boolean);
+      const daCarta = [...new Set(nomeiam.flat())];
+      for (const p of daCarta) {
+        const ditas = asPalavrasDaFigura(figuras[p]);
+        const bate = crus.filter((w) => ditas.includes(w));
+        if (!bate.length) continue;
+        bate.forEach((w) => dePapel.add(w));
+        toca.add(p);
+        if (!proprios.includes(p)) proprios.push(p);
+      }
+      for (const [sx, prs] of Object.entries(C.peloQueE.pronomes)) {
+        if (!crus.some((w) => prs.includes(w))) continue;
+        const so = daCarta.filter((p) => obj(figuras[p]) && figuras[p].sexo === sx && !figuras[p].especie);
+        if (so.length === 1) toca.add(so[0]);
       }
     }
     const conteudo = ws.filter((w) => !dePapel.has(w));
@@ -194,12 +329,25 @@ export function aCartaDaFrase(frase, escolha, opcoes) {
     const doSeuTexto = cartas.map(() => 0);
     const partilhada = cartas.map(() => 0);
     let comum = 0;
+    const contra = cartas.map(() => 0);
     for (const w of conteudo) {
-      const tx = cartas.map((o, i) => tem(doTexto[i], w));
-      const lx = cartas.map((o, i) => !tx[i] && tem(doLado[i], w));
+      /* a polaridade da palavra na frase (a que aparece nas duas orações conta como afirmada) */
+      const neg = naNegada.has(w) && !naAfirmada.has(w);
+      const noTexto = cartas.map((o, i) => tem(doTexto[i], w));
+      /* concorda: a carta diz a palavra com a mesma polaridade da frase */
+      const tx = cartas.map((o, i) => noTexto[i] && tem(neg ? negadas[i] : afirmadas[i], w));
       const nt = tx.filter(Boolean).length;
-      /* no texto de todas: não separa nada — mas diz que a frase é sobre a decisão */
-      if (nt === cartas.length) { comum++; continue; }
+      if (nt) casadas.push(w);
+      /* no texto de todas e com a mesma polaridade em todas: não separa nada — mas diz que a frase é sobre a
+         decisão; no texto de todas e sem concordar com nenhuma: não diz nada */
+      if (noTexto.every(Boolean) && (nt === cartas.length || !nt)) { if (nt) comum++; continue; }
+      /* contradiz: a frase NEGA o que a carta afirma («não vou queimar o livro») — e a carta sai do páreo. A
+         frase que afirma o que uma carta nega («saio com ela» diante de «nunca mais a deixar sair») não a
+         anula: só não concorda (o que anula é negar o ato da carta) */
+      cartas.forEach((o, i) => { if (neg && noTexto[i] && !tx[i]) contra[i]++; });
+      /* o verbo de uma carta dito pela frase, e que a separa das outras (o que está em todas não é ato de ninguém) */
+      cartas.forEach((o, i) => { if (tx[i] && tem(atos[i], w)) porAto[i] = true; });
+      const lx = cartas.map((o, i) => !neg && !noTexto[i] && tem(doLado[i], w));
       /* só no ganho ou no custo de todas: não diz nada */
       if (!nt && lx.every(Boolean)) continue;
       /* no texto de uma só: é dela (o peso do texto), e o ganho das outras desempata;
@@ -216,6 +364,17 @@ export function aCartaDaFrase(frase, escolha, opcoes) {
       if (tocam.every(Boolean) || !tocam.some(Boolean)) continue;
       tocam.forEach((x, i) => { if (x) pontos[i] += C.pesoPapel; });
     }
+    /* 03/12 (Pacote P, U1): A TROCA DE VERDADE CONTINUA TROCA. «Compro um pão no balcão» no meio da decisão
+       do pão casava com a carta pela coisa: a troca que só toca a coisa das cartas (a coisa que o ouvido
+       leu, e nada mais do texto delas), sem o verbo de carta nenhuma e sem a gente delas, é troca, e não
+       desta porta. «Dou uma lança a cada porta da vila» diz mais da carta do que a coisa: é a carta */
+    const aCoisa = lida && lida.coisa ? palavras(typeof lida.coisa === "string" ? lida.coisa : lida.coisa.nome) : [];
+    if (lida && limpo(lida.familia) === "trocar" && !toca.size && !porAto.some(Boolean) && aCoisa.length && casadas.every((w) => tem(aCoisa, w))) return null;
+    if (soPeloAto && !porAto.some(Boolean)) return null;
+    if (soPeloAto) cartas.forEach((o, i) => { if (!porAto[i]) { pontos[i] = 0; doSeuTexto[i] = 0; partilhada[i] = 0; } });
+    /* a carta que a frase contradiz não se marca nem entra na pergunta */
+    cartas.forEach((o, i) => { if (contra[i]) { pontos[i] = 0; doSeuTexto[i] = 0; partilhada[i] = 0; } });
+    const negouAlguma = contra.some(Boolean);
     const perguntar = (lista) => {
       const us = lista.slice(0, 3);
       return { tipo: "pergunta", opcoes: us.map((o) => o.id), linha: encher(C.pergunta, { cartas: us.map((o) => `«${cortar(limpo(o.texto), C.teto)}»`).join(C.junta) }) };
@@ -226,7 +385,14 @@ export function aCartaDaFrase(frase, escolha, opcoes) {
        do ganho de uma, de passagem) não é desta porta */
     if (!comTexto.length) {
       const algumas = cartas.filter((o, i) => partilhada[i] > 0);
-      return algumas.length >= 2 ? perguntar(algumas) : comum ? perguntar(cartas) : null;
+      if (algumas.length >= 2) return perguntar(algumas);
+      if (negouAlguma) return null;
+      if (comum) return perguntar(cartas);
+      /* 03/12 (Pacote P, U1): nenhuma carta pelo conteúdo, e a frase é um ato sobre a gente que as cartas
+         nomeiam: o sistema pergunta qual — entre as que nomeiam essa gente, ou entre todas */
+      const tocadas = cartas.filter((o, i) => nomeiam[i].some((p) => toca.has(p)));
+      if (tocadas.length && !negaTudo && oracoesF.some((x) => !x.neg) && eUmAto(f, lida, e)) return perguntar(tocadas.length >= 2 ? tocadas : cartas);
+      return null;
     }
     const ordem = cartas.map((o, i) => ({ o, n: pontos[i] })).sort((a, b) => b.n - a.n);
     /* duas cartas ditas pelo texto delas, em alternativa: pergunta-se entre elas */
@@ -237,7 +403,9 @@ export function aCartaDaFrase(frase, escolha, opcoes) {
     if (um.n >= C.basta && ((comTexto.length === 1 && comTexto[0] === um.o) || (um.n >= 2 * d && um.n - d >= C.vantagem))) return { tipo: "marca", opcao: um.o.id };
     /* senão, as que estão no páreo (ao menos duas) */
     const paream = ordem.filter((x) => x.n > 0 && x.n >= um.n - C.vantagem + 1);
-    return perguntar((paream.length >= 2 ? paream : ordem.slice(0, 2)).map((x) => x.o));
+    /* a pergunta nunca oferece a carta que a frase contradiz */
+    const vivas = ordem.filter((x) => !contra[cartas.indexOf(x.o)]);
+    return perguntar((paream.length >= 2 ? paream : (vivas.length >= 2 ? vivas : ordem).slice(0, 2)).map((x) => x.o));
   } catch { return null; }
 }
 
@@ -262,6 +430,34 @@ export function quemFicaComAFrase(porta, carta) {
 export function aCartaFicaComAFrase(carta) {
   const k = obj(carta);
   return !!(k && (k.tipo === "marca" || k.tipo === "pergunta"));
+}
+
+/* 03/12 (Pacote P, U1): A FIGURA DE QUEM OCUPA CADA PAPEL DA ESCOLHA, para a pessoa dita pelo que é.
+     asFigurasDaEscolha(escolha, { registo, estado, mundo }) → { [papel]: { idade, sexo, especie } }
+   A idade sai da ficha da quest (o papel que nasce criança); o sexo, de quem ocupa o papel
+   (biblioteca-de-quests.js#aGenteDoPapel — o papel, o registo da gente, o grupo, a base da cidade); a
+   espécie, do papel do fio que só aceita bicho. O que não se sabe fica vazio — e a palavra que precisa
+   dele não aponta para ninguém. */
+export function asFigurasDaEscolha(escolha, contexto) {
+  try {
+    const e = obj(escolha);
+    const F = e ? questPorId(e.quest) : null;
+    if (!F || !obj(F.papeis)) return {};
+    const k = obj(contexto) || {};
+    const R = obj(k.registo);
+    const out = {};
+    for (const [p, d] of Object.entries(F.papeis)) {
+      if (!obj(d)) continue;
+      const aceita = arr(d.aceita);
+      const especie = aceita.length && aceita.every((x) => x === "fera") ? "fera" : "";
+      const ocupa = R && obj(R.papeis) ? obj(R.papeis[p]) : null;
+      let sexo = "";
+      try { sexo = ocupa ? aGenteDoPapel(ocupa, k.estado, k.mundo).sexo || "" : ""; } catch { sexo = ""; }
+      const idade = typeof d.idade === "string" ? d.idade : "";
+      if (especie || sexo || idade) out[p] = { idade, sexo, especie };
+    }
+    return out;
+  } catch { return {}; }
 }
 
 /* a escolha aberta, como fato de ferro do turno (o DE FATO) e o veto ao lado */
