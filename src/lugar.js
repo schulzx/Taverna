@@ -566,20 +566,102 @@ export function aFraseMandaIr(texto) {
     return SAIDA_DOS_MUROS.rx.test(t) || RX_VOU.test(t) || VOLTAR_A.rx.test(t) || A_IDA_DECLARADA.verbos.test(t);
   } catch { return false; }
 }
-export function lugarPedido(texto, lugares = []) {
+/* ============================================================
+   O NOME DA CIDADE NÃO É PEDAÇO DE SÍTIO; O POR ONDE NÃO É PARA ONDE
+   (04/12, Pacote V do lote da 21.ª, a 25.ª sessão, V5)
+
+   «…vamos sair de Rio escura agora, pela estrada de Casa clara» abriu «Ir
+   até a casa de muda · 59 min», e «Ceridwen, chegamos a Casa clara. O que
+   ainda falta…?», já em Casa clara, abriu o mesmo cartão: o nome de uma
+   CIDADE casava com um SÍTIO por uma palavra comum («casa»). E «Lembro do que
+   a Ondine me disse… e sigo pela praça» abriu um cartão para o mercado: o
+   «pela praça» é por onde se anda, e não para onde.
+
+   `cidades` (lugarPedido, o terceiro argumento): o nome inteiro de uma cidade
+   que o mapa conhece sai da disputa, como a origem — quem nomeia a cidade fala
+   da cidade (a de agora não é destino; outra é a estrada, das outras portas).
+   `porOnde`: o que vem depois de «pelo/pela/por» é o caminho, e sai da
+   disputa até a palavra que muda de rumo (a mesma `ORIGEM_DO_PASSO.fim`) —
+   menos depois do verbo de passar e de entrar («passo pela forja», «entro
+   pela porta da taverna») e do de procurar («procuro pelo ferreiro»), em que
+   o «por» é o próprio objeto.
+   `outros` (o terceiro argumento): os nomes dos sítios de OUTRAS cidades — o
+   que a frase diz inteiro e só casa aqui por um pedaço é o de lá (a porta do
+   lugar o leva a «Partir para» a cidade dele). */
+export const O_NOME_NAO_E_PEDACO = Object.freeze({
+  porOnde: /\b(?:pel[oa]s?|por)\s+/g,
+  /* o verbo logo antes do «por» que faz dele o objeto, e não o caminho */
+  porObjeto: /\b(?:passo|passamos|passar|passando|entro|entramos|entrar|entrando|procuro|procuramos|procurar|procurando|busco|buscamos|buscar|pergunto|perguntamos|perguntar|chamo|chamamos|chamar|espero|esperamos|esperar)\s*$/,
+  palavras: 5,
+  minimoDaCidade: 3,
+});
+const escRx = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function semAsCidades(t, cidades) {
+  let s = String(t || "");
+  for (const c of Array.isArray(cidades) ? cidades : []) {
+    const n = norm(typeof c === "string" ? c : c && c.nome);
+    if (n.length < O_NOME_NAO_E_PEDACO.minimoDaCidade) continue;
+    s = s.replace(new RegExp(`\\b${escRx(n)}\\b`, "g"), (m) => m.replace(/[^\n]/g, " "));
+  }
+  return s;
+}
+function semOPorOnde(t) {
+  let s = String(t || "");
+  const rx = new RegExp(O_NOME_NAO_E_PEDACO.porOnde.source, "g");
+  let m;
+  while ((m = rx.exec(s))) {
+    if (O_NOME_NAO_E_PEDACO.porObjeto.test(s.slice(0, m.index))) continue;
+    const ini = m.index + m[0].length;
+    const palavra = /[ \t]*([a-z0-9]+)/y;
+    palavra.lastIndex = ini;
+    let fim = ini, n = 0, p;
+    while (n < O_NOME_NAO_E_PEDACO.palavras && (p = palavra.exec(s))) {
+      if (ORIGEM_DO_PASSO.fim.has(p[1]) && n > 0) break;
+      fim = palavra.lastIndex; n++;
+    }
+    if (fim > ini) s = s.slice(0, m.index) + s.slice(m.index, fim).replace(/[^\n]/g, " ") + s.slice(fim);
+    if (rx.lastIndex <= m.index) rx.lastIndex = m.index + 1;
+  }
+  return s;
+}
+/* O SÍTIO PELO NOME, nunca pelo tipo (04/12, Pacote V, V3): entre os `lugares`
+   (os de outras cidades: { nome, cidade }), o que a frase diz pelo NOME inteiro
+   (sem o artigo) ou por dois pedaços dele. Uma palavra só nunca basta: «a
+   taverna» de outra cidade não é pedida por quem diz «vou à taverna». */
+export function oSitioPeloNome(texto, lugares = [], ctx = {}) {
+  const c = ctx && typeof ctx === "object" ? ctx : {};
+  const t = semAsCidades(norm(texto), c.cidades);
+  let melhor = null, pontos = 0;
+  for (const l0 of Array.isArray(lugares) ? lugares : []) {
+    const l = typeof l0 === "string" ? { nome: l0 } : l0;
+    if (!l || !l.nome) continue;
+    const n = norm(l.nome).replace(/^(o|a|os|as)\s+/, "");
+    const ps = pedacos(l.nome);
+    const inteiro = n.length >= 4 && new RegExp(`\\b${escRx(n)}\\b`).test(t);
+    const achados = ps.filter((p) => RX_PEDACO(p).test(t)).length;
+    if (!inteiro && !(ps.length >= 2 && achados >= 2)) continue;
+    const p = (inteiro ? 100 : 0) + achados;
+    if (p > pontos) { pontos = p; melhor = l; }
+  }
+  return melhor ? { ...melhor, inteiro: pontos >= 100 } : null;
+}
+export function lugarPedido(texto, lugares = [], ctx = {}) {
+  const cx = ctx && typeof ctx === "object" ? ctx : {};
   /* MM14: só o que o herói declarou (ver `NAO_E_IDA`, acima) */
   const t = soODeclarado(texto, NAO_E_IDA);
   if (!t.trim()) return null;
   const sai = SAIDA_DOS_MUROS.rx.test(t);
   /* MM15: a origem sai da disputa (ver `ORIGEM_DO_PASSO`, acima); 20.ª
      sessão: e o sítio de agora também (`SITIO_DE_AGORA`) */
-  const alvo = semOSitioDeAgora(semAOrigem(t));
-  const vai = RX_VOU.test(alvo) || RX_ATE.test(alvo) || VOLTAR_A.rx.test(alvo) || (alvo !== t && rumoA(alvo, (Array.isArray(lugares) ? lugares : []).map((l) => l && l.nome)));
+  const alvo0 = semOSitioDeAgora(semAOrigem(t));
+  const vai = RX_VOU.test(alvo0) || RX_ATE.test(alvo0) || VOLTAR_A.rx.test(alvo0) || (alvo0 !== t && rumoA(alvo0, (Array.isArray(lugares) ? lugares : []).map((l) => l && l.nome)));
   if (!sai && !vai) return null;
+  /* 04/12 (Pacote V, V5): a cidade nomeada e o por onde saem da disputa (O_NOME_NAO_E_PEDACO) */
+  const alvo = sai ? alvo0 : semOPorOnde(semAsCidades(alvo0, cx.cidades));
   /* MM14: na frase de saída só concorre o que fica lá fora */
   lugares = (Array.isArray(lugares) ? lugares : []).filter((l) => !sai || (l && l.onde === "arredores"));
   if (sai) {
-    const fora = lugarPedido(t.replace(SAIDA_DOS_MUROS.rx, (m) => m.replace(/./g, " ")), lugares);
+    const fora = lugarPedido(t.replace(SAIDA_DOS_MUROS.rx, (m) => m.replace(/./g, " ")), lugares, cx);
     if (fora) return fora;
     if (SAIDA_DOS_MUROS.estrada.test(t)) return null;
     return { nome: SAIDA_DOS_MUROS.nome, tipo: SAIDA_DOS_MUROS.tipo, onde: "arredores", minutos: SAIDA_DOS_MUROS.minutos, saida: true };
@@ -607,7 +689,11 @@ export function lugarPedido(texto, lugares = []) {
     const p = inteiro + pedacos(l.nome).length;
     if (p > pontos) { pontos = p; melhor = l; }
   }
+  /* 04/12 (Pacote V, V3): o sítio de outra cidade dito inteiro ganha do daqui que só casou por um pedaço */
+  const deLa = () => { try { const o = oSitioPeloNome(alvo, cx.outros, { cidades: cx.cidades }); return !!(o && o.inteiro); } catch { return false; } };
+  if (melhor && pontos < 100 && deLa()) return null;
   if (melhor) return melhor;
+  if (deLa()) return null;
   /* O NOME GANHA DO TIPO, sempre: quem escreveu "Santuário das Cinzas" já
      disse qual é, e discutir com ele seria o mesmo erro do "salão" contra a
      "sala dos fundos". O tipo só entra quando nome nenhum casou. */

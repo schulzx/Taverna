@@ -43,6 +43,7 @@
      pela prioridade).
    ============================================================ */
 import { T, ALVOS, TIPOS } from "./estilo.js";
+import { A_PROPOSTA_DA_FRASE } from "./motor/a-proposta-da-frase.js";
 import { Botao, IconeAlfinete, IconeMapa, IconeAmpulheta, IconeBolsa, IconeChevronEsq, IconeEspada, IconeFaiscas, SoleiraDoMomento } from "./ui.jsx";
 
 /* o preço do pedido: a linha do motor é «Percepção · precisa de 13» — a parte
@@ -67,7 +68,13 @@ export function momentoDaProposta(proposta, { preco = "", impedida = false, onAb
     return { qual: "rolagem", momento: { verbo, cede: p.cede, preco: p.preco, desativado: bloqueia, aoPrincipal: () => onConfirmar && onConfirmar(), secundario } };
   }
   const frase = String(proposta.frase || "").trim();
-  return { qual: "proposta", momento: { verbo: proposta.verbo, cede: frase ? `«${frase}»` : "", preco, aoPrincipal: onAbrir, secundario } };
+  /* 04/12 (Pacote V do lote da 21.ª): um cartão por movimento — o passo a pé (`direto`, a-proposta-da-frase.js#umCartaoSo)
+     traz as linhas no próprio cartão e o toque anda; nada de segundo cartão para o mesmo passo */
+  if (proposta.direto && !bloqueia) return { qual: "proposta", momento: { verbo: proposta.verbo, cede: linhas.join(A_PROPOSTA_DA_FRASE.juntaDasLinhas) || (frase ? `«${frase}»` : ""), preco, aoPrincipal: () => onConfirmar && onConfirmar(), secundario } };
+  /* 04/12 (Pacote V, V3): a partida por um sítio diz onde ele fica, ao lado da frase (`diz`, a-proposta-da-frase.js) */
+  const diz = String(proposta.diz || "").trim();
+  const cede = [frase ? `«${frase}»` : "", diz].filter(Boolean).join(A_PROPOSTA_DA_FRASE.juntaDasLinhas);
+  return { qual: "proposta", momento: { verbo: proposta.verbo, cede, preco, aoPrincipal: onAbrir, secundario } };
 }
 
 /* o glifo do efeito (a tabela é do motor: A_PROPOSTA_DA_FRASE.glifo) */

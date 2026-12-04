@@ -190,6 +190,7 @@ function conhecidas(mapa) {
 const VAZIAS = new Set(["a", "o", "as", "os", "da", "do", "das", "dos", "de", "e", "em", "na", "no", "um", "uma", "que", "para", "pra"]);
 const pedacos = (s) => norm(s).split(/[^a-z0-9]+/).filter((p) => p.length > 2 && !VAZIAS.has(p));
 
+export const PEDACO_DE_OUTRO_NOME = Object.freeze({ liga: "(?:de|do|da|dos|das)" });
 function casaPeloNome(texto, nome, comVerbo = false) {
   const t = norm(texto);
   if (!nome) return 0;
@@ -198,7 +199,12 @@ function casaPeloNome(texto, nome, comVerbo = false) {
   if (esta(norm(nome))) return 3;                 // nome inteiro: certeza
   const ps = pedacos(nome);
   if (!ps.length) return 0;
-  const achou = ps.filter((p) => (comVerbo ? cidadeEhDestino(t, p) : new RegExp(`\\b${p}`).test(t))).length;
+  /* 04/12 (Pacote V do lote da 21.ª, a 25.ª V5): o pedaço que, na frase, é a cabeça de OUTRO nome («a casa DE
+     MUDA», «a Casa do Corvo») não é a cidade «Casa clara»: seguido de «de/do/da» e de uma palavra que o nome da
+     cidade não tem, o pedaço é de outro sítio (PEDACO_DE_OUTRO_NOME). */
+  /* (a direção não é outro nome: «o andar do norte» continua a descrição — CARDEAIS) */
+  const deOutro = (p) => { const m = t.match(new RegExp(`\\b${p}\\s+(${PEDACO_DE_OUTRO_NOME.liga}\\s+([a-z0-9]+))`)); return !!m && !ps.includes(m[2]) && !CARDEAIS.some((c) => c.rx.test(m[1])); };
+  const achou = ps.filter((p) => (comVerbo ? cidadeEhDestino(t, p) : new RegExp(`\\b${p}`).test(t)) && !deOutro(p)).length;
   if (!achou) return 0;
   /* um pedaço de um nome de duas palavras vale; "Forte" sozinho, com
      quatro "Forte alguma coisa" no mapa, vira ambiguidade — que é o

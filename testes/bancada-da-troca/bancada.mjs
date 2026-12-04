@@ -143,10 +143,20 @@ async function medir(pag, infra, f) {
   /* 03/12 (Pacote H do lote da 21.ª): `confirmar: true` — a frase confirma o cartão da proposta qualquer que seja
      o tipo dele (o «Ir até… · 5 min» é «viagem» para o classificador, e sem isto nunca se confirmava) */
   if (doCartao && (c1.tipo === "cartao" || f.confirmar === true)) {
-    r.cartaoAberto = await M.abrirProposta(pag);
+    /* 04/12 (Pacote V do lote da 21.ª): o cartão do passo a pé é um só — o toque já anda (a-proposta-da-frase.js#umCartaoSo).
+       Sem cartão aberto depois do toque, o toque foi a confirmação: as linhas do turno contam desde antes dele */
+    const nAntesDoToque = (await M.mensagens(pag)).length;
     const esperados = Array.isArray(f.tipo) ? f.tipo : [f.tipo];
     const deveConfirmar = f.confirmar === true || esperados[0] === "cartao" || !!(f.fichaPorTipo && f.fichaPorTipo.cartao);
-    if (deveConfirmar) {
+    /* o cartão direto diz as linhas no lugar da frase («…», entre aspas, é o que abre) */
+    const direto = !!doCartao.cede && !/^«/.test(doCartao.cede);
+    r.cartaoAberto = direto && !deveConfirmar ? { texto: doCartao.texto, botoes: doCartao.botoes || [], direto: true } : await M.abrirProposta(pag);
+    if (direto && !deveConfirmar) { /* só lido: o toque andaria */ }
+    else if (!r.cartaoAberto) {
+      r.confirmou = "direto";
+      await M.esperarFim(pag);
+      r.linhas2 = (await M.mensagens(pag)).slice(nAntesDoToque).filter((m) => m.autor === "sistema").map((m) => m.texto);
+    } else if (deveConfirmar) {
       const n1 = (await M.mensagens(pag)).length;
       r.confirmou = await M.confirmarProposta(pag);
       await M.esperarFim(pag);

@@ -550,6 +550,13 @@ function estaMorto(c, alvo) {
 /* os ids de onde o herói está: a mesma régua com que o livro escreve
    `esteve` (anotarTurno) — o sítio, o prédio de que é cómodo, e a cidade
    fora da estrada */
+/* 04/12 (Pacote V do lote da 21.ª, a 25.ª V6): FORA DOS MUROS É FORA DA CIDADE. Depois de 59 min «fora dos muros»
+   (a tela diz isso, o cartão também), a quest dizia «falta sair de Rio escura»: a orla contava como a cidade para
+   a condição e não para quem lê. Uma verdade só: o sítio cuja distância não é das de dentro dos muros
+   (`dentro`) não está na cidade — «estar em X» é falso lá, e «sair de X» fecha. O lugar sem distância (o save de
+   antes da distância, a frase do Cronista) continua dentro, como sempre foi. */
+export const FORA_DOS_MUROS_E_FORA = Object.freeze({ dentro: Object.freeze(["dentro"]) });
+const naCidade = (l) => !l || typeof l.distancia !== "string" || !l.distancia || FORA_DOS_MUROS_E_FORA.dentro.includes(l.distancia);
 function idsDeAqui(c) {
   const E = c.E;
   const ctx = { cidade: c.el.cidade, chaveDoLugar: c.el.chaveDoLugar };
@@ -560,7 +567,7 @@ function idsDeAqui(c) {
     if (typeof l.dentroDe === "string" && l.dentroDe.trim()) ids.push(idDoLugar({ nome: l.dentroDe, cidade: l.cidade }, ctx));
   }
   const cid = (l && typeof l.cidade === "string" && l.cidade.trim()) || c.el.cidade;
-  if (cid && !E.jornada) ids.push(idDoLugar({ cidade: cid }));
+  if (cid && !E.jornada && naCidade(l)) ids.push(idDoLugar({ cidade: cid }));
   return ids.filter(Boolean);
 }
 /* ONDE A PESSOA ESTÁ (esta_com, 03/12): o id do sítio dela, pela régua de

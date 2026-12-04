@@ -46,6 +46,11 @@ t(`o dourado tem as ${N_PRELUDIO} fotos (${N_CASOS} do pedido e ${N_PRELUDIO - N
    RODADA]) em vez do «🎲 Iniciativa —» de um d20 que não decide nada. As fotos deles (saída, refs, portas)
    foram refeitas com o MESMO recorte guardado, depois de provar que, com o combate-do-turno.js de antes (HEAD)
    no lugar, os 347 casos davam as fotos guardadas byte a byte — a única causa é a abertura. */
+/* 04/12 (Pacote V do lote da 21.ª, V5), E O MOTIVO: três casos montados (336, 338, 340) são a MESMA frase,
+   «Ando pela praça e escuto o que se diz.», e o passo os punha na praça (6 a 8 portas). O «pela praça» é o por
+   onde, não o para onde (lugar.js#O_NOME_NAO_E_PEDACO, a 25.ª: «…e sigo pela praça» abria cartão para a
+   Balança da Ponte Torta). As fotos dos três foram refeitas com o MESMO recorte guardado; a `saida` (o que vai
+   ao pedido) é a mesma byte a byte nos três — muda só o passo que já não acontece. Os outros 344, iguais. */
 t("o recorte corre de novo e dá as mesmas fotos (o dourado não é de outra árvore)", conta(R) === N_PRELUDIO, `${conta(R)}/${N_PRELUDIO}`);
 t("o escopo do recorte não achou nome sem dublê (faltas: 0)", R.every((f) => f.faltas.length === 0), R.flatMap((f) => f.faltas).slice(0, 5).join());
 t("o trecho lê só a frase de `enviar`, e entrega ao pedido as oito que escreve", JSON.stringify(D.entrada) === JSON.stringify(["conteudo"]) && D.saida.length === 8 && D.saida.every((n) => ENTRADA_DO_PEDIDO.includes(n)), D.saida.join());
@@ -102,6 +107,10 @@ sec("4. A cadeia: o prelúdio e o pedido, encadeados, dão o pedido à rede dos 
      (os refs e a saída vão por impressão digital e levam a lista dentro).
      Nos outros, o dourado byte a byte, como sempre (a régua de
      teste-motor-pedido-do-turno §2). */
+  /* 04/12 (Pacote V, V5), E O MOTIVO: a cadeia guardada do caso 336 («Ando pela praça e escuto o que se diz.»)
+     foi refeita com os MESMOS recortes guardados — o passo que punha o herói na praça já não acontece (o por onde
+     não é para onde, §1), e o pedido à rede deixa de dizer que ele está lá. 338 e 340 são casos de sítio (DE_S4)
+     e já se comparam com o recorte corrido agora. */
   const DE_S4 = (i) => !!(CASOS[i] && CASOS[i].estado && (CASOS[i].estado.jornada || CASOS[i].estado.lugar));
   const semS4 = (v) => typeof v === "string" ? v.split("\n").filter((l) => !/^EM CENA\s/.test(l)).join("\n") : Array.isArray(v) ? v.map(semS4) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, semS4(x)])) : v;
   const idxS4 = CASOS.map((k, i) => i).filter(DE_S4);
@@ -135,9 +144,16 @@ sec("4. A cadeia: o prelúdio e o pedido, encadeados, dão o pedido à rede dos 
        mensagem não tem nada a mais que o recorte, e o que lhe falta é só uma
        secção inteira que o teto deixou cair para lhe dar lugar (212 e 272: a
        QUEM — a regra do teto, como os casos 275/281 de teste-motor-pauta-do-turno). */
+    /* 04/12 (Pacote V, V5), E O MOTIVO da folga a mais: o teto pode, em vez de deixar cair a secção, TROCAR o
+       candidato dela por um menor — no caso 336 a linha da ida (112 chars) não deixa caber a ESPINHA (~300) sob o
+       TETO_DA_PAUTA, e o MOMENTO passa a ser o bilhete (a pauta da peça fica em 1369 de 1400; medido). A folga
+       cobre só isso: a linha a mais da peça é cabeça de uma secção cuja cabeça o recorte também tinha e a peça não. */
+    const cabeca = (l) => { const m = /^([A-ZÀ-Ú][A-ZÀ-Ú ]*?)\s{2,}\S/.exec(l); return m ? m[1] : null; };
     const soAIda = temAIda(msgs(C[i])) && sys(C[i]) === sys(r) && (() => {
       const a = semAIda(msgs(C[i])).split("\n"), b = msgs(r).split("\n");
-      return a.every((l) => b.includes(l)) && b.filter((l) => !a.includes(l)).every((l) => /^[A-ZÀ-Ú][A-ZÀ-Ú ]*\s{2,}\S/.test(l));
+      const faltam = b.filter((l) => !a.includes(l));
+      const trocadas = new Set(faltam.map(cabeca).filter(Boolean));
+      return a.every((l) => b.includes(l) || (cabeca(l) && trocadas.has(cabeca(l)))) && faltam.every((l) => /^[A-ZÀ-Ú][A-ZÀ-Ú ]*\s{2,}\S/.test(l));
     })();
     /* MOVIDA (03/12, Pacote J — R6 da 22.ª, o teto do pedido), E O MOTIVO: na luta, o título vivo deixou de
        levar a linha dos ermos (SUPRIMENTOS: rações, água, tochas, a marcha, o «ATENÇÃO» da fome) — fica só a

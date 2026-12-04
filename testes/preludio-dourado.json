@@ -5029,9 +5029,9 @@
   },
   {
    "saida": "081fc3b3c3281483",
-   "refs": "a97b321722223abf",
-   "portas": "98bd493d2a50bfd7",
-   "nPortas": 6,
+   "refs": "37ec4533e9956924",
+   "portas": "9d172e70371127b9",
+   "nPortas": 1,
    "erro": null,
    "faltas": []
   },
@@ -5045,9 +5045,9 @@
   },
   {
    "saida": "306aa0c55301d4a8",
-   "refs": "fb44f31f7e786545",
-   "portas": "ac8b653cf7874bd9",
-   "nPortas": 8,
+   "refs": "35d80c592894ef86",
+   "portas": "977cd19602c902a1",
+   "nPortas": 1,
    "erro": null,
    "faltas": []
   },
@@ -5061,9 +5061,9 @@
   },
   {
    "saida": "081fc3b3c3281483",
-   "refs": "61f1afdc031d656c",
-   "portas": "183c89838cdc33bb",
-   "nPortas": 8,
+   "refs": "2c39bade467ecb65",
+   "portas": "f1d4348d124f709f",
+   "nPortas": 1,
    "erro": null,
    "faltas": []
   },
@@ -9150,16 +9150,17 @@
    "portasSemNomes": "9902f071be927567"
   },
   {
-   "rede": "097dc90b307d2fb0",
-   "tamRede": 55333,
-   "saida": "870747ba8d939598",
-   "refs": "72def5d34ed7369c",
-   "portas": "74ca6e54bbb6c49c",
-   "nPortas": 6,
+   "rede": "926ccabbeff6e14a",
+   "tamRede": 52450,
+   "saida": "c5c955ecef71da15",
+   "refs": "1c414cfa11128308",
+   "portas": "9d172e70371127b9",
+   "nPortas": 1,
    "erro": null,
    "faltas": [],
-   "refsSemNomes": "26e87e937dd69be7",
-   "portasSemNomes": "68272dd4791cb896"
+   "refsSemNomes": "2753c268d51a0ddc",
+   "portasSemNomes": "9d172e70371127b9",
+   "portasSemGrupoTorto": "9d172e70371127b9"
   },
   {
    "rede": "f3e1537144fea9d7",

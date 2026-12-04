@@ -293,7 +293,10 @@ sec("13. as sobras de leitura da sessão: T21 (a pergunta do caminho) e T49 (a l
   t("«vou até o mercado e pergunto pelo ferreiro» continua a andar", !PERGUNTA_DO_CAMINHO.test(nrm("vou até o mercado e pergunto pelo ferreiro")));
   t("«vou até o Pátio dos Restos» continua a andar", !PERGUNTA_DO_CAMINHO.test(nrm("vou até o Pátio dos Restos")));
   const pre = fs.readFileSync(path.join("..", "src", "motor", "preludio-do-turno.js"), "utf8");
-  t("o passo do envio (prelúdio) lê a pergunta antes de andar", /if \(PERGUNTA_DO_CAMINHO\.test\(nP\)\) return null;[\s\S]{0,200}return lugarPedido\(cru, lugaresDaqui\(\)\);/.test(pre));
+  /* 04/12 (Pacote V): a janela cresceu de 200 para 1500 e o fecho aceita o terceiro argumento — entre a pergunta e o
+     lugarPedido entraram a fala com vocativo e os sítios de longe (as cidades e os outros); a intenção é a mesma:
+     a pergunta do caminho é lida ANTES de o prelúdio decidir o passo */
+  t("o passo do envio (prelúdio) lê a pergunta antes de andar", /if \(PERGUNTA_DO_CAMINHO\.test\(nP\)\) return null;[\s\S]{0,1500}return lugarPedido\(cru, lugaresDaqui\(\)(?:, \{[^\n]*\})?\);/.test(pre));
   const { valem, vazias } = alavancasNaMesa("tento subornar Freya com algum dinheiro para ela me deixar passar pelo portal", { pers: { moedas: 20 }, pericia: "persuasao" });
   const ouro = vazias.find((a) => a.id === "moeda");
   t("T49: o ouro que não chega diz o número dos dois lados (era «você não tem essa quantia» com ◉ 20)", !valem.some((a) => a.id === "moeda") && ouro && /◉ \d+/.test(ouro.semIsso) && ouro.semIsso.includes("◉ 20"), ouro && ouro.semIsso);

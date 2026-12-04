@@ -80,6 +80,7 @@ import { DESCANSO_DA_FRASE, descansoDaFrase } from "../descanso.js";
 import { oQueSeSabeDaPessoa } from "./a-proposta-da-frase.js";
 import { aCenaDoOuvido } from "./a-cena-do-ouvido.js";
 import { falaDaTrava, proximoAndar } from "../lei-da-forma.js";
+import { oSitioPeloNome, PALAVRAS_DO_TIPO } from "../lugar.js";
 
 const ehObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -183,6 +184,40 @@ export const A_PORTA_DO_LUGAR = Object.freeze({
     /* o veto do turno (NÃO PODE): a prosa não faz o que o sistema não fez */
     veto: "narrar «{X}» como feito: não aconteceu neste turno",
   }),
+  /* 04/12 (Pacote V do lote da 21.ª, a 25.ª sessão, V3): O SÍTIO DE OUTRA CIDADE. «Vamos ao Touro do Rio Baixo»
+     (o lugar da quest, em Ponto do Sul; o herói em Casa clara) não fez nada: nenhum cartão, nenhuma recusa, e a
+     prosa pôs o grupo na rua. O retrato traz `longe` ([{ nome, cidade }], os sítios das outras cidades que o
+     herói conhece no mapa): o que a frase de ir diz pelo nome vira o cartão «Partir para» a cidade dele, com a
+     linha de onde fica. O nome próprio de lugar que ninguém tem (nem aqui, nem lá, nem pessoa, nem covil) é a
+     recusa dita, com o fato de ferro ao Narrador (o sistema NÃO moveu). */
+  longe: Object.freeze({
+    linha: "{L} fica em {C}",
+    desconhecido: "🧭 Você não conhece nenhum lugar chamado {X} — nem aqui, nem nas cidades que você conhece. Isto não aconteceu.",
+    fato: "lugarDesconhecido",
+    /* o nome próprio depois da preposição de rumo (no texto cru: a maiúscula diz o nome) */
+    nome: /(?:^|[\s,])(?:a|ao|aos|à|às|até(?:\s+(?:a|o|à|ao|os|as))?|para(?:\s+(?:a|o|os|as))?|pra|pro|rumo\s+(?:a|ao|à))\s+((?:\p{Lu}[\p{Ll}\p{M}'’-]+)(?:\s+(?:(?:d[aeo]s?|de)\s+)?\p{Lu}[\p{Ll}\p{M}'’-]+)*)/gu,
+    /* o nome é de LUGAR quando liga palavras («do», «da») ou abre por uma palavra de sítio */
+    liga: /\s(?:d[aeo]s?|de)\s/,
+    sitio: Object.freeze(["torre", "casa", "ponte", "poco", "porto", "castelo", "forte", "mina", "vale", "monte", "serra", "rio", "bosque", "floresta", "gruta", "caverna",
+      "ruina", "ruinas", "salao", "palacio", "ermida", "abadia", "mosteiro", "convento", "estalagem", "taverna", "mercado", "praca", "templo", "cripta", "cemiterio", "farol",
+      "moinho", "fazenda", "quinta", "solar", "pateo", "patio", "beco", "rua", "largo", "feira", "arena", "forja", "guilda", "biblioteca", "alfandega", "porta", "portao"]),
+    minimo: 3,
+  }),
+  /* 04/12 (Pacote V, V5): A ESTRADA DE UMA CIDADE É IDA A ELA. «…pela estrada de Casa clara» não é a casa de muda
+     nem nada: é a estrada para Casa clara (o cartão «Partir para Casa clara»). A via e a ligação, antes do nome. */
+  estrada: /\b(?:estrada|caminho|trilha|rota)\s+(?:de|da|do|para|pra|que vai (?:a|ao|para|pra)|que leva (?:a|ao|para|pra))\s+$/,
+  /* 04/12 (Pacote V, V5): VOCATIVO E PERGUNTA É FALA. «Ceridwen, chegamos a Casa clara. O que ainda falta…?»: a
+     frase chama alguém da cena e pergunta-lhe — o verbo de chegar conta onde se está, não manda andar. Anda só
+     quem, numa oração que não é a pergunta, PROPÕE ir (`propoe`: «vamos», «venha comigo»). */
+  fala: Object.freeze({
+    vocativo: /^\s*([^,:;.!?«»"“”]{2,48}?)\s*,/,
+    propoe: /\b(vou|vamos|venha|venham|vem|sigamos|partamos|siga-me|sigam-me|me siga|me sigam|acompanhe|acompanhem|me acompanhe|bora|anda|andem)\b/,
+  }),
+  /* 04/12 (Pacote V, V9): PROCURAR UMA PESSOA É PARADEIRO E CAMINHO. «…procurar Quilla Passo-de-Gato e falar com
+     ela» virou a busca no chão (o dado de Percepção e ◉ 72). A ação cujo verbo é procurar e cujo objeto é uma
+     pessoa conhecida: aqui, é falar com ela (sem cartão); num sítio daqui, o cartão de ir; noutra cidade, o de
+     partir; onde ninguém sabe, das outras portas (a procura de gente diz). */
+  procura: Object.freeze({ raizes: Object.freeze(["procur", "busc"]), linhaLonge: "{N} anda {L}, em {C}" }),
 });
 
 /* ---------------- leituras ---------------- */
@@ -364,6 +399,96 @@ function asAcoes(frase, cena) {
   return out;
 }
 
+/* ---------------- 04/12 (Pacote V): andar e procurar ---------------- */
+const nomeDe = (x) => limpo(typeof x === "string" ? x : ehObj(x) ? x.nome : "");
+const primeiroNome = (n) => sem(n).split(/[\s,]+/)[0] || "";
+const asCidades = (L) => arr(ehObj(L) && ehObj(L.mapa) ? L.mapa.cidades : []).map(nomeDe).filter(Boolean);
+
+/* VOCATIVO E PERGUNTA É FALA (A_PORTA_DO_LUGAR.fala): a frase abre chamando alguém que o herói conhece pelo
+   nome, tem pergunta, e nenhuma oração que não seja a pergunta propõe ir. `pessoas`: os nomes (ou { nome }). */
+export function aFalaQueNaoAnda(frase, ctx) {
+  try {
+    const cru = limpo(frase);
+    if (!cru.includes("?")) return false;
+    const m = cru.match(P.fala.vocativo);
+    if (!m) return false;
+    const voc = sem(m[1]).replace(/^(o|a|seu|dona|senhor|senhora)\s+/, "");
+    if (voc.length < 3) return false;
+    const pessoas = arr(ehObj(ctx) ? ctx.pessoas : []).map(nomeDe).filter(Boolean);
+    if (!pessoas.some((p) => sem(p) === voc || primeiroNome(p) === voc || primeiroNome(p) === primeiroNome(voc) && primeiroNome(voc).length >= 3)) return false;
+    const declaradas = cru.split(/(?<=[.!?])\s+/).filter((o) => o && !/\?\s*$/.test(o));
+    return !declaradas.some((o) => P.fala.propoe.test(sem(o)));
+  } catch { return false; }
+}
+
+/* a cidade cuja ESTRADA a oração toma («pela estrada de Casa clara», «pego o caminho para Rio Rasa») */
+function aCidadeDaEstrada(oracao, L) {
+  const n = sem(oracao);
+  let melhor = null;
+  for (const c of asCidades(L)) {
+    const k = sem(c);
+    if (k.length < 3) continue;
+    let i = n.indexOf(k);
+    while (i >= 0) {
+      const inteiro = !/[a-z0-9]/.test(n.charAt(i - 1) || "") && !/[a-z0-9]/.test(n.charAt(i + k.length) || "");
+      if (inteiro && P.estrada.test(n.slice(0, i)) && (!melhor || k.length > sem(melhor).length)) melhor = c;
+      i = n.indexOf(k, i + 1);
+    }
+  }
+  return melhor;
+}
+
+/* o nome próprio de LUGAR que a oração pede e que ninguém tem: nem um sítio (daqui ou de lá), nem uma cidade,
+   nem uma pessoa, nem um covil que o herói conheça (`masmorras`), nem uma pista do cânone (`extra`) */
+function oLugarQueNinguemTem(oracao, L) {
+  const D = P.longe;
+  const tipos = new Set(Object.values(PALAVRAS_DO_TIPO).flat().filter((p) => !p.includes(" ")));
+  const conhecidos = [...arr(L.conhecidos), ...arr(L.presentes), ...asCidades(L), ...arr(L.masmorras),
+    ...arr(L.sitios), ...arr(L.longe), ...arr(L.extra)].map(nomeDe).filter(Boolean).map((x) => sem(x).replace(/^(o|a|os|as)\s+/, ""));
+  const rx = new RegExp(D.nome.source, "gu");
+  let m;
+  while ((m = rx.exec(str(oracao)))) {
+    const X = limpo(m[1]);
+    const x = sem(X);
+    if (x.length < D.minimo) continue;
+    const primeira = x.split(/\s+/)[0];
+    const deLugar = D.liga.test(` ${x} `) || D.sitio.includes(primeira) || tipos.has(primeira);
+    if (!deLugar) continue;
+    /* quem o herói conhece pelo nome, ou o sítio que já existe, não é «ninguém tem» */
+    if (conhecidos.some((k) => k === x || k.includes(x) || (x.includes(k) && k.length >= 4) || k.split(/[\s,]+/)[0] === primeira && primeira.length >= 4 && !D.sitio.includes(primeira) && !tipos.has(primeira))) continue;
+    return X;
+  }
+  return null;
+}
+export function oLugarDesconhecido(nome, L) {
+  const X = limpo(nome);
+  if (!X) return null;
+  return {
+    caminho: "recusa", tipo: "desconhecido", leitura: null,
+    linha: tpl(P.longe.desconhecido, { X }),
+    fato: { qual: P.longe.fato, dados: { nome: X, de: limpo(ehObj(L) ? L.cidade : "") } },
+    porque: "o lugar que ninguém conhece é a recusa dita, nunca o silêncio nem a prosa a inventá-lo",
+  };
+}
+
+/* a pessoa conhecida que a oração PROCURA (o primeiro nome depois do verbo de procurar) */
+function aPessoaProcurada(oracao, conhecidos) {
+  const ws = palavras(oracao);
+  const iv = ws.findIndex((w) => P.procura.raizes.some((r) => w.startsWith(r)));
+  if (iv < 0) return null;
+  const depois = ` ${ws.slice(iv + 1).join(" ")} `;
+  let achou = null;
+  for (const nome of arr(conhecidos).map(nomeDe).filter(Boolean)) {
+    const inteiro = sem(nome).replace(/[^a-z0-9-]+/g, " ").trim();
+    const p1 = inteiro.split(" ")[0];
+    for (const alvo of [inteiro, p1.length >= 4 ? p1 : null].filter(Boolean)) {
+      const i = depois.indexOf(` ${alvo} `);
+      if (i >= 0 && (!achou || i < achou.i)) achou = { nome, i };
+    }
+  }
+  return achou ? achou.nome : null;
+}
+
 /* ---------------- a porta ---------------- */
 export function aPortaDoLugar(entrada) {
   try {
@@ -373,6 +498,8 @@ export function aPortaDoLugar(entrada) {
     const L = ehObj(e.lugar) ? e.lugar : {};
     /* o encontro à frente, a luta e o covil têm portas próprias */
     if (L.emLuta || L.encontro || L.masmorra) return null;
+    /* 04/12 (Pacote V, V5): vocativo e pergunta é fala — nenhuma porta de andar abre */
+    if (aFalaQueNaoAnda(frase, { pessoas: [...arr(L.presentes), ...arr(L.conhecidos)] })) return null;
     let cena = ehObj(L.cena) ? L.cena : null;
     if (!cena && ehObj(L.retratoDoOuvido)) { try { cena = aCenaDoOuvido(L.retratoDoOuvido); } catch { cena = null; } }
     const acoes = asAcoes(frase, cena);
@@ -438,19 +565,34 @@ export function aPortaDoLugar(entrada) {
       /* o levar é o verbo da ação (a primeira palavra dela, sem o «eu»), não uma palavra qualquer */
       const primeira = palavras(a.trecho).find((w) => !["eu", "nos", "entao", "e", "ai", "agora", "logo"].includes(w)) || "";
       const leva = P.levar.raizes.some((r) => primeira.startsWith(r));
-      if (!leva && a.familia !== P.familiaQueMove) continue;
-      const pessoa = aPessoaParaOnde(a.trecho, conhecidos);
+      /* 04/12 (Pacote V, V9): procurar uma pessoa conhecida é o mesmo paradeiro do levar */
+      const procurada = aPessoaProcurada(a.trecho, [...conhecidos, ...arr(L.presentes)]);
+      if (!leva && !procurada && a.familia !== P.familiaQueMove) continue;
+      const pessoa = aPessoaParaOnde(a.trecho, conhecidos) || procurada;
       if (!pessoa) continue;
       if (arr(L.presentes).some((x) => mesmoNome(x, pessoa) || sem(x).split(/[\s,]+/)[0] === sem(pessoa).split(/[\s,]+/)[0])) return null;
       let sabe = [];
       try { sabe = oQueSeSabeDaPessoa(L.estado, pessoa).map((x) => aMoradaComCidade(x, L.mapa)); } catch { sabe = []; }
+      /* 04/12 (Pacote V): o sítio sem cidade no registo que é de outra cidade do mapa (`longe`) é de lá */
+      sabe = sabe.map((x) => {
+        if (limpo(x.cidade) || arr(L.sitios).some((q) => ehObj(q) && mesmoNome(q.nome, x.lugar))) return x;
+        const la = arr(L.longe).find((q) => ehObj(q) && mesmoNome(q.nome, x.lugar) && limpo(q.cidade));
+        return la ? { ...x, cidade: limpo(la.cidade), linha: tpl(P.procura.linhaLonge, { N: pessoa, L: x.lugar, C: limpo(la.cidade) }) } : x;
+      });
       const daqui = sabe.find((x) => !x.cidade || !L.cidade || mesmoNome(x.cidade, L.cidade));
+      /* 04/12 (Pacote V, V9): quem mora no sítio onde o herói já está não pede caminho — procurá-la é falar
+         com ela, mesmo quando a lista de quem está à vista não a trouxe (a 25.ª: «Ir até o Pátio do Cavalo»
+         dito a quem estava no Pátio do Cavalo) */
+      if (daqui && ehObj(L.lugar) && mesmoNome(L.lugar.nome, daqui.lugar) && (!L.lugar.cidade || !L.cidade || mesmoNome(L.lugar.cidade, L.cidade))) return null;
       const sitio = daqui ? arr(L.sitios).find((q) => ehObj(q) && mesmoNome(q.nome, daqui.lugar)) : null;
       if (sitio) {
         return com(a, { caminho: "cartao", tipo: "ausente", leitura: { frase, ausente: { nome: pessoa, sitios: arr(L.sitios), pelaPorta: true } }, linha: "", fato: null, porque: "levar alguém até quem está em outro lugar é ir até lá" });
       }
       const longe = sabe.find((x) => limpo(x.cidade) && L.cidade && !mesmoNome(x.cidade, L.cidade));
+      if (longe && asFechadas(L).has(sem(longe.cidade))) return com(a, fechado(longe.cidade, aTravaDe(L, longe.cidade), L));
       if (longe) return com(a, { caminho: "cartao", tipo: "viagem", leitura: { frase, viagem: { destino: longe.cidade, linhas: [longe.linha], pelaPorta: true } }, linha: "", fato: null, porque: "quem se procura anda noutra cidade" });
+      /* quem se procura e ninguém sabe onde anda: a procura de gente diz (outra porta) */
+      if (procurada && !leva) continue;
       /* onde a pessoa anda, o herói não sabe: não é desta porta (o balanço do turno o diz) */
       return null;
     }
@@ -467,7 +609,33 @@ export function aPortaDoLugar(entrada) {
       if (!acima) break;
       return com(a, acima.trava ? fechado(acima.nome, acima.trava, L) : { caminho: "cartao", tipo: "viagem", leitura: { frase, viagem: { destino: acima.nome, linhas: [], pelaPorta: true } }, linha: "", fato: null, porque: "o andar de cima é o que o portal deste andar dá" });
     }
+    /* 04/12 (Pacote V, V3 e V5): o sítio daqui pelo nome (das outras portas, e o resolver não o troca por uma
+       cidade de nome parecido), a estrada de uma cidade, o sítio de outra cidade, e o lugar que ninguém tem */
+    const cidades = asCidades(L);
+    const peloNomeAqui = new Set();
+    let semDono = null;
     for (const a of move) {
+      let aqui = null;
+      try { aqui = oSitioPeloNome(a.trecho, arr(L.sitios), { cidades }); } catch { aqui = null; }
+      if (aqui && aqui.inteiro) { peloNomeAqui.add(a); continue; }
+      const via = aCidadeDaEstrada(a.trecho, L);
+      if (via && !mesmoNome(via, L.cidade)) {
+        if (asFechadas(L).has(sem(via))) return com(a, fechado(via, aTravaDe(L, via), L));
+        return com(a, oCartaoDaPartidaInferida({ tipo: "achei", escolha: { cidade: { nome: via }, porque: ["pelo nome"] } }, frase));
+      }
+      let la = null;
+      try { la = oSitioPeloNome(a.trecho, arr(L.longe).filter((q) => ehObj(q) && limpo(q.cidade) && !mesmoNome(q.cidade, L.cidade)), { cidades }); } catch { la = null; }
+      if (la && !(aqui && !la.inteiro)) {
+        const C = limpo(la.cidade);
+        if (asFechadas(L).has(sem(C))) return com(a, fechado(C, aTravaDe(L, C), L));
+        return com(a, { caminho: "cartao", tipo: "viagem", leitura: { frase, viagem: { destino: C, linhas: [tpl(P.longe.linha, { L: limpo(la.nome), C })], pelaPorta: true, sitio: limpo(la.nome) } }, linha: "", fato: null, porque: "o lugar de outra cidade é a estrada até ela, e só o clique parte" });
+      }
+      if (aqui) continue;
+      /* o lugar que ninguém tem só se recusa depois de o resolver também não o achar (abaixo) */
+      if (!semDono) { const x = oLugarQueNinguemTem(a.trecho, L); if (x) semDono = { a, x }; }
+    }
+    for (const a of move) {
+      if (peloNomeAqui.has(a)) continue;
       if (!DESTINO_NA_ORACAO.verbo.test(sem(a.trecho))) continue;
       let r = null;
       try { r = resolverLugar(a.trecho, L.mapa, { extra: arr(L.extra), excluir: L.cidade }); } catch { r = null; }
@@ -495,6 +663,8 @@ export function aPortaDoLugar(entrada) {
       const porQue = aTravaQueExplica(L);
       if (porQue) return com(a, fechado(porQue.nome, porQue.trava, L));
     }
+    /* 04/12 (Pacote V, V3): o nome de lugar que ninguém tem — a recusa dita, nunca o silêncio */
+    if (semDono) return com(semDono.a, oLugarDesconhecido(semDono.x, L));
     return null;
   } catch {
     return null;

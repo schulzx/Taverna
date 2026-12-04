@@ -302,7 +302,7 @@ import { oPedidoDoAtor, aRespostaDoAtor } from "./motor/pedido-do-ator.js";
 import { aFichaDeAtor } from "./motor/ficha-de-ator.js";
 import { asPistasDoPasso, perguntarPelaPista } from "./motor/a-pista-como-cartao.js";
 import { aPropostaDaFrase, aPessoaChamada, propostaAindaVale, A_PROPOSTA_DA_FRASE } from "./motor/a-proposta-da-frase.js";
-import { aPortaDoLugar, aJornadaDeVolta, aLeituraDaVolta, oCartaoDaPartidaInferida, A_PORTA_DO_LUGAR, asLinhasDoOutroPedido } from "./motor/a-porta-do-lugar.js";
+import { aPortaDoLugar, aJornadaDeVolta, aLeituraDaVolta, oCartaoDaPartidaInferida, A_PORTA_DO_LUGAR, asLinhasDoOutroPedido, aFalaQueNaoAnda } from "./motor/a-porta-do-lugar.js";
 import { aTrocaDoOuvido, oRegistroDoOuvido, osPratosDaCasa } from "./motor/a-cena-do-ouvido.js";
 import { aPortaUnica, UMA_PORTA_SO, oPrecoQueODadoDeixou, oFatoDoPreco } from "./motor/uma-porta-so.js";
 import { oPedidoDaLeitora, perguntarALeitora } from "./a-leitora.js";
@@ -7150,6 +7150,23 @@ export default function Taverna() {
       return lista;
     } catch (e) { calou("os lugares das cidades conhecidas", e); return []; }
   };
+  /* 04/12 (Pacote V do lote da 21.ª, a 25.ª V3/V5): os sítios das OUTRAS cidades do mapa ({ nome, cidade }) e os
+     nomes das cidades — o passo daqui não casa com o nome de uma cidade nem com o sítio de lá dito inteiro
+     (lugar.js, O_NOME_NAO_E_PEDACO), e a porta do lugar leva o sítio de lá ao cartão de partir */
+  const sitiosDeLonge = () => {
+    try {
+      const aqui = cidadeAtualRef.current;
+      const out = [];
+      for (const c of ((mapaRef.current && mapaRef.current.cidades) || [])) {
+        /* a cidade no escuro entra: o lugar da quest (o Touro do Rio Baixo, na 25.ª) mora numa cidade que o
+           herói ainda não pisou, e quem diz o nome inteiro de um sítio só o sabe porque a história o contou */
+        if (!c || !c.nome || c.nome === aqui) continue;
+        try { for (const l of locaisDaCidade(sementeMundo(), c, generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico)) if (l && l.nome) out.push({ nome: l.nome, cidade: c.nome, tipo: l.tipo || "" }); } catch (e) { calou("os sítios de longe · uma cidade", e); }
+      }
+      return out;
+    } catch (e) { calou("os sítios de longe", e); return []; }
+  };
+  const nomesDasCidades = () => { try { return ((mapaRef.current && mapaRef.current.cidades) || []).map((c) => c && c.nome).filter(Boolean); } catch (e) { calou("os nomes das cidades", e); return []; } };
   /* O lugar que a frase pede, ou null. É a MESMA pergunta que o interceptador
      faz antes de abrir estrada — e precisa ser a mesma função, ou as duas
      respondem coisas diferentes sobre a mesma frase. */
@@ -7171,7 +7188,9 @@ export default function Taverna() {
        é passo a pé: sem isto "vou ao Templo Afogado de Sal" casava o templo
        da cidade pelo tipo, e o herói ia rezar em vez de ir à masmorra */
     try { if (idaAMasmorra(cru, ctxDoRastro())) return null; } catch (e) { calou("ida no passo", e); }
-    return lugarPedido(cru, lugaresDaqui());
+    /* 04/12 (Pacote V, V5): vocativo e pergunta é fala — o passo não abre (a-porta-do-lugar.js#aFalaQueNaoAnda) */
+    try { if (mestreVivoLigado() && aFalaQueNaoAnda(cru, { pessoas: nomesConhecidos() })) return null; } catch (e) { calou("a fala que não anda", e); }
+    return lugarPedido(cru, lugaresDaqui(), { cidades: nomesDasCidades(), outros: sitiosDeLonge() });
   };
   /* Move de verdade: registra o lugar, cobra o tempo e entrega o fato pronto
      ao Mestre. Separado do detector porque o mapa também chama daqui — clicar
@@ -14885,6 +14904,12 @@ export default function Taverna() {
                    clique — o resolver «achei» vira o cartão «Partir para X», com o que o herói
                    descreveu e o preço. O caminho de baixo só corre se o cartão calar. */
                 try {
+                  /* 04/12 (Pacote V, V3): o sítio de outra cidade achado pelas pistas é o mesmo que a porta lê
+                     pelo nome — e a porta diz onde ele fica («O Punhal Magro fica em Rio escura») */
+                  let rL = null;
+                  try { rL = aPortaDoLugar({ frase: acao, lugar: retratoDaPortaDoLugar() }); } catch (e) { calou("a porta do lugar: o sítio de longe na cascata", e); rL = null; }
+                  const pL = rL && rL.caminho === "cartao" && rL.tipo === "viagem" && rL.leitura && rL.leitura.viagem && rL.leitura.viagem.destino === nome ? propostaDaPortaDoLugar(rL) : null;
+                  if (pL) { setPropostaDaFrase(pL); setPropostaAberta(false); return true; }
                   const pC = propostaDaPortaDoLugar(oCartaoDaPartidaInferida(r, acao));
                   if (pC) { setPropostaDaFrase(pC); setPropostaAberta(false); return true; }
                 } catch (e) { calou("a porta do lugar: o cartão da cascata", e); }
@@ -29222,6 +29247,9 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       acampado: !!acampadoRef.current,
       foraDosMuros: !jornadaRef.current && (!cidadeAtualRef.current || !!(lg && lg.distancia && lg.distancia !== "dentro")),
       retratoDoOuvido: retrato, sitios, conhecidos: [...gente], presentes, estado, fechadas, travas,
+      /* 04/12 (Pacote V): os sítios das outras cidades e os covis que o herói conhece (o nome que ninguém tem é recusa) */
+      longe: jornadaRef.current ? [] : sitiosDeLonge(),
+      masmorras: (() => { try { return (masmorrasDoMundo(sementeMundo(), mapaRef.current) || []).map((m) => m && m.nome).filter(Boolean); } catch (e) { calou("a porta do lugar: os covis", e); return []; } })(),
       sono: { longo, curto: { preco: VEREDITO_DO_DESCANSO.curto.preco, retorno: VEREDITO_DO_DESCANSO.curto.retorno } },
     };
   };

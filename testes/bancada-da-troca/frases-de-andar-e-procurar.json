@@ -1,0 +1,28 @@
+{
+ "nota": "04/12 (o lote da 21.ª, Pacote V — andar e procurar, a 25.ª sessão: V3, V5, V6, V9 e os dois cartões). Frases NOVAS, escritas para o estado «pao» (Gareth em Rio escura, no mundo de «A lenda de Gareth»: Ponto do Sul, Casa clara, Ponte clara e Rio Rasa no mapa; Varek e Hilda no Posto Perdido, pela quest). A classe: a frase de ir acaba no cartão certo (o lugar daqui, ou «Partir para» a cidade onde fica o lugar de outra cidade), na recusa dita (o lugar que ninguém conhece) ou em nada (a fala com vocativo e pergunta, a cidade onde o herói já está, o «por onde» sem para-onde); «procurar» uma pessoa nomeada é ir até onde ela anda, nunca o dado da busca; e um cartão só por movimento (o clique no cartão anda).",
+ "frases": [
+  { "id": "AP01", "estado": "pao", "frase": "Vamos ao Touro do Rio Baixo, Greta.", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Partir para Ponto do Sul", "fica em Ponto do Sul"], "naoDiz": ["Ir até"], "semIA": true },
+  { "id": "AP02", "estado": "pao", "frase": "Sigo até a Alfândega Tortuosa para ver o que vendem lá", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Partir para Ponto do Sul"], "naoDiz": ["Ir até a Alfândega do Rio Baixo"], "semIA": true },
+  { "id": "AP03", "estado": "pao", "frase": "Vou até a Nave do Lobo rezar um pouco", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Partir para Ponte clara", "fica em Ponte clara"], "semIA": true },
+  { "id": "AP04", "estado": "pao", "frase": "Vamos à Torre do Corvo Manco, Greta.", "tipo": "nada", "ficha": {}, "linhas": ["Torre do Corvo Manco"], "naoDiz": ["Ir até", "Partir para"] },
+  { "id": "AP05", "estado": "pao", "frase": "Greta, venha comigo: vamos sair de Rio escura agora, pela estrada de Casa clara.", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Partir para Casa clara"], "naoDiz": ["casa de muda"], "semIA": true },
+  { "id": "AP06", "estado": "pao", "frase": "Pego a estrada de Ponte clara antes que chova", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Partir para Ponte clara"], "naoDiz": ["Ir até"], "semIA": true },
+  { "id": "AP07", "estado": "pao", "frase": "Greta, chegamos a Rio escura. O que você sabe desta cidade?", "tipo": ["nada", "aplica", "nega", "pergunta", "dado"], "ficha": null, "naoDiz": ["Ir até", "Partir para"] },
+  { "id": "AP08", "estado": "pao", "frase": "Greta, entramos no Trapiche de Ferro. O que você vê por lá?", "tipo": ["nada", "aplica", "nega", "pergunta", "dado"], "ficha": null, "naoDiz": ["Ir até", "Partir para"] },
+  { "id": "AP09", "estado": "pao", "frase": "Vou até a casa de muda, fora dos muros", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Ir até a casa de muda"], "confirmar": true },
+  { "id": "AP10", "estado": "pao", "frase": "Lembro do que a Greta me disse e sigo pela praça", "tipo": ["nada", "aplica", "nega", "pergunta", "dado"], "ficha": null, "naoDiz": ["Ir até", "Partir para"] },
+  { "id": "AP11", "estado": "pao", "frase": "Ando pela rua do porto, de olho em quem passa", "tipo": ["nada", "aplica", "nega", "pergunta", "dado"], "ficha": null, "naoDiz": ["Ir até", "Partir para"] },
+  { "id": "AP12", "estado": "pao", "frase": "Vou até o Posto Perdido procurar Varek e falar com ele.", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Ir até o Posto Perdido"], "naoDiz": ["Percepção", "Precisa de"], "confirmar": true },
+  { "id": "AP13", "estado": "pao", "frase": "Procuro a Hilda pela cidade para conversar com ela", "tipo": ["viagem", "nega"], "ficha": {}, "naoDiz": ["Percepção", "Precisa de", "Achado"] },
+  { "id": "AP14", "estado": "pao", "frase": "Vou ao Punhal Magro e procuro por pistas escondidas debaixo do balcão", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Ir até o Punhal Magro"], "confirmar": true },
+  { "id": "AP15", "estado": "pao", "frase": "Vou até o Templo da Rainha", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Ir até o Templo da Rainha", "a pé"], "confirmar": true },
+  { "id": "AP16", "estado": "casa-clara", "frase": "Greta, chegamos a Casa clara. O que ainda falta para você descansar?", "tipo": ["nada", "aplica", "nega", "pergunta", "dado"], "ficha": null, "naoDiz": ["Ir até", "Partir para", "casa de muda"] },
+  { "id": "AP17", "estado": "casa-clara", "frase": "Vou até a Sepultura do Ogro procurar Cedric e falar com ele.", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Ir até a Sepultura do Ogro"], "naoDiz": ["Percepção", "Precisa de", "Achado"], "confirmar": true },
+  { "id": "AP18", "estado": "casa-clara", "frase": "Procuro o Cedric para conversar sobre o enterro", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Ir até a Sepultura do Ogro"], "naoDiz": ["Percepção", "Precisa de"] },
+  { "id": "AP19", "estado": "casa-clara", "frase": "Procuro o Orin, quero lhe dizer que voltei", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Partir para Rio escura"], "naoDiz": ["Percepção", "Precisa de"], "semIA": true },
+  { "id": "AP20", "estado": "casa-clara", "frase": "Vamos ao Punhal Magro, Greta, beber alguma coisa.", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Partir para Rio escura", "fica em Rio escura"], "semIA": true },
+  { "id": "AP21", "estado": "casa-clara", "frase": "Procuro a Quilla aqui no pátio para falar com ela", "tipo": ["nada", "aplica", "nega", "pergunta"], "ficha": null, "naoDiz": ["Percepção", "Precisa de", "Ir até", "Achado"] },
+  { "id": "AP22", "estado": "casa-clara", "frase": "Vasculho as bancas vazias do pátio atrás de algo escondido", "tipo": ["dado", "nega"], "ficha": null, "naoDiz": ["Ir até", "Partir para"] }
+
+ ]
+}

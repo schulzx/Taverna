@@ -100,6 +100,7 @@ import { atoDoTexto, paraPauta as interpreteParaPauta, jaMeViuAntes, marcarMovim
 import { invocacaoDe, invocacoesDe } from "../invocacoes.js";
 import { resumoLegadoPrompt } from "../legado.js";
 import { linhaDeLugar, lugarPedido, aFraseMandaIr, UMA_PORTA_PARA_ANDAR } from "../lugar.js";
+import { aFalaQueNaoAnda } from "./a-porta-do-lugar.js";
 import { osDias } from "../plural.js";
 /* 21/11 (a oitava sessão, T21): a pergunta do caminho não é ida — só as formas que perguntam o caminho
    (o «pergunto» solto fica de fora: «vou até o mercado e pergunto pelo ferreiro» continua a andar) */
@@ -623,7 +624,14 @@ export async function oPreludioDoTurno(estado, entrada, portas) {
        lia a pergunta como ida (§25, aFraseMandaIr), e esta cópia, que corre no envio, lia.
        Perguntar o caminho não é ir: vale para todos (PERGUNTA_DO_CAMINHO). */
     try { const nP = String(cru).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); if (PERGUNTA_DO_CAMINHO.test(nP)) return null; } catch (e) { calou("a pergunta do caminho", e); }
-    return lugarPedido(cru, lugaresDaqui());
+    /* 04/12 (Pacote V do lote da 21.ª, a 25.ª V3/V5): a mesma régua do passo do App — vocativo e pergunta é fala
+       (a-porta-do-lugar.js#aFalaQueNaoAnda), o nome de uma cidade não é pedaço de sítio, e o sítio de outra
+       cidade dito inteiro não é o daqui que só casa por um pedaço (lugar.js, O_NOME_NAO_E_PEDACO) */
+    const cidadesV = (($ref.mapa && $ref.mapa.cidades) || []).filter((c) => c && c.nome);
+    try { if ($E.porId === true && aFalaQueNaoAnda(cru, { pessoas: [...Object.values($ref.npcs || {}).map((n) => n && n.nome), ...((($ref.personagem || {}).grupo) || []).map((g) => g && g.nome)].filter(Boolean) })) return null; } catch (e) { calou("a fala que não anda", e); }
+    let outrosV = [];
+    try { for (const c of cidadesV) if (c.nome !== $ref.cidadeAtual) for (const l of locaisDaCidade(sementeMundo(), c, generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico)) if (l && l.nome) outrosV.push({ nome: l.nome, cidade: c.nome }); } catch (e) { calou("os sítios de longe", e); outrosV = []; }
+    return lugarPedido(cru, lugaresDaqui(), { cidades: cidadesV.map((c) => c.nome), outros: outrosV });
   };
   /* Move de verdade: registra o lugar, cobra o tempo e entrega o fato pronto
      ao Mestre. Separado do detector porque o mapa também chama daqui — clicar

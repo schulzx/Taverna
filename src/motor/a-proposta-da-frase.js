@@ -193,6 +193,13 @@ export const A_PROPOSTA_DA_FRASE = Object.freeze({
   }),
   /* quantas linhas, no máximo: «somente informações necessárias» */
   tetoDeLinhas: 4,
+  /* 04/12 (Pacote V do lote da 21.ª, a 25.ª, o miúdo dos dois cartões): UM CARTÃO POR MOVIMENTO. «Ir até X · 5
+     min» abria, ao toque, um segundo cartão («dentro dos muros, a 5 min a pé · Ir · 5 min») para o mesmo passo.
+     O passo a pé (e o ir até quem se chama, com o sítio achado) é reversível e já diz no primeiro cartão o que o
+     segundo dizia (a distância, quem anda lá): `direto` — o cartão leva as linhas no lugar da frase, e o toque
+     anda. A estrada, a compra, a luta e o resto continuam a abrir o veredito por extenso antes do clique. */
+  umCartaoSo: Object.freeze(["passo", "ausente"]),
+  juntaDasLinhas: " · ",
 });
 
 /* O QUE O HERÓI SABE DO SÍTIO. A abertura disse onde a pista trabalha; as
@@ -549,6 +556,11 @@ export function aPropostaDaFrase(leitura, estado) {
     /* MC8: o patamar da porta, para a tela pintar o cartão (só masmorra) */
     desafio: ef.masmorra && ef.masmorra.desafio ? { ...ef.masmorra.desafio } : null,
     impedido: imp,
+    /* 04/12 (Pacote V): o passo a pé confirma no primeiro toque, com as linhas à vista (umCartaoSo) */
+    direto: !imp && !juntos.length && P.umCartaoSo.includes(t0) && !(t0 === "ausente" && !(ef.ausente && ef.ausente.alvo)),
+    /* 04/12 (Pacote V, V3): a partida que a porta achou por um sítio («O Touro do Rio Baixo fica em Ponto do Sul»)
+       diz já no cartão fechado POR QUE a cidade é aquela — o jogador disse um sítio e o cartão fala de uma cidade */
+    diz: t0 === "viagem" && ehObj(l.viagem) && l.viagem.pelaPorta ? limpo(arr(l.viagem.linhas)[0]) : "",
     dados,
     /* S4b: o sítio onde a proposta nasceu (propostaAindaVale) */
     sitio: chaveDoSitio(e),
