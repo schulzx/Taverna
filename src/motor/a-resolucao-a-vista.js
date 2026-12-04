@@ -261,3 +261,82 @@ export function oFatoDoConfronto(estado, contexto) {
     return { resolucao: f.resolucao, naoPode: [...f.naoPode, ...naoE] };
   } catch { return base; }
 }
+
+/* O NOME QUE A QUEST ESCONDE NÃO SAI POR LINHA NENHUMA (04/12, Pacote S do lote da 21.ª, a bancada do R, C3).
+   No confronto, o ACABOU DE e o veto diziam «quem lê o livro à noite (um homem, o Barão Rubro)» — o herói ainda
+   não o viu, e a quest esconde o nome (a-quest-manda.js, o elenco: `escondido`, a gente do vilão que ele não viu
+   e cujo nome nenhuma escolha revelou, `sabidos`) — e, duas linhas abaixo, `EM CENA   Doran Barba-Ruiva, o Barão
+   Rubro`: a lista da cena lia o nome da mesa da luta. A classe é a mesma pessoa, no mesmo turno, com o papel numa
+   linha e o nome noutra. A cura é uma régua só, no fim da pauta: o que o elenco diz escondido sai em TODA linha
+   (presença, veto da cena, «quem atende», luta, EM CENA) como o herói o conhece — o rótulo do papel, e o título
+   que o nome traz depois da vírgula (o mesmo que o fato do confronto já diz).
+     osNomesEscondidos(passos) → [{ nome, comoSeDiz }]
+     semONomeEscondido(pauta, escondidos) → a pauta (o mesmo objeto quando nada muda)
+   Só o nome inteiro, e a parte antes da vírgula, contam — nunca dentro de outro nome («Piotr» não é «Piotr
+   Coração-de-Ferro»). Quem o herói já viu (ou cujo nome uma escolha revelou) não está escondido: o nome volta. */
+export const O_NOME_ESCONDIDO = Object.freeze({
+  comTitulo: "{rotulo} ({titulo})",
+  semRotulo: "alguém que você ainda não conhece pelo nome",
+  /* o pedaço do nome antes da vírgula só conta com este tanto de letras (um nome curto demais casa com tudo) */
+  minimo: 3,
+});
+const escRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export function osNomesEscondidos(passos) {
+  try {
+    const O = O_NOME_ESCONDIDO;
+    const out = [];
+    for (const p of arr(passos)) {
+      for (const g0 of arr(obj(p) && p.elenco)) {
+        const g = obj(g0);
+        const nome = g ? limpo(g.nome) : "";
+        if (!g || g.escondido !== true || !nome || out.some((x) => sem(x.nome) === sem(nome))) continue;
+        const titulo = nome.includes(",") ? limpo(nome.slice(nome.indexOf(",") + 1)) : "";
+        const rotulo = limpo(g.rotulo);
+        const comoSeDiz = rotulo ? (titulo ? O.comTitulo.replace("{rotulo}", rotulo).replace("{titulo}", titulo) : rotulo) : O.semRotulo;
+        out.push(Object.freeze({ nome, comoSeDiz }));
+      }
+    }
+    return out;
+  } catch { return []; }
+}
+function aTrocaDoEscondido(escondidos) {
+  const pares = [];
+  for (const e0 of arr(escondidos)) {
+    const e = obj(e0);
+    const nome = e ? limpo(e.nome) : "";
+    const como = e ? limpo(e.comoSeDiz) : "";
+    if (!nome || !como || sem(nome) === sem(como)) continue;
+    pares.push([nome, como]);
+    const base = nome.includes(",") ? limpo(nome.slice(0, nome.indexOf(","))) : "";
+    if (base.length >= O_NOME_ESCONDIDO.minimo && !sem(como).includes(sem(base))) pares.push([base, como]);
+  }
+  if (!pares.length) return null;
+  /* o mais comprido primeiro: o nome inteiro antes do pedaço dele */
+  pares.sort((a, b) => b[0].length - a[0].length);
+  const mapa = new Map(pares);
+  /* nem colado a outra letra, nem seguido de outro nome próprio (o sobrenome de outra pessoa). Sem a bandeira
+     «i»: o nome próprio se escreve com maiúscula, e com ela o \p{Lu} casaria qualquer palavra */
+  const rx = new RegExp(`(?<![\\p{L}\\p{N}-])(${pares.map(([n]) => escRx(n)).join("|")})(?![\\p{L}\\p{N}-])(?!\\s+(?:d[aeo]s?\\s+)?\\p{Lu})`, "gu");
+  return (s) => (typeof s === "string" ? s.replace(rx, (m) => mapa.get(m) || m) : s);
+}
+export function semONomeEscondido(pauta, escondidos) {
+  try {
+    const troca = aTrocaDoEscondido(escondidos);
+    if (!troca || pauta == null) return pauta;
+    if (typeof pauta === "string") return troca(pauta);
+    if (typeof pauta !== "object" || Array.isArray(pauta)) return pauta;
+    let mudou = false;
+    const out = {};
+    for (const [k, v] of Object.entries(pauta)) {
+      if (Array.isArray(v)) {
+        const n = v.map((l) => troca(l));
+        if (n.some((l, i) => l !== v[i])) { mudou = true; out[k] = n; } else out[k] = v;
+      } else if (typeof v === "string") {
+        const n = troca(v);
+        if (n !== v) mudou = true;
+        out[k] = n;
+      } else out[k] = v;
+    }
+    return mudou ? out : pauta;
+  } catch { return pauta; }
+}

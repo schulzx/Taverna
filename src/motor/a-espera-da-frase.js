@@ -7,7 +7,10 @@
    de esperar passa a ser lida aqui, e o App propõe-a (a-proposta-da-frase.js):
    «Esperar até as onze · 1 h 20» → o botão → o mesmo `passarTempo` do relógio.
 
-     aEsperaDaFrase(frase, { minuto }) → null | { minutos, ate? } | { opcoes: [min…] }
+     aEsperaDaFrase(frase, { minuto }) → null | { minutos, ate?, depois? } | { opcoes: [min…], depois? }
+       depois: as outras ações da frase («e sigo Hilda»), que ficam para depois (S5, 04/12);
+       linhas: o que o cartão de esperar diz delas, antes do clique
+     oOutroPedidoDaEspera(depois) → { linhas, vetos } — a tela e a pauta do que ficou por fazer
        minuto: o minuto do dia agora (0–1439)
        ate:    o minuto do dia do fim, quando a frase diz uma hora
        opcoes: a frase espera sem dizer quanto («até ele chegar») — o
@@ -15,6 +18,9 @@
 
    Puro, sem React. Provado em `testes/teste-a-espera-da-frase.mjs`.
    ============================================================ */
+import { asAcoesDaFrase } from "../o-ouvido.js";
+import { A_PORTA_DO_LUGAR } from "./a-porta-do-lugar.js";
+
 const str = (x) => (typeof x === "string" ? x : x == null ? "" : String(x));
 const sem = (x) => str(x).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -45,7 +51,43 @@ export const A_ESPERA_DA_FRASE = Object.freeze({
   opcoes: Object.freeze([60, 120, 240]),
   /* nunca mais de um dia por frase */
   teto: 1440,
+  /* 04/12 (Pacote S, S5, a 24.ª): «espero a noite» — o marco dito como o objeto da espera (logo depois do verbo,
+     com o artigo ou a preposição de quem espera POR alguma coisa) é o fim da espera, como «até a noite». O que
+     pode vir entre o verbo e o marco; o marco é um dos de `marcos` acima, lido só ali */
+  objeto: /^\s*(?:(?:pela|pelo|por|a|o|ate|as|que|cair|chegar)\s+)*/,
 });
+
+/* O OUTRO PEDIDO DA FRASE DE ESPERA (04/12, Pacote S, S5, a 24.ª, T5). «Espero a noite cair e sigo Hilda quando ela
+   sair pela janela»: o cartão de esperar abriu, e o «sigo Hilda» sumiu calado. As ações da frase são as do ouvido
+   (o-ouvido.js#asAcoesDaFrase, o corte das orações pelo verbo); a que não é a espera fica para depois — a linha e o
+   veto são os da frase de dois pedidos da porta do lugar (a-porta-do-lugar.js, O OUTRO PEDIDO), a mesma forma.
+     oOutroPedidoDaEspera(depois) → { linhas, vetos } */
+export function oOutroPedidoDaEspera(depois) {
+  try {
+    const F = A_PORTA_DO_LUGAR.outroPedido;
+    const ts = (Array.isArray(depois) ? depois : []).map((x) => str(x).replace(/\s+/g, " ").trim().replace(/[.!?;,\s]+$/, "")).filter(Boolean);
+    return { linhas: ts.map((x) => F.linha.replace("{X}", x)), vetos: ts.map((x) => F.veto.replace("{X}", x)) };
+  } catch { return { linhas: [], vetos: [] }; }
+}
+/* as outras ações da frase (os trechos como o jogador os escreveu), sem a da espera */
+function asOutrasAcoes(frase) {
+  const E = A_ESPERA_DA_FRASE;
+  const acoes = asAcoesDaFrase(frase);
+  if (acoes.length < 2) return [];
+  const i = acoes.findIndex((a) => E.verbo.test(sem(a)));
+  return i < 0 ? [] : acoes.filter((_, k) => k !== i).map((a) => a.replace(/^(e|eu|depois|antes|entao|então)\s+/i, "").trim()).filter(Boolean);
+}
+/* o marco dito logo depois do verbo de esperar («espero a noite», «aguardo pelo amanhecer»), no minuto do dia, ou null */
+function oMarcoEsperado(t) {
+  const E = A_ESPERA_DA_FRASE;
+  const m = t.match(E.verbo);
+  if (!m) return null;
+  const resto = t.slice(m.index + m[0].length).replace(E.objeto, "");
+  /* «espero de manhã» é QUANDO se espera, e não até quando */
+  if (/^de\s/.test(resto)) return null;
+  for (const k of E.marcos) { const r = resto.match(k.rx); if (r && r.index === 0) return k.min; }
+  return null;
+}
 
 const numero = (w) => { const n = Number(w); if (Number.isFinite(n)) return n; return A_ESPERA_DA_FRASE.numeros[w] ?? A_ESPERA_DA_FRASE.horas[w] ?? null; };
 
@@ -68,6 +110,14 @@ export function aEsperaDaFrase(frase, ctx) {
   const t = sem(frase).replace(/[«»"“”]/g, " ");
   const E = A_ESPERA_DA_FRASE;
   if (!t.trim() || t.trimStart().startsWith("[") || !E.verbo.test(t) || E.naoE.test(t)) return null;
+  /* 04/12 (Pacote S, S5): o outro pedido da frase vai junto, para o cartão e a tela dizerem que fica para depois */
+  let depois = [];
+  try { depois = asOutrasAcoes(str(frase)); } catch { depois = []; }
+  const r = aEsperaDoTrecho(t, ctx);
+  return r && depois.length ? { ...r, depois, linhas: oOutroPedidoDaEspera(depois).linhas } : r;
+}
+function aEsperaDoTrecho(t, ctx) {
+  const E = A_ESPERA_DA_FRASE;
   const agora = ((Math.floor(Number(ctx && ctx.minuto) || 0) % 1440) + 1440) % 1440;
   /* a duração dita: «uma hora», «duas horas», «meia hora», «30 minutos» */
   const dh = t.match(/\b(\d+|uma|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze) horas?\b/);
@@ -82,6 +132,11 @@ export function aEsperaDaFrase(frase, ctx) {
     const falta = vem(alvo);
     if (falta > E.teto) return null;
     return { minutos: falta, ate: alvo % 1440 };
+  }
+  /* 04/12 (Pacote S, S5): «espero a noite» — o marco é o fim da espera, com o tempo que custa à vista no cartão */
+  if (!dh && !dm && !meia) {
+    const mk = oMarcoEsperado(t);
+    if (mk !== null) { const f0 = mk - agora; const falta = f0 <= 0 ? f0 + 1440 : f0; if (falta <= E.teto) return { minutos: falta, ate: mk % 1440 }; }
   }
   if (meia) return { minutos: 30 };
   if (dh && !/\bate\b/.test(t.slice(0, dh.index))) { const n = numero(dh[1]); if (n && n * 60 <= E.teto) return { minutos: n * 60 }; }

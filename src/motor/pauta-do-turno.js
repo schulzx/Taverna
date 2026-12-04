@@ -100,6 +100,7 @@ import { MOLDE_PADRAO, moldePorId } from "../moldes.js";
 import { vetosParaAPauta } from "./correcao-do-juiz.js";
 import { aMesaDasQuests } from "./quests-do-turno.js";
 import { osPassosDasQuests } from "../a-quest-manda.js";
+import { osNomesEscondidos, semONomeEscondido } from "./a-resolucao-a-vista.js";
 import { garantirQuadro, osQuadrosDoEstado, oQuadroNaPauta } from "../quadro-da-quest.js";
 import { aPessoaDoPasso } from "./a-pessoa-do-passo.js";
 import { aPonteDoPasso, quemSabeDoCaso } from "./a-ponte-do-passo.js";
@@ -1559,6 +1560,12 @@ export function aPautaDoTurno(estado, entrada, portas) {
       $ref.emCena = lista;
       p = pautaComEmCena(p, lista, { luta: !!$ref.combate, turno: $ref.turnoDeRegistro + 1 });
     } catch (e) { calou("EM CENA", e); }
+    /* 04/12 (Pacote S, S1): o nome que a quest esconde (o elenco: `escondido`) não sai por linha nenhuma — a EM
+       CENA lia o nome da mesa da luta e o ACABOU DE dizia o papel; agora toda linha diz como o herói o conhece */
+    try {
+      const esc = osNomesEscondidos(osPassosDasQuests({ espinha: $ref.espinha, historia: $ref.historia, factos: $ref.factos, saber: $ref.saber, dia: $ref.dia, npcTurno: $ref.npcTurno, cidadeAtual: $ref.cidadeAtual, lugar: $ref.lugar, jornada: $ref.jornada, npcs: $ref.npcs, canone: $ref.canone, mapa: $ref.mapa, personagem: fichaViva() }, { mundo: mundoDaBase() }));
+      if (esc.length) p = semONomeEscondido(p, esc);
+    } catch (e) { calou("o nome escondido na pauta", e); }
     return p;
   };
   /* ---------------- QUEM ANDA COMIGO (v9.108) ----------------

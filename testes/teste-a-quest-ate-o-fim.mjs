@@ -485,7 +485,10 @@ sec("§4 S7 — O QUE FECHA O PASSO");
     t("numa pauta cheia, o «ou» sai antes do caso: há pautas só com O CASO, e nenhuma com o «ou» sem O CASO", soOCaso > 0 && oOuSemOCaso === 0, `${soOCaso} · ${oOuSemOCaso}`);
     t("e o texto nunca passa do TETO_DA_PAUTA", dentro === 24);
   }
-  t("aLinhaDoQueFalta: «Falta: …», sem repetidos, com teto", aLinhaDoQueFalta(["falar com Brann", "falar com Brann", "estar em Vau"]) === "Falta: falar com Brann; estar em Vau" && aLinhaDoQueFalta([]) === "" && aLinhaDoQueFalta(null) === "" && aLinhaDoQueFalta(["x".repeat(400)]).length <= A_QUEST_ATE_O_FIM.falta.teto);
+  /* 04/12 (Pacote S, S4): a asserção mudou — dizia que uma exigência de 400 letras saía cortada no teto; a régua
+     nova (oQueFaltaInteiro) nunca corta no meio de uma exigência: a de um caminho só, maior que o teto, vai
+     inteira (melhor passar do teto do que mentir pela metade), e o teto vale entre exigências (teste-as-sobras-do-quarto-passo) */
+  t("aLinhaDoQueFalta: «Falta: …», sem repetidos, com teto entre exigências e nunca no meio de uma", aLinhaDoQueFalta(["falar com Brann", "falar com Brann", "estar em Vau"]) === "Falta: falar com Brann; estar em Vau" && aLinhaDoQueFalta([]) === "" && aLinhaDoQueFalta(null) === "" && aLinhaDoQueFalta(["x".repeat(400)]) === "Falta: " + "x".repeat(400) && aLinhaDoQueFalta(["x".repeat(100), "y".repeat(100)]).length <= A_QUEST_ATE_O_FIM.falta.teto);
   /* a nota da quest e o passo levam o que falta, em toda quest da biblioteca na primeira etapa */
   let comFalta = 0, semFalta = [];
   for (const F of BIBLIOTECA_DE_QUESTS) {

@@ -563,6 +563,21 @@ export function aFalaAntesDasLinhas(lista, novas, espera) {
     return { lista: L.slice(0, n), novas: [...ns.slice(0, i + 1), ...meio, ...ns.slice(i + 1)] };
   } catch { return null; }
 }
+/* A FALA ESPERADA NASCE NO ENVIO (04/12, Pacote S, S3, a 24.ª, T11). «⚑ … continua por decidir» entrava antes da
+   frase do jogador: a fala esperada nascia só no topo do turno (agirInterno), e a linha da escolha que continua
+   é empurrada antes dele, no envio do campo. A fala esperada passa a nascer no envio; quando o topo do turno a
+   recalcula para a MESMA frase, guarda o tamanho de então — as linhas que a frase pôs no meio vão para depois.
+     aFalaEsperada(atual, frase, tamanho) → { frase, n } | null */
+export function aFalaEsperada(atual, frase, tamanho) {
+  try {
+    const f = str(frase).trim();
+    const n = Math.max(0, Math.floor(Number(tamanho) || 0));
+    if (!f) return null;
+    const a = obj(atual);
+    if (a && str(a.frase).trim() === f && Number.isFinite(Number(a.n)) && Number(a.n) >= 0 && Number(a.n) <= n) return { frase: str(frase), n: Math.floor(Number(a.n)) };
+    return { frase: str(frase), n };
+  } catch { return null; }
+}
 
 /* ============================================================
    oQueAindaVale(vivos, turno, depois) → [entrada]

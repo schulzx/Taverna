@@ -170,7 +170,7 @@ import { consumivelPorId } from "../pocoes.js";
 import { aplicarNivel } from "../regras-jogo.js";
 import { xpDoFeito, grauValido } from "../juiz.js";
 import { cenaDoChao } from "./antes-do-mestre.js";
-import { comOAcompanhante, semOsAcompanhantesDe, osQueAcompanham, comOLugarDeQuemFica } from "../o-acompanhante.js";
+import { comOAcompanhante, semOsAcompanhantesDe, osQueAcompanham, comOLugarDeQuemFica, quemJaNaoEPedido, O_ACOMPANHANTE } from "../o-acompanhante.js";
 import { aFraseNega } from "./a-quest-ate-o-fim.js";
 
 /* ---------------- OS ESPÓLIOS NO TURNO (09/11/2026, Fase TE · TE9) ----------------
@@ -569,6 +569,30 @@ export function aplicarEfeitosNoEstado(estado, efeitos) {
 /* ============================================================
    O FIM DO TURNO
    ============================================================ */
+/* 04/12 (Pacote S, S2): os papéis que algum passo POR FAZER da quest pede ao lado — o átomo `acompanha` (o
+   predicado de O_ACOMPANHANTE) em toda etapa ainda não feita e nas reviravoltas (que abrem etapa ou exigem).
+   Sem a definição da quest, null (não se sabe: ninguém sai). */
+export function osPapeisAoLado(R) {
+  try {
+    const F = obj(R) ? questPorId(R.id) : null;
+    if (!F) return null;
+    const feitas = obj(R.feitas) || {};
+    const out = new Set();
+    const andar = (x, fundo) => {
+      if (fundo > 12 || x == null || typeof x !== "object") return;
+      if (Array.isArray(x)) {
+        if (x[0] === O_ACOMPANHANTE.predicado && typeof x[1] === "string" && x[1].startsWith("papel:")) out.add(x[1].slice(6));
+        for (const y of x) andar(y, fundo + 1);
+        return;
+      }
+      for (const y of Object.values(x)) andar(y, fundo + 1);
+    };
+    for (const e of arr(F.etapas)) if (obj(e) && !obj(feitas[e.id])) andar(e, 0);
+    andar(arr(F.reviravoltas), 0);
+    return [...out];
+  } catch { return null; }
+}
+
 function correr(E0, opcoes, antes) {
   const esq = esqueletoDe(E0);
   if (!esq) return null;
@@ -733,6 +757,15 @@ function correr(E0, opcoes, antes) {
   try {
     const antesDeSair = personagem;
     personagem = semOsAcompanhantesDe(personagem, registos.filter((R) => R.estado !== "aberta").map((R) => R.id));
+    /* 04/12 (Pacote S, S2): e quem acompanha por uma quest ABERTA cujo passo que o trouxe fechou, sem passo por
+       fazer que volte a pedi-lo ao lado (o-acompanhante.js#quemJaNaoEPedido) */
+    const pedidos = {};
+    for (const R of registos) {
+      if (R.estado !== "aberta") continue;
+      const ps = osPapeisAoLado(R);
+      if (ps) pedidos[R.id] = ps;
+    }
+    personagem = quemJaNaoEPedido(personagem, pedidos);
     /* 03/12 (Pacote L): enquanto acompanhava, a pessoa estava onde o herói está (aCompanhiaDe); ao sair, o
        registo passa a dizer onde ela ficou — onde o herói está agora —, e não a casa de onde partiu */
     if (personagem !== antesDeSair) {

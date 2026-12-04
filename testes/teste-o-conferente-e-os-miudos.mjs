@@ -133,7 +133,10 @@ sec("§4 a linha do sistema entra depois da fala de quem joga");
   t("par: uma fala do Mestre no meio segura a ordem (não é só sistema)", aFalaAntesDasLinhas([...antes, { autor: "mestre", texto: "x" }], [fala], { frase: "Compro a lanterna.", n: 1 }) === null);
   t("par: outra frase não é a esperada", aFalaAntesDasLinhas([...antes, sis], [{ autor: "jogador", texto: "Vou embora." }], { frase: "Compro a lanterna.", n: 1 }) === null);
   t("sem espera, nada muda", aFalaAntesDasLinhas([...antes, sis], [fala], null) === null);
-  t("App: o pushMsgs reordena pela fala esperada", /aFalaAntesDasLinhas\(mensagensRef\.current, novas, fe\)/.test(APP) && /falaEsperadaRef\.current = typeof acao === "string"[^\n]*\{ frase: acao, n: /.test(APP));
+  /* 04/12 (Pacote S, S3): a asserção mudou de forma — o topo do turno já não monta `{ frase: acao, n: … }` à mão:
+     passa por o-balanco-do-turno.js#aFalaEsperada, que guarda o tamanho do envio para a mesma frase (a fala
+     esperada nasce no envio do campo). A intenção é a mesma: o topo do turno arma a fala esperada pela frase */
+  t("App: o pushMsgs reordena pela fala esperada", /aFalaAntesDasLinhas\(mensagensRef\.current, novas, fe\)/.test(APP) && /falaEsperadaRef\.current = typeof acao === "string"[^\n]*aFalaEsperada\(falaEsperadaRef\.current, acao, /.test(APP));
 }
 
 /* ---------------- §5 o imperativo ao outro ---------------- */

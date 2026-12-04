@@ -160,7 +160,7 @@ export const A_QUEST_ATE_O_FIM = Object.freeze({
     naoPode: "trocar o nome ou o lugar que a escolha revelou, ou inventar outro (outra hora, outro lugar, outro nome)",
   }),
   falta: Object.freeze({ cabeca: "Falta: ", junta: "; ", teto: 160 }),
-  gesto: Object.freeze({ linha: "⚑ {etapa}: ainda não basta — falta {falta}.", teto: 200 }),
+  gesto: Object.freeze({ linha: "⚑ {etapa}: ainda não basta — falta {falta}.", junta: " e ", teto: 200 }),
   porque: "a 23.ª sessão: a quest inteira jogada pela primeira vez — a decisão narrada antes do clique, o nome inventado, o passo sem o que fecha, o poupado dito morto",
 });
 
@@ -509,11 +509,49 @@ export function aPautaDaEscolhaComAVerdade(opcao, contexto) {
 }
 
 /* ---------------- S7 · o que falta para o passo fechar ---------------- */
+/* 04/12 (Pacote S, S4, a 24.ª): O QUE FALTA, INTEIRO. A nota da quest e a linha «ainda não basta» cortavam no
+   meio de uma exigência («…; encont…», «…com uma red…»). As duas saídas leem a MESMA lista (a do estado da quest,
+   já sem o que se contém: condicoes-da-quest.js#semFaltaRepetida) e a juntam pela mesma régua: corta-se ENTRE
+   exigências, nunca dentro de uma, e diz-se que há mais; a exigência de caminhos («A ou B ou C») que sozinha não
+   cabe corta-se entre os caminhos e diz que há outro. Uma exigência de um caminho só maior que o teto vai inteira
+   (melhor passar do teto do que mentir pela metade).
+     oQueFaltaInteiro(faltas, { cabeca, junta, teto, fim }) → texto | "" */
+export const O_QUE_FALTA_INTEIRO = Object.freeze({
+  mais: Object.freeze({ um: "mais uma coisa", varios: "mais {n} coisas" }),
+  ou: " ou ",
+  /* onde uma exigência de caminhos se corta: o «ou» do algum, e o «·» do pelo_menos (condicoes-da-quest.js) */
+  separadores: Object.freeze([" ou ", " · "]),
+  outroCaminho: "outro caminho",
+});
+export function oQueFaltaInteiro(faltas, molde) {
+  try {
+    const M = obj(molde) || {};
+    const O = O_QUE_FALTA_INTEIRO;
+    const cabeca = String(M.cabeca || ""), junta = String(M.junta || "; "), fim = String(M.fim || "");
+    const teto = Number(M.teto) > 0 ? Number(M.teto) : Infinity;
+    const fs = [...new Set(arr(faltas).map(limpo).filter(Boolean))];
+    if (!fs.length) return "";
+    const mais = (n) => (n === 1 ? O.mais.um : O.mais.varios.replace("{n}", String(n)));
+    const monta = (itens, resto) => cabeca + [...itens, ...(resto > 0 ? [mais(resto)] : [])].join(junta) + fim;
+    let k = fs.length;
+    while (k > 1 && monta(fs.slice(0, k), fs.length - k).length > teto) k--;
+    if (monta(fs.slice(0, k), fs.length - k).length <= teto) return monta(fs.slice(0, k), fs.length - k);
+    /* a primeira sozinha não cabe: entre os caminhos dela («A ou B ou C», e o «2 de: A · B · C» do pelo_menos) */
+    for (const sep of O.separadores) {
+      const caminhos = fs[0].split(sep);
+      for (let c = caminhos.length - 1; c >= 1; c--) {
+        const um = caminhos.slice(0, c).join(sep) + sep + O.outroCaminho;
+        const txt = monta([um], fs.length - 1);
+        if (txt.length <= teto) return txt;
+      }
+    }
+    return monta([fs[0]], fs.length - 1);
+  } catch { return ""; }
+}
 export function aLinhaDoQueFalta(faltas) {
   try {
     const F = A_QUEST_ATE_O_FIM.falta;
-    const fs = [...new Set(arr(faltas).map(limpo).filter(Boolean))];
-    return fs.length ? cortar(F.cabeca + fs.join(F.junta), F.teto) : "";
+    return oQueFaltaInteiro(faltas, { cabeca: F.cabeca, junta: F.junta, teto: F.teto });
   } catch { return ""; }
 }
 export function aFamiliaDoPasso(texto) {
@@ -550,7 +588,9 @@ export function oGestoQueNaoFecha(turno) {
     const falta = [...new Set(arr(d.falta).map(limpo).filter(Boolean))];
     if (!falta.length || aFamiliaDoPasso(a.texto) !== familia) return null;
     const G = A_QUEST_ATE_O_FIM.gesto;
-    return cortar(encher(G.linha, { etapa: limpo(a.texto), falta: falta.join(" e ") }), G.teto);
+    /* 04/12 (Pacote S, S4): a mesma régua da nota (oQueFaltaInteiro) — corta entre exigências, nunca no meio */
+    const [antes, depois] = encher(G.linha, { etapa: limpo(a.texto) }).split("{falta}");
+    return oQueFaltaInteiro(falta, { cabeca: antes, junta: G.junta, fim: depois || "", teto: G.teto }) || null;
   } catch { return null; }
 }
 

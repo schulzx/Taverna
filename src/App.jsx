@@ -310,11 +310,11 @@ import { aPessoaDoPasso } from "./motor/a-pessoa-do-passo.js";
 import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, ondeDaCena, falasDoMestreAqui, aPresencaUnica, comRotuloDoHomonimo, quemATelaPoeEmCena } from "./quem-esta-aqui.js";
 import { osAusentes, podarOAusente, PODA_DO_AUSENTE } from "./motor/poda-do-ausente.js";
 import { oBalancoDoTurno, oRetratoDoMundo, guardarParaDepoisDaFala, comODepoisDaFala } from "./motor/o-balanco-do-turno.js";
-import { aFalaAntesDasLinhas } from "./motor/o-balanco-do-turno.js";
+import { aFalaAntesDasLinhas, aFalaEsperada } from "./motor/o-balanco-do-turno.js";
 import { lerOInterruptor, oTurnoDaPeca, resolverNoJogo, oVereditoDaSolucao, oChamadoDaPeca, ausentesDaPeca, foraDaCenaNaProsa, semAChegadaDaPeca } from "./pecas/no-jogo.js";
 import { oBatismo } from "./motor/o-batismo.js";
 import { oFiguranteDaCena, oElencoFechado } from "./motor/o-figurante.js";
-import { aEsperaDaFrase } from "./motor/a-espera-da-frase.js";
+import { aEsperaDaFrase, oOutroPedidoDaEspera } from "./motor/a-espera-da-frase.js";
 import { oPagamentoDaFrase, aQuantiaDita } from "./motor/o-pagamento-da-frase.js";
 import { aVendaDaBolsa } from "./a-venda-da-bolsa.js";
 import { PropostaDaFrase, momentoDaProposta } from "./painel-proposta.jsx";
@@ -7953,7 +7953,10 @@ export default function Taverna() {
     for (const ef of efeitos) { try { aplicarEfeitoDaQuest(ef, { fichaAntes, onde }); } catch (err) { calou("BQ7 · " + onde + " · " + (ef && ef.tipo), err); } }
     try { if (Array.isArray(r.achados) && r.achados.length) porOsAchadosNoRecibo(r.achados); } catch (err) { calou("TE11 · " + onde + " · os achados no recibo", err); }
     if (Object.keys(e).length || notas.length || linhas.length || efeitos.length) {
-      try { escolhasCacheRef.current = null; setVersaoDasQuests((n) => n + 1); salvar({}); } catch (err) { calou("BQ7 · " + onde + " · gravar", err); }
+      /* 04/12 (Pacote S, S2): o `personagem` do save sai do estado React, que ainda não viu a ficha que as quests
+         acabaram de escrever — o save da 24.ª (T16) guardou a quest cumprida com Hilda ainda acompanhando e sem a
+         recompensa. A ficha vai pelo ref, como nos outros `salvar({ personagem })` */
+      try { escolhasCacheRef.current = null; setVersaoDasQuests((n) => n + 1); salvar({ personagem: personagemRef.current || personagem }); } catch (err) { calou("BQ7 · " + onde + " · gravar", err); }
     }
     return true;
   };
@@ -15178,7 +15181,8 @@ export default function Taverna() {
     balancoAntesRef.current = null;
     depoisDaFalaRef.current = null;
     quemNaoEstaDepoisRef.current = null;
-    try { falaEsperadaRef.current = typeof acao === "string" && acao.trim() && !seguraRef.current ? { frase: acao, n: (mensagensRef.current || []).length } : null; } catch (e) { calou("a fala esperada", e); falaEsperadaRef.current = null; }
+    /* 04/12 (Pacote S, S3): a mesma frase já esperada desde o envio guarda o tamanho de então (as linhas que ela pôs antes de chegar aqui também vão para depois da fala) */
+    try { falaEsperadaRef.current = typeof acao === "string" && acao.trim() && !seguraRef.current ? aFalaEsperada(falaEsperadaRef.current, acao, (mensagensRef.current || []).length) : null; } catch (e) { calou("a fala esperada", e); falaEsperadaRef.current = null; }
     try {
       if (mestreVivoLigado() && !acao.startsWith("/") && !acao.startsWith("[") && !combateRef.current) {
         const ouvB = retratoDoOuvido();
@@ -17813,7 +17817,8 @@ export default function Taverna() {
      ação que o jogador não precisa tomar era pressa sem motivo. */
 
   /* PASSAR O TEMPO (deliberado): simula N horas; quanto mais horas, mais o mundo muda */
-  const passarTempo = (horas, { frase = "" } = {}) => {
+  const passarTempo = (horas, opcoesDoTempo) => {
+    const frase = (opcoesDoTempo && typeof opcoesDoTempo.frase === "string") ? opcoesDoTempo.frase : "";
     if (bloqueado || acampadoRef.current) return;
     /* a proposta da frase (04/11): quem esperou por frase vê a sua frase */
     if (frase) { try { pushMsgs([{ autor: "jogador", texto: frase }]); } catch (e) { calou("a frase da espera", e); } }
@@ -17821,6 +17826,12 @@ export default function Taverna() {
     setTempoAberto(false);
     const escala = aEscalaDoTempo(horas);
     pushMsgs([{ autor: "sistema", texto: `🕐 Você deixa ${emTempo(Math.round(horas * 60)) || `${horas} h`} passarem…` }]);
+    /* 04/12 (Pacote S, S5): o outro pedido da frase de espera, dito na tela e vetado na pauta (a-espera-da-frase.js#oOutroPedidoDaEspera) */
+    try {
+      const od = oOutroPedidoDaEspera(opcoesDoTempo && opcoesDoTempo.depois);
+      if (od.linhas.length) pushMsgs(od.linhas.map((texto) => ({ autor: "sistema", texto })));
+      if (od.vetos.length) porNaPautaDoTurno({ naoPode: od.vetos });
+    } catch (e) { calou("o outro pedido da espera", e); }
     /* RELÓGIO: "passar o tempo" agora move as horas de verdade — dias viram
        por aqui também (reino, festivais, sono), não só a ficção. */
     const diasPassados = Math.floor(horas / 24);
@@ -29633,7 +29644,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       if (p.faz === "esperar") {
         const min = Number(minutosEscolhidos) > 0 ? Number(minutosEscolhidos) : Number(p.minutos) || 0;
         /* uma casa decimal de hora: o envelope diz «1.3 horas», não «1.3333» */
-        if (min > 0) passarTempo(Math.max(0.1, Math.round(min / 6) / 10), { frase: p.frase });
+        /* 04/12 (Pacote S, S5): o outro pedido da frase («espero a noite e sigo Hilda») não some calado — fica para depois, na tela e no fato */
+        if (min > 0) passarTempo(Math.max(0.1, Math.round(min / 6) / 10), { frase: p.frase, depois: (d.espera && Array.isArray(d.espera.depois)) ? d.espera.depois : [] });
         return;
       }
       /* 03/12 (Pacote H): o cartão que leva à pessoa é outro turno — o retrato do turno da proposta e as
@@ -29893,6 +29905,10 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
     try { if (pistaQueVira) setSaltoDaPista((n) => n + 1); } catch (e) { calou("Q3 · o salto da pista", e); }
     if (enterNoChamado({ doCampo: true })) return; /* MC3: o Mestre chama (enterNoChamado) */
     if (!entrada.trim()) return;
+    /* 04/12 (Pacote S, S3): a fala esperada nasce aqui, antes de qualquer porta do envio — a linha do sistema que
+       responder à frase antes de a fala entrar («⚑ … continua por decidir», a 24.ª T11) vai para depois dela
+       (o-balanco-do-turno.js#aFalaAntesDasLinhas, a mesma régua do Pacote M) */
+    try { if (!seguraRef.current) falaEsperadaRef.current = aFalaEsperada(falaEsperadaRef.current, entrada.trim(), (mensagensRef.current || []).length); } catch (e) { calou("a fala esperada do envio", e); }
     if (envioEspera(estadoDado)) { try { setPulsoDoDado((n) => n + 1); } catch (e) { calou("o pulso do dado", e); } return; }
     try {
       setLancado(true);

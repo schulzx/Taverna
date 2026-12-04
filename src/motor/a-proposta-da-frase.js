@@ -450,7 +450,10 @@ function osEfeitos(l, e) {
   if (ehObj(l.espera) && (Number(l.espera.minutos) > 0 || arr(l.espera.opcoes).length)) {
     const min = minutosDe(l.espera.minutos);
     const ate = Number.isFinite(Number(l.espera.ate)) && l.espera.ate !== null && l.espera.ate !== undefined ? Number(l.espera.ate) : null;
-    ef.espera = { verbo: ate !== null ? tpl(V.esperaAte, { H: aHoraDita(ate) }) : V.espera, confirmar: C.espera, preco: "", minutos: min, linhas: [],
+    /* 04/12 (Pacote S, S5): o outro pedido da frase («e sigo Hilda») fica para depois — dito no cartão, antes do
+       clique (as linhas vêm prontas da leitura: a-espera-da-frase.js#oOutroPedidoDaEspera) */
+    ef.espera = { verbo: ate !== null ? tpl(V.esperaAte, { H: aHoraDita(ate) }) : V.espera, confirmar: C.espera, preco: "", minutos: min,
+      linhas: arr(l.espera.linhas).filter((x) => typeof x === "string" && x.trim()),
       opcoes: min ? null : arr(l.espera.opcoes).map(minutosDe).filter(Boolean) };
   }
   if (ehObj(l.pagar) && Number(l.pagar.total) > 0) {

@@ -19,6 +19,7 @@
 
      comOAcompanhante(personagem, { nome, quest, papel, dia }) → personagem
      semOsAcompanhantesDe(personagem, quests) → personagem (sem os das quests ditas)
+     quemJaNaoEPedido(personagem, pedidos) → personagem (sem quem nenhum passo por fazer pede ao lado)
      quemOPassoMandaLevar(passos, nome, papelDe) → { nome, quest, papel } | null
      osQueAcompanham(personagem) → [nome]
      aLinhaDoAcompanhante(nome) → a linha da tela
@@ -222,6 +223,28 @@ export function quemAFraseLeva(frase, presentes, grupo) {
     }
     return "";
   } catch { return ""; }
+}
+
+/* QUEM JÁ FOI ENTREGUE (04/12, Pacote S do lote da 21.ª, a 24.ª sessão, T16). Hilda acompanhou o herói até
+   Varek, o passo da entrega fechou, a quest foi cumprida — e Hilda continuava em `acompanham`. A régua da
+   classe: quem acompanha por uma quest sai da companhia quando nada do que ainda falta nessa quest o pede ao
+   lado — a quest que fecha (cumprida, falhada, abandonada: semOsAcompanhantesDe) e a quest aberta cujo passo
+   que o trouxe fechou e nenhum passo por fazer volta a pedir o papel dele (o `acompanha` do vocabulário).
+     quemJaNaoEPedido(personagem, pedidos) → personagem
+       pedidos: { [quest]: [papel] } — das quests ABERTAS, os papéis que algum passo por fazer pede ao lado.
+       Quem é de uma quest que não está em `pedidos`, ou não tem papel guardado, fica (não se sabe; na dúvida,
+       ninguém é largado na estrada). O formato do campo não muda: só o que ele guarda. */
+export function quemJaNaoEPedido(personagem, pedidos) {
+  const p = obj(personagem);
+  const pd = obj(pedidos);
+  if (!p || !pd || !Array.isArray(p.acompanham)) return personagem;
+  const ja = garantirAcompanham(p.acompanham);
+  const fica = ja.filter((a) => {
+    if (!a.quest || !a.papel || !Object.prototype.hasOwnProperty.call(pd, a.quest)) return true;
+    return arr(pd[a.quest]).map(String).includes(a.papel);
+  });
+  if (fica.length === ja.length) return personagem;
+  return { ...p, acompanham: fica };
 }
 
 /* quem deixa de acompanhar fica onde o herói está: o sítio dentro da cidade
