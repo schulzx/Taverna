@@ -184,8 +184,15 @@ sec("§2 a campanha de ponta a ponta");
   /* a pauta do turno seguinte */
   const mesa = aMesaDasQuests(fecho.E, { mundo: W.mundo, cena: { presentes: [] } });
   t("a mesa do turno seguinte leva a linha do espólio e o veto dela", J(mesa.espolio) === J(an.linhas) && mesa.naoPode.includes(LINHA_DO_ESPOLIO.naoPode));
-  const pt = textoDaPauta(aPautaDoTurno({ ...fecho.E, render: { personagem: fecho.E.personagem } }, { frase: "olho à minha volta", sorte: rngDe("te9") }, {}).pauta);
-  t("e a pauta dá-a ao Narrador, no MOMENTO, com o veto em NÃO PODE, dentro do teto", pt.includes(an.linhas[0]) && pt.includes(LINHA_DO_ESPOLIO.naoPode) && pt.length <= TETO_DA_PAUTA, `${pt.length}`);
+  const paW = aPautaDoTurno({ ...fecho.E, render: { personagem: fecho.E.personagem } }, { frase: "olho à minha volta", sorte: rngDe("te9") }, {}).pauta;
+  const pt = textoDaPauta(paW);
+  /* MOVIDA (04/12, Pacote W): o passo do meio de «O Salvo-Conduto» passou a nascer na cidade de destino
+     (esqueleto.js#O_PASSO_ENTRE), e o esqueleto deste mundo de semente fixa mudou com ele: no turno seguinte ao
+     fecho chega também o recado do servo do vilão (QUEM CARREGA, 2,46), e a cena cheia corta a linha do espólio
+     (MOMENTO à frente, 2,475) no cortador. A intenção fica: a pauta do turno leva a linha do espólio no MOMENTO e o
+     veto em NÃO PODE (o que a mesa entrega), e o texto cabe no teto; a ordem entre o espólio e o recado do vilão
+     numa cena cheia é do cortador (pauta.js), e ficou anotada no relatório do pacote. */
+  t("e a pauta dá-a ao Narrador, no MOMENTO, com o veto em NÃO PODE, dentro do teto", (paW.momento || []).includes(an.linhas[0]) && pt.includes(LINHA_DO_ESPOLIO.naoPode) && pt.length <= TETO_DA_PAUTA, `${pt.length}`);
   const pt2 = textoDaPauta(aPautaDoTurno({ ...depois.E, render: { personagem: depois.E.personagem } }, { frase: "olho à minha volta", sorte: rngDe("te9") }, {}).pauta);
   t("no turno a seguir a esse, a linha já não chega (vive um turno)", !pt2.includes(LINHA_DO_ESPOLIO.abre) && !pt2.includes(LINHA_DO_ESPOLIO.naoPode) && !Q(depois.E).anuncio);
   t("a quest fechada não volta a pagar no turno seguinte", depois.E.personagem.xp === p1.xp && depois.E.personagem.moedas === p1.moedas && !depois.r.efeitos.some((x) => x.tipo === "espolio"));

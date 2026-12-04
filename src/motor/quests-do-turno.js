@@ -314,8 +314,37 @@ export const QUESTS_DO_TURNO = Object.freeze({
      do meio casava o verbo dela, e a frase sumiu sem resposta. O verbo da carta
      tem de ser o da frase: uma das `cabeca` primeiras palavras dela («pago a
      dívida», «decido entregar Klaus») */
+  /* 04/12 (Pacote W, a 25.ª sessão, T25-a): A SITUAÇÃO DE QUEM O PASSO MANDA ENCONTRAR. A devedora que o gancho
+     põe «de corrente ao tornozelo» foi narrada livre, entre cestos, com facas: a linha do passo dizia o nome e a
+     figura, e nunca o que a pessoa É na quest. O rótulo do papel (`rotulo` da ficha: «quem paga uma dívida no
+     Pátio do Cavalo») é texto do sistema, e entra na própria linha do passo, colado ao fim — só da gente que o
+     texto do passo nomeia, nunca da do vilão escondida (o nome dela não se diz). `teto`: o pedaço; a linha
+     inteira continua dentro de `passo.teto` (o cortador da pauta não cresce). {N} o primeiro nome, {R} o rótulo */
+  situacao: Object.freeze({ linha: "; {N}: {R}", teto: 64, max: 1 }),
   frase: Object.freeze({ minimo: 3, folga: 2, curta: 3, verbo: 2, cabeca: 2,
     vazias: Object.freeze(["para", "com", "sem", "pela", "pelo", "pelas", "pelos", "numa", "num", "uma", "uns", "umas", "que", "quem", "onde", "como", "mais", "menos", "muito", "isto", "isso", "aquilo", "este", "esta", "esse", "essa", "dele", "dela", "seu", "sua", "meu", "minha", "teu", "tua", "frente", "todos", "fim", "até", "ate", "vou", "quero", "ainda", "mesma", "mesmo"]) }),
+});
+
+/* ---------------- A QUEST SABE ANTES DE NARRAR (04/12/2026, Pacote W, a 25.ª sessão) ----------------
+   A 25.ª viu a mesma falha quatro vezes: o passo fechava DEPOIS da narração, e a prosa não sabia. A escolta
+   chegou a Casa clara, a prosa narrou a chegada, e só depois vieram «✓ Entregar Ceridwen em Casa clara» e
+   «★ O Salvo-Conduto — cumprida»: não houve cena de entrega nem de fim. A causa era a ordem do turno — as quests
+   corriam no fim, depois do Cronista. Agora correm também ANTES da pauta, depois de o estado do turno mudar
+   (o movimento, a chegada, o livro do lugar), com `antesDaPauta: true` (o anúncio do turno anterior fica: é a
+   pauta deste turno que o lê). O passo que fecha nessa corrida chega ao Narrador como fato DESTE turno, na
+   secção DE FATO (de ferro), por oFatoDaQuestNoTurno:
+     etapa  — o passo que acabou de se cumprir (o de escuta não: o balanço já diz o que a pessoa conta);
+     fim    — a quest que acabou, com o modo (a mesma palavra da linha da tela);
+     teto   — a linha inteira (o DE FATO corta a 190; o pior caso mede-se em teste-a-quest-sabe-antes-de-narrar).
+   {E} o passo, {T} o título, {C} cumprida | perdida | chegou ao fim */
+export const O_FATO_DA_QUEST = Object.freeze({
+  etapa: "acabou de se cumprir, agora: «{E}»",
+  fim: "«{T}» {C}",
+  modo: Object.freeze({ concluida: "chegou ao fim: cumprida", falhada: "chegou ao fim: perdida", terminada: "chegou ao fim" }),
+  juntar: "; ",
+  antesDoFim: ", e ",
+  teto: 190,
+  secao: "balanco",
 });
 
 /* ---------------- utilidades ---------------- */
@@ -359,6 +388,34 @@ const cabe = (partes, teto) => {
   partes.forEach((p, i) => { if (p && (i === 0 || (s + p).length <= teto)) s += p; });
   return corta(s, teto);
 };
+/* 04/12 (Pacote W, T25-a): o pedaço da situação de quem o passo nomeia — `v` a vista da quest (estadoDaQuest:
+   etapaTexto, rotulos), `R` o registo (os papéis), `presentes` quem está na cena: só a pessoa À FRENTE ganha a
+   situação — é no encontro que a prosa a inventava (a devedora acorrentada narrada livre), e longe dela o quem é
+   quem da premissa já diz o rótulo (a bancada da quest: a linha a mais derrubava quem é quem). A gente do vilão (papel `de: "fio"`) não entra: o que ela é
+   já é a alcunha do texto, e o nome dela é camada da revelação. → "" quando não há */
+function aSituacaoDoPasso(v, R, presentes) {
+  try {
+    const S = QUESTS_DO_TURNO.situacao;
+    const F = R ? questPorId(R.id) : null;
+    const texto = norm(obj(v) && v.etapaTexto);
+    const rot = obj(obj(v) && v.rotulos) || {};
+    if (!F || !texto) return "";
+    const aqui = arr(presentes).filter((x) => typeof x === "string").map((x) => norm(x).split(/[\s,]+/)[0]);
+    const out = [];
+    for (const [papel, d] of Object.entries(obj(F.papeis) || {})) {
+      if (out.length >= S.max) break;
+      const def = obj(d);
+      const p = obj(obj(R.papeis) && R.papeis[papel]);
+      if (!def || def.de === "fio" || !p || typeof p.nome !== "string" || typeof rot[papel] !== "string" || !rot[papel].trim()) continue;
+      const N = p.nome.split(",")[0].trim();
+      const prim = norm(N).split(/\s+/)[0] || "";
+      if (!aqui.includes(prim)) continue;
+      if (prim.length < 3 || !new RegExp(`(^|[^a-z0-9])${prim.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(texto)) continue;
+      out.push(encher(S.linha, { N: N.split(/\s+/)[0], R: corta(rot[papel].trim(), S.teto) }));
+    }
+    return out.join("");
+  } catch { return ""; }
+}
 
 /* ============================================================
    O SAVE — garantirQuestsDaEspinha(x) → a forma de `espinha.quests`
@@ -617,7 +674,10 @@ function correr(E0, opcoes, antes) {
      anterior — vive um turno só; o clique guarda-o) e o chão */
   const fimDoTurno = !obj(antes);
   const pagas = [...arr(Q.pagas)];
-  let anuncio = fimDoTurno ? null : Q.anuncio || null;
+  /* 04/12 (Pacote W): a corrida de antes da pauta não apaga o anúncio — o do fim do turno anterior é lido pela
+     pauta deste turno (e pelo trinco do `feito`, oFeitoJaPago), e quem o apaga é o fim DESTE turno */
+  const antesDaPauta = obj(opcoes) && opcoes.antesDaPauta === true;
+  let anuncio = fimDoTurno && !antesDaPauta ? null : Q.anuncio || null;
   let chao = E0.chao;
   let desfecho = Q.desfecho;
   let fim = Q.fim;
@@ -857,17 +917,29 @@ function correr(E0, opcoes, antes) {
   /* 6. O RELATO: as etapas que fecharam e as quests que acabaram desde
      `antes` (só as que o herói vê — o tipo 2 escondido cala) */
   const ctxDe = (lista) => ({ estado: agora(), mundo, quests: lista });
+  /* 04/12 (Pacote W): o que fechou nesta corrida, para o fato do turno (oFatoDaQuestNoTurno) — os mesmos passos
+     e as mesmas quests das linhas da tela, nada mais */
+  const fechou = { etapas: [], quests: [] };
   for (const R of registos) {
     const A = Qa.registos.find((x) => x.id === R.id) || null;
     let m = null;
     try { m = missaoDaQuest(R.id, R, ctxDe(registos)); } catch { m = null; }
     if (!m) continue;
     const feitasAntes = obj(A && A.feitas) || {};
+    const F = questPorId(R.id);
     for (const e of m.etapas) {
       const id = String(e.chave).split(":")[1];
-      if (e.feito && !feitasAntes[id]) linhas.push(encher(T.linhas.etapa, { etapa: e.alvo }));
+      if (e.feito && !feitasAntes[id]) {
+        linhas.push(encher(T.linhas.etapa, { etapa: e.alvo }));
+        const def = F ? arr(F.etapas).find((x) => obj(x) && x.id === id) : null;
+        const escuta = !!(def && Array.isArray(def.conclui) && def.conclui[0] === "conversou");
+        fechou.etapas.push({ quest: R.id, etapa: e.alvo, ...(escuta ? { escuta: true } : {}) });
+      }
     }
-    if (R.estado !== "aberta" && (!A || A.estado === "aberta") && T.linhas[R.estado]) linhas.push(encher(T.linhas[R.estado], { titulo: m.titulo }));
+    if (R.estado !== "aberta" && (!A || A.estado === "aberta") && T.linhas[R.estado]) {
+      linhas.push(encher(T.linhas[R.estado], { titulo: m.titulo }));
+      fechou.quests.push({ quest: R.id, titulo: m.titulo, estado: R.estado });
+    }
   }
 
   /* 7. OS ESPÓLIOS (TE9, 09/11): os achados da etapa e o escondido, a paga
@@ -1093,13 +1165,33 @@ function correr(E0, opcoes, antes) {
   if (npcs !== E0.npcs && J(npcs) !== J(E0.npcs)) estado.npcs = npcs;
   if (factos !== E0.factos && J(factos) !== J(E0.factos)) estado.factos = factos;
   if (chao !== E0.chao && J(chao) !== J(E0.chao)) estado.chao = chao;
-  return { estado, efeitos, notas, linhas, ...(achadosDoChip.length ? { achados: achadosDoChip } : {}) };
+  return { estado, efeitos, notas, linhas, ...(achadosDoChip.length ? { achados: achadosDoChip } : {}), ...(fechou.etapas.length || fechou.quests.length ? { fechou } : {}) };
 }
 
 export function oTurnoDasQuests(estado, opcoes) {
   const E = obj(estado);
   if (!E) return null;
   try { return correr(E, opcoes, null); } catch { return null; }
+}
+
+/* oFatoDaQuestNoTurno(r) → { balanco: [linha] } | null (04/12, Pacote W)
+   `r`: o que oTurnoDasQuests devolveu na corrida de antes da pauta. O passo que fechou e a quest que acabou,
+   numa linha só do DE FATO — a pauta de um turno (pauta-do-turno.js#PAUTA_DE_UM_TURNO). O passo de escuta
+   fica de fora (o balanço diz o que a pessoa conta: o-balanco-do-turno.js, secção 6b); sem nada, null. */
+export function oFatoDaQuestNoTurno(r) {
+  try {
+    const f = obj(obj(r) && r.fechou);
+    if (!f) return null;
+    const FQ = O_FATO_DA_QUEST;
+    const etapas = arr(f.etapas).filter((e) => obj(e) && !e.escuta && typeof e.etapa === "string" && e.etapa.trim());
+    const quests = arr(f.quests).filter((q) => obj(q) && FQ.modo[q.estado] && typeof q.titulo === "string" && q.titulo.trim());
+    const partes = [];
+    if (etapas.length) partes.push(encher(FQ.etapa, { E: etapas.map((e) => e.etapa.trim()).join("», «") }));
+    const fins = quests.map((q) => encher(FQ.fim, { T: q.titulo.trim(), C: FQ.modo[q.estado] }));
+    if (!partes.length && !fins.length) return null;
+    const linha = partes.length && fins.length ? partes[0] + FQ.antesDoFim + fins.join(FQ.juntar) : [...partes, ...fins].join(FQ.juntar);
+    return { [FQ.secao]: [corta(linha, FQ.teto)] };
+  } catch { return null; }
 }
 
 /* ============================================================
@@ -1186,6 +1278,7 @@ export function aMesaDasQuests(estado, opcoes) {
         T.passo.cabeca + (um ? um.etapaTexto : v2.etapaTexto),
         f ? encher(T.passo.falta, { falta: f.texto }) : "",
         um && v2 ? encher(T.passo.coracao, { etapa: minuscula(v2.etapaTexto) }) : "",
+        aSituacaoDoPasso(um || v2, um ? R1 : Q.registos.find((r) => r && r.id === (v2 && v2.id)) || null, cena.presentes),
       ], T.passo.teto);
     }
 

@@ -507,6 +507,22 @@ export const A_CONVERSA_DA_FRASE = Object.freeze({
      frase contava como conversa com ela. Quando a frase diz a quem fala («pergunto
      AO FERREIRO»), só ele conversa; quem é nomeado depois é o assunto. (sem acento) */
   aQuem: /\b(?:pergunto|digo|falo|conto|peco|respondo|explico|prometo|juro|chamo)\s+(?:a|ao|aos|as|para o|para a|pro|pra|com o|com a)\s+([a-z][a-z-]{2,})/,
+  /* 04/12 (Pacote W, a 25.ª sessão, T2): «pergunto ao taverneiro por Ceridwen» dava a conversa com Ceridwen — o
+     taverneiro não estava na lista, e a saída de reserva («o único que está ali») escolheu justamente a pessoa de
+     quem se perguntava. Perguntar a um TERCEIRO sobre alguém não é falar com ele: quando a frase diz a quem fala
+     (aQuem, aQuemSemArtigo, vocativo), só esse conversa, achado pelo nome ou pelo papel; e se ele não está, ninguém
+     conversa — a reserva só serve à frase que não diz a quem fala («entro e pergunto pela Matilde», com ela ali,
+     continua a ser a conversa com ela, como antes). O papel casa com a terminação do gênero e do número
+     (taverneiro × taverneira): `terminacao`. */
+  terminacao: /(?:os|as|o|a|es|e)$/,
+  /* «Ceridwen, você viu o Bram?» fala com Ceridwen: o vocativo no começo diz a quem se fala, como «pergunto a» —
+     vale só quando a palavra é alguém da cena (nome ou papel); «Bem, vou…» não é vocativo */
+  vocativo: /^\s*[—–"«“-]?\s*(?:o |a )?([a-z][a-z-]{2,})\s*,/,
+  /* «falo com Wren», com Wren longe e Ceridwen ao lado: a reserva dava a conversa a Ceridwen. «com» + nome diz a quem
+     se fala tanto quanto «com o» (aQuemSemArtigo); quem não está não conversa, e ninguém conversa no lugar dele */
+  aQuemSemArtigo: /\b(?:falo|converso|conversar|falar|fala)\s+com\s+([a-z][a-z-]{2,})/,
+  /* o pronome não diz QUEM («falo com ela», «pergunto a ele»): a frase segue para a reserva, como antes */
+  pronomes: Object.freeze(["ele", "ela", "eles", "elas", "voce", "voces", "todos", "todas", "alguem", "ninguem", "quem", "esse", "essa", "este", "esta", "aquele", "aquela", "senhor", "senhora", "moca", "moco"]),
 });
 
 /* comQuemAFraseConversa(frase, lista) → [nome] (03/12, Pacote H do lote da 21.ª)
@@ -524,13 +540,21 @@ export function comQuemAFraseConversa(frase, lista) {
     const falaSem = sem(frase);
     const comEscape = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     /* a quem a frase fala, quando o diz: quem não é ele (nem pelo nome nem pelo papel) é o assunto, não a conversa */
-    const aQuemFala = (falaSem.match(A_CONVERSA_DA_FRASE.aQuem) || [])[1] || "";
-    const ehOOuvinte = (p) => !aQuemFala || sem(p.nome).split(/[ ,]/)[0] === aQuemFala || sem(`${str(p.papel)} ${str(p.nome)}`).split(/[^a-z]+/).includes(aQuemFala);
+    const vocativo = (falaSem.match(A_CONVERSA_DA_FRASE.vocativo) || [])[1] || "";
+    const ehDaCena = (w) => !!w && L.some((p) => sem(p.nome).split(/[ ,]/)[0] === w || sem(str(p.papel)).split(/[^a-z]+/).includes(w));
+    const semPronome = (w) => (w && !A_CONVERSA_DA_FRASE.pronomes.includes(w) ? w : "");
+    const aQuemFala = semPronome((falaSem.match(A_CONVERSA_DA_FRASE.aQuem) || [])[1] || "") || semPronome((falaSem.match(A_CONVERSA_DA_FRASE.aQuemSemArtigo) || [])[1] || "") || (ehDaCena(vocativo) ? vocativo : "");
+    /* 04/12 (Pacote W, T2): o papel do ouvinte casa pelo radical (taverneiro × taverneira) */
+    const radical = (w) => (w.length > 4 ? w.replace(A_CONVERSA_DA_FRASE.terminacao, "") : w);
+    const peloPapel = (p) => !!aQuemFala && sem(`${str(p.papel)} ${str(p.nome)}`).split(/[^a-z]+/).some((w) => w && radical(w) === radical(aQuemFala));
+    const ehOOuvinte = (p) => !aQuemFala || sem(p.nome).split(/[ ,]/)[0] === aQuemFala || peloPapel(p);
     for (const p of L) {
       const prim = sem(p.nome).split(/[ ,]/)[0];
       if (prim.length >= A_CONVERSA_DA_FRASE.nomeMin && new RegExp(`(^|[^a-z])${comEscape(prim)}([^a-z]|$)`).test(falaSem) && ehOOuvinte(p) && !out.includes(p.nome)) out.push(p.nome);
     }
-    if (!out.length && str(frase) && A_CONVERSA_DA_FRASE.fala.test(str(frase).toLowerCase())) { const fora = L.filter((p) => !p.comVoce); if (fora.length === 1) out.push(fora[0].nome); }
+    /* a frase que diz a quem fala: só ele (pelo nome já entrou; aqui, pelo papel); a que não diz: o único que está ali */
+    if (!out.length && aQuemFala) { const ouv = L.filter((p) => !p.comVoce && peloPapel(p)); if (ouv.length === 1) out.push(ouv[0].nome); }
+    else if (!out.length && str(frase) && A_CONVERSA_DA_FRASE.fala.test(str(frase).toLowerCase())) { const fora = L.filter((p) => !p.comVoce); if (fora.length === 1) out.push(fora[0].nome); }
   } catch { return []; }
   return out;
 }

@@ -383,7 +383,7 @@ import { PainelDiario } from "./painel-diario.jsx";
 /* BQ7 (08/11): as quests da biblioteca, o vilão e a encruzilhada — só nos mundos novos */
 import { Encruzilhada, momentoDaEscolha } from "./painel-encruzilhada.jsx";
 import { esqueletoDaCampanha, comOEsqueleto, questsDoAto } from "./esqueleto.js";
-import { oTurnoDasQuests, missoesDasQuests, escolhasDasQuests, escolherNaQuestDoEstado, oVilaoDasQuests, verAsReviravoltas, aEscolhaDaFrase, garantirQuestsDaEspinha } from "./motor/quests-do-turno.js";
+import { oTurnoDasQuests, missoesDasQuests, escolhasDasQuests, escolherNaQuestDoEstado, oVilaoDasQuests, verAsReviravoltas, aEscolhaDaFrase, garantirQuestsDaEspinha, oFatoDaQuestNoTurno } from "./motor/quests-do-turno.js";
 import { oQueOEfeitoPede, EFEITOS_NA_TELA } from "./motor/efeitos-da-quest.js";
 import { estadoDaQuest, questPorId, MISSAO_DA_QUEST } from "./biblioteca-de-quests.js";
 import { PainelDiplomacia } from "./painel-diplomacia.jsx";
@@ -11148,6 +11148,8 @@ export default function Taverna() {
         personagem: pers, combate: combateRef.current, npcs: npcsRef.current, cidadeAtual: cidadeAtualRef.current, mapa: mapaRef.current,
         confidencias: confidenciasRef.current, divindade: divindadeRef.current, base: baseMundoRef.current, nemesis: nemesisRef.current,
         lugar: lugarRef.current, ultimoPedido: ultimoPedidoRef.current,
+        /* 04/12 (Pacote W, a sobra do U): os sítios das cidades conhecidas, para a presença do portão */
+        sitios: (() => { try { return sitiosConhecidosAgora(); } catch (e) { calou("W · os sítios do portão", e); return undefined; } })(),
       }, resp);
       aplicarOsEfeitos(doPortao);
     } catch (e) { portaoRef.current = null; calou("o portão do turno", e); }
@@ -11827,6 +11829,23 @@ export default function Taverna() {
        que deixa o /api/turno montar o pedido em Node. O que ela escreve
        (o system incluído) volta aos refs pelo aplicar. Fora de try, como o
        trecho era: estoura onde estourava. */
+    /* 04/12 (Pacote W, a 25.ª sessão, V4): A QUEST SABE ANTES DE NARRAR. As quests corriam só no fim do turno,
+       depois do Cronista — e a escolta chegou a Casa clara, a prosa narrou a chegada, e só depois vieram «✓ Entregar
+       Ceridwen…» e «★ O Salvo-Conduto — cumprida», sem cena de entrega nem de fim; «falta ir ao Pátio do Cavalo» com o
+       herói já lá (o «esteve» do livro só se escrevia no fim da resposta). Agora, depois do prelúdio (que anda, chega,
+       procura) e antes do balanço e do pedido: o livro anota o lugar e quem está à vista (a mesma peça do fim da
+       resposta, sem a prosa: anotar duas vezes no mesmo turno não conta duas), as quests correm sobre o estado de
+       agora (motor/quests-do-turno.js, `antesDaPauta`: o anúncio do turno anterior fica para esta pauta), as linhas
+       da tela saem já, e o passo que fechou vai ao DE FATO deste turno (oFatoDaQuestNoTurno). O fim do turno corre de
+       novo, para o que só a conversa fecha: o que já fechou aqui não fecha duas vezes (as `feitas` e a paga ficam no
+       registo). Só com o Mestre vivo (as peças ficam de fora com ele) e num mundo com esqueleto. */
+    try {
+      if (mestreVivoLigado() && comEsqueleto() && !pecasLigadas()) {
+        try { const rlW = { ...retratoDoLivro(), sitios: sitiosConhecidosAgora() }; const ceW = oQueACenaDaAoLivro(rlW, { narrativa: "", modoDoNarrador: MODO_DA_MESA }); anotarNoLivro("antes da pauta", { emCena: ceW.emCena, lugar: ceW.lugar }, rlW); } catch (e) { calou("W · o livro antes da pauta", e); }
+        const rW = oTurnoDasQuests(estadoDasQuests(), { mundo: mundoDoLivro(), antesDaPauta: true });
+        if (rW) { aplicarAsQuests(rW, "antes da pauta"); const fW = oFatoDaQuestNoTurno(rW); if (fW) porNaPautaDoTurno(fW); }
+      }
+    } catch (e) { calou("W · a quest antes da pauta", e); }
     /* 03/12 (Pacote H, R1c): o «não está aqui» que esperava o passo — só se, depois dele, a pessoa continua
        fora do sítio onde o herói chegou (antes do balanço: a linha da mesa conta, e ele não a repete) */
     try {

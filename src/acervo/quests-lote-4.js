@@ -66,7 +66,7 @@ const A_LUZ_DO_DIA = quest({
     { id: "torre", texto: "Ouvir {vigia}", conclui: ["conversou", "papel:vigia"] },
     { id: "alcance", texto: "Ficar ao alcance de {vilao}, em {campo}",
       conclui: ["todos", ["esta_em", "lugar:campo"], ["conheceu", "papel:vilao"]] },
-    { id: "gesto", texto: "Responder ao que {vilao} te mostra",
+    { id: "gesto", texto: "Responder ao que {vilao} lhe mostra",
       conclui: ["algum", ["escolheu", "rosto", "recuar"], ["escolheu", "rosto", "ficar"], ["escolheu", "rosto", "dar"]],
       ramos: ["recuar", "ficar", "dar"] },
     { id: "depois", texto: "Contar a {vigia} o que você viu de perto",
@@ -96,8 +96,8 @@ const A_LUZ_DO_DIA = quest({
   },
   solucoes: {
     gesto: {
-      recuar: [{ texto: "Você recua. Cada passo custa mais do que o anterior. {vilao} não te segue: fica vendo você ir, e só quando você chega à esquina é que se volta para o portão arrancado e o empurra mais um palmo, como quem assina." }],
-      ficar: [{ texto: "Você fica. {vilao} vem, devagar, e a feira inteira se cala ao redor de você. Passa tão perto que a sombra te cobre. Depois vai embora, sem pressa, e deixa no chão de {campo} uma marca funda, virada para o lado de onde você veio." }],
+      recuar: [{ texto: "Você recua. Cada passo custa mais do que o anterior. {vilao} não segue você: fica vendo você ir, e só quando você chega à esquina é que se volta para o portão arrancado e o empurra mais um palmo, como quem assina." }],
+      ficar: [{ texto: "Você fica. {vilao} vem, devagar, e a feira inteira se cala ao redor de você. Passa tão perto que a sombra cobre você. Depois vai embora, sem pressa, e deixa no chão de {campo} uma marca funda, virada para o lado de onde você veio." }],
       dar: [{ texto: "Abrem os currais. O gado sai sozinho, como se soubesse para onde ia, e {vilao} o leva à frente para fora da vila sem olhar para trás. Ninguém aplaude. Ninguém chora. A vila fica muito tempo olhando para o portão no chão." }],
     },
   },
@@ -219,7 +219,7 @@ const O_FUNDO_DA_TOCA = quest({
           texto: "{guarda} cai à boca de {toca} e não se volta a erguer, mas respira. Você deixa assim. Lá embaixo, alguma coisa ouviu tudo." },
         { id: "matou", texto: "{guarda} fica onde caiu, à boca de {toca}, e o eco desce diante de você pelo escuro, de pedra em pedra, até o fundo." },
       ],
-      fenda: [{ texto: "{guia} te leva por uma fenda que só os da terra conhecem, de quatro entre raízes. Você sai do outro lado de {guarda}, nas costas, sem que nada te tenha ouvido." }],
+      fenda: [{ texto: "{guia} leva você por uma fenda que só os da terra conhecem, de quatro entre raízes. Você sai do outro lado de {guarda}, nas costas, sem que nada tenha ouvido você." }],
     },
     divida: {
       cumprir: [{ fecha: "concluida",
@@ -242,7 +242,7 @@ const O_FUNDO_DA_TOCA = quest({
       ],
     },
     sentenca: {
-      poupar: [{ texto: "Você vira costas e sobe, com {levado} pela mão. Ninguém te segue. À boca da toca, a luz do dia te custa olhar, como se você tivesse estado lá embaixo muito mais tempo." }],
+      poupar: [{ texto: "Você vira costas e sobe, com {levado} pela mão. Ninguém segue você. À boca da toca, a luz do dia lhe custa olhar, como se você tivesse estado lá embaixo muito mais tempo." }],
       acabar: [{ texto: "Um golpe só. O fundo da toca fica tão calado que se ouve, lá mais para dentro, uma coisa pequena chamando por quem já não vem." }],
       selar: [{ texto: "Os esteios da boca são tirados, um a um, e a terra se fecha por cima com um suspiro comprido. {guia} põe a mão na pedra nova e fica muito tempo assim." }],
     },
@@ -264,7 +264,7 @@ const O_FUNDO_DA_TOCA = quest({
         conclui: ["algum", ["escolheu", "prova", "expor"], ["escolheu", "prova", "guardar"]],
         ramos: ["expor", "guardar"] } }] },
     { id: "o_ninho",
-      texto: "{guia} te diz, já lá embaixo, o que ninguém cá em cima sabe: o fundo de {toca} não é covil, é ninho. Há coisas pequenas no escuro, e foi por elas que {vilao} ficou deste tamanho e deste humor. O que você decidir lá embaixo, você decide por elas também.",
+      texto: "{guia} lhe diz, já lá embaixo, o que ninguém cá em cima sabe: o fundo de {toca} não é covil, é ninho. Há coisas pequenas no escuro, e foi por elas que {vilao} ficou deste tamanho e deste humor. O que você decidir lá embaixo, você decide por elas também.",
       gatilho: ["todos", ["etapa", "passagem"], ["consultou", "papel:guia"], ["nenhum", ["etapa", "sentenca"]]],
       efeitos: [{ tipo: "quem_e", papel: "guia", linha: "sabe que o fundo da toca é um ninho, e nunca o disse a ninguém cá em cima" }] },
   ],
@@ -272,7 +272,7 @@ const O_FUNDO_DA_TOCA = quest({
     { quando: ["todos", ["morto", "papel:levado"], ["nenhum", ["derrotou", "papel:levado"]]], ate: "levado",
       texto: "Você chegou ao lugar onde {levado} estava, e já só havia o lugar. Lá do fundo vem um som que se parece com uma gargalhada, e não é. A toca fica com mais um osso arrumado na fila." },
     { quando: ["todos", ["morto", "papel:vilao"], ["nenhum", ["derrotou", "papel:vilao"]]], ate: "frente",
-      texto: "Outra mão chegou primeiro ao fundo, e {vilao} morreu sem te ver. Mas o ninho não morreu com o corpo — e o que lá cresce já sabe o caminho para cima." },
+      texto: "Outra mão chegou primeiro ao fundo, e {vilao} morreu sem ver você. Mas o ninho não morreu com o corpo — e o que lá cresce já sabe o caminho para cima." },
   ],
   abandono: { semAvancar: 8,
     texto: "Ninguém desceu. {levado} não voltou a ser visto, e na lua seguinte a boca de {toca} estava duas vezes mais larga.",
@@ -343,7 +343,7 @@ const O_FUNDO_DA_PEDREIRA = quest({
           texto: "{guarda} cai junto à boca da pedreira e não se volta a erguer, mas respira. {cavadora} nem olha: já está cavando." },
         { id: "matou", texto: "{guarda} fica onde caiu, junto à boca, e {cavadora} passa por cima de pá na mão, sem uma palavra." },
       ],
-      respiro: [{ texto: "{capataz} te leva, de má vontade, ao respiro velho do lado de lá do monte, tapado com tábuas há vinte anos. {guarda} continua guardando uma boca por onde já ninguém precisa de entrar." }],
+      respiro: [{ texto: "{capataz} leva você, de má vontade, ao respiro velho do lado de lá do monte, tapado com tábuas há vinte anos. {guarda} continua guardando uma boca por onde já ninguém precisa de entrar." }],
     },
     fundo: {
       cavar: [{ texto: "Ao terceiro dia, a pá de {cavadora} bate em vazio. Lá de baixo vem uma voz rouca pedindo água, e depois outra, e depois um nome — o do filho. {cavadora} se senta no chão de pedra e não consegue levantar-se." }],
@@ -528,7 +528,7 @@ const O_LIVRO_DOS_NOMES = quest({
   },
   solucoes: {
     livro: {
-      furto: [{ texto: "Você entra em {casa} quando a vela de {servo} se apaga, e sai com o livro debaixo do braço, pesando mais do que um livro devia pesar. Ninguém te viu. Ainda." }],
+      furto: [{ texto: "Você entra em {casa} quando a vela de {servo} se apaga, e sai com o livro debaixo do braço, pesando mais do que um livro devia pesar. Ninguém viu você. Ainda." }],
       lamina: [
         { id: "poupou", quando: ["poupou", "papel:servo"],
           texto: "{servo} fica no chão, com vida, olhando para o livro que você segura como quem já o sabe de cor." },
@@ -616,7 +616,7 @@ const AS_MAOS_QUE_CURAM = quest({
       contar: {
         texto: "levar as cartas a {viuva}, e deixar que leia",
         ganha: "{viuva} passa a saber, ao fim de vinte anos, que quem enterrou podia ter vivido — e porque não viveu. Ninguém volta a ter poder sobre {curadora}, porque já não há segredo.",
-        custa: "A vila perde quem a cura: {curadora} sai da terra antes do fim do mês, com a porta marcada a giz por mão alheia. E {viuva} não te agradece. Há verdades que se carregam pior do que a mentira.",
+        custa: "A vila perde quem a cura: {curadora} sai da terra antes do fim do mês, com a porta marcada a giz por mão alheia. E {viuva} não lhe agradece. Há verdades que se carregam pior do que a mentira.",
         efeitos: [{ tipo: "afeicao", papel: "curadora", n: -2 }, { tipo: "situacao", papel: "curadora", situacao: "escondida" }, { tipo: "afeicao", papel: "viuva", n: 1 }],
       },
       guardar: {
@@ -635,12 +635,12 @@ const AS_MAOS_QUE_CURAM = quest({
         { id: "matou", texto: "{servo} cai em cima da arca das cartas. Você tem de {servo:o|a} empurrar para a abrir, e as cartas saem manchadas num canto." },
       ],
       preco: [{ texto: "{servo} conta as moedas duas vezes, devagar, diante de você, e só depois empurra o maço atado com fita por cima da mesa. Diz boa noite a você pelo nome da terra de onde você vem." }],
-      furto: [{ texto: "As cartas estão onde você descobriu que estariam, numa caixa de rapé por baixo de uma tábua solta. Você sai de {arquivo} com elas dentro da camisa, e ninguém te para." }],
+      furto: [{ texto: "As cartas estão onde você descobriu que estariam, numa caixa de rapé por baixo de uma tábua solta. Você sai de {arquivo} com elas dentro da camisa, e ninguém para você." }],
     },
     segredo: {
       queimar: [{ texto: "{curadora} vê arder as cartas até a última, de mãos juntas, e só no fim deixa sair um som que não é choro nem riso. No dia seguinte volta a abrir a porta aos doentes." }],
       contar: [{ texto: "{viuva} lê as cartas {viuva:sentado|sentada} na soleira, uma a uma, sem levantar os olhos. Quando acaba, as dobra com muito cuidado, as devolve a você, e fecha a porta sem agradecer." }],
-      guardar: [{ texto: "Você dobra as cartas e guarda. {curadora} vê onde você as põe, e desse dia em diante te cumprimenta na rua com uma mesura pequena demais." }],
+      guardar: [{ texto: "Você dobra as cartas e guarda. {curadora} vê onde você as põe, e desse dia em diante cumprimenta você na rua com uma mesura pequena demais." }],
     },
   },
   reviravoltas: [
@@ -721,7 +721,7 @@ const DO_OUTRO_LADO_DO_VAU = quest({
   },
   solucoes: {
     resposta: {
-      atravessar: [{ texto: "A água te chega ao peito no meio do vau, e a corrente puxa para onde você não quer ir. Você chega. {vilao} está ali, à distância de um braço, e durante muito tempo ninguém faz nada. Depois te mostra o que veio mostrar, e te manda de volta pelo mesmo caminho." }],
+      atravessar: [{ texto: "A água lhe chega ao peito no meio do vau, e a corrente puxa para onde você não quer ir. Você chega. {vilao} está ali, à distância de um braço, e durante muito tempo ninguém faz nada. Depois lhe mostra o que veio mostrar, e manda você de volta pelo mesmo caminho." }],
       chamar: [{ texto: "Você grita por cima da água. Do lado de lá, as fogueiras param de crepitar, ou parece. {vilao} se volta para você, devagar, e a resposta não vem em palavras: vem no que faz a seguir, à vista de toda a margem." }],
       assistir: [{ texto: "Você fica. Você vê tudo, até o fim, e não diz nada. Quando as fogueiras se apagam, a margem de lá fica escura, e você fica olhando para o escuro muito depois de não haver nada para ver." }],
     },
@@ -734,7 +734,7 @@ const DO_OUTRO_LADO_DO_VAU = quest({
     { id: "o_vau_mostrado",
       texto: "{barqueira} diz o resto à segunda pergunta: o lugar onde o vau dá pé lhe foi mostrado ontem por alguém do lado de lá, com uma moeda na mão. Quem espera do outro lado quer que você atravesse. A pergunta é só se você vai.",
       gatilho: ["todos", ["etapa", "vau"], ["consultou", "papel:barqueira", 2], ["nenhum", ["etapa", "resposta"]]],
-      efeitos: [{ tipo: "quem_e", papel: "barqueira", linha: "recebeu uma moeda de quem esperava do outro lado do vau, para te mostrar o caminho" }] },
+      efeitos: [{ tipo: "quem_e", papel: "barqueira", linha: "recebeu uma moeda de quem esperava do outro lado do vau, para lhe mostrar o caminho" }] },
   ],
   falha: [
     { quando: ["todos", ["morto", "papel:barqueira"], ["nenhum", ["derrotou", "papel:barqueira"]]], ate: "resposta",
@@ -825,7 +825,7 @@ const A_PALAVRA_DADA_A_UM_ENFORCADO = quest({
     porta: {
       mentir: [{ texto: "{quem} diz a frase que ensaiou seis anos, sem tropeçar numa palavra. {mae} leva as mãos à boca, e depois aos olhos, e depois às mãos de {quem}." }],
       confessar: [{ texto: "{quem} começa pela batalha que não houve e acaba na corda. Você fica ao lado, perto o bastante para se tocarem os ombros. {mae} não interrompe uma única vez." }],
-      denunciar: [{ texto: "Você diz, de uma vez, antes que alguém te cale. A seguir há um silêncio tão grande que se ouve o rio ao fundo da rua." }],
+      denunciar: [{ texto: "Você diz, de uma vez, antes que alguém cale você. A seguir há um silêncio tão grande que se ouve o rio ao fundo da rua." }],
     },
   },
   reviravoltas: [
@@ -853,7 +853,7 @@ const A_PALAVRA_DADA_A_UM_ENFORCADO = quest({
       efeitos: [{ tipo: "vinculo", papel: "quem", n: 5 }, { tipo: "quem_e", papel: "quem", linha: "contou a uma mãe quem atou a corda, e ela fechou a porta sem bater" }] },
     { id: "a_verdade_por_outra_boca",
       quando: ["todos", ["escolheu", "porta", "denunciar"], ["afeicao", "papel:quem", 3]],
-      texto: "Você diz, antes que {quem} encontre a voz. {mae} olha para {quem} e espera que negue. {quem} não nega. {irmao} chega a pôr a mão na espada, e {quem} não se defende — mas {mae} segura o braço {irmao:do filho|da filha} que lhe resta. Saem dali sem sangue. Na estrada, {quem} te diz só: «Era minha, a vez de o dizer.»",
+      texto: "Você diz, antes que {quem} encontre a voz. {mae} olha para {quem} e espera que negue. {quem} não nega. {irmao} chega a pôr a mão na espada, e {quem} não se defende — mas {mae} segura o braço {irmao:do filho|da filha} que lhe resta. Saem dali sem sangue. Na estrada, {quem} lhe diz só: «Era minha, a vez de o dizer.»",
       efeitos: [{ tipo: "vinculo", papel: "quem", n: -10 }, { tipo: "inimigo", papel: "irmao" }] },
     { id: "a_fita_enrolada", padrao: true,
       texto: "{quem} nunca chega a fazer a estrada de {casa}. Guarda a fita de luto no fundo da mochila, e às vezes, à noite, a enrola nos dedos até a fogueira se apagar.",
@@ -988,7 +988,7 @@ const A_VIDA_QUE_SE_DEVE = quest({
       efeitos: [{ tipo: "quem_e", papel: "quem", linha: "foi ao enterro de quem lhe salvou a vida, sem lhe ter pago" }] },
     { id: "a_divida_sem_devedor", cedo: true,
       quando: ["morto", "papel:quem"],
-      texto: "{quem} morreu com a dívida por pagar. A carta te vem parar às mãos, e você responde, porque alguém tem de responder. Não sabe se o que você escreve é o que {quem} escreveria." },
+      texto: "{quem} morreu com a dívida por pagar. A carta lhe vem parar às mãos, e você responde, porque alguém tem de responder. Não sabe se o que você escreve é o que {quem} escreveria." },
     { id: "a_porta_do_tribunal",
       quando: ["todos", ["escolheu", "jura", "acusar"], ["nenhum", ["consultou", "papel:filho"]], ["nenhum", ["afeicao", "papel:quem", 2]]],
       texto: "{quem} acusou {filho} sem saber porque é que {filho} o tinha feito — e quem levava crianças de noite ouviu cada palavra da última fila. Nessa noite, {quem} saiu de {tribunal} pela porta das traseiras, para não se cruzar com {salvador}. Era a porta que esperavam.",

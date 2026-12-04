@@ -108,7 +108,7 @@ export const ARTEFACTOS_LOTE_1 = Object.freeze({
     nome: "O Sinete Afogado",
     historia: "O sinete com que {vilao} selou cada papel que vendeu esta terra. Caiu à água na última noite, em {cais}, quando a maré virou — e você mergulhou por ele. Ainda sabe a sal, e ainda abre as portas que abria.",
     passivos: ["sangue_limpo", "segunda_chance", "lingua_de_prata"],
-    gesto: { nome: "A Maré Vira", diz: "Como a maré naquela noite: o que te arrastava para o fundo te larga, e você volta à tona respirando.",
+    gesto: { nome: "A Maré Vira", diz: "Como a maré naquela noite: o que arrastava você para o fundo solta você, e você volta à tona respirando.",
       efeito: { curaFracao: 0.25, limpa: ["agarrado", "exausto"], buff: buff("A Maré Vira", 3, "todos") } },
   }),
 
@@ -121,14 +121,14 @@ export const ARTEFACTOS_LOTE_1 = Object.freeze({
     nome: "O Selo Que Faltava",
     historia: "O lacre que {vilao} nunca pôs no convite, arrancado da mesa de {salao}. Aquece contra o peito quando alguém mente à sua frente.",
     passivos: ["lingua_de_prata", "voz_que_manda"],
-    gesto: { nome: "A Lei da Casa", diz: "Debaixo deste teto ninguém puxa de uma lâmina — e quem te ouve o sente nos ossos.",
+    gesto: { nome: "A Lei da Casa", diz: "Debaixo deste teto ninguém puxa de uma lâmina — e quem ouve você o sente nos ossos.",
       efeito: { buff: buff("A Lei da Casa", 4, "presenca") } },
   }),
 
   o_velorio_pago: peca({
     genero: "artefacto", tipo: "elmo", base: "Máscara Ritual",
     nome: "O Véu do Velório",
-    historia: "O véu negro que {enlutada} tirou da cara à saída de {capela} e te pôs nas mãos: «para que te veja quem não te quer ver.» Debaixo dele ninguém te lê a cara — e você lê a de todo mundo.",
+    historia: "O véu negro que {enlutada} tirou da cara à saída de {capela} e lhe pôs nas mãos: «para que te veja quem não te quer ver.» Debaixo dele ninguém lhe lê a cara — e você lê a de todo mundo.",
     passivos: ["olho_atento", "sem_medo", "vista_clara"],
     gesto: { nome: "Luto Fechado", diz: "Baixas o véu, e o medo e a lisonja dos outros param do lado de fora, como gente à porta de um velório.",
       efeito: { buff: buff("Luto Fechado", 4, "testes"), limpa: ["amedrontado", "enfeiticado"] } },
@@ -195,7 +195,7 @@ export const ARTEFACTOS_LOTE_1 = Object.freeze({
     nome: "A Cinza Que Não Ardeu",
     historia: "Uma pitada da cinza da fogueira que você não deixou acender, fechada em âmbar por {informante}. Quem a traz ao peito ouve as coisas a tempo — atrás de paredes finas e de pessoas que sorriem.",
     passivos: ["vontade", "olho_do_saber", "memoria"],
-    gesto: { nome: "A Tempo", diz: "O mundo te diz uma coisa um instante antes de a dizer aos outros. Um instante chega.",
+    gesto: { nome: "A Tempo", diz: "O mundo lhe diz uma coisa um instante antes de a dizer aos outros. Um instante chega.",
       efeito: { buff: buff("A Tempo", 4, "percepcao") } },
   }),
 
@@ -204,7 +204,7 @@ export const ARTEFACTOS_LOTE_1 = Object.freeze({
     nome: "A Cara Que Te Roubaram",
     historia: "O capuz que {servo} usou para ter a cara que você tem na noite de {queimada}. Você o arrancou da cabeça dele diante de quem acusava você. Agora é você quem decide de quem é a cara que os outros veem.",
     passivos: ["vontade", "cabeca_fria", "vista_clara"],
-    gesto: { nome: "Não Fui Eu", diz: "Você puxa o capuz, e por um momento ninguém tem certeza de quem está debaixo dele — nem quem te quer mal.",
+    gesto: { nome: "Não Fui Eu", diz: "Você puxa o capuz, e por um momento ninguém tem certeza de quem está debaixo dele — nem quem lhe quer mal.",
       efeito: { buff: buff("Não Fui Eu", 4, "testes"), limpa: ["enfeiticado"] } },
   }),
 
@@ -222,7 +222,7 @@ export const ARTEFACTOS_LOTE_1 = Object.freeze({
     nome: "A Colher do Chá",
     historia: "A colher de prata com que {ama} mexia o chá que lhe roubava a memória — e que, na noite em que o deixou de beber, lhe devolveu um nome. Quem a traz ao peito não esquece o que lhe querem tirar.",
     passivos: ["vontade", "olho_do_saber", "memoria"],
-    gesto: { nome: "Lembre-se", diz: "Uma voz antiga diz o seu nome por dentro, e tudo o que te queriam fazer esquecer volta ao lugar.",
+    gesto: { nome: "Lembre-se", diz: "Uma voz antiga diz o seu nome por dentro, e tudo o que queriam fazer você esquecer volta ao lugar.",
       efeito: { buff: buff("Lembre-se", 4, "intelecto"), limpa: ["enfeiticado", "atordoado", "amedrontado"] } },
   }),
 
@@ -257,7 +257,7 @@ export const ARTEFACTOS_LOTE_1 = Object.freeze({
   as_cartas_de_outra_casa: peca({
     genero: "lembranca", tipo: "anel", base: "Anel de Ouro",
     nome: "O Anel Devolvido",
-    historia: "O anel que {amado} devolveu a {prometido} na véspera do casamento. {quem} te pediu que você o guardasse: as cartas já não precisam de chegar escondidas dentro da camisa.",
+    historia: "O anel que {amado} devolveu a {prometido} na véspera do casamento. {quem} lhe pediu que você o guardasse: as cartas já não precisam de chegar escondidas dentro da camisa.",
     passivos: ["lingua_de_prata"], gesto: null,
   }),
   a_palavra_dada_a_um_enforcado: peca({

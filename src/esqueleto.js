@@ -275,6 +275,15 @@ export const O_SITIO_DO_PAPEL = Object.freeze({
 });
 const tipadoDe = (papel) => (Object.prototype.hasOwnProperty.call(O_SITIO_DO_PAPEL, papel) ? O_SITIO_DO_PAPEL[papel] : null);
 
+/* O PASSO NO CAMINHO (04/12, Pacote W, a 25.ª sessão, V6). O lugar `entre: [origem, destino]` nascia na terceira
+   cidade de menor desvio — e a viagem é direta, de cidade a cidade (viagem.js): «Passar A Alfândega Tortuosa» caiu
+   em Ponto do Sul, fora do caminho de Rio escura a Casa clara, a protegida chegou ao destino antes do passo, e a
+   quest mandou ir à terceira cidade e voltar. Agora ele nasce na ENTRADA do destino (um sítio da cidade de chegada,
+   o segundo papel do `entre`, escolhido pela semente como qualquer sítio): é por onde a estrada passa antes de
+   entregar, e a saída da origem não serve — a etapa da estrada fecha justamente quando o herói deixa a origem.
+   Só as quests que nascem: o esqueleto é composto uma vez, na criação do mundo, e o save guarda o que nasceu. */
+export const O_PASSO_ENTRE = Object.freeze({ cidade: 1 });
+
 /* ---------------- utilidades ---------------- */
 const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : null);
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -512,12 +521,8 @@ function preencher(q, ato, S, extra) {
     if (covil) c = covil;
     else if (typeof p.vizinho === "string" && cidadeDe[p.vizinho]) { c = cidadeDe[p.vizinho]; evitar = localDe[p.vizinho] || null; }
     else if (Array.isArray(p.entre) && p.entre.length === 2 && cidadeDe[p.entre[0]] && cidadeDe[p.entre[1]]) {
-      const [a, b] = [cidadeDe[p.entre[0]], cidadeDe[p.entre[1]]];
-      const meio = W.cidades.filter((x) => x !== a && x !== b)
-        .map((x) => ({ x, d: W.km(a, x) + W.km(x, b) - W.km(a, b) }))
-        .filter((e) => Number.isFinite(e.d))
-        .sort((u, v) => u.d - v.d || norm(u.x.nome).localeCompare(norm(v.x.nome)))[0];
-      c = meio ? meio.x : a;
+      /* O_PASSO_ENTRE: o sítio nasce numa das duas pontas do caminho (a de chegada), nunca numa terceira cidade */
+      c = cidadeDe[p.entre[O_PASSO_ENTRE.cidade]] || cidadeDe[p.entre[0]];
     }
     const todos = W.locaisDe(c).filter((l) => !lugaresAqui.has(norm(`${c.nome}|${l.nome}`)) && l.nome !== evitar);
     const livres = todos.filter((l) => !S.lugares.has(norm(`${c.nome}|${l.nome}`)));

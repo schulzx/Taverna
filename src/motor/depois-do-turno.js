@@ -90,7 +90,9 @@ import { somarAoContador } from "./combate-do-turno.js";
 import { oEnvelopeDaGente } from "./envelopes-do-turno.js";
 import { arcoComOMarco, ganhoDeFe } from "./meio-do-turno.js";
 import { CONTAGEM_VAZIA, pontoDaSorte as pontoDaSorteDe, sorteNoPonto } from "./sorte-do-turno.js";
-import { chaveDoLugar, garantirBase, oQueExisteAqui, revelar } from "../mundo-base.js";
+import { chaveDoLugar, garantirBase, locaisDaCidade, oQueExisteAqui, revelar } from "../mundo-base.js";
+import { arredoresDaCidade } from "../arredores.js";
+import { osSitiosConhecidos } from "../quem-esta-aqui.js";
 import { descobrirVizinhanca } from "../geografia.js";
 import { lerSecundaria } from "../secundaria-planeada.js";
 import { firmarLaco, garantirLaco, resumoNPCsParaPrompt } from "../npcs.js";
@@ -369,7 +371,11 @@ export function osOrgaosDoDepois(estado, portas) {
   const pessoasDaCena = () => {
     try {
       const p0 = fichaViva() || $render.personagem || {};
-      const { aqui } = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe(p0), masmorra: $ref.masmorra });
+      /* 04/12 (Pacote W, a sobra do U, V7): os sítios das cidades conhecidas, como no pedido e na pauta — quem o
+         registo põe num sítio de outra cidade não está na cena (quem-esta-aqui.js#osSitiosConhecidos) */
+      let sitios = [];
+      try { sitios = osSitiosConhecidos($ref.mapa, (c) => [...locaisDaCidade(sementeMundo(), c, generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico), ...arredoresDaCidade(sementeMundo(), c)], $ref.cidadeAtual || ""); } catch (e) { calou("os lugares das cidades conhecidas", e); sitios = []; }
+      const { aqui } = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe(p0), masmorra: $ref.masmorra, sitios });
       const quantos = aqui.length;
       const daBase = oQueExisteAqui(sementeMundo(), $ref.mapa, $ref.cidadeAtual, $ref.baseMundo, generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico);
       const confid = $ref.confidencias || [];

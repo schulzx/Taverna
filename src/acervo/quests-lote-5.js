@@ -89,7 +89,7 @@ const O_PAO_QUE_SAI_DE_NOITE = quest({
       afastar: {
         texto: "levar {crianca} para longe dali, e nunca mais {crianca:o|a} deixar sair de noite",
         ganha: "Ninguém sangra e ninguém mente: {crianca} dorme de porta fechada, e o que estava em {covil} fica sem quem lhe leve de comer.",
-        custa: "A fome não esquece um cheiro. {fera} vai vir procurar quem lhe levava o pão, e vem pela rua de {mae}. E {crianca} não te perdoa por ter quebrado uma promessa feita ao bicho.",
+        custa: "A fome não esquece um cheiro. {fera} vai vir procurar quem lhe levava o pão, e vem pela rua de {mae}. E {crianca} não perdoa você por ter quebrado uma promessa feita ao bicho.",
         efeitos: [{ tipo: "relogio_regional", n: 1 }, { tipo: "afeicao", papel: "crianca", n: -1 }],
       },
       isca: {
@@ -196,7 +196,7 @@ const A_BARCA_A_MEIO_DO_RIO = quest({
         { id: "matou", texto: "Você chega à barca a nado, por baixo da proa. {servo} cai à água, e o rio {servo:o|a} leva sem fazer espuma. Na barca ninguém diz nada até tocar em terra." },
       ],
       entregar: [{ texto: "Ao meio-dia, a barca encosta no cais o tempo exato de {procurado} subir e de os seis saltarem. Depois se afasta rio abaixo, e {procurado} fica de pé na popa até deixar de se ver." }],
-      trocar: [{ texto: "Você sobe à barca. Os seis passam por você correndo, sem olhar para você, e {servo} te mede de alto a baixo com um sorriso que você não esperava: era a você que queria ver de perto." }],
+      trocar: [{ texto: "Você sobe à barca. Os seis passam por você correndo, sem olhar para você, e {servo} mede você de alto a baixo com um sorriso que você não esperava: era a você que queria ver de perto." }],
     },
   },
   reviravoltas: [
@@ -236,7 +236,7 @@ const AS_CHAVES_DA_GUARDA = quest({
   afim: ["reinado", "misterio"],
   papeis: {
     quartel: { de: "lugar", e: "um lugar da cidade do ato", tipos: ["quartel", "cadeia", "guilda"] },
-    capitao: { de: "elenco", do: "quartel", rotulo: "quem te deixou as chaves" },
+    capitao: { de: "elenco", do: "quartel", rotulo: "quem lhe deixou as chaves" },
     sargento: { de: "elenco", proximo: "capitao", rotulo: "quem ainda faz a ronda" },
     servo: { de: "fio", papel: "tenente", alcunha: "quem paga a guarda por baixo da mesa", rotulo: "quem paga a guarda por baixo da mesa" },
   },
@@ -260,8 +260,8 @@ const AS_CHAVES_DA_GUARDA = quest({
     guarda: { etapa: "guarda", opcoes: {
       expulsar: {
         texto: "expulsar hoje mesmo todos os que comiam da mão de {servo}",
-        ganha: "A guarda que fica é pequena e limpa: seis que não se vendem, e que te seguem para onde você for.",
-        custa: "Seis de guarda para uma cidade inteira. As noites ficam compridas, as ruas do fundo ficam sem ninguém — e os seis expulsos sabem as rondas de cor, e já não te devem nada.",
+        ganha: "A guarda que fica é pequena e limpa: seis que não se vendem, e que seguem você para onde você for.",
+        custa: "Seis de guarda para uma cidade inteira. As noites ficam compridas, as ruas do fundo ficam sem ninguém — e os seis expulsos sabem as rondas de cor, e já não lhe devem nada.",
         efeitos: [{ tipo: "relogio_regional", n: 1 }, { tipo: "afeicao", papel: "sargento", n: 1 }, { tipo: "aliado", papel: "sargento" }],
       },
       manter: {
@@ -285,11 +285,11 @@ const AS_CHAVES_DA_GUARDA = quest({
           texto: "{servo} fica no chão do pátio de {quartel}, com vida, à frente da guarda formada. Ninguém {servo:o|a} ajuda a levantar. É assim que se sabe quem eram os seus." },
         { id: "matou", texto: "{servo} cai no pátio de {quartel}, e a guarda formada fica muito tempo sem saber para onde olhar." },
       ],
-      livro: [{ texto: "{capitao} te diz, já de pé na carroça, onde se guarda o livro do soldo verdadeiro: por baixo da tábua do altar da capela do quartel. Lá dentro há duas colunas — o que paga o conselho e o que paga {servo}. A segunda é maior, e {servo} deixa o quartel nessa noite sem que ninguém peça." }],
+      livro: [{ texto: "{capitao} lhe diz, já de pé na carroça, onde se guarda o livro do soldo verdadeiro: por baixo da tábua do altar da capela do quartel. Lá dentro há duas colunas — o que paga o conselho e o que paga {servo}. A segunda é maior, e {servo} deixa o quartel nessa noite sem que ninguém peça." }],
     },
     guarda: {
-      expulsar: [{ texto: "Você forma a guarda no pátio e diz os nomes, um a um. Seis entregam a lança sem dizer nada. Um cospe no chão. Os outros seis ficam muito direitos, e nunca mais te tratam por forasteiro." }],
-      manter: [{ texto: "Não diz nada. Na ronda da noite deixa os comprados nas ruas que te convêm, e você fica vendo para quem correm de madrugada." }],
+      expulsar: [{ texto: "Você forma a guarda no pátio e diz os nomes, um a um. Seis entregam a lança sem dizer nada. Um cospe no chão. Os outros seis ficam muito direitos, e nunca mais tratam você por forasteiro." }],
+      manter: [{ texto: "Não diz nada. Na ronda da noite deixa os comprados nas ruas que lhe convêm, e você fica vendo para quem correm de madrugada." }],
       devolver: [{ texto: "Você pousa as chaves na mesa do conselho, por cima de uma folha com seis nomes. Ninguém pega a folha. Passa de mão em mão, de pernas para o ar, até alguém a dobrar em quatro." }],
     },
   },
@@ -365,7 +365,7 @@ const A_TORRE_DO_SINO = quest({
       saida: {
         texto: "deixá-los sair com as armas, de noite, pela estrada do monte",
         ganha: "A torre volta ao vale sem um golpe. A porta se abre ao primeiro sinal, e o sino toca nessa mesma madrugada.",
-        custa: "Saem armados e rindo pela estrada do monte, e vão tomar outra coisa noutro lugar. {voluntario} não te perdoa ter deixado ir quem atirou {sineira} pela escada.",
+        custa: "Saem armados e rindo pela estrada do monte, e vão tomar outra coisa noutro lugar. {voluntario} não lhe perdoa ter deixado ir quem atirou {sineira} pela escada.",
         efeitos: [{ tipo: "relogio_regional", n: -1 }, { tipo: "afeicao", papel: "voluntario", n: -1 }, { tipo: "relogio_do_fio", n: 1 }],
       },
     } },
@@ -454,7 +454,7 @@ const A_RUA_QUE_NAO_ACORDA = quest({
       esperar: {
         texto: "deixar a rua dormir mais uma noite, e esperar no escuro quem vem",
         ganha: "Quem entra nas casas vem outra vez, confiante, e desta vez encontra quem não dorme. Você sabe o que é antes de saber o que fez.",
-        custa: "Mais uma noite de um sono que não é sono. De manhã há uma casa onde já ninguém respira, e {acordado} não te perdoa ter esperado.",
+        custa: "Mais uma noite de um sono que não é sono. De manhã há uma casa onde já ninguém respira, e {acordado} não lhe perdoa ter esperado.",
         efeitos: [{ tipo: "relogio_regional", n: 1 }, { tipo: "afeicao", papel: "acordado", n: -1 }],
       },
     } },
@@ -559,7 +559,7 @@ const AS_PEGADAS_NO_BARRO = quest({
     rasto: {
       seguir: [{ texto: "Você segue o rasto até o meio da tarde, por pedra e por ribeira, até uma cova onde o barro está quente. Lá dentro respira uma coisa enorme, devagar. Você volta pelo mesmo caminho, pisando nas suas próprias pegadas." }],
       cortar: [{ texto: "O mato arde durante seis dias. Quando a chuva o apaga, o vale é uma mancha preta onde o vento levanta cinza, e as pegadas já não têm por onde vir." }],
-      vender: [{ texto: "{cacadora} conta as moedas à luz da candeia, duas vezes, e te dá metade sem que você peça. «Agora vêm os outros», diz. «Os que não sabem ler.»" }],
+      vender: [{ texto: "{cacadora} conta as moedas à luz da candeia, duas vezes, e lhe dá metade sem que você peça. «Agora vêm os outros», diz. «Os que não sabem ler.»" }],
     },
   },
   reviravoltas: [
@@ -580,7 +580,7 @@ const AS_PEGADAS_NO_BARRO = quest({
     texto: "Ninguém leu o chão. A vila foi atrás com forquilhas e tochas, numa noite sem lua, e voltaram menos do que foram, correndo, sem saber dizer o que tinham visto.",
     efeitos: [{ tipo: "relogio_do_fio", n: 1 }] },
   fecho: {
-    texto: "Já sabe de onde veio, o que comeu para crescer e para que lado pende quando anda. Ainda não lhe viu a cara. Mas quem deixa pegadas do tamanho de uma porta te deixou também o que não sabia que deixava: a maneira de o ler.",
+    texto: "Já sabe de onde veio, o que comeu para crescer e para que lado pende quando anda. Ainda não lhe viu a cara. Mas quem deixa pegadas do tamanho de uma porta lhe deixou também o que não sabia que deixava: a maneira de o ler.",
   },
 });
 
@@ -648,7 +648,7 @@ const A_ESTALAGEM_DO_TEMPORAL = quest({
       ],
       denunciar: [{ texto: "Você diz em voz alta quem foi. Durante um momento, ninguém se mexe. Depois se mexem todos ao mesmo tempo, e já não há nada que você possa fazer senão olhar para outro lado até a sala voltar a ficar quieta." }],
       esperar: [{ texto: "Não diz nada. Você fica de olhos abertos a noite inteira, de costas para a parede, e do outro lado da lareira {servo} também não dorme. Os dois sabem." }],
-      trocar: [{ texto: "No fim da noite, junto à porta, {servo} te diz um nome ao ouvido, e mais nada. A chuva parou. Você lhe abre a porta, e {orfa} vê." }],
+      trocar: [{ texto: "No fim da noite, junto à porta, {servo} lhe diz um nome ao ouvido, e mais nada. A chuva parou. Você lhe abre a porta, e {orfa} vê." }],
     },
   },
   reviravoltas: [
@@ -687,7 +687,7 @@ const AS_DUAS_FOGUEIRAS = quest({
   quando: ["meio"],
   afim: ["reinado", "arquipelago"],
   papeis: {
-    informante: { de: "elenco", rotulo: "quem te trouxe o aviso" },
+    informante: { de: "elenco", rotulo: "quem lhe trouxe o aviso" },
     servo: { de: "fio", papel: "tenente", alcunha: "quem acende as duas fogueiras", rotulo: "quem acende as duas fogueiras" },
     celeiro: { de: "lugar", e: "um lugar da cidade do ato", tipos: ["mercado", "guilda", "forja"] },
     hospicio: { de: "lugar", vizinho: "celeiro", tipos: ["templo", "casa de banhos", "taverna"] },
@@ -715,7 +715,7 @@ const AS_DUAS_FOGUEIRAS = quest({
       },
       hospicio: {
         texto: "correr para {hospicio}, e tirar de lá quem dorme",
-        ganha: "Você tira os trinta de lá, um a um, pela fumaça, e nenhum fica para trás. Há uma criança que não te larga a mão até de manhã.",
+        ganha: "Você tira os trinta de lá, um a um, pela fumaça, e nenhum fica para trás. Há uma criança que não lhe larga a mão até de manhã.",
         custa: "{celeiro} arde até as pedras, com o trigo do inverno dentro. A cidade vai ter fome antes da primavera, e a fome escolhe sempre os mesmos.",
         efeitos: [{ tipo: "relogio_regional", n: 1 }, { tipo: "afeicao", papel: "informante", n: 1 }],
       },
@@ -734,7 +734,7 @@ const AS_DUAS_FOGUEIRAS = quest({
   },
   reviravoltas: [
     { id: "o_recado_mandado",
-      texto: "{informante} admite, à segunda pergunta, que não ouviu atrás de parede nenhuma: {informante:foi chamado|foi chamada} e lhe disseram para te contar. Quem acende as fogueiras quer que você saiba — e quer ver para que lado corre.",
+      texto: "{informante} admite, à segunda pergunta, que não ouviu atrás de parede nenhuma: {informante:foi chamado|foi chamada} e lhe disseram para lhe contar. Quem acende as fogueiras quer que você saiba — e quer ver para que lado corre.",
       gatilho: ["todos", ["etapa", "aviso"], ["consultou", "papel:informante"], ["nenhum", ["etapa", "noite"]]],
       efeitos: [{ tipo: "quem_e", papel: "informante", linha: "foi mandado contar a você das duas fogueiras, para se ver para que lado corria" }, { tipo: "avisa_vilao" }] },
     { id: "a_terceira_porta",
@@ -750,7 +750,7 @@ const AS_DUAS_FOGUEIRAS = quest({
     texto: "Não foi a nenhuma. As duas arderam à mesma hora, e de manhã a cidade não sabia se havia de chorar por quem dormia ou pelo trigo, e chorou pelos dois.",
     efeitos: [{ tipo: "relogio_regional", n: 1 }, { tipo: "relogio_do_fio", n: 1 }] },
   fecho: {
-    texto: "De manhã a cidade cheira a fumaça. O que você salvou está salvo, e o que ardeu já não volta. Mas agora sabe como pensa quem acende fogueiras aos pares: escolhe por você o que você vai ter de perder — e foi isso que te mostrou de si.",
+    texto: "De manhã a cidade cheira a fumaça. O que você salvou está salvo, e o que ardeu já não volta. Mas agora sabe como pensa quem acende fogueiras aos pares: escolhe por você o que você vai ter de perder — e foi isso que lhe mostrou de si.",
   },
 });
 
@@ -840,7 +840,7 @@ const A_VIGIA_TROCADA = quest({
       gatilho: ["todos", ["etapa", "sinal"], ["conversou", "papel:quem", 3], ["nenhum", ["etapa", "vigia"]]],
       efeitos: [{ tipo: "quem_e", papel: "quem", linha: "faz há onze anos as vigias de quem morreu na sua, numa noite de febre" }] },
     { id: "a_caixa_de_lata",
-      texto: "Em casa de {jovem}, {viuva} te mostra, com as mãos tremendo, uma caixa de lata com onze anos de moedas, todas por gastar. Nunca soube de quem vinham, e nunca lhes tocou: achava que eram de quem lhe matou o marido, pagando a consciência. {jovem} se alistou no mesmo posto para descobrir quem foi.",
+      texto: "Em casa de {jovem}, {viuva} lhe mostra, com as mãos tremendo, uma caixa de lata com onze anos de moedas, todas por gastar. Nunca soube de quem vinham, e nunca lhes tocou: achava que eram de quem lhe matou o marido, pagando a consciência. {jovem} se alistou no mesmo posto para descobrir quem foi.",
       gatilho: ["todos", ["etapa", "posto"], ["consultou", "papel:viuva"], ["nenhum", ["etapa", "vigia"]]],
       efeitos: [{ tipo: "quem_e", papel: "viuva", linha: "guardou onze anos de moedas sem lhes tocar, julgando que vinham de quem lhe matou o marido" }] },
   ],
@@ -859,7 +859,7 @@ const A_VIGIA_TROCADA = quest({
       efeitos: [{ tipo: "quem_e", papel: "quem", linha: "vela de longe por quem ficou sem pai na sua vigia, como um estranho que madrugou" }] },
     { id: "a_vigia_paga",
       quando: ["todos", ["escolheu", "vigia", "trocar"], ["afeicao", "papel:quem", 3]],
-      texto: "{quem} faz a vigia de {jovem}, e alguma coisa vem pela estrada, como há onze anos. Desta vez, no meio da noite, você está ao lado. Chegam até o portão, e não passam. De manhã {quem} limpa a lâmina e te diz só: «Estamos quites. Ele e eu.» E dorme até o meio-dia, como não dormia há onze anos.",
+      texto: "{quem} faz a vigia de {jovem}, e alguma coisa vem pela estrada, como há onze anos. Desta vez, no meio da noite, você está ao lado. Chegam até o portão, e não passam. De manhã {quem} limpa a lâmina e lhe diz só: «Estamos quites. Ele e eu.» E dorme até o meio-dia, como não dormia há onze anos.",
       efeitos: [{ tipo: "vinculo", papel: "quem", n: 5 }, { tipo: "quem_e", papel: "quem", linha: "pagou a vigia de um morto com outra vigia, e dormiu" }] },
     { id: "as_moedas_sem_bilhete", padrao: true,
       texto: "{quem} nunca vai ao posto. As moedas continuam a ir todos os meses, embrulhadas em pano, para uma caixa de lata onde ninguém lhes toca.",
@@ -966,7 +966,7 @@ const A_ULTIMA_LICAO = quest({
       gatilho: ["todos", ["etapa", "sinal"], ["conversou", "papel:quem", 3], ["nenhum", ["etapa", "prova"]]],
       efeitos: [{ tipo: "quem_e", papel: "quem", linha: "leva no braço o golpe que o mestre guardava para o melhor aluno" }] },
     { id: "as_cinco_cruzes",
-      texto: "Nas paredes da sala de {mestre} estão gravados os nomes dos alunos de trinta anos. Ao lado dos melhores de cada década há uma cruz pequena. {aprendiz} te diz, com orgulho, que é a marca de quem acabou a prova. Você conta as cruzes: cinco. E nenhum dos cinco luta hoje.",
+      texto: "Nas paredes da sala de {mestre} estão gravados os nomes dos alunos de trinta anos. Ao lado dos melhores de cada década há uma cruz pequena. {aprendiz} lhe diz, com orgulho, que é a marca de quem acabou a prova. Você conta as cruzes: cinco. E nenhum dos cinco luta hoje.",
       gatilho: ["todos", ["etapa", "sala"], ["descobriu", "lugar:sala"], ["nenhum", ["etapa", "prova"]]],
       efeitos: [{ tipo: "quem_e", papel: "mestre", linha: "aleijou na prova final o melhor aluno de cada década, cinco em trinta anos" }] },
   ],
@@ -1090,7 +1090,7 @@ const O_SANGUE_DO_CARRASCO = quest({
       gatilho: ["todos", ["etapa", "porta"], ["consultou", "papel:carrasco"], ["nenhum", ["etapa", "praca"]]],
       efeitos: [{ tipo: "quem_e", papel: "carrasco", linha: "deu a sua criança a uma casa de nome para não ser carrasco, e jurou nunca se aproximar" }] },
     { id: "a_carta_da_compra",
-      texto: "{primo} já sabe. Achou numa arca da casa a carta da compra, com a bolsa anotada e o juramento assinado, e te diz ao ouvido, numa taberna, o que quer: a herança toda antes da lua nova, ou a carta vai para a porta da igreja.",
+      texto: "{primo} já sabe. Achou numa arca da casa a carta da compra, com a bolsa anotada e o juramento assinado, e lhe diz ao ouvido, numa taberna, o que quer: a herança toda antes da lua nova, ou a carta vai para a porta da igreja.",
       gatilho: ["todos", ["etapa", "porta"], ["conversou", "papel:primo"], ["nenhum", ["etapa", "praca"]]],
       efeitos: [{ tipo: "quem_e", papel: "primo", linha: "tem a carta que prova de quem é o sangue de quem anda com você, e quer a herança por ela" }] },
   ],
@@ -1200,7 +1200,7 @@ const QUARENTA_INVERNOS = quest({
   },
   solucoes: {
     conselho: {
-      verdade: [{ texto: "{quem} dobra o recado em quatro e te pergunta, de olhos secos, a quem é que interessa a terra dos dois." }],
+      verdade: [{ texto: "{quem} dobra o recado em quatro e lhe pergunta, de olhos secos, a quem é que interessa a terra dos dois." }],
       salvar: [{ texto: "{quem} acena, e não volta a falar até de manhã. Você tem certeza de que passou a noite decidindo qual." }],
     },
     juizo: {
@@ -1211,11 +1211,11 @@ const QUARENTA_INVERNOS = quest({
   },
   reviravoltas: [
     { id: "a_acusacao_de_vespera",
-      texto: "Em {cadeia}, o carcereiro te diz ao ouvido, por uma moeda: a acusação chegou escrita, com o nome dos dois e a data da prisão, uma semana antes de alguém ir à adega. Quem a escreveu sabia o que lá se ia achar.",
+      texto: "Em {cadeia}, o carcereiro lhe diz ao ouvido, por uma moeda: a acusação chegou escrita, com o nome dos dois e a data da prisão, uma semana antes de alguém ir à adega. Quem a escreveu sabia o que lá se ia achar.",
       gatilho: ["todos", ["etapa", "visita"], ["descobriu", "lugar:cadeia"], ["nenhum", ["etapa", "juizo"]]],
       efeitos: [{ tipo: "quem_e", papel: "um", linha: "foi preso por uma acusação escrita uma semana antes da busca" }] },
     { id: "a_venda_rasgada",
-      texto: "{um} te conta, quando {outro} não ouve, a verdade inteira: o contrabando não é de nenhum dos dois. Mas há um mês, {outro} assinou de boa-fé a venda da terra a um homem bem-educado, se arrependeu, e a rasgou. Foi a seguir que apareceu tijolo novo na adega.",
+      texto: "{um} lhe conta, quando {outro} não ouve, a verdade inteira: o contrabando não é de nenhum dos dois. Mas há um mês, {outro} assinou de boa-fé a venda da terra a um homem bem-educado, se arrependeu, e a rasgou. Foi a seguir que apareceu tijolo novo na adega.",
       gatilho: ["todos", ["etapa", "visita"], ["consultou", "papel:um"], ["nenhum", ["etapa", "juizo"]]],
       efeitos: [{ tipo: "quem_e", papel: "outro", linha: "assinou e rasgou a venda da terra, e foi a seguir que apareceu o contrabando na adega" }] },
   ],

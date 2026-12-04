@@ -291,7 +291,9 @@ sec("5 · o ofício que a tela mostra: no gênero, e o papel da quest");
   const comQuest = quemEstaAqui({ npcs, cidadeAtual: CID, mapa, personagem: { nome: "Osric", grupo: [] }, lugar: null, passos });
   const b0 = semQuest.aqui.find((n) => /Brannoc/.test(n.nome)), b1 = comQuest.aqui.find((n) => /Brannoc/.test(n.nome));
   t("sem a quest, o papel da base (como antes)", !!b0 && b0.papel === "catador de espólios");
-  t("com a quest aberta, o rótulo que a quest dá a ele", !!b1 && b1.papel === "quem te deixou as chaves", b1 && b1.papel);
+  /* MOVIDA (04/12, Pacote W): o acervo das quests passou ao PT-BR com «você» (check-segunda-pessoa-da-quest.mjs) —
+     o rótulo é o mesmo, agora «quem lhe deixou as chaves»; o que se prova continua: com a quest aberta, o papel é o da quest */
+  t("com a quest aberta, o rótulo que a quest dá a ele", !!b1 && b1.papel === "quem lhe deixou as chaves", b1 && b1.papel);
   t("o registo não muda (o estado é substituído, nunca mutado)", npcs["Brannoc Filho da Névoa"].papel === "catador de espólios");
 }
 

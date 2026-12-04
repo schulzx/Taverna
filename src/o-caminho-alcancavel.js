@@ -28,6 +28,8 @@
    Puro, sem React, sem sorte. Provado em testes/teste-a-historia-depois-da-17.mjs.
    ============================================================ */
 
+import { contrair } from "./lugar.js";
+
 const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : null);
 const arr = (x) => (Array.isArray(x) ? x : []);
 const txt = (x) => (typeof x === "string" ? x.replace(/\s+/g, " ").trim() : "");
@@ -110,7 +112,9 @@ export function oCaminhoAlcancavel(falta, opcoes) {
       }));
     }
     const T = O_CAMINHO_ALCANCAVEL;
-    let texto = passos.map((p) => T.verbos[p.predicado].replace(/\{nome\}/g, p.nome)).join(T.junta);
+    /* 04/12 (Pacote W, a 25.ª sessão): «falta estar em O Entreposto do Trigo» — o nome do sítio traz o artigo, e
+       o verbo da tabela o preposiciona; contrair (lugar.js) faz «no Entreposto», como no resto das quests */
+    let texto = contrair(passos.map((p) => T.verbos[p.predicado].replace(/\{nome\}/g, p.nome)).join(T.junta));
     if (texto.length > T.teto) texto = `${texto.slice(0, T.teto - 1).trimEnd()}…`;
     return Object.freeze({ passos: Object.freeze(passos), texto });
   } catch { return null; }

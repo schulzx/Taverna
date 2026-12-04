@@ -499,7 +499,7 @@ const O_SALVO_CONDUTO = quest({
           texto: "{tenente} ficou em {passo}, e o rio levou o resto. Longe dali, alguém vai contar os homens que lhe restam e reparar que falta um." },
       ],
       social: [
-        { texto: "As moedas mudaram de mão sem uma palavra. {tenente} as contou duas vezes, olhou {protegido} de alto a baixo, e se afastou do caminho com um sorriso que não te agradou." },
+        { texto: "As moedas mudaram de mão sem uma palavra. {tenente} as contou duas vezes, olhou {protegido} de alto a baixo, e se afastou do caminho com um sorriso que não lhe agradou." },
       ],
       furtiva: [
         { texto: "O desvio custou um dia de lama e de silêncio, e {protegido} não largou o braço de você uma única vez. Ninguém viu vocês passarem. Ninguém, que você saiba.",
@@ -537,7 +537,7 @@ const O_SALVO_CONDUTO = quest({
     texto: "{protegido} se cansou de esperar por você e se fez à estrada sem companhia. Ninguém voltou a ver {protegido}.",
     efeitos: [{ tipo: "situacao", papel: "protegido", situacao: "escondida" }] },
   fecho: {
-    texto: "{protegido} entra em {destino} com vida, com pó até os olhos e tremendo, e te aperta a mão como quem assina uma dívida.",
+    texto: "{protegido} entra em {destino} com vida, com pó até os olhos e tremendo, e lhe aperta a mão como quem assina uma dívida.",
     efeitos: [{ tipo: "laco", papel: "protegido", laco: "divida" }, { tipo: "aliado", papel: "protegido" }],
   },
 });
@@ -587,7 +587,7 @@ const AS_CINZAS_DE_ONTEM = quest({
       cobrar: {
         texto: "responder ao recado do seu jeito",
         ganha: "{mandante} aprende que um recado destes tem resposta, e que a resposta tem o seu nome.",
-        custa: "A lei de {lugar} deixa de te cobrir. E quem cobra pela própria mão fica devendo ao próximo que o fizer.",
+        custa: "A lei de {lugar} deixa de cobrir você. E quem cobra pela própria mão fica devendo ao próximo que o fizer.",
         efeitos: [{ tipo: "inimigo", papel: "mandante" }],
       },
     } },
@@ -598,7 +598,7 @@ const AS_CINZAS_DE_ONTEM = quest({
         { texto: "{suspeito} jura pela mãe que estava noutra cama nessa noite — e {testemunha}, do fundo da sala, baixa os olhos: sabe muito bem que cama era." },
       ],
       bateu: [
-        { texto: "Você bateu em quem não tinha culpa até lhe arrancar o que não sabia. {testemunha} viu tudo da porta, e não te vai perdoar.",
+        { texto: "Você bateu em quem não tinha culpa até lhe arrancar o que não sabia. {testemunha} viu tudo da porta, e não vai perdoar você.",
           efeitos: [{ tipo: "rompe_laco", papel: "testemunha" }, { tipo: "afeicao", papel: "testemunha", n: -1 }] },
       ],
     },
@@ -696,8 +696,8 @@ const A_CARTA_QUE_NAO_SE_ABRE = quest({
   },
   solucoes: {
     carta: {
-      abrir: [{ texto: "Você lê em voz baixa, à luz do fogo. {quem} não te deixa chegar ao fim: tira a carta da sua mão no meio de uma frase e fica olhando para as brasas." }],
-      guardar: [{ texto: "Você lhe devolve a carta fechada. {quem} a guarda junto ao peito e, por um momento, quase te diz alguma coisa." }],
+      abrir: [{ texto: "Você lê em voz baixa, à luz do fogo. {quem} não deixa você chegar ao fim: tira a carta da sua mão no meio de uma frase e fica olhando para as brasas." }],
+      guardar: [{ texto: "Você lhe devolve a carta fechada. {quem} a guarda junto ao peito e, por um momento, quase lhe diz alguma coisa." }],
       queimar: [{ texto: "O lacre derrete primeiro. {quem} vê o papel enrolar-se no fogo e não diz nada — mas respira como quem pousa um saco muito pesado." }],
     },
   },
@@ -812,7 +812,7 @@ const A_MAO_QUE_MUDOU_DE_LADO = quest({
   solucoes: {
     preco: {
       amnistia: [{ texto: "{desertor} chora sem fazer barulho, como quem aprendeu a chorar em casa alheia. Depois limpa a cara à manga e começa pelo princípio." }],
-      justica: [{ texto: "{desertor} ouve a sentença sem pestanejar, acena uma vez, e te diz metade do que sabe olhando para a porta." }],
+      justica: [{ texto: "{desertor} ouve a sentença sem pestanejar, acena uma vez, e lhe diz metade do que sabe olhando para a porta." }],
     },
     prova: {
       verdade: [{ texto: "Em {arquivo}, entre contas de mercearia e cartas de amor que ninguém mandou, está a letra que você procurava, com as datas certas ao lado das coisas erradas." }],
@@ -832,7 +832,7 @@ const A_MAO_QUE_MUDOU_DE_LADO = quest({
   },
   reviravoltas: [
     { id: "a_janela_aberta",
-      texto: "{desertor} não te mentiu em nada — e foi por isso que lhe seguiram o rasto até você. A janela por onde fugiu ficou aberta de propósito. Quem guarda o que você procura já sabe a cara que você tem, e não vai lá chegar sem olhar antes para a de {cacador}.",
+      texto: "{desertor} não lhe mentiu em nada — e foi por isso que lhe seguiram o rasto até você. A janela por onde fugiu ficou aberta de propósito. Quem guarda o que você procura já sabe a cara que você tem, e não vai lá chegar sem olhar antes para a de {cacador}.",
       gatilho: ["todos", ["etapa", "achar"], ["nenhum", ["etapa", "prova"]], ["nenhum", ["consultou", "papel:desertor"]]],
       efeitos: [{ tipo: "exige", etapa: "prova", condicao: ["conheceu", "papel:cacador"] }, { tipo: "avisa_vilao" }] },
     { id: "a_outra_metade",
@@ -851,7 +851,7 @@ const A_MAO_QUE_MUDOU_DE_LADO = quest({
     texto: "{desertor} deixou de mandar recado. Em {esconderijo} só ficou uma cadeira virada e um pedaço de corda cortada à faca.",
     efeitos: [{ tipo: "situacao", papel: "desertor", situacao: "cativa" }] },
   fecho: {
-    texto: "{desertor} entra em {refugio} com a vida e mais nada. O que pesava agora te pesa a você — e quem o perdeu já sabe que você o tem.",
+    texto: "{desertor} entra em {refugio} com a vida e mais nada. O que pesava agora pesa a você — e quem o perdeu já sabe que você o tem.",
     efeitos: [{ tipo: "aliado", papel: "desertor" }, { tipo: "avisa_vilao" }],
   },
 });
@@ -912,7 +912,7 @@ const O_CELEIRO_DE_INVERNO = quest({
   },
   solucoes: {
     dono: {
-      palavra: [{ texto: "{dono} te ouve de braços cruzados e, no fim, os descruza. Não é bondade: é medo de quem oferece o dobro sem regatear." }],
+      palavra: [{ texto: "{dono} ouve você de braços cruzados e, no fim, os descruza. Não é bondade: é medo de quem oferece o dobro sem regatear." }],
       lamina: [
         { id: "poupou", quando: ["poupou", "papel:comprador"],
           texto: "{comprador} se rende no meio das sacas, com farinha até os cotovelos. Você deixa que se vá — e leva a bolsa das compras, que é mais pesada do que devia.",
@@ -971,7 +971,7 @@ const O_CONVITE_SEM_SELO = quest({
     { id: "convite", texto: "Aceitar a lei da casa de {anfitriao}", conclui: ["conversou", "papel:anfitriao"] },
     { id: "mesa", texto: "Sentar à mesa de {vilao}",
       conclui: ["todos", ["esta_em", "lugar:salao"], ["conversou", "papel:vilao"]] },
-    { id: "oferta", texto: "Responder ao que {vilao} te oferece",
+    { id: "oferta", texto: "Responder ao que {vilao} lhe oferece",
       conclui: ["algum", ["escolheu", "rosto", "aceitar"], ["escolheu", "rosto", "recusar"], ["escolheu", "rosto", "levar"]],
       ramos: ["aceitar", "recusar", "levar"] },
     { id: "saida", texto: "Sair de {salao} sob a lei da casa", conclui: ["nenhum", ["esta_em", "lugar:salao"]] },
@@ -979,8 +979,8 @@ const O_CONVITE_SEM_SELO = quest({
   escolhas: {
     rosto: { etapa: "oferta", opcoes: {
       aceitar: {
-        texto: "aceitar o que {vilao} te oferece",
-        ganha: "{refem} sai da sala livre esta noite, e a terra que te é mais cara fica fora do caminho do que vem a seguir — palavra de quem cumpre as que dá.",
+        texto: "aceitar o que {vilao} lhe oferece",
+        ganha: "{refem} sai da sala livre esta noite, e a terra que lhe é mais cara fica fora do caminho do que vem a seguir — palavra de quem cumpre as que dá.",
         custa: "Você passa a dever a {vilao}, e {vilao} fica sabendo o seu nome, a sua cara e o seu preço. Uma dívida destas não se paga em moedas, e se cobra quando mais doer.",
         efeitos: [{ tipo: "situacao", papel: "refem", situacao: "livre" }, { tipo: "aliado", papel: "vilao" }, { tipo: "avisa_vilao" }],
       },
@@ -1007,7 +1007,7 @@ const O_CONVITE_SEM_SELO = quest({
   },
   reviravoltas: [
     { id: "o_refem_sem_correntes",
-      texto: "{anfitriao} te enche o copo e diz, sem mexer os lábios: as correntes de {refem} não estão fechadas. Nunca estiveram. O que se joga esta noite não é a vida de {refem} — é a palavra que você deu.",
+      texto: "{anfitriao} lhe enche o copo e diz, sem mexer os lábios: as correntes de {refem} não estão fechadas. Nunca estiveram. O que se joga esta noite não é a vida de {refem} — é a palavra que você deu.",
       gatilho: ["todos", ["etapa", "convite"], ["nenhum", ["etapa", "oferta"]], ["conversou", "papel:anfitriao", 2]],
       efeitos: [{ tipo: "quem_e", papel: "refem", linha: "se sentou à mesa sem correntes, e sabia por quê" }, { tipo: "afeicao", papel: "anfitriao", n: 1 }] },
     { id: "a_escada_comprida",
@@ -1019,15 +1019,15 @@ const O_CONVITE_SEM_SELO = quest({
   ],
   falha: [
     { quando: ["derrotou", "papel:anfitriao"],
-      texto: "Correu sangue na toalha de {anfitriao}. Daqui a uma semana, todo mundo que importa vai saber que não há mesa nem palavra que te prenda — e nenhuma porta se volta a abrir para conversar." },
+      texto: "Correu sangue na toalha de {anfitriao}. Daqui a uma semana, todo mundo que importa vai saber que não há mesa nem palavra que prenda você — e nenhuma porta se volta a abrir para conversar." },
     { quando: ["morto", "papel:refem"], ate: "oferta",
-      texto: "{refem} não chegou a sentar-se. O lugar ficou posto, com o copo cheio, e {vilao} brindou à cadeira vazia antes de te desejar boa noite." },
+      texto: "{refem} não chegou a sentar-se. O lugar ficou posto, com o copo cheio, e {vilao} brindou à cadeira vazia antes de lhe desejar boa noite." },
   ],
   abandono: { semAvancar: 4,
     texto: "A noite do convite passou sem você. Em {salao}, o seu lugar ficou posto até o amanhecer, e de manhã havia um bilhete no prato: «fica para a próxima, que será à minha maneira.»",
     efeitos: [{ tipo: "relogio_do_fio", n: 1 }] },
   fecho: {
-    texto: "Você sai de {salao} com o gosto do vinho na boca e uma cara na memória que já não é rumor. Agora você sabe com quem fala. E quem te convidou também.",
+    texto: "Você sai de {salao} com o gosto do vinho na boca e uma cara na memória que já não é rumor. Agora você sabe com quem fala. E quem convidou você também.",
   },
 });
 
@@ -1123,7 +1123,7 @@ const O_CIMO_DA_ESCADA = quest({
           efeitos: [{ tipo: "laco", papel: "braco", laco: "divida" }] },
         { id: "matou", texto: "{braco} cai pela escada abaixo, degrau a degrau, e o barulho sobe antes de você. Lá em cima já sabem que você vem." },
       ],
-      palavra: [{ texto: "{braco} se afasta da escada sem uma palavra. Não te deixa passar: deixa de impedir. É diferente, e os dois sabem.",
+      palavra: [{ texto: "{braco} se afasta da escada sem uma palavra. Não deixa você passar: deixa de impedir. É diferente, e os dois sabem.",
         efeitos: [{ tipo: "aliado", papel: "braco" }] }],
     },
     divida: {
@@ -1143,18 +1143,18 @@ const O_CIMO_DA_ESCADA = quest({
           texto: "{fraqueza_quem} entra na sala ao lado de você, e {vilao} baixa a lâmina antes de saber que a baixou. Há uma voz que ainda manda mais do que todo o medo que vendeu." },
         { id: "coisa", quando: ["tem", "item:fraqueza_coisa"],
           texto: "Você pousa {fraqueza_coisa} em cima da mesa, à vista de todos, e {vilao} percebe antes de todo mundo que acabou." },
-        { texto: "Você diz em voz alta, à frente de quem ainda servia {vilao}, o que ficou escondido tantos anos. Ninguém puxa de uma arma. Um a um, saem pela porta, e te deixam a sós com o que sobrou." },
+        { texto: "Você diz em voz alta, à frente de quem ainda servia {vilao}, o que ficou escondido tantos anos. Ninguém puxa de uma arma. Um a um, saem pela porta, e deixam você a sós com o que sobrou." },
       ],
     },
     sentenca: {
-      poupar: [{ texto: "Você vira costas. É a coisa mais difícil que você fez em toda a estrada, e ninguém te vai agradecer por ela." }],
+      poupar: [{ texto: "Você vira costas. É a coisa mais difícil que você fez em toda a estrada, e ninguém vai lhe agradecer por ela." }],
       acabar: [{ texto: "Um golpe só. A sala fica tão calada que se ouve a vela ardendo." }],
       selar: [{ texto: "A porta se fecha com um barulho de pedra contra pedra. Do outro lado, durante muito tempo, ninguém diz nada. Depois, uma voz pede água." }],
     },
   },
   reviravoltas: [
     { id: "a_divida_cobrada",
-      texto: "À entrada de {covil} há uma mesa posta e uma cadeira à sua espera. {vilao} não te recebe como inimigo: recebe você como quem vem pagar. Você lhe apertou a mão uma vez, e a mão se lembra.",
+      texto: "À entrada de {covil} há uma mesa posta e uma cadeira à sua espera. {vilao} não recebe você como inimigo: recebe você como quem vem pagar. Você lhe apertou a mão uma vez, e a mão se lembra.",
       gatilho: ["todos", ["etapa", "covil"], ["nenhum", ["etapa", "braco"]], ["relacao", "papel:vilao", "aliado"]],
       efeitos: [{ tipo: "abre_etapa", antes: "braco", etapa: {
         id: "divida", texto: "Responder ao que você prometeu",
@@ -1175,9 +1175,9 @@ const O_CIMO_DA_ESCADA = quest({
   ],
   falha: [
     { quando: ["morto", "papel:refem"], ate: "frente",
-      texto: "{refem} não desceu a escada. {vilao} ficou olhando para você por cima do corpo, e sorriu como quem fecha uma conta. Você saiu de {covil} com vida, e foi o pior que te podia acontecer." },
+      texto: "{refem} não desceu a escada. {vilao} ficou olhando para você por cima do corpo, e sorriu como quem fecha uma conta. Você saiu de {covil} com vida, e foi o pior que podia lhe acontecer." },
     { quando: ["todos", ["morto", "papel:vilao"], ["nenhum", ["derrotou", "papel:vilao"]]], ate: "frente",
-      texto: "Outra mão chegou primeiro. {vilao} morreu sem te ver, e o que começou não morreu com o corpo: já tem quem lhe pegue." },
+      texto: "Outra mão chegou primeiro. {vilao} morreu sem ver você, e o que começou não morreu com o corpo: já tem quem lhe pegue." },
   ],
   abandono: { semAvancar: 8,
     texto: "Esperaram por você três noites. À quarta, {covil} amanheceu vazio, e o que lá se preparava foi ser feito noutro lugar.",
@@ -1281,7 +1281,7 @@ const OS_DIAS_QUE_FALTAM = quest({
   desfechos: [
     { id: "a_febre_cede",
       quando: ["todos", ["escolheu", "segredo", "contar"], ["algum", ["escolheu", "cura", "pagar"], ["escolheu", "cura", "roubar"]], ["afeicao", "papel:quem", 2]],
-      texto: "A febre cede numa semana. {quem} volta a comer, rindo alto, praguejando contra o frio — e uma noite te diz, sem olhar para você, que foi a primeira vez que alguém lhe contou a verdade quando era mais fácil mentir.",
+      texto: "A febre cede numa semana. {quem} volta a comer, rindo alto, praguejando contra o frio — e uma noite lhe diz, sem olhar para você, que foi a primeira vez que alguém lhe contou a verdade quando era mais fácil mentir.",
       efeitos: [{ tipo: "marco", papel: "quem" }, { tipo: "aliado", papel: "curandeira" }] },
     { id: "o_tempo_emprestado",
       quando: ["todos", ["escolheu", "cura", "esperar"], ["escolheu", "segredo", "contar"], ["afeicao", "papel:quem", 3]],
@@ -1303,7 +1303,7 @@ const OS_DIAS_QUE_FALTAM = quest({
       texto: "Não foi a febre. Foi a estrada, como quase sempre. Resta a você o lenço dobrado no bolso de {quem}, e a pergunta de quanto tempo teria havido." },
     { id: "a_ultima_febre",
       quando: ["todos", ["escolheu", "cura", "esperar"], ["algum", ["escolheu", "segredo", "calar"], ["nenhum", ["afeicao", "papel:quem", 3]]]],
-      texto: "A febre volta numa madrugada e não se vai embora. {quem} morre ao terceiro dia, de mão dada com você, e te pergunta, já sem voz, se havia alguma coisa a fazer. Não sabe o que responder, porque havia.",
+      texto: "A febre volta numa madrugada e não se vai embora. {quem} morre ao terceiro dia, de mão dada com você, e lhe pergunta, já sem voz, se havia alguma coisa a fazer. Não sabe o que responder, porque havia.",
       efeitos: [{ tipo: "morte", papel: "quem" }] },
   ],
   abandono: { semAvancar: 15, desfecho: "a_febre_fica" },
@@ -1383,9 +1383,9 @@ const A_LAMINA_ENTERRADA = quest({
   },
   solucoes: {
     voto: {
-      honrar: [{ texto: "{quem} não te agradece. Pousa a mão no seu ombro, uma vez, e a deixa lá mais tempo do que costuma." }],
-      quebrar: [{ texto: "{quem} te ouve até o fim. Depois desembrulha a lâmina, devagar, como quem desenterra um morto, e passa a noite afiando-a sem dizer nada." }],
-      absolver: [{ texto: "{quem} aceita sem discutir, e é isso que te assusta: há quem esteja à espera de licença para deixar de ser quem é." }],
+      honrar: [{ texto: "{quem} não lhe agradece. Pousa a mão no seu ombro, uma vez, e a deixa lá mais tempo do que costuma." }],
+      quebrar: [{ texto: "{quem} ouve você até o fim. Depois desembrulha a lâmina, devagar, como quem desenterra um morto, e passa a noite afiando-a sem dizer nada." }],
+      absolver: [{ texto: "{quem} aceita sem discutir, e é isso que assusta você: há quem esteja à espera de licença para deixar de ser quem é." }],
     },
     conta: {
       luta: [{ texto: "Acaba depressa, como acabam as coisas que demoraram anos para chegar. {vingador} fica no chão, e {quem} olha para você com as mãos limpas e a cara de quem as queria sujas." }],
@@ -1424,7 +1424,7 @@ const A_LAMINA_ENTERRADA = quest({
       efeitos: [{ tipo: "vinculo", papel: "quem", n: -5 }, { tipo: "quem_e", papel: "quem", linha: "voltou a erguer a lâmina, e não reza desde então" }] },
     { id: "o_falso_perdao",
       quando: ["todos", ["escolheu", "voto", "absolver"], ["nenhum", ["escolheu", "conta", "afastar"]]],
-      texto: "O altar desfez o voto, e {quem} voltou a usar a lâmina como quem volta a usar um sapato velho. Mas há uma coisa partida no lugar onde estava a fé, e às vezes {quem} te pergunta, sem razão nenhuma, quanto custa um perdão.",
+      texto: "O altar desfez o voto, e {quem} voltou a usar a lâmina como quem volta a usar um sapato velho. Mas há uma coisa partida no lugar onde estava a fé, e às vezes {quem} lhe pergunta, sem razão nenhuma, quanto custa um perdão.",
       efeitos: [{ tipo: "vinculo", papel: "quem", n: -5 }, { tipo: "quem_e", papel: "quem", linha: "foi desligado do voto por um altar que se vende" }] },
     { id: "o_voto_pesa", padrao: true,
       texto: "A conta com {vingador} nunca se acertou — a estrada não deixou, ou outra mão chegou primeiro. {quem} continua sem puxar da lâmina, e já não diz por quê.",
@@ -1633,7 +1633,7 @@ const AS_BOTAS_NA_ESTRADA = quest({
         { id: "matou",
           texto: "{chefe} não volta a pagar vinho a ninguém. Os da estrada olham uns para os outros, e percebem que as dívidas morreram com quem as cobrava." },
       ],
-      palavra: [{ texto: "{chefe} te ouve até o fim, e no fim pousa em cima da mesa o livro das dívidas dos rapazes. Não muda de lado: muda de estrada. É diferente, e os dois sabem.",
+      palavra: [{ texto: "{chefe} ouve você até o fim, e no fim pousa em cima da mesa o livro das dívidas dos rapazes. Não muda de lado: muda de estrada. É diferente, e os dois sabem.",
         efeitos: [{ tipo: "aliado", papel: "chefe" }] }],
     },
   },
@@ -1643,7 +1643,7 @@ const AS_BOTAS_NA_ESTRADA = quest({
       gatilho: ["todos", ["etapa", "espera"], ["nenhum", ["etapa", "sentenca"]], ["consultou", "papel:rapaz"]],
       efeitos: [{ tipo: "quem_e", papel: "chefe", linha: "abriu a garganta a um almocreve à frente de rapazes, para os prender a si" }, { tipo: "afeicao", papel: "rapaz", n: 1 }] },
     { id: "quem_levou_o_rapaz",
-      texto: "Foi {mae} quem levou {rapaz} a {chefe}, numa noite de inverno, para pagar com os braços de {rapaz} uma dívida que era {mae:dele|dela}. Não te mentiu. Só não te disse tudo — e agora chora como quem paga duas vezes.",
+      texto: "Foi {mae} quem levou {rapaz} a {chefe}, numa noite de inverno, para pagar com os braços de {rapaz} uma dívida que era {mae:dele|dela}. Não lhe mentiu. Só não lhe disse tudo — e agora chora como quem paga duas vezes.",
       gatilho: ["todos", ["etapa", "espera"], ["consultou", "papel:mae"], ["nenhum", ["etapa", "chefe"]]],
       efeitos: [{ tipo: "quem_e", papel: "mae", linha: "pagou uma dívida com os braços de quem mais amava, e chora por isso" }] },
   ],
@@ -1696,7 +1696,7 @@ const OS_BRACOS_QUE_FALTAM = quest({
       comprar: {
         texto: "comprar a dívida de {devedor}",
         ganha: "{devedor} sai pela porta da frente, com o papel passado e a dívida riscada, e ninguém lhe pode tocar.",
-        custa: "Sessenta moedas, que vão parar à mão de quem compra braços e que amanhã compram outro par. E há quarenta lá dentro que te viram sair.",
+        custa: "Sessenta moedas, que vão parar à mão de quem compra braços e que amanhã compram outro par. E há quarenta lá dentro que viram você sair.",
         efeitos: [{ tipo: "moedas", n: -60 }],
       },
     } },
@@ -1745,7 +1745,7 @@ const OS_BRACOS_QUE_FALTAM = quest({
       gatilho: ["todos", ["etapa", "dentro"], ["nenhum", ["etapa", "porta"]], ["descobriu", "lugar:pedreira"]],
       efeitos: [{ tipo: "quem_e", papel: "feitor", linha: "fabrica dívidas para comprar braços" }, { tipo: "relogio_do_fio", n: 1 }] },
     { id: "um_nao_sai_sozinho",
-      texto: "{devedor} não quer sair {devedor:sozinho|sozinha}: quando um sai pela porta da frente, os que ficam pagam a saída com o lombo. Só sai se confiar que voltas pelos outros — ou se quem conta os braços deixar de os contar.",
+      texto: "{devedor} não quer sair {devedor:sozinho|sozinha}: quando um sai pela porta da frente, os que ficam pagam a saída com o lombo. Só sai se confiar que você volta pelos outros — ou se quem conta os braços deixar de os contar.",
       gatilho: ["todos", ["etapa", "dentro"], ["nenhum", ["etapa", "corrente"]], ["consultou", "papel:devedor"]],
       efeitos: [{ tipo: "exige", etapa: "corrente", condicao: ["algum", ["afeicao", "papel:devedor", 2], ["derrotou", "papel:feitor"]] }] },
   ],
@@ -1833,7 +1833,7 @@ const O_ULTIMO_A_SAIR = quest({
     voz: {
       praca: [{ texto: "{sobrevivente} sobe ao degrau do poço e conta, com a voz falhando nas partes piores. A praça fica tão calada que se ouvem os pássaros. Ao fundo, alguém sai sem pressa." }],
       longe: [{ texto: "Saem antes do amanhecer, por um caminho de carroças. {sobrevivente} não olha para trás, e na primeira encruzilhada escolhe um nome novo em voz alta, para se habituar." }],
-      guardar: [{ texto: "{sobrevivente} te conta tudo em voz baixa, à luz de um coto de vela. Quando acaba, sopra a vela, e ficam os dois no escuro com o que agora só vocês sabem." }],
+      guardar: [{ texto: "{sobrevivente} lhe conta tudo em voz baixa, à luz de um coto de vela. Quando acaba, sopra a vela, e ficam os dois no escuro com o que agora só vocês sabem." }],
     },
   },
   reviravoltas: [
@@ -1886,7 +1886,7 @@ const O_VELORIO_PAGO = quest({
       conclui: ["todos", ["esteve", "lugar:capela"], ["conversou", "papel:enlutada"]] },
     { id: "visita", texto: "Ficar diante de {vilao} junto ao caixão",
       conclui: ["todos", ["esta_em", "lugar:capela"], ["conversou", "papel:vilao"]] },
-    { id: "oferta", texto: "Responder ao que {vilao} te oferece",
+    { id: "oferta", texto: "Responder ao que {vilao} lhe oferece",
       conclui: ["algum", ["escolheu", "rosto", "aceitar"], ["escolheu", "rosto", "recusar"], ["escolheu", "rosto", "acusar"]],
       ramos: ["aceitar", "recusar", "acusar"] },
     { id: "enterro", texto: "Levar o morto à terra com {enlutada}",
@@ -1895,7 +1895,7 @@ const O_VELORIO_PAGO = quest({
   escolhas: {
     rosto: { etapa: "oferta", opcoes: {
       aceitar: {
-        texto: "aceitar o que {vilao} te oferece por cima do caixão",
+        texto: "aceitar o que {vilao} lhe oferece por cima do caixão",
         ganha: "{enlutada} fica com a casa e com o pão, esta cidade fica fora do que vem a seguir, e o morto vai para a terra pago e em paz — palavra de quem cumpre as que dá.",
         custa: "Você passa a dever a {vilao}, na frente de todo mundo que velava. Quem morreu por se meter no caminho de {vilao} vai para a terra vendo você apertar a mão dele.",
         efeitos: [{ tipo: "aliado", papel: "vilao" }, { tipo: "afeicao", papel: "enlutada", n: 1 }, { tipo: "avisa_vilao" }],
@@ -1909,7 +1909,7 @@ const O_VELORIO_PAGO = quest({
       acusar: {
         texto: "dizer em voz alta, à frente de todos, quem fez o morto",
         ganha: "A capela inteira ouve o que ninguém se atrevia a dizer, e ninguém volta a beber o vinho de {vilao} sem pensar no que bebe.",
-        custa: "Você quebra o luto à frente de quem chora. {enlutada} não te perdoa o escândalo ao pé do caixão, e {vilao} sai sem pressa, acenando, como quem toma nota.",
+        custa: "Você quebra o luto à frente de quem chora. {enlutada} não lhe perdoa o escândalo ao pé do caixão, e {vilao} sai sem pressa, acenando, como quem toma nota.",
         efeitos: [{ tipo: "afeicao", papel: "enlutada", n: -1 }, { tipo: "avisa_vilao" }],
       },
     } },
@@ -1927,7 +1927,7 @@ const O_VELORIO_PAGO = quest({
       gatilho: ["todos", ["etapa", "velorio"], ["nenhum", ["etapa", "oferta"]], ["consultou", "papel:enlutada", 2]],
       efeitos: [{ tipo: "quem_e", papel: "enlutada", linha: "velou um caixão vazio por ordem de quem pagou o enterro" }] },
     { id: "o_luto_quebrado",
-      texto: "Ninguém te põe fora da capela. Mas ninguém te abre caminho até a cova, também.",
+      texto: "Ninguém põe você fora da capela. Mas ninguém lhe abre caminho até a cova, também.",
       gatilho: ["escolheu", "rosto", "acusar"],
       efeitos: [{ tipo: "exige", etapa: "enterro", condicao: ["afeicao", "papel:enlutada", 2] }] },
   ],
@@ -1990,7 +1990,7 @@ const A_HORA_MARCADA = quest({
     pacto: { etapa: "divida", opcoes: {
       cumprir: {
         texto: "cumprir o que você prometeu a {vilao}",
-        ganha: "A hora passa sem que nada aconteça em {palco}, e quem te é mais caro fica fora do que viesse depois.",
+        ganha: "A hora passa sem que nada aconteça em {palco}, e quem lhe é mais caro fica fora do que viesse depois.",
         custa: "{vilao} sai pela porta dos fundos com metade do que queria e a sua palavra no bolso. Um dia volta a marcar uma hora — e é você quem vai ouvi-la primeiro.",
       },
       romper: {
@@ -2016,7 +2016,7 @@ const A_HORA_MARCADA = quest({
       poupar: {
         texto: "deixar {vilao} viver, e ir embora pelo meio da multidão",
         ganha: "Ninguém vai poder dizer que a hora marcada acabou em sangue pela sua mão. E quem é poupado na frente de todos fica devendo a todos.",
-        custa: "Uma vida poupada anda por aí, com memória e com tempo. E há quem na multidão não te perdoe a misericórdia.",
+        custa: "Uma vida poupada anda por aí, com memória e com tempo. E há quem na multidão não lhe perdoe a misericórdia.",
       },
       acabar: {
         texto: "acabar com {vilao} ali, à vista de todos",
@@ -2037,16 +2037,16 @@ const A_HORA_MARCADA = quest({
           texto: "{guardiao} cai à porta de {palco} e não se volta a erguer, mas respira. Você deixa assim. Lá dentro ouviram tudo." },
         { id: "matou", texto: "{guardiao} fica estendido à porta de {palco}, e o barulho entra antes de você. Lá dentro, alguém conta pelos dedos quanto falta para a hora." },
       ],
-      dentro: [{ texto: "{executor} te abre uma porta lateral sem uma palavra, e volta para o lugar antes que alguém dê pela falta. Ninguém guarda uma porta que não sabe que existe." }],
+      dentro: [{ texto: "{executor} lhe abre uma porta lateral sem uma palavra, e volta para o lugar antes que alguém dê pela falta. Ninguém guarda uma porta que não sabe que existe." }],
     },
     executor: {
       palavra: [{ texto: "{executor} tira a mão do lugar onde mandaram pôr, devagar, como quem acorda. Depois se senta no chão e chora, e já não é problema de ninguém.",
         efeitos: [{ tipo: "afeicao", papel: "executor", n: 1 }] }],
       forca: [
         { id: "poupou", quando: ["poupou", "papel:executor"],
-          texto: "{executor} fica no chão, sem forças para voltar ao lugar onde lhe mandaram pôr a mão. Não te olha. Tinha a família à espera de que obedecesse." },
+          texto: "{executor} fica no chão, sem forças para voltar ao lugar onde lhe mandaram pôr a mão. Não olha para você. Tinha a família à espera de que obedecesse." },
         { id: "matou",
-          texto: "{executor} morre sem perceber por quê. A família continua trancada em algum lugar, e quem estava na praça te viu matar quem não queria estar ali.",
+          texto: "{executor} morre sem perceber por quê. A família continua trancada em algum lugar, e quem estava na praça viu você matar quem não queria estar ali.",
           efeitos: [{ tipo: "relogio_regional", n: 1 }] },
       ],
     },
@@ -2067,18 +2067,18 @@ const A_HORA_MARCADA = quest({
           texto: "{fraqueza_quem} sobe ao degrau ao lado de você, à frente da multidão, e {vilao} baixa a cabeça antes de saber que a baixou. Há uma voz que ainda manda mais do que toda a hora marcada." },
         { id: "coisa", quando: ["tem", "item:fraqueza_coisa"],
           texto: "Você ergue {fraqueza_coisa} acima da cabeça, para que toda a praça a veja, e {vilao} percebe antes de todo mundo que a hora passou." },
-        { texto: "Você diz em voz alta, à frente de todo mundo que vinha ver a hora, o que ficou escondido tantos anos. Ninguém puxa de uma arma. A praça se esvazia devagar, e te deixa a sós com o que sobrou." },
+        { texto: "Você diz em voz alta, à frente de todo mundo que vinha ver a hora, o que ficou escondido tantos anos. Ninguém puxa de uma arma. A praça se esvazia devagar, e deixa você a sós com o que sobrou." },
       ],
     },
     sentenca: {
-      poupar: [{ texto: "Você vira costas, e a multidão se abre à sua passagem sem saber se te aplaude. É a coisa mais difícil que você fez em toda a estrada." }],
+      poupar: [{ texto: "Você vira costas, e a multidão se abre à sua passagem sem saber se aplaude você. É a coisa mais difícil que você fez em toda a estrada." }],
       acabar: [{ texto: "Um golpe só. A praça cheia fica tão calada que se ouve uma criança perguntando se já é a hora." }],
       selar: [{ texto: "A porta do porão se fecha por cima de quem a mandou abrir. A família de {executor} sobe a escada ao mesmo tempo que a chave roda, e se cruza com você sem saber quem você é." }],
     },
   },
   reviravoltas: [
     { id: "a_divida_cobrada",
-      texto: "À porta de {palco} não há guarda: há um lugar posto. {vilao} te recebe como quem recebe um sócio que chega tarde. Você lhe apertou a mão uma vez, e a mão se lembra.",
+      texto: "À porta de {palco} não há guarda: há um lugar posto. {vilao} recebe você como quem recebe um sócio que chega tarde. Você lhe apertou a mão uma vez, e a mão se lembra.",
       gatilho: ["todos", ["etapa", "palco"], ["nenhum", ["etapa", "porta"]], ["relacao", "papel:vilao", "aliado"]],
       efeitos: [{ tipo: "abre_etapa", antes: "porta", etapa: {
         id: "divida", texto: "Responder ao que você prometeu",
@@ -2093,7 +2093,7 @@ const A_HORA_MARCADA = quest({
         conclui: ["algum", ["escolheu", "prova", "expor"], ["escolheu", "prova", "guardar"]],
         ramos: ["expor", "guardar"] } }] },
     { id: "a_cave",
-      texto: "{executor} tem a família fechada num porão debaixo de {palco}, e a chave anda à cintura de {guardiao}. Não te vai largar o que tem na mão enquanto a chave não mudar de dono.",
+      texto: "{executor} tem a família fechada num porão debaixo de {palco}, e a chave anda à cintura de {guardiao}. Não vai lhe largar o que tem na mão enquanto a chave não mudar de dono.",
       gatilho: ["todos", ["etapa", "palco"], ["nenhum", ["etapa", "executor"]], ["consultou", "papel:executor"]],
       efeitos: [{ tipo: "exige", etapa: "executor", condicao: ["derrotou", "papel:guardiao"] }] },
   ],
@@ -2101,7 +2101,7 @@ const A_HORA_MARCADA = quest({
     { quando: ["todos", ["morto", "papel:executor"], ["nenhum", ["derrotou", "papel:executor"]]], ate: "executor",
       texto: "Acharam {executor} ao pé de {palco}, com a mão ainda no lugar onde mandaram pôr. A hora chegou na mesma, por outra mão, e quando você entrou já não havia nada a impedir." },
     { quando: ["todos", ["morto", "papel:vilao"], ["nenhum", ["derrotou", "papel:vilao"]]], ate: "frente",
-      texto: "Outra mão chegou primeiro, e {vilao} morreu sem te ver. A hora marcada não morreu com o corpo: já tem quem a cumpra." },
+      texto: "Outra mão chegou primeiro, e {vilao} morreu sem ver você. A hora marcada não morreu com o corpo: já tem quem a cumpra." },
   ],
   abandono: { semAvancar: 8,
     texto: "A hora chegou, e você não estava lá. {palco} amanheceu como quem marcou a hora queria, e a região o soube antes do almoço.",
@@ -2143,7 +2143,7 @@ const O_SANGUE_DO_OUTRO_LADO = quest({
     { id: "irmao", texto: "Encontrar {irmao} em {casa}",
       ancora: { tipo: 1, concluidas: 1 },
       conclui: ["todos", ["esteve", "lugar:casa"], ["conheceu", "papel:irmao"], ["conversou", "papel:irmao"]] },
-    { id: "segredo", texto: "Responder ao que {irmao} te pede",
+    { id: "segredo", texto: "Responder ao que {irmao} lhe pede",
       conclui: ["algum", ["escolheu", "segredo", "calar"], ["escolheu", "segredo", "contar"], ["escolheu", "segredo", "trocar"]],
       ramos: ["calar", "contar", "trocar"] },
     { id: "frente", texto: "Pôr {quem} diante de {irmao}",
@@ -2184,11 +2184,11 @@ const O_SANGUE_DO_OUTRO_LADO = quest({
   },
   solucoes: {
     sangue: {
-      esperanca: [{ texto: "{quem} te ouve {quem:calado|calada} e, no fim, embrulha a lâmina num pano. Não a deita fora. Mas a embrulha." }],
+      esperanca: [{ texto: "{quem} ouve você {quem:calado|calada} e, no fim, embrulha a lâmina num pano. Não a deita fora. Mas a embrulha." }],
       verdade: [{ texto: "Você diz o que se diz. {quem} acena devagar, como quem confirma uma conta, e não volta a falar até o fim do dia." }],
     },
     segredo: {
-      calar: [{ texto: "{irmao} te diz tudo em meia hora, de pé, à janela, olhando para a rua. No fim te pede só uma coisa, e você diz que sim." }],
+      calar: [{ texto: "{irmao} lhe diz tudo em meia hora, de pé, à janela, olhando para a rua. No fim lhe pede só uma coisa, e você diz que sim." }],
       contar: [{ texto: "Você diz que não. {irmao} fecha a boca como quem fecha uma porta, e já não a volta a abrir para você." }],
       trocar: [{ texto: "{irmao} fica muito tempo olhando para as mãos. Depois diz que sim, que diz — mas que ainda não sabe se consegue." }],
     },
@@ -2210,7 +2210,7 @@ const O_SANGUE_DO_OUTRO_LADO = quest({
       efeitos: [{ tipo: "marco", papel: "quem" }, { tipo: "aliado", papel: "irmao" }] },
     { id: "a_verdade_inteira",
       quando: ["todos", ["escolheu", "segredo", "contar"], ["algum", ["afeicao", "papel:quem", 2], ["consultou", "papel:irmao"]]],
-      texto: "Você conta tudo: a porta, e o porquê da porta. {quem} não diz nada durante dois dias. Ao terceiro vai {quem:sozinho|sozinha} a {casa}, e volta ao fim da tarde sem sangue nas mãos e com os olhos inchados. Não te conta o que disseram. Não precisa.",
+      texto: "Você conta tudo: a porta, e o porquê da porta. {quem} não diz nada durante dois dias. Ao terceiro vai {quem:sozinho|sozinha} a {casa}, e volta ao fim da tarde sem sangue nas mãos e com os olhos inchados. Não lhe conta o que disseram. Não precisa.",
       efeitos: [{ tipo: "vinculo", papel: "quem", n: 10 }, { tipo: "quem_e", papel: "quem", linha: "fez as pazes com um sangue que serve o lado errado" }] },
     { id: "a_meia_verdade",
       quando: ["escolheu", "segredo", "trocar"],
@@ -2287,7 +2287,7 @@ const AS_CARTAS_DE_OUTRA_CASA = quest({
       recusar: {
         texto: "recusar levar as cartas, e dizê-lo a {quem} na cara",
         ganha: "Você fica de fora de uma coisa que pode acabar mal, e {quem} sabe que você não mente.",
-        custa: "{quem} passa a levar as cartas {quem:sozinho|sozinha}, de noite, por caminhos que não conhece. E deixa de te contar o que elas dizem.",
+        custa: "{quem} passa a levar as cartas {quem:sozinho|sozinha}, de noite, por caminhos que não conhece. E deixa de lhe contar o que elas dizem.",
         efeitos: [{ tipo: "vinculo", papel: "quem", n: -5 }],
       },
       contar: {
@@ -2319,14 +2319,14 @@ const AS_CARTAS_DE_OUTRA_CASA = quest({
   },
   solucoes: {
     bilhete: {
-      levar: [{ texto: "A primeira carta que você leva vem com resposta no mesmo dia, dobrada em quatro e com cheiro de alfazema. {quem} a lê de costas para você, e se ri {quem:sozinho|sozinha} de uma coisa que não te conta." }],
-      recusar: [{ texto: "{quem} te ouve sem discutir e guarda as cartas dentro da camisa. Nessa noite sai do acampamento sem dizer para onde, e volta de madrugada com as botas molhadas." }],
-      contar: [{ texto: "{prometido} te ouve até o fim com as mãos atrás das costas, agradece com uma mesura pequena, e manda servir vinho a você. É o vinho mais amargo que você já bebeu." }],
+      levar: [{ texto: "A primeira carta que você leva vem com resposta no mesmo dia, dobrada em quatro e com cheiro de alfazema. {quem} a lê de costas para você, e se ri {quem:sozinho|sozinha} de uma coisa que não lhe conta." }],
+      recusar: [{ texto: "{quem} ouve você sem discutir e guarda as cartas dentro da camisa. Nessa noite sai do acampamento sem dizer para onde, e volta de madrugada com as botas molhadas." }],
+      contar: [{ texto: "{prometido} ouve você até o fim com as mãos atrás das costas, agradece com uma mesura pequena, e manda servir vinho a você. É o vinho mais amargo que você já bebeu." }],
     },
   },
   reviravoltas: [
     { id: "a_porta_e_o_amor",
-      texto: "{amado} te diz, a você e não a {quem}, a coisa que não se diz: que ama {quem}, sim — mas que ama quase tanto a ideia de sair desta casa, e que {quem} é a porta mais perto. Pede que você não conte isso a {quem}. Não pede mais nada.",
+      texto: "{amado} diz a você, e não a {quem}, a coisa que não se diz: que ama {quem}, sim — mas que ama quase tanto a ideia de sair desta casa, e que {quem} é a porta mais perto. Pede que você não conte isso a {quem}. Não pede mais nada.",
       gatilho: ["todos", ["etapa", "encontro"], ["consultou", "papel:amado"], ["nenhum", ["etapa", "lua"]]],
       efeitos: [{ tipo: "quem_e", papel: "amado", linha: "ama quem lhe abre a porta, e a porta quase tanto" }] },
     { id: "a_divida_da_casa",
@@ -2341,7 +2341,7 @@ const AS_CARTAS_DE_OUTRA_CASA = quest({
       efeitos: [{ tipo: "marco", papel: "quem" }, { tipo: "aliado", papel: "amado" }] },
     { id: "a_mao_pedida",
       quando: ["escolheu", "lua", "pedir"],
-      texto: "O ouro desfaz o que o ouro fez. {prometido} conta as moedas duas vezes e devolve a palavra com uma mesura fria. {quem} e {amado} casam de dia, à porta da igreja — e à saída {quem} te aperta a mão com mais força do que precisava, e não diz nada sobre o dinheiro.",
+      texto: "O ouro desfaz o que o ouro fez. {prometido} conta as moedas duas vezes e devolve a palavra com uma mesura fria. {quem} e {amado} casam de dia, à porta da igreja — e à saída {quem} lhe aperta a mão com mais força do que precisava, e não diz nada sobre o dinheiro.",
       efeitos: [{ tipo: "vinculo", papel: "quem", n: 10 }] },
     { id: "a_carta_que_nao_se_manda",
       quando: ["todos", ["escolheu", "lua", "fugir"], ["esteve", "lugar:passagem"], ["nenhum", ["escolheu", "bilhete", "contar"]]],

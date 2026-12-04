@@ -229,7 +229,9 @@ export function oPortaoDoTurno(estado, resposta) {
       heroi: (c && c.heroi) || null,
       npcs: e0.npcs, cidadeAtual: e0.cidadeAtual, mapa: e0.mapa,
       comGrupo: aCompanhiaDe(pers), confidencias: e0.confidencias,
-      presentes: elencoDaCena(e0.npcs, e0.cidadeAtual, e0.mapa, { comGrupo: aCompanhiaDe(pers) }).aqui,
+      /* 04/12 (Pacote W, a sobra do U, V7): com os sítios das cidades conhecidas (App#sitiosConhecidosAgora), quem o
+         registo põe num sítio de outra cidade não está presente para o portão — a mesma conta da pauta e do pedido */
+      presentes: elencoDaCena(e0.npcs, e0.cidadeAtual, e0.mapa, { comGrupo: aCompanhiaDe(pers), ...(Array.isArray(e0.sitios) ? { sitios: e0.sitios } : {}) }).aqui,
       divindade: e0.divindade, nivel: pers.nivel || 1,
       /* 03/12 (Pacote M): o nome da espécie («Zumbi») que um save antigo guardou como morto não é gente morta do cânone */
       mortosBase: ((e0.base || {}).mortos || []).filter((m) => !ehNomeDeEspecie(m)), nemesis: e0.nemesis,
