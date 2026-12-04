@@ -215,6 +215,29 @@ export const QUEM_ESTA_AQUI = { semParadeiro: "paradeiro não registrado" };
    mentiu —, mas o elenco não a põe em cena. Minúsculas e sem acento. */
 export const FORA_DE_CENA = Object.freeze(["morto", "nunca existiu"]);
 
+/* O SÍTIO SABE A CIDADE (04/12, Pacote U do lote da 21.ª, a 25.ª sessão, V7). Orin, o moço do Punhal Magro de
+   Rio escura, apareceu «em cena» na estrada, em Casa clara e em Ponto do Sul — seis turnos e três cidades; o
+   ouvido respondia «Orin (aqui)». O registo dele dizia «local: O Punhal Magro» (o sítio, sem a cidade), e
+   cidadeDe não acha cidade num nome de sítio: devolvia "", que é «paradeiro não registrado» — presente em
+   QUALQUER lugar. A cidade de um sítio, porém, o sistema sabe: os sítios de cada cidade saem da semente
+   (lugar.js, locaisDaCidade). Quem chama passa «sitios» ([{ nome, cidade }], os sítios das cidades que o
+   herói conhece, a de agora incluída), e o registo que nomeia um sítio de OUTRA cidade — e nenhum desta —
+   está nessa cidade. Sem «sitios», a regra de sempre, byte a byte. «minimo»: um nome de sítio mais curto
+   que isto casaria com pedaço de qualquer local. */
+export const O_SITIO_SABE_A_CIDADE = Object.freeze({ minimo: 4 });
+const semArtigoN = (s) => norm(s).replace(/^(o|a|os|as)\s+/, "");
+export function cidadeDoSitio(npc, sitios, cidadeAtual) {
+  const lista = Array.isArray(sitios) ? sitios : [];
+  if (!lista.length) return "";
+  const local = norm(npc && (npc.local || npc.cidade));
+  if (!local) return "";
+  const nomeia = (x) => { const n = semArtigoN(x && x.nome); return n.length >= O_SITIO_SABE_A_CIDADE.minimo && local.includes(n); };
+  const achados = lista.filter((x) => x && typeof x === "object" && x.cidade && nomeia(x));
+  if (!achados.length || achados.some((x) => norm(x.cidade) === norm(cidadeAtual))) return "";
+  const cidades = [...new Set(achados.map((x) => String(x.cidade)))];
+  return cidades.length === 1 ? cidades[0] : "";
+}
+
 /* Quem plausivelmente está na cena, e quem está longe (com a conta feita). */
 export function elencoDaCena(npcs, cidadeAtual, mapa, opcoes = {}) {
   const o = opcoes && typeof opcoes === "object" ? opcoes : {};
@@ -229,14 +252,14 @@ export function elencoDaCena(npcs, cidadeAtual, mapa, opcoes = {}) {
     if (noGrupo.has(norm(n.nome))) { aqui.push({ ...n, motivo: "viaja com você" }); continue; }
     if (mm) {
       /* MM14 · 9: numa masmorra, só o que ela tem */
-      const onde0 = cidadeDe(n, mapa);
+      const onde0 = cidadeDe(n, mapa) || cidadeDoSitio(n, o.sitios, cidadeAtual);
       const ficha = norm(n.local || n.cidade || "");
       if (norm(mm).length >= QUEM_DESCE.nomeMinimo && ficha.includes(norm(mm))) { aqui.push({ ...n, motivo: `está em ${mm}` }); continue; }
       if (onde0 && norm(onde0) !== norm(cidadeAtual)) { longe.push({ ...n, onde: onde0, dias: diasEntre(mapa, onde0, cidadeAtual) }); continue; }
       longe.push({ ...n, onde: onde0 || "", dias: 0, laFora: mm });
       continue;
     }
-    const onde = cidadeDe(n, mapa);
+    const onde = cidadeDe(n, mapa) || cidadeDoSitio(n, o.sitios, cidadeAtual);
     if (!onde) { aqui.push({ ...n, motivo: QUEM_ESTA_AQUI.semParadeiro }); continue; }
     if (norm(onde) === norm(cidadeAtual)) { aqui.push({ ...n, motivo: `vive em ${onde}` }); continue; }
     longe.push({ ...n, onde, dias: diasEntre(mapa, onde, cidadeAtual) });

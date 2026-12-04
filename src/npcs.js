@@ -841,6 +841,21 @@ export const PARENTESCO_NO_GRUPO = {
 const ehDeSangue = (n, l) => (l && PARENTESCO_NO_GRUPO.lacosDeSangue.includes(l.tipo))
   || PARENTESCO_NO_GRUPO.relacoesDeSangue.includes(semAcento(n.relacao));
 
+/* O BORDÃO É DE QUEM O TEM, E SÓ EM CENA (04/12, Pacote U do lote da 21.ª, a 25.ª sessão, T23-b). A figurante
+   Eira tinha nas notas «· fala: trata toda a gente por "criança", até velhos» (o-figurante.js grava assim o traço
+   de quem o sistema põe em cena), e a linha das PESSOAS CONHECIDAS levava as notas cruas em TODO turno — com ela
+   em Rio escura e o herói a três cidades. Solto da pessoa, «trata toda a gente por…» lê-se como ordem à mesa: o
+   mercador da estrada, o Orin, o Cedric e a Quilla chamaram o herói de «criança». A régua: o traço de fala sai
+   das notas desta lista (ela diz quem a pessoa é, não como fala); quando a pessoa está em cena, a ficha do turno
+   o dá preso a ela (ficha-de-ator.js, «Fala:» debaixo do nome). → { tique, notas } */
+export const O_BORDAO_DAS_NOTAS = Object.freeze({ fala: /\s*·\s*fala:\s*([^·]*)/u });
+export function oBordaoDasNotas(notas) {
+  const s = typeof notas === "string" ? notas : "";
+  const m = s.match(O_BORDAO_DAS_NOTAS.fala);
+  if (!m) return { tique: "", notas: s };
+  return { tique: m[1].trim(), notas: (s.slice(0, m.index) + s.slice(m.index + m[0].length)).trim() };
+}
+
 /* Resumo compacto do elenco para o prompt — UMA linha por pessoa, as mais
    recentes/relevantes primeiro. Teto rígido para nunca inflar o prompt. */
 /* ONDA 3 DO CUSTO (14/10): AS PESSOAS PELO LUGAR E PELA MISSÃO. Com
@@ -889,7 +904,8 @@ export function resumoNPCsParaPrompt(npcs, limite = TETO_DAS_PESSOAS.pessoas, co
     const laE = Object.entries(garantirEntre(n.entre)).map(([o, t]) => `${(tipoDeLacoPorId(t) || {}).rotulo} com ${o}`).join(", ");
     /* 12.ª sessão: quem anda comigo diz o que NÃO é (PARENTESCO_NO_GRUPO) */
     const sangue = noGrupo(n) && !ehDeSangue(n, l) ? PARENTESCO_NO_GRUPO.frase : "";
-    const extra = [laco, laE, n.segredo ? `SEGREDO: ${n.segredo}` : "", n.notas, sangue].filter(Boolean).join(" · ");
+    /* 04/12 (Pacote U): sem o bordão (oBordaoDasNotas) — ele só chega preso à pessoa, com ela em cena */
+    const extra = [laco, laE, n.segredo ? `SEGREDO: ${n.segredo}` : "", oBordaoDasNotas(n.notas).notas, sangue].filter(Boolean).join(" · ");
     return `• ${n.nome}${partes.length ? ` (${partes.join(", ")})` : ""}${extra ? ` — ${extra}` : ""}`;
   };
   /* onda 3: os citáveis entram DEPOIS de quem está em jogo, cada grupo na

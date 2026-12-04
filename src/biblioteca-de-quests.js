@@ -3330,6 +3330,36 @@ function aRevelacao(F, R, rv, ctx) {
   }
   return out;
 }
+/* O MORTO SAI DO TEXTO DA CARTA (04/12, Pacote U do lote da 21.ª, a 25.ª sessão, T36-a). A carta «levar à guarda
+   as contas» dizia no custo «…e Perrine, a Bruxa do Pântano fica sabendo quem levou as contas», com Perrine morta na
+   luta de minutos antes. O `seMorto` (a décima terceira sessão) troca o texto da opção que o escreveu; a opção que
+   não o tem dizia o morto vivo. A régua, para toda opção: a oração que nomeia um papel morto na luta sai do lado
+   (ganha, custa) — a oração inteira, desde a vírgula ou o ponto-e-vírgula que a abre até o fim da frase; sem
+   separador antes, a frase inteira. O que sobra fica; se não sobra nada, o texto fica como era (a carta nunca
+   perde um lado). `orações`: o que abre uma oração. */
+export const O_MORTO_SAI_DA_CARTA = Object.freeze({ oracoes: /(?:,\s+e\s+|;\s+|,\s+(?:mas|e|porque|enquanto)\s+)/gu });
+export function semOMortoNoTexto(texto, mortos) {
+  const t = String(texto || "");
+  const ps = arr(mortos).filter(Boolean);
+  if (!t || !ps.length) return t;
+  const nomeia = (s) => ps.some((p) => new RegExp("\\{" + p + "(?::[^}]*)?\\}").test(s));
+  if (!nomeia(t)) return t;
+  const frases = t.match(/[^.!?]+[.!?]*\s*/gu) || [t];
+  const out = [];
+  for (const f of frases) {
+    if (!nomeia(f)) { out.push(f); continue; }
+    const fim = (f.match(/[.!?]*\s*$/u) || [""])[0];
+    const corpo = f.slice(0, f.length - fim.length);
+    const cortes = [...corpo.matchAll(O_MORTO_SAI_DA_CARTA.oracoes)].map((m) => m.index);
+    const i = corpo.search(new RegExp("\\{(?:" + ps.join("|") + ")(?::[^}]*)?\\}"));
+    const antes = cortes.filter((c) => c < i);
+    if (!antes.length) continue;
+    const resto = corpo.slice(0, antes[antes.length - 1]).trim();
+    if (resto && !nomeia(resto)) out.push(resto + (fim.trim() || ".") + " ");
+  }
+  const novo = out.join("").trim();
+  return novo || t;
+}
 export function vereditoDaEscolha(ficha, registo, chave, contexto) {
   const F = fichaDe(ficha);
   if (!F || !validarQuest(F).ok) return null;
@@ -3384,8 +3414,10 @@ export function vereditoDaEscolha(ficha, registo, chave, contexto) {
          décima segunda tira o caminho que QUER o papel vivo; não lia o TEXTO que o
          diz vivo. O que morreu na luta troca o texto pelo `seMorto` da opção */
       const morto = obj(o.seMorto) && o.seMorto.papel && morreuNaLuta(o.seMorto.papel, ctx) ? o.seMorto : null;
+      /* 04/12 (Pacote U): e, sem o seMorto, a oração que nomeia quem morreu na luta sai (semOMortoNoTexto) */
+      const mortosP = Object.keys(obj(F.papeis) || {}).filter((pp) => morreuNaLuta(pp, ctx));
       return {
-        id, texto: maiuscula(encher(o.texto, ctx.nomes)), ganha: frase((morto && morto.ganha) || o.ganha, ctx.nomes), custa: frase((morto && morto.custa) || o.custa, ctx.nomes),
+        id, texto: maiuscula(encher(o.texto, ctx.nomes)), ganha: frase((morto && morto.ganha) || semOMortoNoTexto(o.ganha, mortosP), ctx.nomes), custa: frase((morto && morto.custa) || semOMortoNoTexto(o.custa, mortosP), ctx.nomes),
         efeitos: arr(o.efeitos).map((x) => ({ ...x })), custo, podeEscolher: custo <= bolsa,
         gravidade, fecha, risco,
         /* 03/12 (Pacote K): os papéis que a carta toca (a frase que escolhe com outras palavras casa-se

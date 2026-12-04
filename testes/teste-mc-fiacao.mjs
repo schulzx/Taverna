@@ -52,7 +52,9 @@ const entre = (txt, a, b) => { const i = txt.indexOf(a); if (i < 0) return ""; c
 
 sec("0. Os imports");
 t("o App importa o facto do sucesso", /import \{ oFactoDoSucesso \} from "\.\/facto-do-sucesso\.js"/.test(APP));
-t("o App importa a quest que manda (os passos, o achado, o oráculo, o livro)", /import \{ osPassosDasQuests, achadoDoPasso, oPassoNoOraculo, oLivroDoAchado \} from "\.\/a-quest-manda\.js"/.test(APP));
+/* 04/12 (Pacote U): o import ganhou aFiguraDaGente (a figura de quem está à frente no confronto). A intenção é a
+   mesma: os quatro vêm do módulo; a regex aceita o que vier depois. */
+t("o App importa a quest que manda (os passos, o achado, o oráculo, o livro)", /import \{ osPassosDasQuests, achadoDoPasso, oPassoNoOraculo, oLivroDoAchado(?:, \w+)* \} from "\.\/a-quest-manda\.js"/.test(APP));
 t("o App importa o veredito da oferta", /oVereditoDaOferta \} from "\.\/motor\/o-mestre-pede\.js"/.test(APP));
 t("o App importa o cativeiro (garantir, a saída)", /import \{ garantirCativeiro, aplicarSaida \} from "\.\/cativeiro\.js"/.test(APP));
 t("o App importa o socorro (há chamado, o dado, as horas)", /import \{ oSocorro, aplicarSocorro, passarHorasNoGrupo \} from "\.\/socorro\.js"/.test(APP));

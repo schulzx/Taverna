@@ -37,12 +37,12 @@
 
 import { aSementeDoMundo } from "../quem-e-quem.js";
 import { garantirAbertura } from "../abertura.js";
-import { resumoArredoresPrompt } from "../arredores.js";
+import { resumoArredoresPrompt, arredoresDaCidade } from "../arredores.js";
 import { resumoRitoPrompt } from "../ascensao.js";
 import { AMANHECER, dataTxt, ehNoite, estacaoDe, horaTxt } from "../calendario.js";
 import { celulaDaCidade, celulaDaJornada, resumoCelulaPrompt, oErmoAqui } from "../celulas.js";
 import { elencoDaCena, resumoCenaPrompt } from "../cena.js";
-import { quemEstaAqui, quemAgeAqui, rotulosDosHomonimos } from "../quem-esta-aqui.js";
+import { quemEstaAqui, quemAgeAqui, rotulosDosHomonimos, osSitiosConhecidos } from "../quem-esta-aqui.js";
 import { cenarioAtivo } from "../cenario.js";
 import { RAIO_EXAME, criarChao, envelopeDoQueFicou, pertoDaqui } from "../chao.js";
 import { oVetoDaMao } from "./a-mao-da-frase.js";
@@ -456,6 +456,18 @@ export function oPedidoDoTurno(estado, entrada, portas) {
      própria comparação de caixa e de acento. Um lugar só. */
   const cidadeDoMapa = (nome) => (($ref.mapa && $ref.mapa.cidades) || [])
     .find((c) => String(c.nome || "").toLowerCase() === String(nome || "").toLowerCase()) || null;
+  /* 04/12 (Pacote U, a 25.ª, V7): os sítios de cada cidade conhecida, para a presença saber em que cidade fica o
+     sítio que o registo diz (quem-esta-aqui.js#osSitiosConhecidos; cena.js#cidadeDoSitio) — a mesma conta do App
+     (App#sitiosConhecidosAgora). Ondine, registada em «O Monge Mudo» (Casa clara), entrava em «aqui estão só»
+     de Monte das Velas. Uma vez por turno. */
+  let sitiosMemo = null;
+  const sitiosConhecidos = () => {
+    if (sitiosMemo) return sitiosMemo;
+    try {
+      sitiosMemo = osSitiosConhecidos($ref.mapa, (c) => [...locaisDaCidade(sementeMundo(), c, generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico), ...arredoresDaCidade(sementeMundo(), c)], $ref.cidadeAtual || "");
+    } catch (e) { calou("os lugares das cidades conhecidas", e); sitiosMemo = []; }
+    return sitiosMemo;
+  };
   const pessoasDaCena = () => {
     try {
       const p0 = fichaViva() || $render.personagem || {};
@@ -467,7 +479,7 @@ export function oPedidoDoTurno(estado, entrada, portas) {
       let aqui;
       try {
         aqui = quemAgeAqui(quemEstaAqui({ npcs: $ref.npcs, cidadeAtual: $ref.cidadeAtual, mapa: $ref.mapa, grupo: aCompanhiaDe(p0), masmorra: $ref.masmorra,
-          jornada: $ref.jornada, lugar: $ref.lugar, lugares: [], gente: (daBase && daBase.gente) || [], nomes: { semente: sementeMundo(), genero: generoMundo(), lex: (mundoAtual() || {}).lexico },
+          jornada: $ref.jornada, lugar: $ref.lugar, lugares: [], sitios: sitiosConhecidos(), gente: (daBase && daBase.gente) || [], nomes: { semente: sementeMundo(), genero: generoMundo(), lex: (mundoAtual() || {}).lexico },
           /* identidade · etapa 3: com a chave do Mestre vivo, o homônimo fica (porId) */
           porId: $E.porId === true }));
       } catch (e) { calou("quem age aqui", e); aqui = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe(p0), masmorra: $ref.masmorra }).aqui; }

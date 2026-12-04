@@ -311,6 +311,10 @@ export const O_FIGURANTE_DA_CENA = Object.freeze({
   semTipo: "rua",
   foraDosMuros: Object.freeze(["arredores", "perto", "dentro"]),
   notas: "gente do lugar, posta em cena pelo sistema · fala: {tique}",
+  /* 04/12 (Pacote U, a 25.ª, V7): o registo guarda o sítio COM a cidade («O Punhal Magro, em Rio escura», a
+     forma que a gente do passo já tinha). Só com o sítio, cena.js#cidadeDe não achava cidade nenhuma, e o
+     moço do Punhal Magro ficou «em cena» por três cidades */
+  localComCidade: "{sitio}, em {cidade}",
 });
 
 /* os nomes que o sistema já deu a alguém e o figurante não pode repetir: o
@@ -350,7 +354,8 @@ export function oFiguranteDaCena(estado, opcoes) {
     const vozes = COMO_FALA.filter((f) => ehObj(f) && f.o && !O_FIGURANTE.vozFora[f.id]);
     const usados = [...arr(o.usados), ...nomesDoSistema(e)].map((u) => sem(ehObj(u) ? u.nome : u).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
     const dia = Number(e.dia);
-    const ficha = (nome, papel, genero, tique) => ({ nome, papel, genero, local, relacao: T.relacao, status: "vivo",
+    const localDaFicha = L && cidade && !sem(L).includes(sem(cidade)) ? T.localComCidade.replace("{sitio}", L).replace("{cidade}", cidade) : local;
+    const ficha = (nome, papel, genero, tique) => ({ nome, papel, genero, local: localDaFicha, relacao: T.relacao, status: "vivo",
       notas: T.notas.replace("{tique}", tique), ...(Number.isFinite(dia) ? { conhecidoEm: dia } : {}) });
     /* 1. quem o elenco do lugar já escalou para atender o sítio, e o registo não tem */
     const at = ehObj(o.atende) ? o.atende : null;

@@ -120,3 +120,90 @@ export function fimDaLutaDe(fecho, depois) {
     desfecho: desfechoDoFecho(fecho, depois),
   };
 }
+
+/* ============================================================
+   QUEM CAIU, E QUEM ESTÁ DE PÉ (04/12, Pacote U do lote da 21.ª, a 25.ª sessão, V2)
+
+   Na luta da Alfândega Tortuosa quem caiu foi Wren Voz-Grave, a guarda. A prosa matou Greta, a companheira do
+   herói, que estava de pé com 12 de 12: «a voz de Greta falha… o corpo dela se desfaz». No mesmo pedido a guarda
+   tinha dois nomes (o papel da quest numa linha, o nome da mesa noutra), e nenhuma linha dizia quem caiu e quem
+   ficou: o Narrador deduzia pela ordem da rodada («Gareth → Wren Voz-Grave → Greta»), e errou de pessoa.
+
+   A luta que o sistema fecha diz agora as duas coisas, num fato só, pela designação da mesa: quem caiu (morto,
+   rendido, sem sentidos) e quem do lado do herói está de pé, com o corpo («inteira», «ferido»). Vai ao DESFECHO
+   da pauta (golpe-final.js#golpeFinalNaPauta), o mesmo lugar dos prisioneiros e do golpe final.
+
+     oFimDaLuta({ inimigos, heroi, grupo }) → { acabou: [linha] } | null
+     osCaidosNoRegisto(npcs, inimigos, dia) → npcs (o MESMO objeto quando ninguém do registo caiu morto)
+
+   O segundo: quem morreu na luta mecânica (o golpe que derruba o último) só era riscado na base do mundo
+   (matarNaBase) — o registo de gente continuava «vivo», e a Wren morta foi listada como moradora de Casa clara
+   (cena.js#elencoDaCena só lê o `status`). O mesmo «Morreu no dia N» do outro caminho da morte
+   (combate-do-turno.js#aMorteDoAlvo). O rendido, o poupado sem sentidos e quem fugiu não morreram.
+   ============================================================ */
+export const O_FIM_DA_LUTA = Object.freeze({
+  linha: "na luta caiu {caidos}; de pé, vivos: {dePe}",
+  semNinguemDePe: "na luta caiu {caidos}",
+  como: Object.freeze({ morto: "", rendido: "rendido", desacordado: "sem sentidos" }),
+  corpo: Object.freeze({ inteiro: "inteiro", ferido: "ferido", mal: "mal ferido" }),
+  /* no feminino (o gênero da ficha: genero, sexo) */
+  corpoDela: Object.freeze({ inteiro: "inteira", ferido: "ferida", mal: "mal ferida" }),
+  /* o corpo pela fração da vida: «mal» abaixo de um terço, «ferido» abaixo do máximo */
+  mal: 1 / 3,
+  max: 6,
+  teto: 220,
+  mais: "mais {n}",
+  notaDaMorte: "Morreu no dia {dia}, na luta.",
+});
+const nomeLimpo = (x) => String((x && typeof x === "object" ? x.nome : x) || "").trim();
+const corpoDe = (p) => {
+  const v = Number(p && p.vida), m = Number(p && p.vidaMax);
+  if (!Number.isFinite(v) || !Number.isFinite(m) || m <= 0) return "";
+  const C = /^(f|mulher|fem|ela)/i.test(String((p && (p.genero || p.sexo || p.genero_pessoa)) || "").trim()) ? O_FIM_DA_LUTA.corpoDela : O_FIM_DA_LUTA.corpo;
+  return v >= m ? C.inteiro : v <= m * O_FIM_DA_LUTA.mal ? C.mal : C.ferido;
+};
+export function oFimDaLuta(entrada) {
+  try {
+    const e = entrada && typeof entrada === "object" ? entrada : {};
+    const T = O_FIM_DA_LUTA;
+    const caidos = (Array.isArray(e.inimigos) ? e.inimigos : [])
+      .filter((x) => x && typeof x === "object" && !x.fugiu && (x.derrotado || (Number(x.vida) || 0) <= 0) && nomeLimpo(x))
+      .slice(0, T.max)
+      .map((x) => { const c = x.rendido ? T.como.rendido : x.desacordado ? T.como.desacordado : T.como.morto; return c ? nomeLimpo(x) + " (" + c + ")" : nomeLimpo(x); });
+    if (!caidos.length) return null;
+    const lado = [e.heroi, ...(Array.isArray(e.grupo) ? e.grupo : [])]
+      .filter((p) => p && typeof p === "object" && nomeLimpo(p) && !p.invocada && !p.morto && !(typeof p.vida === "number" && p.vida <= 0))
+      .slice(0, T.max)
+      .map((p) => { const c = corpoDe(p); return c ? nomeLimpo(p) + " (" + c + ")" : nomeLimpo(p); });
+    const juntar = (l) => (l.length > 1 ? l.slice(0, -1).join(", ") + " e " + l[l.length - 1] : l[0] || "");
+    /* no teto, quem cede é a lista dos caídos («… e mais 3»): quem está de pé, vivo, é a metade que a prosa
+       errou na 25.ª, e nunca é cortada antes */
+    const montar = (n) => {
+      const cs = n < caidos.length ? [...caidos.slice(0, n), T.mais.replace("{n}", String(caidos.length - n))] : caidos;
+      return (lado.length ? T.linha.replace("{dePe}", juntar(lado)) : T.semNinguemDePe).replace("{caidos}", juntar(cs));
+    };
+    let n = caidos.length;
+    let linha = montar(n);
+    while (linha.length > T.teto && n > 1) linha = montar(--n);
+    return { acabou: [linha.length > T.teto ? linha.slice(0, T.teto - 1).trimEnd() + "…" : linha] };
+  } catch { return null; }
+}
+export function osCaidosNoRegisto(npcs, inimigos, dia) {
+  try {
+    const reg = npcs && typeof npcs === "object" ? npcs : null;
+    if (!reg) return npcs;
+    const sa = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    let out = reg;
+    for (const x of Array.isArray(inimigos) ? inimigos : []) {
+      if (!x || typeof x !== "object" || x.fugiu || x.rendido || x.desacordado || !(x.derrotado || (Number(x.vida) || 0) <= 0)) continue;
+      const n = sa(nomeLimpo(x));
+      if (!n) continue;
+      const k = Object.keys(out).find((c) => out[c] && typeof out[c] === "object" && (sa(c) === n || sa(out[c].nome) === n));
+      if (!k || sa(out[k].status) === "morto") continue;
+      const nota = O_FIM_DA_LUTA.notaDaMorte.replace("{dia}", String(Number(dia) || 0));
+      if (out === reg) out = { ...reg };
+      out[k] = { ...out[k], status: "morto", notas: (String(out[k].notas || "") + " " + nota).trim() };
+    }
+    return out;
+  } catch { return npcs; }
+}

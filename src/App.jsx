@@ -307,7 +307,7 @@ import { aTrocaDoOuvido, oRegistroDoOuvido, osPratosDaCasa } from "./motor/a-cen
 import { aPortaUnica, UMA_PORTA_SO, oPrecoQueODadoDeixou, oFatoDoPreco } from "./motor/uma-porta-so.js";
 import { oPedidoDaLeitora, perguntarALeitora } from "./a-leitora.js";
 import { aPessoaDoPasso } from "./motor/a-pessoa-do-passo.js";
-import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, ondeDaCena, falasDoMestreAqui, aPresencaUnica, comRotuloDoHomonimo, quemATelaPoeEmCena } from "./quem-esta-aqui.js";
+import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, ondeDaCena, falasDoMestreAqui, aPresencaUnica, comRotuloDoHomonimo, quemATelaPoeEmCena, osSitiosConhecidos } from "./quem-esta-aqui.js";
 import { osAusentes, podarOAusente, PODA_DO_AUSENTE } from "./motor/poda-do-ausente.js";
 import { oBalancoDoTurno, oRetratoDoMundo, guardarParaDepoisDaFala, comODepoisDaFala } from "./motor/o-balanco-do-turno.js";
 import { aFalaAntesDasLinhas, aFalaEsperada } from "./motor/o-balanco-do-turno.js";
@@ -337,7 +337,7 @@ import { oQueOMestrePede, oCartaoDoPedido, oVereditoDaOferta } from "./motor/o-m
 /* Fase MC (11/11): o sucesso dá facto (MC4), a quest manda no achado e no oráculo (MC5),
    o preso é um estado (MC9), quem caiu sangra até um dado (MC10) */
 import { oFactoDoSucesso } from "./facto-do-sucesso.js";
-import { osPassosDasQuests, achadoDoPasso, oPassoNoOraculo, oLivroDoAchado } from "./a-quest-manda.js";
+import { osPassosDasQuests, achadoDoPasso, oPassoNoOraculo, oLivroDoAchado, aFiguraDaGente } from "./a-quest-manda.js";
 /* QQ · Q3 (14/11, oficial): o quadro da quest no jogo — o motor (as cartas,
    quem as vira, o preço, a forma de tela) e a peça (o sinal, a gaveta, o
    momento). mente/plano-quadro.md §11; formas.md §QQ 9, parte 2. */
@@ -356,7 +356,7 @@ import { SO_ISSO, oEnvelopeDaMasmorra, oEnvelopeDoCorreio, oEnvelopeDoAcampament
 import { abrirASessao, gravarOTurno } from "./sessao.js";
 import { SESSAO_GUARDADA, chaveDaSessao, gravaNesteModo, estadoParaASessao, turnoParaASessao, guardarASessao, cederAoSave } from "./sessao-guardada.js";
 import { despertarUnica, aFamaDoFeito, concluirAMasmorra, aMorteDoAlvo, surgirANemesis, abrirOCombate, economiaNova, temAcaoBonus, somarAoContador, osVinculos, notarOFecho, limparAsConjuracoes, oRitoDoDeicidio } from "./motor/combate-do-turno.js";
-import { mensagensComRecibo, mensagensComFimDaLuta, caidosDaLuta, desfechoDoFecho, portaDoAceite, fimDaLutaDe } from "./recibo-da-luta.js";
+import { mensagensComRecibo, mensagensComFimDaLuta, caidosDaLuta, desfechoDoFecho, portaDoAceite, fimDaLutaDe, oFimDaLuta, osCaidosNoRegisto } from "./recibo-da-luta.js";
 import { gestoDoCampo } from "./campo-do-turno.js";
 /* MM (11/10, a luta tem saída): a luta em que ninguém pode agir acaba, e quem
    ficou de pé decide o que faz com os caídos — por tabela. */
@@ -487,7 +487,7 @@ import { chegadaDaViagem, perigoDoTrecho } from "./partida.js";
 import { oEncontroNaEstrada, avistar, escolhasDoEncontro, resolverEscolha, oFatoDoEncontro, aLinhaDaResolucao, ESCOLHAS_DO_ENCONTRO } from "./encontro-na-estrada.js";
 import { oSeuJeitoDaFrase, oLancamentoDaResolucao, aEscolhaQueContinua } from "./motor/a-resolucao-a-vista.js";
 /* 03/12 (Pacote K do lote da 21.ª): a quest diz a verdade até o fim */
-import { oFatoDoConfronto } from "./motor/a-resolucao-a-vista.js";
+import { oFatoDoConfronto, oQueAMesaMostra } from "./motor/a-resolucao-a-vista.js";
 import { aCartaDaFrase, asFigurasDaEscolha, quemFicaComAFrase, aCartaFicaComAFrase, aEscolhaAbertaNaPauta, aPautaDaEscolhaComAVerdade, oGestoQueNaoFecha, aFamiliaDaFrase, osMortosDeVerdade } from "./motor/a-quest-ate-o-fim.js";
 import { noLugarDoPasso as noLugarDaRevelacao } from "./a-quest-manda.js";
 /* C2b (29/11): a luta é a cena — a surpresa que a frase desfaz e o desfecho na linha da essência */
@@ -7136,6 +7136,20 @@ export default function Taverna() {
       : [];
     return [...comodos, ...irmaos, ...dentro, ...fora];
   };
+  /* 04/12 (Pacote U, a 25.ª, V7): os sítios de cada cidade conhecida, para a presença saber em que cidade fica o
+     sítio que o registo diz (quem-esta-aqui.js#osSitiosConhecidos; cena.js#cidadeDoSitio). Guardados pela chave
+     do mapa conhecido: a semente não muda, e a conta não se refaz a cada leitura. */
+  const sitiosConhecidosRef = useRef({ chave: "", lista: [] });
+  const sitiosConhecidosAgora = () => {
+    try {
+      const mapa = mapaRef.current || {};
+      const chave = sementeMundo() + "|" + ((mapa.cidades || []).filter((c) => c && (c.descoberta || c.pisada)).map((c) => c.nome).join(",")) + "|" + (cidadeAtualRef.current || "");
+      if (sitiosConhecidosRef.current.chave === chave) return sitiosConhecidosRef.current.lista;
+      const lista = osSitiosConhecidos(mapa, (c) => [...locaisDaCidade(sementeMundo(), c, generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico), ...arredoresDaCidade(sementeMundo(), c)], cidadeAtualRef.current || "");
+      sitiosConhecidosRef.current = { chave, lista };
+      return lista;
+    } catch (e) { calou("os lugares das cidades conhecidas", e); return []; }
+  };
   /* O lugar que a frase pede, ou null. É a MESMA pergunta que o interceptador
      faz antes de abrir estrada — e precisa ser a mesma função, ou as duas
      respondem coisas diferentes sobre a mesma frase. */
@@ -7556,6 +7570,8 @@ export default function Taverna() {
       npcs: npcsRef.current, cidadeAtual: cidadeAtualRef.current, mapa: mapaRef.current, grupo: aCompanhiaDe(p0),
       masmorra: masmorraRef.current, jornada: jornadaRef.current, lugar: lugarRef.current,
       lugares: vale("QUEM ESTÁ · os lugares", () => lugaresDaqui(), []),
+      /* 04/12 (Pacote U, V7): quem o registo põe num sítio de outra cidade fica lá */
+      sitios: vale("QUEM ESTÁ · os lugares das cidades", () => sitiosConhecidosAgora(), []),
       doPasso: passo.filter((x) => x.aqui),
       passos: vale("QUEM ESTÁ · os passos das quests", () => passosDasQuestsAgora(), []),
       /* S4d: quem o passo sabe fora da hora, e a hora de quem o posto põe — a mesma conta da pauta */
@@ -12181,7 +12197,8 @@ export default function Taverna() {
          está, a afeição do grupo — depois do conferente e do trabalho daqui,
          antes do Cronista, como o passo «o livro de factos» do replay. A
          peça é do motor (oQueACenaDaAoLivro), sobre o mesmo retrato. */
-      try { const rl = { ...retratoDoLivro(), personagem: pers }; anotarNoLivro("o fim da resposta", oQueACenaDaAoLivro(rl, { narrativa: narrativaDoLivro, modoDoNarrador: MODO_DA_MESA }), rl); } catch (e) { calou("LIVRO · o fim da resposta", e); }
+      /* 04/12 (Pacote U, V7): o livro lê a cena com os sítios das cidades conhecidas — quem ficou noutra cidade não é visto */
+      try { const rl = { ...retratoDoLivro(), personagem: pers, sitios: sitiosConhecidosAgora() }; anotarNoLivro("o fim da resposta", oQueACenaDaAoLivro(rl, { narrativa: narrativaDoLivro, modoDoNarrador: MODO_DA_MESA }), rl); } catch (e) { calou("LIVRO · o fim da resposta", e); }
       /* PORTÃO (v9.12): se algum cão de guarda duro mordeu, o conserto acontece
          AQUI — antes de a narrativa chegar à tela e antes de ela entrar no
          histórico. O que o Mestre lembra na próxima vez é o texto corrigido,
@@ -16326,6 +16343,20 @@ export default function Taverna() {
     /* v9.8: quem cai sai da base do mundo para sempre — o nome fica riscado no
        registro de pessoas e some do que o Mestre recebe no prompt. */
     derrotados.filter((e) => !e.rendido && !e.desacordado).forEach((e) => registrarMorte(e.nome));
+    /* 04/12 (Pacote U, a 25.ª, V2): quem morreu na luta morre também no registo de gente (o «vivo» de lá punha a
+       Wren morta entre os moradores de Casa clara); e o fato de quem caiu e de quem está de pé vai ao DESFECHO da
+       pauta — a prosa trocou quem caiu pela companheira viva (recibo-da-luta.js#oFimDaLuta) */
+    try {
+      const npcsM = osCaidosNoRegisto(npcsRef.current, derrotados, diaRef.current);
+      if (npcsM !== npcsRef.current) { npcsRef.current = npcsM; setNpcs(npcsM); }
+    } catch (e) { calou("U · os mortos no registo", e); }
+    try {
+      const heroiF = base0 || personagemRef.current || personagem || {};
+      const fimF = oFimDaLuta({ inimigos: c.inimigos, heroi: heroiF, grupo: heroiF.grupo || [] });
+      if (fimF) golpeFinalEnvelopeRef.current = golpeFinalEnvelopeRef.current
+        ? { acabou: golpeFinalEnvelopeRef.current.acabou.concat(fimF.acabou), naoPode: golpeFinalEnvelopeRef.current.naoPode }
+        : { acabou: fimF.acabou, naoPode: [] };
+    } catch (e) { calou("U · quem caiu e quem está de pé", e); }
     /* 03/12 (Pacote M, 23.ª, B9): a criatura da estrada que caiu na luta deixa de estar à vista — o chip dizia «Em cena: Zumbi» */
     try { criaturaAVistaRef.current = semACriaturaCaida(criaturaAVistaRef.current, derrotados); } catch (e) { calou("a criatura caída", e); }
     /* MM10: o mesmo agravamento do golpe declarado ao Mestre (`registrarMorteDeAlvo`) — este caminho, o golpe mecânico que fecha a luta, não passa por lá. */
@@ -22779,7 +22810,8 @@ export default function Taverna() {
   const elencoDaOnda = () => {
     try {
       const p0 = fichaViva() || {};
-      const el = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: aCompanhiaDe(p0) });
+      /* 04/12 (Pacote U, V7): o registo do turno (quem viu) também sabe a cidade do sítio */
+      const el = elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: aCompanhiaDe(p0), sitios: sitiosConhecidosAgora() });
       const lacos = { rompidos: comLaco(npcsRef.current, { rompido: true }) };
       for (const t of TIPOS_DE_LACO) lacos[t.id] = comLaco(npcsRef.current, { tipo: t.id, rompido: false });
       /* e os PARES que já existem entre gente do registro: é o que permite
@@ -27041,6 +27073,18 @@ export default function Taverna() {
         /* 03/12 (Pacote Q): o que a pessoa é (sexo e raça da gente da quest), para o fato do confronto */
         figura = (g0 && g0.figura) || "";
       } catch (er) { calou("K · quem o herói conhece no confronto", er); }
+      /* 04/12 (Pacote U, a 25.ª, V11): quem está à frente tem a figura de quem se vê, mesmo com o nome escondido — a
+         mesma fonte da gente do passo (a-quest-manda.js#aFiguraDaGente, pelo papel da quest e pela semente do mundo) */
+      if (!figura) {
+        try {
+          const regQ = (((espinhaRef.current || {}).quests || {}).registos || []).find((r) => r && r.id === q.quest) || null;
+          const ppQ = regQ && regQ.papeis ? regQ.papeis[q.papel] : null;
+          if (ppQ) figura = aFiguraDaGente(ppQ, estadoDasQuests(), mundoDaBase()) || "";
+        } catch (er) { calou("U · a figura de quem está à frente", er); }
+      }
+      /* 04/12 (Pacote U, V2): com a luta aberta, a mesa mostra o nome (a grade, a ordem, a linha do dado) — o herói já
+         o sabe, e o fato diz o nome, como os envelopes da luta (a-resolucao-a-vista.js#oQueAMesaMostra) */
+      try { if (!conhece && q.nome && oQueAMesaMostra({ combate: combateRef.current, factos: factosRef.current }).some((n) => String(n).toLowerCase() === String(q.nome).toLowerCase())) conhece = true; } catch (er) { calou("U · o nome que a mesa mostra", er); }
       let presentes = [];
       try { presentes = (presencaAgora("tela").tela || []).map((x) => x && x.nome).filter(Boolean); } catch (er) { calou("K · quem está na cena do confronto", er); }
       /* 03/12 (Pacote Q): o mundo da base, para o fato dizer se quem está à frente é bicho ou gente */

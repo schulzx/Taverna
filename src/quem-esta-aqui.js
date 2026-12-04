@@ -95,6 +95,24 @@ export const QUEM_ESTA_AQUI_TABELA = Object.freeze({
   porque: "quem está aqui é quem está no lugar onde o herói está: a cidade não vai atrás dele para fora dos muros",
 });
 
+/* OS SÍTIOS DAS CIDADES CONHECIDAS (04/12, Pacote U, a 25.ª, V7): o que quem chama passa em «sitios» —
+   [{ nome, cidade }] de cada cidade que o herói já descobriu (e da de agora). «sitiosDe(cidade)» devolve os
+   sítios dela (no App: locaisDaCidade e arredoresDaCidade, pela semente). Puro: a mesma semente, a mesma
+   lista. «max»: o teto de cidades lidas (o mapa de uma campanha longa não paga a conta inteira). */
+export const OS_SITIOS_CONHECIDOS = Object.freeze({ max: 24 });
+export function osSitiosConhecidos(mapa, sitiosDe, cidadeAtual) {
+  try {
+    const cs = arr(ehObj(mapa) ? mapa.cidades : []).filter((c) => ehObj(c) && nomeDe(c) && (c.descoberta || c.pisada || sem(c.nome) === sem(cidadeAtual)));
+    const out = [];
+    for (const c of cs.slice(0, OS_SITIOS_CONHECIDOS.max)) {
+      let ls = [];
+      try { ls = typeof sitiosDe === "function" ? arr(sitiosDe(c)) : []; } catch { ls = []; }
+      for (const l of ls) if (ehObj(l) && nomeDe(l)) out.push({ nome: nomeDe(l), cidade: nomeDe(c) });
+    }
+    return out;
+  } catch { return []; }
+}
+
 /* O herói está fora dos muros? A estrada (jornada), a boca da masmorra, um
    arredor que o sistema conhece. A masmorra aberta é da cena.js. */
 export function foraDosMuros(estado) {
@@ -148,6 +166,7 @@ export function pessoasDasCartas(quadros, ctx) {
      lugares                      — os sítios daqui ([{ nome, onde }], App#lugaresDaqui)
      doPasso                      — quem o passo pôs aqui (aPessoaDoPasso, já filtrado)
      quadros, gente               — as cartas do quadro e a gente da base desta cidade
+     sitios                       — [{ nome, cidade }], os sítios das cidades conhecidas (Pacote U, V7)
    → { aqui, longe, doPasso, fora, grupo }
      `aqui`/`longe`: o formato de `elencoDaCena` (o mesmo que todos já leem);
      `doPasso`: [{ nome, rotulo, sabe, aqui, deOnde }] para `montarEmCena`;
@@ -165,7 +184,9 @@ export function quemEstaAqui(estado) {
   const grupo = arr(e.grupo || pers.grupo).filter((g) => ehObj(g) && nomeDe(g));
   const noGrupo = new Set(grupo.map((g) => sem(g.nome)));
   let el = { aqui: [], longe: [] };
-  try { el = elencoDaCena(ehObj(e.npcs) ? e.npcs : {}, str(e.cidadeAtual), e.mapa, { comGrupo: grupo, masmorra: e.masmorra }) || el; } catch { el = { aqui: [], longe: [] }; }
+  /* 04/12 (Pacote U, a 25.ª, V7): «sitios» — os sítios das cidades que o herói conhece; quem o registo põe num
+     sítio de outra cidade fica lá (cena.js#cidadeDoSitio), e não vai atrás do herói pela estrada */
+  try { el = elencoDaCena(ehObj(e.npcs) ? e.npcs : {}, str(e.cidadeAtual), e.mapa, { comGrupo: grupo, masmorra: e.masmorra, ...(Array.isArray(e.sitios) ? { sitios: e.sitios } : {}) }) || el; } catch { el = { aqui: [], longe: [] }; }
   const fora = !masmorraAberta(e.masmorra) && foraDosMuros(e);
   const L = ehObj(e.lugar) && nomeDe(e.lugar) ? e.lugar : null;
   const cidade = str(e.cidadeAtual).trim();

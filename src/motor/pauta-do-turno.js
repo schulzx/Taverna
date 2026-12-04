@@ -56,7 +56,7 @@ import { arredoresDaCidade } from "../arredores.js";
 import { balcaoParaPauta } from "../bolsa-da-frase.js";
 import { AMANHECER, ehNoite } from "../calendario.js";
 import { elencoDaCena } from "../cena.js";
-import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, linhaDeQuemNaoEsta, aFraseCita, ondeDaCena, falasDoMestreAqui, comRotuloDoHomonimo, rotulosDosHomonimos } from "../quem-esta-aqui.js";
+import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, linhaDeQuemNaoEsta, aFraseCita, ondeDaCena, falasDoMestreAqui, comRotuloDoHomonimo, rotulosDosHomonimos, osSitiosConhecidos } from "../quem-esta-aqui.js";
 import { fichaDaCidade, fichaParaPauta } from "../cidade-por-dentro.js";
 import { oQueAMesaFecha } from "../mesa-do-buraco.js";
 import { consultarCobrador, envelopeDoMundo, linhaDoMundo } from "../cobrador.js";
@@ -100,7 +100,7 @@ import { MOLDE_PADRAO, moldePorId } from "../moldes.js";
 import { vetosParaAPauta } from "./correcao-do-juiz.js";
 import { aMesaDasQuests } from "./quests-do-turno.js";
 import { osPassosDasQuests } from "../a-quest-manda.js";
-import { osNomesEscondidos, semONomeEscondido } from "./a-resolucao-a-vista.js";
+import { osNomesEscondidos, semONomeEscondido, oQueAMesaMostra } from "./a-resolucao-a-vista.js";
 import { garantirQuadro, osQuadrosDoEstado, oQuadroNaPauta } from "../quadro-da-quest.js";
 import { aPessoaDoPasso } from "./a-pessoa-do-passo.js";
 import { aPonteDoPasso, quemSabeDoCaso } from "./a-ponte-do-passo.js";
@@ -479,7 +479,7 @@ export function aPautaDoTurno(estado, entrada, portas) {
   const elencoDoCoracao = () => {
     const grupo = aCompanhiaDe($ref.personagem || $render.personagem);
     try {
-      const el = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: grupo, masmorra: $ref.masmorra }) || {};
+      const el = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { sitios: sitiosDoTurno(), comGrupo: grupo, masmorra: $ref.masmorra }) || {};
       return { longe: el.longe || [], presentes: el.aqui || [], grupo };
     } catch (e) { calou("quem está longe, para o coração", e); return { longe: [], presentes: [], grupo }; }
   };
@@ -568,6 +568,20 @@ export function aPautaDoTurno(estado, entrada, portas) {
       : [];
     return [...comodos, ...irmaos, ...dentro, ...fora];
   };
+  /* 04/12 (Pacote U, a 25.ª, V7): os sítios de cada cidade conhecida, para a presença saber em que cidade fica o
+     sítio que o registo diz (quem-esta-aqui.js#osSitiosConhecidos; cena.js#cidadeDoSitio) — a mesma conta do App
+     (App#sitiosConhecidosAgora). Ondine, registada em «O Monge Mudo» (Casa clara), entrava em «aqui estão só»
+     de Monte das Velas. Uma vez por turno. */
+  let sitiosMemo = null;
+  const sitiosConhecidos = () => {
+    if (sitiosMemo) return sitiosMemo;
+    try {
+      sitiosMemo = osSitiosConhecidos($ref.mapa, (c) => [...locaisDaCidade(sementeMundo(), c, generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico), ...arredoresDaCidade(sementeMundo(), c)], $ref.cidadeAtual || "");
+    } catch (e) { calou("os lugares das cidades conhecidas", e); sitiosMemo = []; }
+    return sitiosMemo;
+  };
+  /* quem lê antes de a conta nascer (o coração, as fichas da mesa) recebe [] em vez de estourar */
+  function sitiosDoTurno() { try { return sitiosConhecidos(); } catch { return []; } }
   /* ---------------- O QUE A CENA USA (v9.54) ----------------
      As perguntas que decidem quais blocos de regra sobem no prompt deste
      turno. Todas são baratas e todas saem dos refs vivos — nenhuma
@@ -766,7 +780,7 @@ export function aPautaDoTurno(estado, entrada, portas) {
   const fichasDaMesa = (frase = "", presentes = null) => {
     if (!Array.isArray(presentes)) {
       try {
-        presentes = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe($ref.personagem || $render.personagem), masmorra: $ref.masmorra }).aqui;
+        presentes = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { sitios: sitiosDoTurno(), comGrupo: aCompanhiaDe($ref.personagem || $render.personagem), masmorra: $ref.masmorra }).aqui;
       } catch (e) { calou("elencoDaCena em fichasDaMesa", e); presentes = []; }
     }
     /* MM14: os nomes que a mesa ja conhece — a gente em cena e o lugar onde
@@ -900,6 +914,7 @@ export function aPautaDoTurno(estado, entrada, portas) {
       npcs: $ref.npcs, cidadeAtual: $ref.cidadeAtual, mapa: $ref.mapa, grupo: aCompanhiaDe(p0),
       masmorra: $ref.masmorra, jornada: $ref.jornada, lugar: $ref.lugar,
       lugares: vale("QUEM ESTÁ · os lugares", () => lugaresDaqui(), []),
+      sitios: vale("QUEM ESTÁ · os lugares das cidades", () => sitiosConhecidos(), []),
       doPasso: passo.filter((x) => x.aqui),
       /* S4d: quem o passo sabe fora da hora, e a hora de quem o posto põe */
       ausentes: passo.filter((x) => !x.aqui).map((x) => x.nome),
@@ -971,7 +986,7 @@ export function aPautaDoTurno(estado, entrada, portas) {
     /* S4 (16/11): o LONGE e o EM CENA da mesma conta (quem-esta-aqui.js) */
     let quem = null;
     try { quem = quemAgora(); } catch (e) { calou("QUEM ESTÁ", e); quem = null; }
-    const { longe, aqui } = quem || elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe($ref.personagem || $render.personagem), masmorra: $ref.masmorra });
+    const { longe, aqui } = quem || elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { sitios: sitiosDoTurno(), comGrupo: aCompanhiaDe($ref.personagem || $render.personagem), masmorra: $ref.masmorra });
     /* 04/12 (Pacote R, a 24.ª sessão, U5): com o Mestre vivo, o veto de distância («X está em Vau, a 1 dia daqui —
        …») só vai quando a frase cita a pessoa (o nome, ou o lugar onde ela está): de quem ninguém falou, o veto da
        cena (uma linha) já a deixa de fora — T18 e T20 gastavam ~300 caracteres com gente que ninguém citou */
@@ -1563,7 +1578,8 @@ export function aPautaDoTurno(estado, entrada, portas) {
     /* 04/12 (Pacote S, S1): o nome que a quest esconde (o elenco: `escondido`) não sai por linha nenhuma — a EM
        CENA lia o nome da mesa da luta e o ACABOU DE dizia o papel; agora toda linha diz como o herói o conhece */
     try {
-      const esc = osNomesEscondidos(osPassosDasQuests({ espinha: $ref.espinha, historia: $ref.historia, factos: $ref.factos, saber: $ref.saber, dia: $ref.dia, npcTurno: $ref.npcTurno, cidadeAtual: $ref.cidadeAtual, lugar: $ref.lugar, jornada: $ref.jornada, npcs: $ref.npcs, canone: $ref.canone, mapa: $ref.mapa, personagem: fichaViva() }, { mundo: mundoDaBase() }));
+      const esc = osNomesEscondidos(osPassosDasQuests({ espinha: $ref.espinha, historia: $ref.historia, factos: $ref.factos, saber: $ref.saber, dia: $ref.dia, npcTurno: $ref.npcTurno, cidadeAtual: $ref.cidadeAtual, lugar: $ref.lugar, jornada: $ref.jornada, npcs: $ref.npcs, canone: $ref.canone, mapa: $ref.mapa, personagem: fichaViva() }, { mundo: mundoDaBase() }), { mostra: oQueAMesaMostra({ combate: $ref.combate, factos: $ref.factos }) });
+      /* 04/12 (Pacote U, V2): o nome que a mesa da luta já mostrou na tela não é segredo — cede em toda linha (oQueAMesaMostra) */
       if (esc.length) p = semONomeEscondido(p, esc);
     } catch (e) { calou("o nome escondido na pauta", e); }
     return p;
@@ -1705,10 +1721,10 @@ export function aPautaDoTurno(estado, entrada, portas) {
       let aqui;
       try {
         aqui = quemAgeAqui(quemEstaAqui({ npcs: $ref.npcs, cidadeAtual: $ref.cidadeAtual, mapa: $ref.mapa, grupo: aCompanhiaDe(p0), masmorra: $ref.masmorra,
-          jornada: $ref.jornada, lugar: $ref.lugar, lugares: lugaresDaqui(), gente: (daBase && daBase.gente) || [], nomes: { semente: sementeMundo(), genero: generoMundo(), lex: (mundoAtual() || {}).lexico },
+          jornada: $ref.jornada, lugar: $ref.lugar, lugares: lugaresDaqui(), sitios: sitiosConhecidos(), gente: (daBase && daBase.gente) || [], nomes: { semente: sementeMundo(), genero: generoMundo(), lex: (mundoAtual() || {}).lexico },
           /* identidade · etapa 3: com a chave do Mestre vivo, o homônimo fica (porId) */
           porId: $E.porId === true }));
-      } catch (e) { calou("quem age aqui", e); aqui = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe(p0), masmorra: $ref.masmorra }).aqui; }
+      } catch (e) { calou("quem age aqui", e); aqui = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { sitios: sitiosDoTurno(), comGrupo: aCompanhiaDe(p0), masmorra: $ref.masmorra }).aqui; }
       const quantos = aqui.length;
       const confid = $ref.confidencias || [];
       /* identidade · etapa 3: dois de mesmo primeiro nome são ditos pelo rótulo
@@ -1837,7 +1853,7 @@ export function aPautaDoTurno(estado, entrada, portas) {
       const cidades = mapa.cidades || [];
       const aqui = cidades.find((c) => c.nome === $ref.cidadeAtual) || null;
       const p0 = fichaViva() || {};
-      const el = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe(p0) });
+      const el = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { sitios: sitiosDoTurno(), comGrupo: aCompanhiaDe(p0) });
       /* a vizinha conhecida mais perto, em dias de estrada. Só conta o que
          o jogador JÁ descobriu: um caminho que ele não conhece não é uma
          saída, é névoa. */
@@ -1865,7 +1881,7 @@ export function aPautaDoTurno(estado, entrada, portas) {
   const elencoDaOnda = () => {
     try {
       const p0 = fichaViva() || {};
-      const el = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe(p0) });
+      const el = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { sitios: sitiosDoTurno(), comGrupo: aCompanhiaDe(p0) });
       const lacos = { rompidos: comLaco($ref.npcs, { rompido: true }) };
       for (const t of TIPOS_DE_LACO) lacos[t.id] = comLaco($ref.npcs, { tipo: t.id, rompido: false });
       /* e os PARES que já existem entre gente do registro: é o que permite
@@ -1881,7 +1897,7 @@ export function aPautaDoTurno(estado, entrada, portas) {
     const nEt = Math.max(1, (est.etapas || []).length - 1);
     const v = $ref.nemesis;
     const vivo = v && v.status !== "derrotada";
-    const daqui = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe(p0) }).aqui || [];
+    const daqui = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { sitios: sitiosDoTurno(), comGrupo: aCompanhiaDe(p0) }).aqui || [];
     /* ---------------- O HISTORICO E DO SISTEMA (v9.86) ----------------
        Tres formas dependem de haver passado nesta campanha, e ate aqui quem
        decidia se havia era a IA: o `evite` mandava escolher outra forma se

@@ -1204,7 +1204,12 @@ export function aMesaDasQuests(estado, opcoes) {
       });
       mao = mv.momento || "";
       naoPode.push(...arr(mv.naoPode));
-      if (mao && um && um.mao && um.mao.quem) naoPode.push(encher(T.veto, { quem: um.mao.quem }));
+      /* 04/12 (Pacote U, a 25.ª, T18-a): o veto «sair da história por morte» protege quem está vivo. Morto na luta
+         (osMortosDaLuta), a pessoa já saiu — e a linha seguinte (mortoNaLuta) diz o contrário dela: as duas juntas
+         mandavam o Narrador manter vivo quem a mesa matou */
+      let maoMorta = false;
+      try { maoMorta = !!(R1 && um && um.mao && um.mao.papel && osMortosDaLuta(R1.id, R1, ctx).some((m) => m.papel === um.mao.papel)); } catch { maoMorta = false; }
+      if (mao && um && um.mao && um.mao.quem && !maoMorta) naoPode.push(encher(T.veto, { quem: um.mao.quem }));
     }
     /* O FAVOR: o mais recente dos lugares onde o herói está agora */
     let favor = "";

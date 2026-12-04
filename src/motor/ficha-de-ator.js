@@ -136,6 +136,7 @@ import { A_PISTA_COMO_CARTAO } from "./a-pista-como-cartao.js";
 import { contrair } from "../lugar.js";
 import { moradaDe } from "../missoes.js";
 import { QUER } from "../nucleo.js";
+import { oBordaoDasNotas } from "../npcs.js";
 import { ESTADOS as ESTADOS_DA_VIAGEM } from "../viagem.js";
 import { semOsSitios } from "../descanso.js";
 import { rngDe } from "../geografia.js";
@@ -1725,6 +1726,9 @@ export function aFichaDeAtor(entrada) {
     if (!p.tique && p.vozDaPauta) p.tique = str(p.vozDaPauta).replace(/,\s*como em\s*["“«].*$/u, "");
     /* a pessoa do passo que não é do núcleo fala com o jeito que a base lhe deu */
     if (!p.tique && p.vozDaBase) p.tique = p.vozDaBase;
+    /* 04/12 (Pacote U, a 25.ª): quem o sistema pôs em cena (o figurante do registo) fala com o traço das notas
+       dele — aqui, preso ao nome e só com ele em cena; a lista das PESSOAS CONHECIDAS já não o leva (npcs.js) */
+    if (!p.tique && reg && !p.comVoce) { const b = oBordaoDasNotas(reg.notas); if (b.tique) p.tique = b.tique; }
     if (p.comVoce && !p.oque) p.oque = [p.raca, p.classe].filter(Boolean).join(", ").toLowerCase();
     if (c.procurado && !p.comVoce) p.procurado = true;
     if (p.fera) p.registo = REGISTOS_DE_FALA[0].o;

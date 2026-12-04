@@ -65,7 +65,7 @@ import { consultarBiblioteca, contarTurnoDeCena, envelopeDaCena, garantirEstante
 import { chegadaABoca } from "../boca.js";
 import { AMANHECER, dataTxt, ehNoite, estacaoDe, festivalDe, horaTxt } from "../calendario.js";
 import { elencoDaCena } from "../cena.js";
-import { quemEstaAqui, quemAgeAqui, rotulosDosHomonimos } from "../quem-esta-aqui.js";
+import { quemEstaAqui, quemAgeAqui, rotulosDosHomonimos, osSitiosConhecidos } from "../quem-esta-aqui.js";
 import { cenarioAtivo } from "../cenario.js";
 import { criarChao, pertoDaqui } from "../chao.js";
 import { ECONOMIA_ACAO_PROMPT, acoesBonusDe, patamarDe, perfilCombate, resumoAcaoDeTurno } from "../combate.js";
@@ -592,6 +592,18 @@ export async function oPreludioDoTurno(estado, entrada, portas) {
       : [];
     return [...comodos, ...irmaos, ...dentro, ...fora];
   };
+  /* 04/12 (Pacote U, a 25.ª, V7): os sítios de cada cidade conhecida, para a presença saber em que cidade fica o
+     sítio que o registo diz (quem-esta-aqui.js#osSitiosConhecidos; cena.js#cidadeDoSitio) — a mesma conta do App
+     (App#sitiosConhecidosAgora). Ondine, registada em «O Monge Mudo» (Casa clara), entrava em «aqui estão só»
+     de Monte das Velas. Uma vez por turno. */
+  let sitiosMemo = null;
+  const sitiosConhecidos = () => {
+    if (sitiosMemo) return sitiosMemo;
+    try {
+      sitiosMemo = osSitiosConhecidos($ref.mapa, (c) => [...locaisDaCidade(sementeMundo(), c, generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico), ...arredoresDaCidade(sementeMundo(), c)], $ref.cidadeAtual || "");
+    } catch (e) { calou("os lugares das cidades conhecidas", e); sitiosMemo = []; }
+    return sitiosMemo;
+  };
   /* O lugar que a frase pede, ou null. É a MESMA pergunta que o interceptador
      faz antes de abrir estrada — e precisa ser a mesma função, ou as duas
      respondem coisas diferentes sobre a mesma frase. */
@@ -661,7 +673,7 @@ export async function oPreludioDoTurno(estado, entrada, portas) {
       let aqui;
       try {
         aqui = quemAgeAqui(quemEstaAqui({ npcs: $ref.npcs, cidadeAtual: $ref.cidadeAtual, mapa: $ref.mapa, grupo: aCompanhiaDe(p0), masmorra: $ref.masmorra,
-          jornada: $ref.jornada, lugar: $ref.lugar, lugares: lugaresDaqui(), gente: (daBase && daBase.gente) || [], nomes: { semente: sementeMundo(), genero: generoMundo(), lex: (mundoAtual() || {}).lexico },
+          jornada: $ref.jornada, lugar: $ref.lugar, lugares: lugaresDaqui(), sitios: sitiosConhecidos(), gente: (daBase && daBase.gente) || [], nomes: { semente: sementeMundo(), genero: generoMundo(), lex: (mundoAtual() || {}).lexico },
           /* identidade · etapa 3: com a chave do Mestre vivo, o homônimo fica (porId) */
           porId: $E.porId === true }));
       } catch (e) { calou("quem age aqui", e); aqui = elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe(p0), masmorra: $ref.masmorra }).aqui; }

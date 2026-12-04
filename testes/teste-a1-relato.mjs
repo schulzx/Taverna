@@ -149,7 +149,9 @@ sec("4. O RECIBO E O FIM DA LUTA — as contas, corridas em Node");
    que guardavam: que moram fora do componente (agora num módulo, lido pelo
    App) e que correm em Node com as dependências que dizem ter. */
 const P = await import("../src/recibo-da-luta.js").then((m) => ({ ...m })).catch((e) => { console.log("      (não correu: " + e.message + ")"); return null; });
-t("as funções puras do recibo moram no topo do App, fora do componente", !!P && /import \{ mensagensComRecibo, mensagensComFimDaLuta, caidosDaLuta, desfechoDoFecho, portaDoAceite, fimDaLutaDe \} from "\.\/recibo-da-luta\.js";/.test(APP) && !/function mensagensComRecibo\(/.test(APP));
+/* 04/12 (Pacote U): o import ganhou oFimDaLuta e osCaidosNoRegisto (quem caiu e quem ficou de pé, o morto no
+   registo). A intenção é a mesma: as funções moram no módulo e o App só as importa. A regex aceita o que vier depois. */
+t("as funções puras do recibo moram no topo do App, fora do componente", !!P && /import \{ mensagensComRecibo, mensagensComFimDaLuta, caidosDaLuta, desfechoDoFecho, portaDoAceite, fimDaLutaDe(?:, \w+)* \} from "\.\/recibo-da-luta\.js";/.test(APP) && !/function mensagensComRecibo\(/.test(APP));
 t("e correm em Node com as dependências que dizem ter", !!P);
 if (P) {
   const antes = { moedas: 15, vida: 20, vidaMax: 20, xp: 0, nivel: 1, inventario: [] };

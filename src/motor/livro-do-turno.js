@@ -87,7 +87,9 @@ export function oQueACenaDaAoLivro(estado, opcoes) {
   const p = obj(E.personagem) || {};
   const grupo = arr(p.grupo).filter((g) => obj(g) && g.nome && !g.invocada);
   const cidade = typeof E.cidadeAtual === "string" ? E.cidadeAtual : "";
-  const cena = elencoDaCena(obj(E.npcs) || {}, cidade, E.mapa, { comGrupo: grupo, masmorra: E.masmorra });
+  /* 04/12 (Pacote U, V7): com os sítios das cidades conhecidas (App#retratoDoLivro), quem o registo põe num sítio de
+     outra cidade não «está» aqui — e não é visto pelo livro */
+  const cena = elencoDaCena(obj(E.npcs) || {}, cidade, E.mapa, { comGrupo: grupo, masmorra: E.masmorra, ...(Array.isArray(E.sitios) ? { sitios: E.sitios } : {}) });
   /* a porta `livroVistoDaProsa` (NE2, 13/11): o «visto» que a prosa dá
      satisfaz «conheceu» da quest — fechada no modo, só o grupo e o registo
      da cena põem alguém à vista */

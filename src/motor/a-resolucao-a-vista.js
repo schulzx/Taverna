@@ -218,7 +218,10 @@ function aFrente(estado, contexto) {
     const bicho = !!ficha && !limpo(ficha.nome).includes(",");
     const deFora = limpo(k.figura).split(/,\s*/).filter(Boolean);
     const gFora = generoDe(deFora[0]);
-    const g = generoDe(npc && npc.genero) || gFora || (ficha && !bicho ? generoDe(sexoDoNome(ficha.nomeCurto)) : "");
+    /* 04/12 (Pacote U, a 25.ª, V11): «quem guarda A Alfândega Tortuosa», sem registo de sexo nem figura da quest, saiu
+       sem figura, e a prosa escolheu «uma mulher alta» sozinha. O nome é de tabela (nomes.js), e a tabela sabe o sexo
+       do primeiro nome: é a mesma fonte que o chefe já lia (sexoDoNome) — nunca se adivinha (o nome ambíguo dá "") */
+    const g = generoDe(npc && npc.genero) || gFora || (ficha && !bicho ? generoDe(sexoDoNome(ficha.nomeCurto)) : "") || (!bicho && nome ? generoDe(sexoDoNome(nome)) : "");
     const raca = limpo(npc && npc.raca) || (gFora ? limpo(deFora[1]) : limpo(deFora[0]));
     const especie = bicho ? limpo(ficha.especie) : "";
     const partes = bicho
@@ -281,15 +284,38 @@ export const O_NOME_ESCONDIDO = Object.freeze({
   minimo: 3,
 });
 const escRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-export function osNomesEscondidos(passos) {
+/* O QUE A MESA JÁ MOSTROU (04/12, Pacote U do lote da 21.ª, a 25.ª sessão, V2). Na luta da Alfândega a tela dizia
+   «🗺 Terreno: no meio da praça: Wren Voz-Grave», «⚔ Ordem de cada rodada: Gareth → Wren Voz-Grave → Greta» e
+   «🎲 Gareth → Wren Voz-Grave: … acerta, 13 de dano»; a pauta, depois da régua, dizia «quem guarda A Alfândega
+   Tortuosa… morreu na luta», e os envelopes da luta, «Wren Voz-Grave — 13 de dano [CAIU]». A mesma pessoa com
+   duas designações no mesmo pedido, nada ligando as duas — e a prosa matou a companheira. A régua decide pelo que
+   quem joga VÊ: o nome que a mesa de luta põe na tela (a grade, a ordem, a linha do dado) deixou de ser segredo,
+   e cede em TODA linha. A mesa mostra quem está na luta aberta e quem caiu numa luta (o livro de fatos guarda a
+   queda: `derrotado`) — a tela mostrou o nome, e o chip «A luta · X caiu» continua lá.
+     oQueAMesaMostra({ combate, factos }) → [nome]
+   osNomesEscondidos(passos, { mostra }) não devolve quem a mesa já mostrou. */
+export function oQueAMesaMostra(estado) {
+  try {
+    const e = obj(estado) || {};
+    const out = [];
+    const por = (n) => { const x = limpo(n); if (x && !out.some((y) => sem(y) === sem(x))) out.push(x); };
+    for (const i of arr(obj(e.combate) && e.combate.inimigos)) por(obj(i) ? i.nome : i);
+    const fp = obj(obj(e.factos) && e.factos.pessoas) || {};
+    for (const v of Object.values(fp)) if (obj(v) && obj(v.derrotado)) por(v.nome);
+    return out;
+  } catch { return []; }
+}
+export function osNomesEscondidos(passos, opcoes) {
   try {
     const O = O_NOME_ESCONDIDO;
+    const mostra = arr(obj(opcoes) && opcoes.mostra).map((x) => sem(x)).filter(Boolean);
     const out = [];
     for (const p of arr(passos)) {
       for (const g0 of arr(obj(p) && p.elenco)) {
         const g = obj(g0);
         const nome = g ? limpo(g.nome) : "";
         if (!g || g.escondido !== true || !nome || out.some((x) => sem(x.nome) === sem(nome))) continue;
+        if (mostra.includes(sem(nome))) continue;
         const titulo = nome.includes(",") ? limpo(nome.slice(nome.indexOf(",") + 1)) : "";
         const rotulo = limpo(g.rotulo);
         const comoSeDiz = rotulo ? (titulo ? O.comTitulo.replace("{rotulo}", rotulo).replace("{titulo}", titulo) : rotulo) : O.semRotulo;
