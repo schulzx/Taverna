@@ -210,7 +210,10 @@ sec("11. a ficha da cena: a coisa no NÃO PODE, o alvo, os calados");
   t("o alvo ganha a linha de quem responde", ps.naoPode.includes(A_FICHA_DA_CENA.alvo.replace("{alvo}", "velho que remenda a rede")));
   t("quem falou há pouco vai calado, menos o alvo", ps.naoPode.includes(A_FICHA_DA_CENA.calados.replace("{lista}", "Morgane")), JSON.stringify(ps.naoPode));
   const sem = fichaDaCenaNaPauta({ frase: "olho em volta", momento: { cena: CENA, veredito: null }, bancas: [] });
-  t("PAR: sem alvo nem calados, só as duas linhas de sempre", sem.naoPode.length === 2 && sem.acabou.length === 0);
+  /* MOVIDA (04/12, Pacote R, item 1 — um veto só da cena): eram «as duas linhas de sempre» (quem está + a moeda);
+     a de quem está saiu da ficha — ela passa os nomes em `cena` ao canal de um turno, e o veto único
+     (quem-esta-aqui.js#O_VETO_DA_CENA) a monta. Fica a da moeda, e a coisa passa ao índice 1. */
+  t("PAR: sem alvo nem calados, só a linha de sempre (e quem está vai em `cena`)", sem.naoPode.length === 1 && sem.acabou.length === 0 && Array.isArray(sem.cena && sem.cena.aqui));
   /* o custo, contra as pautas gravadas fora da luta (o teto do prompt não cresce) */
   const dir = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
   let n = 0, chegou = 0, chegouCoisa = 0;
@@ -220,11 +223,11 @@ sec("11. a ficha da cena: a coisa no NÃO PODE, o alvo, os calados");
       if (tu.luta || tu.masmorra) continue;
       let p = {};
       for (const [s, ix] of Object.entries(tu.secoes)) p[s] = ix.map((i) => j.linhas[i]);
-      p = porNaPauta(p, "naoPode", ...ps.naoPode, ...pa.naoPode.slice(2));
+      p = porNaPauta(p, "naoPode", ...ps.naoPode, ...pa.naoPode.slice(1)); /* MOVIDA (Pacote R): a coisa é o índice 1 (ver acima) */
       const tx = textoDaPauta(p, { turno: 40 });
       n++;
       if (ps.naoPode.every((l) => tx.includes(l))) chegou++;
-      if (tx.includes(pa.naoPode[2])) chegouCoisa++;
+      if (tx.includes(pa.naoPode[1])) chegouCoisa++;
       if (tx.length > TETO_DA_PAUTA) chegou = -9999;
     }
   }

@@ -99,7 +99,8 @@ import { dispararProposito, indoleDe } from "../indole.js";
 import { atoDoTexto, paraPauta as interpreteParaPauta, jaMeViuAntes, marcarMovimento } from "../interprete.js";
 import { invocacaoDe, invocacoesDe } from "../invocacoes.js";
 import { resumoLegadoPrompt } from "../legado.js";
-import { linhaDeLugar, lugarPedido } from "../lugar.js";
+import { linhaDeLugar, lugarPedido, aFraseMandaIr, UMA_PORTA_PARA_ANDAR } from "../lugar.js";
+import { osDias } from "../plural.js";
 /* 21/11 (a oitava sessão, T21): a pergunta do caminho não é ida — só as formas que perguntam o caminho
    (o «pergunto» solto fica de fora: «vou até o mercado e pergunto pelo ferreiro» continua a andar) */
 export const PERGUNTA_DO_CAMINHO = /\b(qual (e|eh) o caminho|que caminho|como (eu )?(chego|se chega|faco pra chegar|faco para chegar)|onde fica|pergunt\w*[^.!?]{0,40}\b(o caminho|como (se )?chega|onde fica))\b/;
@@ -634,6 +635,14 @@ export async function oPreludioDoTurno(estado, entrada, portas) {
     return true;
   };
   const talvezAndarNaCidade = (texto) => {
+    /* 04/12 (Pacote R, a 24.ª sessão, U8): «levo você até a Roda» — a resposta a uma mulher que a prosa inventou —
+       moveu o herói 80 minutos sem cartão nem tempo. Duas portas decidiam se a frase anda: a do App
+       (alvoLocalPedido, com a régua do verbo de ir e o cartão com o tempo antes do clique) e esta, sem a régua.
+       Com o Mestre vivo a régua é uma só: o envio só anda quando o App também leria a frase como ida (o verbo de ir
+       declarado, lugar.js#aFraseMandaIr) — a frase que não ganha cartão não anda (UMA_PORTA_PARA_ANDAR.aMesmaRegua).
+       (Fechar o envio de todo derrubava «Vou até a Roda e pergunto ao Isen…», que anda sem cartão por ter um ato:
+       frases-da-quest N12.) */
+    try { if (UMA_PORTA_PARA_ANDAR.aMesmaRegua && $E.porId === true && !aFraseMandaIr(String(texto || ""))) return; } catch (e) { calou("a mesma régua para andar", e); }
     const alvo = alvoLocalPedido(texto);
     if (alvo) moverParaLocal(alvo);
   };
@@ -860,7 +869,8 @@ export async function oPreludioDoTurno(estado, entrada, portas) {
     $ref.jornada = null; setJornada(null);
     if ($ref.lugar) { $ref.lugar = null; setLugar(null); }
     const dias = p ? Math.max(0.5, Math.round((p.horasTotais / HORAS_MARCHA_POR_DIA) * 10) / 10) : Math.round(diasNoCalendario);
-    msgs.push(`🧭 Fim da estrada: depois de ${dias} ${dias === 1 ? "dia" : "dias"} de marcha${p && p.kmTotais ? ` e ${p.kmTotais} km` : ""}, você chega a ${j.para}.`);
+    /* 04/12 (Pacote R): «depois de 0.5 dias» → «depois de meio dia» (plural.js#osDias) */
+    msgs.push(`🧭 Fim da estrada: depois de ${osDias(dias) || `${dias} dias`} de marcha${p && p.kmTotais ? ` e ${p.kmTotais} km` : ""}, você chega a ${j.para}.`);
     const dsc = descobrirCidade($ref.mapa, j.para);
     if (dsc.nova) { $ref.mapa = dsc.mapa; setMapa($ref.mapa); msgs.push(`🗺 ${dsc.nova} entrou no seu mapa.`); }
     $ref.mapa = pisarNaCidade($ref.mapa, j.para); setMapa($ref.mapa);
@@ -2945,8 +2955,13 @@ export async function oPreludioDoTurno(estado, entrada, portas) {
        mãos": o primeiro merece um turno, o segundo merece uma frase. */
     const oficina = bilheteDaOficina($ref.oficina);
     if (oficina) $ref.oficina = criarOficina();
+    /* 04/12 (Pacote R, a 24.ª sessão, U9): «você chega a Casa clara» e, na linha seguinte, «Você está na casa
+       de muda — 80 min de caminhada desde Casa clara»: a frase que pôs o herói na estrada («pego a estrada…»)
+       casava a saída dos muros na cidade onde ele acabava de chegar, e o passo andava. A chegada diz uma coisa
+       só: no turno em que a estrada acaba, a frase não anda mais (UMA_PORTA_PARA_ANDAR.naChegadaNaoAnda). */
+    const naEstradaAntes = !!$ref.jornada;
     talvezChegarSozinho();
-    talvezAndarNaCidade(conteudo);
+    if (!(UMA_PORTA_PARA_ANDAR.naChegadaNaoAnda && naEstradaAntes && !$ref.jornada)) talvezAndarNaCidade(conteudo);
     /* ---------------- MM18: O MESTRE QUE ESCUTA ----------------
        A frase lida uma vez, o fio da história, o degrau da escada (por
        turnos sem tocar o fio). Numa pergunta, no degrau da escuta, o

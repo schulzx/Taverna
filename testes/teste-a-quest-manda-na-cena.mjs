@@ -19,6 +19,7 @@
      6. o elenco fechado: a linha do NÃO PODE;
      7. o pior caso cabe no teto, e a ponte e o veto entram nele. */
 import { aPonteDoPasso, quemSabeDoCaso, A_PONTE_DO_PASSO } from "../src/motor/a-ponte-do-passo.js";
+import { O_VETO_DA_CENA, oVetoDaCena } from "../src/quem-esta-aqui.js";
 import { oRumoDaBusca } from "../src/propostas-da-abertura.js";
 import { osPassosDasQuests } from "../src/a-quest-manda.js";
 import { osQuadrosDoEstado } from "../src/quadro-da-quest.js";
@@ -391,36 +392,38 @@ sec("5. O FIGURANTE DO LUGAR");
 
 sec("6. O ELENCO FECHADO");
 {
-  const l = oElencoFechado({ nomes: ["Lavinia Sallow", "Mercy Quintus", "Caleb"], lugar: BECO.nome });
+  /* MOVIDA em 04/12 (Pacote R, a 24.ª sessão): a linha do elenco fechado saiu de o-figurante.js — era um de três
+     vetos que diziam «quem está aqui», cada um à sua maneira, e na pauta cheia da T4 tiravam o passo aberto. O
+     elenco dá os nomes ao canal de um turno (`cena.nomes`), e a linha é uma só (quem-esta-aqui.js#O_VETO_DA_CENA),
+     que diz o que esta dizia: nome só para quem o sistema pôs em cena, quem mais aparecer fica sem nome, e a cena
+     não muda de sítio sozinha. As intenções de antes continuam provadas aqui, sobre a linha nova. */
+  const ef = oElencoFechado({ nomes: ["Lavinia Sallow", "Mercy Quintus", "Caleb"], lugar: BECO.nome });
+  const l = oVetoDaCena({ aqui: ef.cena.nomes });
   console.log("      " + l + " (" + l.length + ")");
-  t("nome só para quem o sistema pôs em cena, e a cena não muda de sítio sozinha", l === "dar nome a quem não é Lavinia Sallow, Mercy Quintus ou Caleb (quem mais aparecer fica sem nome), ou mudar a cena de lugar sem o sistema", l);
-  t("sem ninguém com nome, a forma vazia", oElencoFechado({ nomes: [], lugar: BECO.nome }) === O_ELENCO_FECHADO.vazio);
-  t("no máximo a tabela de nomes, sem repetir", oElencoFechado({ nomes: ["A", "B", "C", "D", "E", "F", "G", "a"], lugar: "x" }) === O_ELENCO_FECHADO.linha.replace("{nomes}", "A, B, C, D, E ou F"));
-  t("sem lugar, nada (lixo não estoura)", oElencoFechado({ nomes: ["x"] }) === "" && oElencoFechado(null) === "");
+  t("nome só para quem o sistema pôs em cena, e a cena não muda de sítio sozinha", l.includes("dar nome a quem o sistema não pôs aqui (quem mais aparecer fica sem nome)") && l.includes("mudar a cena de lugar sem o sistema") && l.includes("aqui estão só: Lavinia Sallow, Mercy Quintus, Caleb"), l);
+  t("sem ninguém com nome, a forma vazia", oVetoDaCena({ aqui: oElencoFechado({ nomes: [], lugar: BECO.nome }).cena.nomes }).includes(O_VETO_DA_CENA.ninguem));
+  t("no máximo a tabela de nomes, sem repetir", JSON.stringify(oElencoFechado({ nomes: ["A", "B", "C", "D", "E", "F", "G", "a"], lugar: "x" }).cena.nomes) === JSON.stringify(["A", "B", "C", "D", "E", "F"]));
+  t("sem lugar, nada (lixo não estoura)", oElencoFechado({ nomes: ["x"] }) === null && oElencoFechado(null) === null);
 }
 
 sec("7. O PIOR CASO CABE NO TETO, E A PONTE E O VETO ENTRAM");
 {
   /* o pior caso: a pauta do turno com a ponte mais comprida que a tabela deixa
-     (o teto dela, 200) e o veto do elenco com os seis nomes mais compridos,
-     pelo canal de um turno (o NÃO PODE do App) */
+     (o teto dela, 200) e o veto da cena com os seis nomes mais compridos, pelo
+     canal de um turno (`cena`), com o Mestre vivo (porId) — MOVIDA em 04/12 (Pacote R): era o veto do elenco no
+     NÃO PODE do App; agora o elenco dá os nomes e a pauta monta o veto da cena, uma linha só. A régua do beco
+     (somar a linha do elenco à pauta da secção 4) saiu: não há linha do elenco à parte para somar — é a mesma
+     linha do veto da cena, e a medida dela é esta, com o pior caso de nomes */
   const longos = ["Mordecai Nightingale", "Temperance Blackwood", "Constance Mordaunt", "Thomasine Fenwick", "Lavinia Sallow", "Mercy Quintus"];
   const ef = oElencoFechado({ nomes: longos, lugar: BECO.nome });
-  const r = aPautaDoTurno(estado(LAMPADA, { pautaDeUmTurno: { naoPode: [ef] } }), { frase: "pergunto a Mercy Quintus quem levou o livro" }, {});
+  const r = aPautaDoTurno(estado(LAMPADA, { pautaDeUmTurno: { cena: ef.cena }, porId: true }), { frase: "pergunto a Mercy Quintus quem levou o livro" }, {});
   const tx = textoDaPauta(r.pauta, { turno: 99999 });
-  console.log(`      pauta: ${tx.length} de ${TETO_DA_PAUTA}; veto do elenco: ${ef.length}; RUMO: ${(r.pauta.rumo || [""])[0].length}`);
-  /* o que o veto do elenco tira (a medida, para quem decidir a prio): as linhas
-     que chegavam sem ele e deixam de chegar com ele */
-  const sem = textoDaPauta(aPautaDoTurno(estado(LAMPADA), { frase: "pergunto a Mercy Quintus quem levou o livro" }, {}).pauta, { turno: 99999 });
-  const tirou = sem.split("\n").map((l) => l.replace(/^.{10}/, "").trim()).filter((l) => l && !tx.includes(l));
-  console.log("      o veto do elenco tirou: " + (tirou.length ? tirou.map((l) => l.slice(0, 60) + "… (" + l.length + ")").join(" | ") : "nada"));
+  const veto = (r.pauta.naoPode || []).find((v) => v.startsWith(O_VETO_DA_CENA.abre)) || "";
+  console.log(`      pauta: ${tx.length} de ${TETO_DA_PAUTA}; veto da cena: ${veto.length}; RUMO: ${(r.pauta.rumo || [""])[0].length}`);
   t("cabe no teto", tx.length <= TETO_DA_PAUTA);
-  t("o veto do elenco chega ao texto", tx.includes(ef));
+  t("o veto da cena chega ao texto, com os nomes do elenco", !!veto && tx.includes(veto) && veto.includes("Mordecai Nightingale"), veto);
   t("o RUMO com a ponte chega ao texto", tx.includes("aponta para: A Capela do Afogado"));
-  t("e nenhum veto que já chegava deixou de chegar", (r.pauta.naoPode || []).filter((v) => v !== ef).every((v) => tx.includes(v)), (r.pauta.naoPode || []).filter((v) => !tx.includes(v)).join(" | "));
-  /* a mesma régua no beco do turno da secção 4, com o veto do elenco a mais */
-  const tb = textoDaPauta({ ...pautaDoBeco, naoPode: [...(pautaDoBeco.naoPode || []), ef] }, { turno: 99999 });
-  t("no beco também: cabe, e o veto e a ponte entram", tb.length <= TETO_DA_PAUTA && tb.includes(ef) && tb.includes("aponta para: A Capela do Afogado"));
+  t("e nenhum veto que já chegava deixou de chegar", (r.pauta.naoPode || []).filter((v) => v !== veto).every((v) => tx.includes(v)), (r.pauta.naoPode || []).filter((v) => !tx.includes(v)).join(" | "));
 }
 
 console.log(`\n${ok} ok, ${mal} falha(s)`);

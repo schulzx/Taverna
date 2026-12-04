@@ -859,3 +859,31 @@ export function julgarEtapa(etapa, contexto) {
     return { feita: false, falta: [{ predicado: null, invalida: true, texto: "" }] };
   }
 }
+
+/* ---------------- O QUE FALTA, SEM DIZER DUAS VEZES (04/12, Pacote R, a 24.ª sessão, U5) ----------------
+   «falta dar de cara com Varek; encontrar Varek frente a frente; ir a Rio escura; estar em Rio escura»: o
+   clímax e a etapa pediam condições que se contêm (estar lá já é ter ido; dar de cara já é ter conhecido), e o
+   «Falta:» da tela e a linha do passo na pauta diziam as duas, até o teto as cortar no meio. A régua é a do
+   predicado, não a da palavra: quem cumpre `de` cumpre cada um de `implica` (com o mesmo alvo — a mesma
+   pessoa, o mesmo lugar). Uma entrada sai quando outra que fica a cumpre; um «algum» cujas opções TODAS a
+   cumprem também a cobre. Textos iguais vão uma vez. → a lista nova (a de entrada não muda) */
+export const IMPLICA_NA_FALTA = Object.freeze({
+  esta_em: Object.freeze(["esteve"]),
+  encontrou: Object.freeze(["conheceu"]),
+  conversou: Object.freeze(["conheceu"]),
+  derrotou: Object.freeze(["conheceu"]),
+  poupou: Object.freeze(["derrotou", "conheceu"]),
+});
+export function semFaltaRepetida(falta) {
+  const l = Array.isArray(falta) ? falta.filter(obj) : [];
+  try {
+    const alvo = (x) => { const a = obj(Array.isArray(x.args) ? x.args[0] : null); return a ? String(a.id || a.papel || a.nome || "") : ""; };
+    const cumpre = (y, x) => !!y && !!x && y !== x && !!y.predicado && !!x.predicado && !y.nega && !x.nega && !!alvo(x) && alvo(y) === alvo(x)
+      && arr(IMPLICA_NA_FALTA[y.predicado]).includes(x.predicado);
+    /* um «algum» cumpre x quando cada opção dele (uma entrada só) cumpre x */
+    const cumprePorAlgum = (y, x) => y.predicado === "algum" && Array.isArray(y.opcoes) && y.opcoes.length > 0
+      && y.opcoes.every((o) => Array.isArray(o) && o.length === 1 && (cumpre(o[0], x) || (o[0].predicado === x.predicado && alvo(o[0]) && alvo(o[0]) === alvo(x))));
+    const fica = l.filter((x) => !l.some((y) => cumpre(y, x) || (y !== x && cumprePorAlgum(y, x))));
+    return fica.filter((x, i) => !x.texto || fica.findIndex((y) => y.texto === x.texto) === i);
+  } catch { return l; }
+}

@@ -251,6 +251,52 @@ const comeco = (t, n) => {
 const minuscula = (t) => { const s = str(t).trim(); return s ? s[0].toLowerCase() + s.slice(1) : ""; };
 
 /* ============================================================
+   O PASSO UMA VEZ SÓ (04/12, Pacote R, a 24.ª sessão, U5)
+   Na pauta da T1 o passo ia duas vezes: «MOMENTO  O PASSO: Ouvir Varek — falta falar com Varek» e «A HISTÓRIA
+   o passo de agora: ouvir Varek». Quando os dois dizem a mesma etapa, fica o do MOMENTO (que leva o que falta),
+   e a figura que a linha da premissa trazia colada ao nome («Varek (homem, elfo)») passa para ele.
+   momento: [linha]; premissa: [linha]; cabeca: o começo da linha do passo no MOMENTO (pauta.js#FICA_NA_PERGUNTA).
+   → { momento, premissa } (listas novas; as de entrada não mudam) */
+export const O_PASSO_UMA_VEZ = Object.freeze({ mesmaEtapa: 18 });
+/* E A FIGURA DE QUEM O PASSO PEDE vai na linha do passo: a linha à parte («sexo e raça: Varek (homem, elfo)»,
+   ~50 caracteres, prio da premissa) era a primeira a ceder na pauta cheia (FG01 da bancada frases-da-figura);
+   colada ao nome na linha do passo, que chega sempre (pauta.js#O_PASSO_ADIANTA), custa os parênteses. Quem a
+   linha do passo não nomeia continua na linha à parte. */
+export function oPassoUmaVez(momento, premissa, cabeca) {
+  const M = arr(momento).map(str), P = arr(premissa).map(str);
+  try {
+    const cab = str(cabeca);
+    const pre = B.premissa.soPasso.split("{T}")[0];
+    const preF = B.premissa.figuras.split("{Lista}")[0];
+    const iM = cab ? M.findIndex((l) => l.startsWith(cab)) : -1;
+    if (iM < 0) return { momento: M, premissa: P };
+    let linha = M[iM];
+    const cola = (nome, figura) => { const l = [linha]; if (colarAFigura(l, { nome, figura })) { linha = l[0]; return true; } return false; };
+    const rxFig = /([\p{Lu}][\p{L}'-]*(?: [\p{Lu}][\p{L}'-]*)*) \(([^)]+)\)/gu;
+    let fora = new Set();
+    const iP = P.findIndex((l) => l.startsWith(pre));
+    const etapa = (l) => sem(l.split(" — ")[0].replace(/\s*\([^)]*\)/g, "")).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim().slice(0, O_PASSO_UMA_VEZ.mesmaEtapa);
+    if (iP >= 0 && etapa(linha.slice(cab.length)) && etapa(linha.slice(cab.length)) === etapa(P[iP].slice(pre.length))) {
+      /* a figura colada na premissa vai para a linha do MOMENTO */
+      for (const m of P[iP].matchAll(rxFig)) cola(m[1], m[2]);
+      fora.add(iP);
+    }
+    /* a linha «sexo e raça»: quem a linha do passo nomeia sai dela, colado ao nome */
+    const Pn = P.map((l, i) => {
+      if (fora.has(i) || !l.startsWith(preF)) return l;
+      const itens = l.slice(preF.length).split(B.premissa.juntar).filter((it) => {
+        const m = it.match(/^(.+?) \(([^)]+)\)$/);
+        return !(m && cola(m[1], m[2]));
+      });
+      if (!itens.length) { fora.add(i); return l; }
+      return preF + itens.join(B.premissa.juntar);
+    });
+    const novoM = [...M]; novoM[iM] = linha;
+    return { momento: novoM, premissa: Pn.filter((_, i) => !fora.has(i)) };
+  } catch { return { momento: M, premissa: P }; }
+}
+
+/* ============================================================
    oRetratoDoMundo(o) → { cidade, sitio, estrada, masmorra, cena, grupo, passos, chave } | null
    o: { cidade (cidadeAtual), lugar ({ nome } ou nome), jornada (viagem.js:
         de, para, totalMin, andadoMin), masmorra ({ nome, encerrada }),
@@ -274,7 +320,11 @@ export function oRetratoDoMundo(o) {
     const masmorra = mm && !mm.encerrada ? str(mm.nome).trim() : "";
     const lugar = obj(x.lugar) ? str(x.lugar.nome).trim() : str(x.lugar).trim();
     const nomes = (l) => arr(l).map((p) => (obj(p) ? str(p.nome) : str(p)).trim()).filter(Boolean);
-    const passos = arr(x.passos).filter(obj).map((p) => Object.freeze({ chave: `${str(p.quest)}:${str(p.etapa)}`, texto: str(p.texto).trim() })).filter((p) => p.texto);
+    /* 04/12 (Pacote R, U6): o passo de escuta leva, no retrato, o que a pessoa tem a dizer (quem, o gancho se é o
+       primeiro passo, o passo de depois) — o fecho por qualquer caminho lê-o do retrato de ANTES */
+    const passos = arr(x.passos).filter(obj).map((p) => Object.freeze({ chave: `${str(p.quest)}:${str(p.etapa)}`, texto: str(p.texto).trim(),
+      ...(p.escuta === true ? { escuta: true, quest: str(p.quest), primeira: !!p.primeira, gancho: str(p.gancho), depois: str(p.depois),
+        quem: Object.freeze(arr(p.quem).filter(obj).map((q) => Object.freeze({ nome: str(q.nome), predicado: str(q.predicado) })).filter((q) => q.nome)) } : {}) })).filter((p) => p.texto);
     /* na estrada a cidade de partida não é onde estou */
     const cidade = estrada ? "" : str(x.cidade).trim();
     const chave = [cidade, estrada ? "" : lugar, estrada ? `${estrada.de}>${estrada.para}:${estrada.andado}` : "", masmorra].map(sem).join("|");
@@ -800,6 +850,24 @@ export function oBalancoDoTurno(ctx) {
         conta = corta(tpl(B.conta.linha, { N: curto(alvo.nome), G: [G, D].filter(Boolean).join(" ") }), B.conta.chars);
         contou = p.quest;
       }
+      /* 6b. O PASSO DE ESCUTA QUE FECHOU POR OUTRO CAMINHO (04/12, Pacote R, a 24.ª sessão, U6) — T20: «Procuro
+         Gwynn… e peço que me conte…» fechou «✓ Ouvir Gwynn» pela procura que encontra, sem a conversa que a régua da
+         ficha lê, e a prosa não contou o caso. O passo de escuta que estava aberto ANTES do turno e não está DEPOIS
+         fechou neste turno — pela fala, pela procura, pelo cartão de ir —, e o que a pessoa tinha a dizer vai como
+         fato, o mesmo `conta` da secção 6. */
+      if (!conta && obj(antes) && !negada) {
+        const abertosDepois = new Set(arr(depois && depois.passos).map((x) => obj(x) && x.chave).filter(Boolean));
+        for (const p of arr(antes.passos).filter(obj)) {
+          if (conta || !p.escuta || abertosDepois.has(p.chave)) continue;
+          const q = arr(p.quem).find((x) => obj(x) && x.predicado === "conversou") || arr(p.quem).find(obj);
+          if (!q || !str(q.nome).trim()) continue;
+          const G = p.primeira ? comeco(p.gancho, B.premissa.gancho) : "";
+          const D = str(p.depois).trim() ? tpl(B.conta.depois, { T: minuscula(p.depois) }) : "";
+          if (!G && !D) continue;
+          conta = corta(tpl(B.conta.linha, { N: curto(q.nome), G: [G, D].filter(Boolean).join(" ") }), B.conta.chars);
+          contou = p.quest;
+        }
+      }
 
       /* 7. A PREMISSA (03/12, Pacote H, R2) — a pergunta ao Mestre que não nomeia coisa, gente nem lugar
          («o que eu devo fazer agora?»), ou a frase que fala com a gente da quest ou a nomeia: o começo do
@@ -836,6 +904,10 @@ export function oBalancoDoTurno(ctx) {
              a figura no DE FATO; a que outros leitores citam palavra a palavra («Perrine não está aqui») não. */
           const figuras = daQuest.filter(comFigura).slice(0, PR.max);
           const naoConhece = (e) => !quem.includes(e);
+          /* 04/12 (Pacote R): quem o herói já conhece NÃO leva a figura no paradeiro do DE FATO — essa linha é
+             citada palavra a palavra («Mercy Quintus: pelo que sei», bancada do balanço BL02/03/12) por outros
+             leitores. A figura dele vai, quando o passo o nomeia, para a linha do passo que adianta ao cortador
+             (oPassoUmaVez); senão, fica na linha à parte. */
           const soltas = figuras.filter((e) => !(naoConhece(e) && (colarAFigura(premissa, e) || colarAFigura(linhas, e, true))));
           if (quem.length) premissa.push(corta(tpl(PR.elenco, { Lista: quem.map((e) => tpl(PR.um, { Nome: curto(e.nome), R: str(e.rotulo).trim() })).join(PR.juntar) }), PR.chars));
           if (soltas.length) premissa.push(corta(tpl(PR.figuras, { Lista: soltas.map((e) => tpl(PR.nome, { Nome: curto(e.nome), F: str(e.figura).trim() })).join(PR.juntar) }), PR.chars));

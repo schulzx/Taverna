@@ -15483,7 +15483,8 @@ export default function Taverna() {
             setNpcs(npcsRef.current);
           }
           const ef = oElencoFechado({ nomes: [...grupoE, ...aquiE, ...(figE ? [figE.nome] : [])], lugar: (lugarRef.current && lugarRef.current.nome) || cidadeAtualRef.current || "" });
-          if (ef) porNaPautaDoTurno({ naoPode: [ef] });
+          /* 04/12 (Pacote R): o elenco dá os nomes ao veto da cena (uma linha só, quem-esta-aqui.js#O_VETO_DA_CENA) */
+          if (ef) porNaPautaDoTurno(ef);
         }
       } catch (e) { calou("Mestre vivo · o elenco fechado (QC1)", e); }
     }
@@ -26973,7 +26974,8 @@ export default function Taverna() {
   };
   const porNaPautaDoTurno = (pa) => {
     try {
-      if (!pa || !PAUTA_DE_UM_TURNO.secoes.some((sec) => Array.isArray(pa[sec]) && pa[sec].length)) return;
+      /* 04/12 (Pacote R): `cena` (os rótulos de quem está, para o veto da cena) também entra sozinha */
+      if (!pa || !(PAUTA_DE_UM_TURNO.secoes.some((sec) => Array.isArray(pa[sec]) && pa[sec].length) || (pa[PAUTA_DE_UM_TURNO.cena] && typeof pa[PAUTA_DE_UM_TURNO.cena] === "object"))) return;
       pautaDeUmTurnoRef.current = juntarNaPautaDeUmTurno(pautaDeUmTurnoRef.current, pa);
     } catch (e) { calou("a pauta do encontro", e); }
   };

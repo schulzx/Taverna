@@ -42,6 +42,7 @@ import { dificuldadeDaMasmorra, envelopeDaDificuldade, avaliar, estadoNaPorta } 
 import { bichosDaFicha, FICHA_NA_PLANTA } from "./masmorras.js";
 import { criaturasDoGenero } from "./bestiario.js";
 import { definirLugar, comDe, mesmoSitioPeloNome } from "./lugar.js";
+import { osDias } from "./plural.js";
 
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
 const semArtigo = (s) => norm(s).replace(/^(o|a|os|as)\s+/, "").trim();
@@ -218,7 +219,7 @@ export function rotaAteAMasmorra(masmorra, origem, opcoes) {
 export function linhaDaIda(rota) {
   if (!rota || rota.modo !== "estrada") return "";
   const t = TERRENO_VIAGEM[rota.terreno];
-  return `🧭 ${rota.para} fica ${rota.rumo ? `${rota.rumo.rotulo}, ` : ""}a ${formatarDistancia(rota.km)} — ${decimal(rota.dias)} ${rota.dias === 1 ? "dia" : "dias"} de marcha${t ? ` por ${t.rotulo}` : ""}.`;
+  return `🧭 ${rota.para} fica ${rota.rumo ? `${rota.rumo.rotulo}, ` : ""}a ${formatarDistancia(rota.km)} — ${osDias(rota.dias) || `${decimal(rota.dias)} dias`} de marcha${t ? ` por ${t.rotulo}` : ""}.`;
 }
 
 /* ---------------- À PORTA E NO FUNDO (S7b, 17/11/2026) ----------------
@@ -397,7 +398,7 @@ export function chegadaABoca(alvo, opcoes) {
   let chegou;
   if (p) {
     const dias = Math.max(0.5, Math.round((p.horasTotais / HORAS_MARCHA_POR_DIA) * 10) / 10);
-    chegou = `🧭 Fim da estrada: depois de ${decimal(dias)} ${dias === 1 ? "dia" : "dias"} de marcha${p.kmTotais ? ` e ${p.kmTotais} km` : ""}, você está diante ${comDe(nome)}.`;
+    chegou = `🧭 Fim da estrada: depois de ${osDias(dias) || `${decimal(dias)} dias`} de marcha${p.kmTotais ? ` e ${p.kmTotais} km` : ""}, você está diante ${comDe(nome)}.`;
   } else {
     const min = Number(minutos) || 0;
     chegou = `📍 Você está diante ${comDe(nome)}${min ? ` — ${aPeEmTexto(min)}${cidade ? ` desde ${cidade}` : ""}` : ""}.`;

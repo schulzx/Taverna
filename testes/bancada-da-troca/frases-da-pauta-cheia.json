@@ -1,0 +1,24 @@
+{
+  "nota": "04/12 (Pacote R — a pauta cabe o que importa; classes U5 a U8 da 24.ª): frases NOVAS, escritas para estes estados e não copiadas da sessão. PC01–PC03 (U5): a pergunta pelo que falta leva a linha do passo, uma vez só, e um veto só de quem está (os três de antes e o do mural não voltam). PC04 (U6): a procura que acha a pessoa do passo de escuta leva o que ela tinha para contar. PC05–PC06 (U7): na estrada a pauta leva o veto da cena (ninguém inventado pede ajuda nem ganha nome). PC07 (U8): a frase que diz «levo você até…» não move o herói sem o cartão. PC08 é o par: a frase que não toca a quest não leva o passo à frente de nada que já cabia. Ajustado na primeira corrida (04/12): PC04 «Procuro a Hilda pela praça» abriu, com razão, o cartão para ir até a banca dela (U8, uma porta para andar: andar é pelo cartão) — o caso passa a provar isso, e o fato «me conta» do U6 fica provado na suíte (teste-a-pauta-cabe-o-que-importa, secção 7), não aqui; PC05 «Sigo a estrada…» abriu, com razão, o cartão de seguir viagem — a frase passou a ser uma que fica na estrada sem andar.",
+  "frases": [
+    { "id": "PC01", "estado": "pao", "frase": "Mestre, o que me falta para resolver essa história do pão?", "tipo": ["nada", "nega", "pergunta"], "ficha": {},
+      "pauta": ["O PASSO: Ouvir Varek", "quem não está nesta cena; dar nome a quem o sistema não pôs aqui"],
+      "semPauta": ["o passo de agora:", "ninguém oferece trabalho avulso ao herói nesta cena", "dar nome a quem não é", "pôr para falar, vender ou entregar quem não está aqui"] },
+    { "id": "PC02", "estado": "pao", "frase": "E agora, para onde eu vou?", "tipo": ["nada", "nega", "pergunta"], "ficha": {},
+      "pauta": ["O PASSO: Ouvir Varek"],
+      "semPauta": ["dar nome a quem não é"] },
+    { "id": "PC03", "estado": "quest", "frase": "Mestre, qual é o próximo passo?", "tipo": ["nada", "nega", "pergunta"], "ficha": {},
+      "pauta": ["O PASSO:"],
+      "semPauta": ["o passo de agora:", "ninguém oferece trabalho avulso ao herói nesta cena"] },
+    { "id": "PC04", "estado": "monte", "frase": "Procuro a Hilda pela praça e peço que me conte o que sabe", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Ir até a Balança da Ponte Torta"], "naoDiz": ["📍 Você está"],
+      "semPauta": ["dar nome a quem não é", "pôr para falar, vender ou entregar quem não está aqui"] },
+    { "id": "PC05", "estado": "estrada", "frase": "Fico de olho no mato dos lados enquanto a Lavinia aperta a sela", "tipo": ["nada", "nega", "pergunta", "dado", "cartao"], "ficha": null,
+      "pauta": ["pedir ajuda", "quem mais aparecer fica sem nome"] },
+    { "id": "PC06", "estado": "estrada", "frase": "Aceno para quem vier pela curva e pergunto se precisa de alguma coisa", "tipo": ["nada", "nega", "pergunta", "dado", "cartao"], "ficha": null,
+      "pauta": ["oferecer trabalho avulso, pedir ajuda"] },
+    { "id": "PC07", "estado": "pao", "frase": "Digo à Greta que a levo até O Cálice Torto quando o dia acabar", "tipo": ["nada", "nega", "pergunta"], "ficha": {},
+      "naoDiz": ["📍 Você está"] },
+    { "id": "PC08", "estado": "pao", "frase": "Olho o céu e calculo quanto falta para escurecer", "tipo": ["nada", "nega", "pergunta", "dado"], "ficha": {},
+      "semPauta": ["o passo de agora:", "dar nome a quem não é"] }
+  ]
+}

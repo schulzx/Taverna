@@ -1,5 +1,5 @@
 {
-  "sobre": "03/12/2026, Pacote H do lote da 21.ª («o balanço conhece a quest»). O estado «quest» é uma campanha nova no primeiro turno (fazer-estado-quest.mjs), com a quest da biblioteca no primeiro passo («Ouvir Isen Filho da Névoa»; Perrine é de um passo adiante; o servo do vilão, escondido). As frases S são as classes da 22.ª sessão, escritas neste mundo; as N são irmãs novas, cada uma com o par do outro lado da regra. `confirmar`: a frase confirma o cartão da proposta; `depoisDaFala`/`umaVez`: a ordem e a repetição das linhas da mesa (julgar.mjs). A seção A HISTÓRIA se procura pela linha «quem é quem: …» (o rótulo, sem acento e em minúsculas, bate em «da história» de outras linhas). N12 é o cartão «Falar com Isen» (vai pelo mapa, outro turno): o que se prova é que o retrato da proposta não volta como «continuo» nem «não está aqui». Na pauta cheia (vetos a ~1400 de 1400), o DE FATO de ferro já leva o paradeiro e o passo da gente da quest; a linha «quem é quem» só entra com lugar — S2, N1, N10 e N14 provam que o passo chega.",
+  "sobre": "03/12/2026, Pacote H do lote da 21.ª («o balanço conhece a quest»). O estado «quest» é uma campanha nova no primeiro turno (fazer-estado-quest.mjs), com a quest da biblioteca no primeiro passo («Ouvir Isen Filho da Névoa»; Perrine é de um passo adiante; o servo do vilão, escondido). As frases S são as classes da 22.ª sessão, escritas neste mundo; as N são irmãs novas, cada uma com o par do outro lado da regra. `confirmar`: a frase confirma o cartão da proposta; `depoisDaFala`/`umaVez`: a ordem e a repetição das linhas da mesa (julgar.mjs). A seção A HISTÓRIA se procura pela linha «quem é quem: …» (o rótulo, sem acento e em minúsculas, bate em «da história» de outras linhas). N12 é o cartão «Falar com Isen» (vai pelo mapa, outro turno): o que se prova é que o retrato da proposta não volta como «continuo» nem «não está aqui». Na pauta cheia (vetos a ~1400 de 1400), o DE FATO de ferro já leva o paradeiro e o passo da gente da quest; a linha «quem é quem» só entra com lugar — S2, N1, N10 e N14 provam que o passo chega. MOVIDA (04/12, Pacote R, item 3 — o passo uma vez só): S1, S2 e N3 esperavam o passo pela linha da A HISTÓRIA («o passo de agora: ouvir Isen…»); com o passo aberto no MOMENTO, essa linha repetia a mesma etapa e saía primeiro quando a pauta enchia, levando o passo junto (U5 da 24.ª). Agora a etapa chega uma vez, pela linha do MOMENTO que adianta ao cortador («O PASSO: Ouvir Isen…», pauta.js#O_PASSO_ADIANTA), e o semPauta «o passo de agora: ouvir Isen» prova que não chega duas.",
   "frases": [
     {
       "id": "S1",
@@ -13,13 +13,14 @@
       "ficha": null,
       "pauta": [
         "quem é quem: Isen Filho da Névoa",
-        "o passo de agora: ouvir Isen Filho da Névoa",
+        "O PASSO: Ouvir Isen Filho da Névoa",
         "quem é quem: Isen Filho da Névoa, quem guardava o livro"
       ],
       "semPauta": [
         "ninguém aqui se chama",
         "Perrine",
-        "Doran"
+        "Doran",
+        "o passo de agora: ouvir Isen"
       ]
     },
     {
@@ -34,13 +35,14 @@
       "ficha": null,
       "pauta": [
         "Isen Filho da Névoa não está aqui",
-        "o passo de agora: ouvir Isen Filho da Névoa"
+        "O PASSO: Ouvir Isen Filho da Névoa"
       ],
       "semPauta": [
         "ninguém aqui se chama Perrine",
         "Perrine não está aqui",
         "Sable:",
-        "inventar onde Sable"
+        "inventar onde Sable",
+        "o passo de agora: ouvir Isen"
       ]
     },
     {
@@ -133,7 +135,10 @@
       "ficha": null,
       "pauta": [
         "quem é quem: Isen Filho da Névoa",
-        "o passo de agora: ouvir Isen Filho da Névoa"
+        "O PASSO: Ouvir Isen Filho da Névoa"
+      ],
+      "semPauta": [
+        "o passo de agora: ouvir Isen"
       ]
     },
     {

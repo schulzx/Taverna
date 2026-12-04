@@ -146,7 +146,7 @@ const ESC_LENDA = escolhasDoEncontro(LENDA, { bonus: { furtividade: 3, sobrevive
   const linhas = ESC_LENDA.map((v) => linhaDaEscolha(v, LENDA, {}));
   t("as seis escolhas, pela ordem do motor", linhas.length === 6 && J(linhas.map((l) => l.id)) === J(ESCOLHAS_DO_ENCONTRO.ordem));
   const fuga = linhas.find((l) => l.id === "fugir");
-  t("PERANTE A LENDA A FUGA VÊ-SE: fuga-segura, «CERTO», tocável, «ainda não te viu: recuar é seguro»", fuga.estado === "fuga-segura" && fuga.chance === "CERTO" && fuga.tocavel && fuga.falha === "ainda não te viu: recuar é seguro", J(fuga));
+  t("PERANTE A LENDA A FUGA VÊ-SE: fuga-segura, «CERTO», tocável, «ainda não te viu: recuar é seguro»", fuga.estado === "fuga-segura" && fuga.chance === "CERTO" && fuga.tocavel && fuga.falha === "ainda não viu você: recuar é seguro" /* 04/12 (Pacote R): o texto passou a PT-BR («te viu» → «viu você»); a régua é a mesma */, J(fuga));
   const lutar = linhas.find((l) => l.id === "lutar");
   t("lutar perante a lenda: lutar-lenda, «Isto não é um encontro. É uma lenda.»", lutar.estado === "lutar-lenda" && lutar.falha === "Isto não é um encontro. É uma lenda.");
   const neg = linhas.find((l) => l.id === "negociar");
@@ -154,7 +154,7 @@ const ESC_LENDA = escolhasDoEncontro(LENDA, { bonus: { furtividade: 3, sobrevive
   t("o custo: as horas, e o tributo em moedas", linhas.find((l) => l.id === "evitar").horas === 2 && neg.moedas === 70);
   t("o botão diz a escolha e o preço («Esconder-se · N% · 1 h»)", /^Esconder-se · \d+% · 1 h$/.test(botaoDoEncontro(linhas.find((l) => l.id === "esconder"))), botaoDoEncontro(linhas.find((l) => l.id === "esconder")));
   t("a faixa da lenda: «Uma lenda · foge disto»; sem número de capacidade", faixaDaAmeaca(LENDA).tipo === "lenda" && !/\d/.test(faixaDaAmeaca(LENDA).texto));
-  t("o chip: «ainda não te viu»", chipDoAvistamento(LENDA).texto === "ainda não te viu" && !chipDoAvistamento(LENDA).visto);
+  t("o chip: «ainda não te viu»", chipDoAvistamento(LENDA).texto === "ainda não viu você" /* 04/12 (Pacote R): PT-BR */ && !chipDoAvistamento(LENDA).visto);
   const VIU = naEscolha(BANDIDO, "eles");
   const lv = escolhasDoEncontro(VIU, { bonus: {}, moedas: 0 }).map((v) => linhaDaEscolha(v, VIU, {}));
   const escondeVisto = lv.find((l) => l.id === "esconder");
@@ -356,7 +356,7 @@ sec("6 · 8. o encontro, renderizado");
   t("a fuga à vista perante a lenda: «CERTO», em musgo, tocável", texto(c).includes("CERTO") && c.includes(`color:${T.musgoNoPergaminho}`) && /role="radio" aria-checked="false" tabindex="0" aria-label="Voltar atrás/.test(c));
   t("e lutar com a faixa «Isto não é um encontro. É uma lenda.»", texto(c).includes("Isto não é um encontro. É uma lenda."));
   t("o botão diz a escolha e o preço («Esconder-se · N% · 1 h»)", /Esconder-se · \d+% · 1 h/.test(texto(c)));
-  t("a faixa da lenda e o chip «ainda não te viu»", texto(c).includes("Uma lenda · foge disto") && texto(c).includes("ainda não te viu"));
+  t("a faixa da lenda e o chip «ainda não te viu»", texto(c).includes("Uma lenda · foge disto") && texto(c).includes("ainda não viu você") /* 04/12 (Pacote R): PT-BR */);
   t("a carta do retrato a 300 × 380 (o retrato que a pessoa elogiou)", c.includes(`width="${CARTAO_DO_ENCONTRO.cartao.carta[0]}" height="${CARTAO_DO_ENCONTRO.cartao.carta[1]}"`));
   /* PT-BR, ordem de 15/11 */
   t("o campo continua aberto («ou escreva o que você faz»)", texto(c).includes("o que você faz"));

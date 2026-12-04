@@ -184,7 +184,10 @@ sec("6. o continente, byte a byte (hashes de HEAD v9.356, 200 sementes × 2 mold
 {
   /* Gravados ANTES de qualquer linha desta etapa (06/10), com este laço,
      sobre a árvore de HEAD v9.356 (git archive). */
-  const HEAD = { espinha: "b90ee9113d4f68da", daqui: "3afa3ec98b995b21", existe: "3c382cb16bc77d3c", ofertas: "b73629381ed9e267", abertura: "8e820e8b7a2e7ca4", boca: "f9cd01020edb19ad", conhecidas: "5278cf26ad84c12a", rastro: "95ddfc5dc021f856", base: "d26a01a13464393a", missoes: "c77d99845557f879" };
+  /* MOVIDO (04/12, Pacote R, os miúdos): a linha da ida (boca.js#linhaDaIda) diz os dias pela régua da tela
+     (plural.js#osDias: «meio dia», «1,5 dia», «1 dia») em vez de «0,5 dias». Só o texto muda: com o src de agora e só
+     o boca.js da HEAD, o hash volta ao de antes (rastro 95ddfc5dc021f856) — provado na mão antes de mover. */
+  const HEAD = { espinha: "b90ee9113d4f68da", daqui: "3afa3ec98b995b21", existe: "3c382cb16bc77d3c", ofertas: "b73629381ed9e267", abertura: "8e820e8b7a2e7ca4", boca: "f9cd01020edb19ad", conhecidas: "5278cf26ad84c12a", rastro: "a55e3adedae427ba", base: "d26a01a13464393a", missoes: "c77d99845557f879" };
   /* 12/10 (9.ª sessão de prova · a taverneira que o Mestre fez homem):
      `daqui` mudou de 95cd7e6d96a3b3c4 para 3afa3ec98b995b21 por uma razão
      só: a lista da gente (`resumoDaqui`) diz o ofício no género de quem o

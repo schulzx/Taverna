@@ -127,3 +127,20 @@ export function falta(n, coisa) {
     ? P.falta.um.replace("{n}", "1").replace("{coisa}", coisa.trim())
     : P.falta.varios.replace("{n}", String(k)).replace("{coisas}", pluralDoNome(coisa.trim()));
 }
+
+/* ---------------- OS DIAS (04/12, Pacote R, a 24.ª sessão) ----------------
+   «0.5 dias de estrada», «depois de 0.5 dias de marcha»: o número cru da conta
+   ia à tela com ponto e no plural. A régua do português: o meio dia tem nome,
+   a fração leva vírgula, e o plural só começa no dois («1,5 dia», «2 dias»).
+   osDias(0.5) → "meio dia"; osDias(1) → "1 dia"; osDias(1.5) → "1,5 dia";
+   osDias(2) → "2 dias". Lixo, zero e negativo → "". */
+export const OS_DIAS_DA_TELA = Object.freeze({ meio: "meio dia", um: "dia", varios: "dias", pluralDesde: 2, casas: 1, virgula: "," });
+export function osDias(n) {
+  const q = Number(n);
+  if (!Number.isFinite(q) || q <= 0) return "";
+  const D = OS_DIAS_DA_TELA;
+  const r = Math.round(q * 10 ** D.casas) / 10 ** D.casas;
+  if (r === 0.5) return D.meio;
+  if (r <= 0) return "";
+  return `${String(r).replace(".", D.virgula)} ${r >= D.pluralDesde ? D.varios : D.um}`;
+}

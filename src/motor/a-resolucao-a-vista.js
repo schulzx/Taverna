@@ -232,7 +232,7 @@ function aFrente(estado, contexto) {
     const quem = conhece ? (figura && !titulo ? `${nome} (${figura})` : nome) : figura && rot && (sem(rot) !== sem(nome) || !titulo) ? O.figura.replace("{rotulo}", rot).replace("{figura}", figura) : rot;
     const fora = new Set([sem(nome), sem(rotulo)].filter(Boolean));
     const outros = [...new Set(arr(k.presentes).map((x) => limpo(obj(x) ? x.nome : x)).filter((x) => x && !fora.has(sem(x))))].slice(0, O.outros);
-    return { quem, outros, figura: titulo ? "" : figura, nome };
+    return { quem, outros, figura: titulo ? "" : figura, nome, conhece };
   } catch { return null; }
 }
 export function oFatoDoConfronto(estado, contexto) {
@@ -245,7 +245,11 @@ export function oFatoDoConfronto(estado, contexto) {
        inimigo que é quem está à frente leva a figura junto do nome */
     const comFigura = (x) => {
       const n = limpo(obj(x) ? x.nome : x);
-      if (!p.figura || !n || sem(n) !== sem(p.nome)) return x;
+      if (!n || sem(n) !== sem(p.nome)) return x;
+      /* 04/12 (Pacote R, C3): quem o herói ainda não conhece não ganha o nome pela mesa — vai como quem está à frente
+         («quem lê o livro à noite (…, o Barão Rubro)»), o mesmo do fato antes de a luta abrir */
+      if (!p.conhece) return obj(x) ? { ...x, nome: p.quem } : p.quem;
+      if (!p.figura) return x;
       const nn = n + " (" + p.figura + ")";
       return obj(x) ? { ...x, nome: nn } : nn;
     };

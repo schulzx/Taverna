@@ -393,25 +393,23 @@ export function oFiguranteDaCena(estado, opcoes) {
 /* A LINHA DO ELENCO FECHADO (o NÃO PODE, no infinitivo como as outras):
    os nomes que o sistema pôs em cena (o grupo, quem está aqui, o
    figurante), no máximo «max»; e o sítio de onde a cena não sai sem o
-   sistema. «vazio»: ninguém com nome em cena. */
+   sistema. «vazio»: ninguém com nome em cena.
+   04/12 (Pacote R, a 24.ª sessão): a linha saiu daqui. Era um de três vetos que diziam «quem está aqui», cada um
+   à sua maneira (~500 caracteres na pauta da T4, e o passo aberto ficou de fora). O elenco passa os nomes ao
+   canal de um turno (`cena.nomes`), e a linha é uma só: quem-esta-aqui.js#O_VETO_DA_CENA, que diz o que esta
+   dizia («dar nome a quem o sistema não pôs aqui (quem mais aparecer fica sem nome)», «mudar a cena de lugar
+   sem o sistema»). → { cena: { nomes } } | null */
 export const O_ELENCO_FECHADO = Object.freeze({
   max: 6,
-  linha: "dar nome a quem não é {nomes} (quem mais aparecer fica sem nome), ou mudar a cena de lugar sem o sistema",
-  vazio: "dar nome a quem aparecer (aqui ninguém tem nome, e quem passar fica sem nome), ou mudar a cena de lugar sem o sistema",
-  junta: ", ",
-  ultimo: " ou ",
 });
 export function oElencoFechado(entrada) {
   try {
     const e = ehObj(entrada) ? entrada : {};
     const lugar = limpo(e.lugar);
-    if (!lugar) return "";
+    if (!lugar) return null;
     const E = O_ELENCO_FECHADO;
     const nomes = [];
     for (const n0 of arr(e.nomes)) { const n = limpo(ehObj(n0) ? n0.nome : n0); if (n && !nomes.some((x) => sem(x) === sem(n))) nomes.push(n); }
-    const ns = nomes.slice(0, E.max);
-    if (!ns.length) return E.vazio.replace("{lugar}", lugar);
-    const lista = ns.length === 1 ? ns[0] : ns.slice(0, -1).join(E.junta) + E.ultimo + ns[ns.length - 1];
-    return E.linha.replace("{nomes}", lista).replace("{lugar}", lugar);
-  } catch { return ""; }
+    return Object.freeze({ cena: Object.freeze({ nomes: Object.freeze(nomes.slice(0, E.max)) }) });
+  } catch { return null; }
 }

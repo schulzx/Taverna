@@ -11,6 +11,7 @@
    procurou, a gazua que a ficha nega e a prosa põe na mão.
    ============================================================ */
 import fs from "node:fs";
+import { O_VETO_DA_CENA, oVetoDaCena } from "../src/quem-esta-aqui.js";
 import path from "node:path";
 import {
   A_FICHA_DA_CENA, aCoisaDaFrase, fichaDaCenaNaPauta, QUEM_NAO_ESTA, quemNaoEstaNaCena, pautaDeQuemNaoEsta, falaDeQuemNaoEsta,
@@ -51,10 +52,11 @@ const KIT = BALCAO.find((b) => b.id === "kit");
 sec("1. a tabela e a voz");
 {
   t("as frases da ficha não falam de dado, regra, sistema nem em PT-PT",
-    [A_FICHA_DA_CENA.quem, A_FICHA_DA_CENA.ninguem, A_FICHA_DA_CENA.mao, A_FICHA_DA_CENA.coisa, ...Object.values(QUEM_NAO_ESTA), O_REGATEIO_NA_BANCA.mudou, O_REGATEIO_NA_BANCA.igual, O_REGATEIO_NA_BANCA.naoPode,
+    [/* MOVIDA em 04/12 (Pacote R): «quem» e «ninguem» foram para O_VETO_DA_CENA (lida na suíte dele) */ A_FICHA_DA_CENA.mao, A_FICHA_DA_CENA.coisa, ...Object.values(QUEM_NAO_ESTA), O_REGATEIO_NA_BANCA.mudou, O_REGATEIO_NA_BANCA.igual, O_REGATEIO_NA_BANCA.naoPode,
       FALA_DA_COMPRA_SEM_QUEM_VENDA.tela, FALA_DA_COMPRA_SEM_QUEM_VENDA.veto].every((s) => !PROIBIDAS.test(s)));
   t("as famílias da coisa são as que caem sobre UMA coisa", ["forcar", "travessia", "furtar"].every((f) => A_FICHA_DA_CENA.familiasDaCoisa.includes(f)));
-  t("a lista tem teto", A_FICHA_DA_CENA.naLista >= 3 && A_FICHA_DA_CENA.naLista <= 6);
+  /* MOVIDA em 04/12 (Pacote R): o teto da lista é o do veto da cena (O_VETO_DA_CENA.max) */
+  t("a lista tem teto", O_VETO_DA_CENA.max >= 3 && O_VETO_DA_CENA.max <= 6);
 }
 
 sec("2. a ficha na pauta: quem está, nada muda de mão, a coisa");
@@ -62,7 +64,8 @@ sec("2. a ficha na pauta: quem está, nada muda de mão, a coisa");
   t("lixo e sem cena: null", fichaDaCenaNaPauta(null) === null && fichaDaCenaNaPauta({ momento: { cena: null } }) === null);
   const m = chamadoDoMomento("Arrombo o cadeado da arca, sem ferramentas", leitura, retrato, { bonus: 2 });
   const pa = fichaDaCenaNaPauta({ frase: "Arrombo o cadeado da arca, sem ferramentas", momento: m, bancas: BANCAS });
-  t("o veto de quem está leva os nomes da cena e quem atende a banca", !!pa && pa.naoPode[0].includes("Brisa (vendedora)") && pa.naoPode[0].includes("Tomé (comigo)") && pa.naoPode[0].includes("quem atende Feira do Cais"), pa && pa.naoPode[0]);
+  /* MOVIDA em 04/12 (Pacote R, a 24.ª sessão): o veto de quem está saiu da ficha — era um de três que diziam «quem está aqui» e tiravam o passo aberto da pauta cheia (T4). A ficha dá os rótulos em `cena` (aqui, bancas), e a linha é uma só, quem-esta-aqui.js#O_VETO_DA_CENA; a intenção — a lista de quem está, com o rótulo e quem atende a banca — continua provada aqui, em `cena`, e a linha em teste-a-pauta-cabe-o-que-importa.mjs */
+  t("os rótulos de quem está levam os nomes da cena e quem atende a banca", !!pa && pa.cena.aqui.includes("Brisa (vendedora)") && pa.cena.aqui.includes("Tomé (comigo)") && pa.cena.bancas.includes("Feira do Cais") && oVetoDaCena({ aqui: pa.cena.aqui, bancas: pa.cena.bancas }).includes("quem atende Feira do Cais") && !pa.naoPode.some((l) => /quem não está/.test(l)), pa && JSON.stringify(pa.cena));
   t("e o veto de que nada muda de mão nem se diz preço", !!pa && pa.naoPode.includes(A_FICHA_DA_CENA.mao));
   /* 21/11 (§24): a coisa saiu de ACABOU DE para o NÃO PODE — medida contra as
      158 pautas gravadas fora da luta, em ACABOU DE (prio 3) o teto a cortava
@@ -74,13 +77,17 @@ sec("2. a ficha na pauta: quem está, nada muda de mão, a coisa");
   t("o cantil não vira corda: a coisa do furto, com o acento de quem escreveu", !!pc && pc.naoPode.some((l) => l.includes("«cantil da banca de água»")), pc && pc.naoPode.join(" | "));
   const mf = chamadoDoMomento("Pergunto à Brisa onde fica o templo", leitura, retrato, { bonus: 2 });
   const pf = fichaDaCenaNaPauta({ frase: "Pergunto à Brisa onde fica o templo", momento: mf, bancas: [] });
-  t("a conversa não ganha linha de coisa (só as famílias de uma coisa)", !!pf && pf.acabou.length === 0 && pf.naoPode.length === 2);
+  /* MOVIDA em 04/12 (Pacote R): sem a linha de quem está (foi para o veto da cena), a conversa tem um veto só, o da mão */
+  t("a conversa não ganha linha de coisa (só as famílias de uma coisa)", !!pf && pf.acabou.length === 0 && pf.naoPode.length === 1);
   const vazio = chamadoDoMomento("Olho em volta", leitura, retratoDosRefs({ ...crus, presentes: [], npcs: {}, grupo: [] }), {});
   const pv = fichaDaCenaNaPauta({ frase: "Olho em volta", momento: vazio, bancas: [] });
-  t("sem ninguém em cena, o veto diz que não há ninguém", !!pv && pv.naoPode[0] === A_FICHA_DA_CENA.ninguem, pv && pv.naoPode[0]);
+  /* MOVIDA em 04/12 (Pacote R): sem ninguém em cena, a ficha não dá rótulo nenhum, e o veto da cena diz «aqui não há ninguém além de mim» */
+  t("sem ninguém em cena, nenhum rótulo, e o veto da cena diz que não há ninguém", !!pv && pv.cena.aqui.length === 0 && oVetoDaCena({ aqui: pv.cena.aqui }).includes(O_VETO_DA_CENA.ninguem), pv && JSON.stringify(pv.cena));
   const muitos = { cena: { pessoas: Array.from({ length: 9 }, (_, i) => ({ nome: `Pessoa${i}`, papel: "x", estados: [] })), criaturas: [], coisas: [], cena: { estados: [] } }, veredito: null };
   const pm = fichaDaCenaNaPauta({ frase: "", momento: muitos, bancas: BANCAS });
-  t("a lista corta no teto, com reticências", !!pm && pm.naoPode[0].endsWith("…") && (pm.naoPode[0].match(/Pessoa/g) || []).length === A_FICHA_DA_CENA.naLista);
+  /* MOVIDA em 04/12 (Pacote R): o corte com reticências é do veto da cena (O_VETO_DA_CENA.max), e nunca no meio de um nome */
+  const lm = oVetoDaCena({ aqui: pm.cena.aqui, bancas: pm.cena.bancas });
+  t("a lista corta no teto, com reticências", !!pm && /, …(;|,|$)/.test(lm) && (lm.match(/Pessoa/g) || []).length === O_VETO_DA_CENA.max, lm);
   const antes = JSON.stringify(m);
   fichaDaCenaNaPauta({ frase: "x", momento: m, bancas: BANCAS });
   t("não mexe no momento", JSON.stringify(m) === antes);
@@ -202,7 +209,8 @@ sec("9. o custo na pauta (o teto do prompt não cresce)");
   const linhas = [...pior.acabou, ...pior.naoPode, ...reg.pauta.acabou, ...reg.pauta.naoPode];
   const custo = linhas.reduce((a, l) => a + l.length + 14, 0);
   const soFicha = [...pior.acabou, ...pior.naoPode].reduce((a, l) => a + l.length + 14, 0);
-  console.log(`  (pior caso: ficha ${soFicha} caracteres; com o regateio ${custo}; linha de quem está ${pior.naoPode[0].length})`);
+  /* 04/12 (Pacote R): a linha de quem está é a do veto da cena, montada com os rótulos da ficha */
+  console.log(`  (pior caso: ficha ${soFicha} caracteres; com o regateio ${custo}; linha de quem está ${oVetoDaCena({ aqui: pior.cena.aqui }).length})`);
   t("o pior caso da ficha cabe numa fração do teto da pauta (≤ 40%)", soFicha <= TETO_DA_PAUTA * 0.4, soFicha);
   t("o comum (uma pessoa, uma banca, sem coisa): ≤ 300", (() => { const m = chamadoDoMomento("Olho em volta", leitura, retrato, {}); const p = fichaDaCenaNaPauta({ frase: "Olho em volta", momento: m, bancas: BANCAS }); return [...p.acabou, ...p.naoPode].reduce((a, l) => a + l.length + 14, 0) <= 300; })());
   /* numa pauta já cheia, o texto nunca passa do teto: o corte é o de sempre */

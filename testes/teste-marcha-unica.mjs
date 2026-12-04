@@ -346,7 +346,10 @@ sec("8. a região v1 e o continente, byte a byte (hashes de HEAD v9.363)");
      horasDaBase = null em vez de 0 (mapa-vivo.js — "Partir · 0 h" era um
      botão morto). O hash do v1:mapaVivo devolve o 0 SÓ à base antes de
      medir: bater com o hash antigo prova que foi a única coisa que mudou. */
-  const HEAD = { "continente:distancia": "1e78848ba4474f5d", "continente:geografo": "10e16b7a17879364", "continente:ida": "d4eb37bf81daa5c4", "continente:jornada": "7ed28687417bc69d", "continente:ponto": "3172a1f05991c7bb", "continente:prompt": "c1768e7c488d7327", "v1:distancia": "89bf5b855152c3bb", "v1:geografo": "bd9091a08744468f", "v1:ida": "e1d2511916fcf8a4", "v1:jornada": "25910508c71c4417", "v1:mapaVivo": "710a350a1dab4c22", "v1:ponto": "33d9165f148fc9d8", "v1:prompt": "ac2028f2b4e8fccc" };
+  /* MOVIDO (04/12, Pacote R, os miúdos): a linha da ida (boca.js#linhaDaIda) diz os dias pela régua da tela
+     (plural.js#osDias: «meio dia», «1,5 dia», «1 dia») em vez de «0,5 dias». Só o texto muda: com o src de agora e só
+     o boca.js da HEAD, o hash volta ao de antes (continente:ida d4eb37bf81daa5c4, v1:ida e1d2511916fcf8a4) — provado na mão antes de mover. */
+  const HEAD = { "continente:distancia": "1e78848ba4474f5d", "continente:geografo": "10e16b7a17879364", "continente:ida": "a88cb336ccf4a414", "continente:jornada": "7ed28687417bc69d", "continente:ponto": "3172a1f05991c7bb", "continente:prompt": "c1768e7c488d7327", "v1:distancia": "89bf5b855152c3bb", "v1:geografo": "bd9091a08744468f", "v1:ida": "062fdf5201fdf813", "v1:jornada": "25910508c71c4417", "v1:mapaVivo": "710a350a1dab4c22", "v1:ponto": "33d9165f148fc9d8", "v1:prompt": "ac2028f2b4e8fccc" };
   const hs = {};
   const h = (k, v) => { (hs[k] ||= createHash("sha256")).update(J(v) ?? "u"); };
   for (let i = 0; i < 60; i++) {

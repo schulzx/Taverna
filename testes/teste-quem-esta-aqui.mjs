@@ -258,7 +258,7 @@ sec("7. (S4c) dentro da cidade a cena tem gente — a mesma na tela e na pauta")
   t("fora dos portões, ninguém do posto vem junto", !lado.doSitio.length && !quemAgeAqui(lado).some((x) => x.nome !== "Nolan o Silencioso"));
   t("o veto lista quem a prosa citou e o sistema sabe na cidade (a frase real da prova)", naoEstaoAqui(lado, { mostrado: [fala], gente }).map((x) => x.nome).join() === "Ivarr Voz-Grave,Ceridwen Passo-de-Gato");
   const linhaV = linhaDeQuemNaoEsta(lado, { mostrado: [fala], gente });
-  t("a linha diz quem não está, onde ficou, e quem está", /Ivarr Voz-Grave, Ceridwen Passo-de-Gato \(ficou em O Mercado de Cordas\); aqui estão Nolan o Silencioso/.test(linhaV), linhaV);
+  t("a linha diz quem não está, onde ficou, e quem está", /Ivarr Voz-Grave, Ceridwen Passo-de-Gato \(ficou no Mercado de Cordas\); aqui estão Nolan o Silencioso/.test(linhaV) /* MOVIDA em 04/12 (Pacote R): «ficou em O Mercado» → «ficou no Mercado» (lugar.js#comEm); o que a linha diz é o mesmo */, linhaV);
   t("a linha cabe no teto dela", linhaV.length <= QUEM_ESTA_AQUI_TABELA.naoEstao.letras);
   t("o portão morde só o necessário: sem nome citado, nenhuma linha", linhaDeQuemNaoEsta(lado, { mostrado: ["A estrada está vazia."], gente }) === "");
   t("quem está em cena nunca é vetado (a Fenna na Roda)", !naoEstaoAqui(naRoda, { mostrado: ["Fenna Sem-Medo serve a cerveja."], gente }).length);

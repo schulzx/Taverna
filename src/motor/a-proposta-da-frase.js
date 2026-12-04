@@ -73,7 +73,7 @@ import { garantirAbertura } from "../abertura.js";
 import { aPeEmTexto } from "../coordenadas.js";
 import { oSitioDoRegisto, aHoraDita } from "./a-pessoa-do-passo.js";
 import { contrair } from "../lugar.js";
-import { falta } from "../plural.js";
+import { falta, osDias } from "../plural.js";
 import { vereditoDaMasmorra } from "../boca.js";
 
 const ehObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
@@ -391,7 +391,7 @@ function osEfeitos(l, e) {
   if (ehObj(l.viagem) && limpo(l.viagem.destino)) {
     const d = Number(l.viagem.dias);
     const linhas = [];
-    if (Number.isFinite(d) && d > 0) linhas.push(tpl(LN.dias, { X: d === 1 ? "1 dia" : `${d} dias` }));
+    if (Number.isFinite(d) && d > 0) linhas.push(tpl(LN.dias, { X: osDias(d) }));
     for (const x of quemVai(l.viagem)) if (!linhas.includes(x)) linhas.push(x);
     for (const x of arr(l.viagem.linhas)) if (limpo(x) && !linhas.includes(limpo(x))) linhas.push(limpo(x));
     if (ehObj(l.viagem.falta) && limpo(l.viagem.falta.diz)) linhas.push(limpo(l.viagem.falta.diz));

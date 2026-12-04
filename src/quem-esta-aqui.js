@@ -59,6 +59,7 @@ import { quemAtende } from "./elenco-do-lugar.js";
 import { oficioNoGenero } from "./nomes.js";
 import { ESTADO_SEM_VOLTA } from "./npcs.js";
 import { SO_DA_PROSA } from "./em-cena.js";
+import { comEm } from "./lugar.js";
 import { catalogoDasListas, oNomeDitoDiz, candidatos, catalogoDoElenco, idDe, idNaPresenca, idsDaGente, QUEM_E_QUEM_DITO, rotuloDe, palavrasDoNome, nomesSemRepetir } from "./quem-e-quem.js";
 
 const ehObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
@@ -89,7 +90,8 @@ export const QUEM_ESTA_AQUI_TABELA = Object.freeze({
   /* S4c: o veto de quem não está — quantas falas do Mestre se releem, quantos
      nomes cabem na linha, o primeiro nome que basta sozinho, o teto da linha */
   naoEstao: Object.freeze({ falas: 2, max: 3, primeiroMinimo: 4, letras: 200,
-    linha: (nomes, onde, aqui) => "pôr a agir ou a falar quem não está nesta cena: " + nomes.join(", ") + (onde ? " (ficou em " + onde + ")" : "") + (aqui.length ? "; aqui estão " + aqui.join(", ") : "; aqui só está você") }),
+    /* 04/12 (Pacote R): «ficou em O Posto Perdido» → «ficou no Posto Perdido» (lugar.js#comEm) */
+    linha: (nomes, onde, aqui) => "pôr a agir ou a falar quem não está nesta cena: " + nomes.join(", ") + (onde ? " (ficou " + comEm(onde) + ")" : "") + (aqui.length ? "; aqui estão " + aqui.join(", ") : "; aqui só está você") }),
   porque: "quem está aqui é quem está no lugar onde o herói está: a cidade não vai atrás dele para fora dos muros",
 });
 
@@ -544,7 +546,11 @@ export function naoEstaoAqui(q, ctx) {
   const presentes = presentesE.map(nomeDe);
   const esta = (nome, id) => presentesE.some((p) => igual(p, { nome, id }));
   const cand = [];
-  const por = (nome, onde, id) => { if (nome && !esta(nome, id) && !cand.some((y) => igual(y, { nome, id }))) cand.push({ nome, onde: str(onde).trim(), ...(porId && id ? { id } : {}) }); };
+  /* 04/12 (Pacote R, a 24.ª sessão): «Brigid (ficou em O Posto Perdido)» com a heroína NO Posto Perdido — quem a
+     ficha põe no sítio onde o herói está não «ficou» lá: está aqui (ctx.sitio, o nome do sítio de agora) */
+  const sitio = str(c.sitio).trim();
+  const noSitioDeAgora = (onde) => !!sitio && !!str(onde).trim() && (nomeiaSitio(onde, sitio) || nomeiaSitio(sitio, onde));
+  const por = (nome, onde, id) => { if (nome && !noSitioDeAgora(onde) && !esta(nome, id) && !cand.some((y) => igual(y, { nome, id }))) cand.push({ nome, onde: str(onde).trim(), ...(porId && id ? { id } : {}) }); };
   for (const n of arr(x.longe)) if (ehObj(n)) por(nomeDe(n), n.laFora || n.onde || n.local, str(n.id));
   if (x.noSitio || x.fora) {
     let idsG = [];
@@ -567,23 +573,139 @@ export function naoEstaoAqui(q, ctx) {
   return cand.filter((y) => citado(y.nome)).slice(0, T.max);
 }
 
-/* a linha do veto (pauta, NÃO PODE): "" quando ninguém de fora foi citado */
+/* ============================================================
+   O VETO DA CENA (04/12, Pacote R, a 24.ª sessão, U5 e U7) — «quem está aqui» dito UMA vez
+
+   T4 da 24.ª: «O que ainda preciso fazer para resolver o caso do pão?» e a pauta foi a 1357 de 1400
+   sem uma linha do passo. Três órgãos diziam «quem está aqui», cada um à sua maneira, ~500 caracteres:
+     · esta conta (linhaDeQuemNaoEsta): «pôr a agir ou a falar quem não está nesta cena: X (ficou em Y);
+       aqui estão Z» — só quando a prosa citou alguém de fora;
+     · o elenco fechado (motor/o-figurante.js): «dar nome a quem não é A ou B (quem mais aparecer fica sem
+       nome), ou mudar a cena de lugar sem o sistema»;
+     · a ficha da cena (a-ficha-da-cena.js): «pôr para falar, vender ou entregar quem não está aqui; aqui
+       estão só: A (comigo), B (passante), quem atende C, …»;
+   e a abertura ainda somava «ninguém oferece trabalho avulso ao herói nesta cena». Na estrada (T18–T19)
+   nenhum deles ia, e a prosa inventou uma mulher que pedia escolta e lhe deu nome (U7).
+
+   A REGRA, numa linha só, que cobre cada proibição das quatro (a prova, veto a veto, em
+   testes/teste-a-pauta-cabe-o-que-importa.mjs, lê `cobre`): quem não está não age, não fala, não vende
+   nem entrega; ninguém ganha nome nem oferece trabalho avulso sem o sistema (quem mais aparecer fica sem
+   nome); a cena não muda de lugar sem o sistema; e a lista de quem está (só quem está no sítio do herói),
+   e de quem a prosa citou e o sistema sabe noutro lugar.
+   e: { aqui: [rótulo], bancas: [nome], naoEstao: [{ nome, onde }] } → a linha (nunca cortada no meio de um nome).
+   ============================================================ */
+export const O_VETO_DA_CENA = Object.freeze({
+  abre: "pôr a agir, falar, vender ou entregar quem não está nesta cena; dar nome a quem o sistema não pôs aqui (quem mais aparecer fica sem nome); oferecer trabalho avulso, pedir ajuda ou mudar a cena de lugar sem o sistema",
+  aqui: "; aqui estão só: {lista}",
+  ninguem: "; aqui não há ninguém além de mim",
+  naoEstao: "; não estão aqui: {lista}",
+  fora: "{nomes} ({emOnde})",
+  doGrupo: "comigo",
+  /* as bancas abertas, num item só da lista: «quem atende O Cálice Torto…» (era «quem atende X» uma vez por banca,
+     ~30 caracteres cada; a lista inteira está no painel do Mercado e na pergunta de preço, osPrecosDaPergunta).
+     Medido na bancada frases-da-figura: com duas bancas, a linha «sexo e raça» de FG01 ficava 13 caracteres fora */
+  atende: "quem atende {lista}", maxBancas: 1,
+  max: 4, maxFora: 3, letras: 420,
+  /* as proibições dos quatro vetos de antes, e o pedaço da linha nova que diz cada uma */
+  cobre: Object.freeze({
+    "agir (quem não está)": "pôr a agir",
+    "falar (quem não está)": "falar",
+    "vender (quem não está)": "vender",
+    "entregar (quem não está)": "entregar",
+    "dar nome a quem o sistema não pôs": "dar nome",
+    "quem mais aparecer fica sem nome": "quem mais aparecer fica sem nome",
+    "ninguém oferece trabalho avulso": "oferecer trabalho avulso",
+    "ninguém inventado com pedido (a escolta da estrada)": "pedir ajuda",
+    "mudar a cena de lugar sem o sistema": "mudar a cena de lugar sem o sistema",
+    "a lista de quem está": "aqui estão só:",
+    "ninguém além do herói": "aqui não há ninguém além de mim",
+    "onde ficou quem não está": "não estão aqui:",
+  }),
+});
+export function oVetoDaCena(e) {
+  const x = ehObj(e) ? e : {};
+  const V = O_VETO_DA_CENA;
+  const bs = arr(x.bancas).map(str).map((s) => s.trim()).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i);
+  const atende = bs.length ? V.atende.replace("{lista}", bs.slice(0, V.maxBancas).join(", ") + (bs.length > V.maxBancas ? "…" : "")) : "";
+  const aqui = arr(x.aqui).map(str).map((s) => s.trim()).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i);
+  const fora = arr(x.naoEstao).filter((y) => ehObj(y) && nomeDe(y)).slice(0, V.maxFora);
+  /* quem ficou no mesmo lugar vai junto: «Ivarr, Ceridwen (no Mercado de Cordas)» */
+  const grupos = [];
+  for (const y of fora) {
+    const onde = str(y.onde).trim();
+    const g = grupos.find((k) => k.onde === onde);
+    if (g) g.nomes.push(nomeDe(y)); else grupos.push({ onde, nomes: [nomeDe(y)] });
+  }
+  const foraTx = grupos.map((g) => (g.onde ? V.fora.replace("{nomes}", g.nomes.join(", ")).replace("{emOnde}", comEm(g.onde)) : g.nomes.join(", "))).join(", ");
+  const montar = (n) => {
+    const lista = aqui.slice(0, n);
+    const cauda = [...(aqui.length > n ? [...lista, "…"] : lista), ...(atende ? [atende] : [])];
+    return V.abre + (cauda.length ? V.aqui.replace("{lista}", cauda.join(", ")) : V.ninguem) + (foraTx ? V.naoEstao.replace("{lista}", foraTx) : "");
+  };
+  /* o teto corta a lista pela cauda, nome a nome — nunca no meio de um */
+  let n = Math.min(V.max, aqui.length);
+  let linha = montar(n);
+  while (linha.length > V.letras && n > 1) linha = montar(--n);
+  return linha;
+}
+
+/* A FRASE CITA QUEM ESTÁ LONGE? (04/12, Pacote R, a 24.ª sessão, U5) — T18 e T20: dois vetos de distância
+   («X está em Vau, a 1 dia daqui — não entra nesta cena sem 24h de estrada narradas», ~150 caracteres cada)
+   de gente que ficou noutra cidade e que ninguém citou. O veto da cena já a deixa de fora; a distância só
+   importa quando a frase a nomeia, fala dela ou tenta chegar a ela — o nome (inteiro, ou o primeiro com
+   `primeiroMinimo` letras) ou o lugar onde ela está. → boolean */
+export const A_FRASE_CITA = Object.freeze({ primeiroMinimo: 4, lugarMinimo: 4 });
+export function aFraseCita(frase, pessoa) {
+  const p = ehObj(pessoa) ? pessoa : { nome: str(pessoa) };
+  const f = " " + sem(frase).replace(/[^a-z0-9]+/g, " ") + " ";
+  if (!f.trim()) return false;
+  const T = A_FRASE_CITA;
+  const nome = sem(str(nomeDe(p)).split(",")[0]).replace(/[^a-z0-9]+/g, " ").trim();
+  if (nome && f.includes(" " + nome + " ")) return true;
+  const p1 = nome.split(" ")[0];
+  if (p1 && p1.length >= T.primeiroMinimo && f.includes(" " + p1 + " ")) return true;
+  const onde = semArtigo(p.laFora || p.onde || "").replace(/[^a-z0-9]+/g, " ").trim();
+  return onde.length >= T.lugarMinimo && f.includes(" " + onde + " ");
+}
+
+/* a linha do veto (pauta, NÃO PODE): "" quando ninguém de fora foi citado.
+   04/12 (Pacote R): com `ctx.unico` (o Mestre vivo, fora da luta), é O VETO DA CENA — sempre, em toda cena,
+   também na estrada e à beira da masmorra (U7) —, com quem está (o grupo e quem age aqui, mais os rótulos
+   que a ficha e o elenco da cena trazem em `ctx.cena`: «Eira (passante)», «quem atende O Cálice Torto»).
+   Sem a chave, a linha de sempre. */
 export function linhaDeQuemNaoEsta(q, ctx) {
   const nao = naoEstaoAqui(q, ctx);
-  if (!nao.length) return "";
+  const c = ehObj(ctx) ? ctx : {};
+  if (!nao.length && !c.unico) return "";
   const T = QUEM_ESTA_AQUI_TABELA.naoEstao;
   const ondes = [...new Set(nao.map((y) => y.onde).filter(Boolean))];
   /* o grupo anda com o herói (e só entra em quemAgeAqui quando o registo o tem) */
-  const aqui = nomesSemRepetir([...arr(ehObj(q) ? q.grupo : []), ...quemAgeAqui(q).map((n) => nomeDe(n))].filter(Boolean)).slice(0, T.max);
+  const grupoQ = arr(ehObj(q) ? q.grupo : []).map(nomeDe).filter(Boolean);
+  const aqui = nomesSemRepetir([...grupoQ, ...quemAgeAqui(q).map((n) => nomeDe(n))].filter(Boolean)).slice(0, T.max);
   /* 03/12 (Pacote Q, a 24.ª): dois do mesmo nome (os dois Varek de Rio escura) não saem «Varek, Varek» — o ofício
      da gente da base os separa (quem-e-quem.js#nomesSemRepetir) */
-  const gente = arr(ehObj(ctx) ? ctx.gente : []);
+  const gente = arr(c.gente);
   const comOficio = nao.map((y) => {
     const g = gente.find((p) => ehObj(p) && sem(p.nome) === sem(y.nome) && sem(p.local) === sem(y.onde)) || null;
     const gen = g ? str(g.genero_pessoa || g.genero) : "";
     return { nome: y.nome, oficio: g ? oficioNoGenero(str(g.papel || g.oficio).trim(), gen) : "", genero: gen };
   });
-  const linha = T.linha(nomesSemRepetir(comOficio), ondes.length === 1 ? ondes[0] : "", aqui);
+  const nomesFora = nomesSemRepetir(comOficio);
+  if (c.unico) {
+    const V = O_VETO_DA_CENA;
+    const cena = ehObj(c.cena) ? c.cena : {};
+    /* os rótulos da ficha primeiro («Greta (comigo)»); quem só o registo ou o elenco põe aqui entra pelo nome,
+       se nenhum rótulo já o diz */
+    const rotulos = arr(cena.aqui).map(str).filter(Boolean);
+    const jaDito = (n) => rotulos.some((r) => sem(r) === sem(n) || sem(r).startsWith(sem(n) + " ("));
+    const doGrupo = new Set(grupoQ.map(sem));
+    const nomes = [...aqui, ...arr(cena.nomes).map(str)].filter(Boolean).filter((n, i, a) => a.findIndex((m) => sem(m) === sem(n)) === i)
+      .filter((n) => !jaDito(n)).map((n) => (doGrupo.has(sem(n)) ? `${n} (${V.doGrupo})` : n));
+    const bancas = arr(cena.bancas).map(str).filter(Boolean);
+    const inteiros = nomesFora.length === nao.length;
+    return oVetoDaCena({ aqui: [...rotulos, ...nomes], bancas, naoEstao: nao.map((y, i) => ({ nome: inteiros ? nomesFora[i] : y.nome, onde: y.onde })) });
+  }
+  const linha = T.linha(nomesFora, ondes.length === 1 ? ondes[0] : "", aqui);
   return linha.length > T.letras ? linha.slice(0, T.letras - 1) + "…" : linha;
 }
 

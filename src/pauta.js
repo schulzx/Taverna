@@ -728,6 +728,28 @@ export function prioDaLinha(s, i) {
   return base + n * (Number.isFinite(sec.passo) ? sec.passo : 0.1);
 }
 
+/* O PASSO ABERTO CHEGA SEMPRE (04/12, Pacote R, a 24.ª sessão, U5). T4: «O que ainda preciso fazer para
+   resolver o caso do pão?» — a pauta foi a 1357 de 1400 e a linha do passo («O PASSO: …», a 1.ª do MOMENTO,
+   2,475) ficou de fora: os nove primeiros vetos cortam até 2,45 e passavam à frente. O passo é a verdade do
+   que o herói tem a fazer, e é curto (o teto dele é QUESTS_DO_TURNO.passo.teto); passa à frente dos vetos
+   genéricos (NÃO PODE começa em 2) e fica atrás do ferro. Uma linha só (`linhas`): a do passo da quest de
+   agora. Na luta o MOMENTO cede (SECOES_QUE_CEDEM) e nada disto se lê. */
+export const O_PASSO_ADIANTA = Object.freeze({ secao: "momento", inicio: FICA_NA_PERGUNTA.inicio.momento, prio: 1.95, linhas: 1 });
+/* E QUEM ESTÁ À FRENTE NÃO É NENHUM DOS OUTROS (04/12, Pacote R, a bancada frases-da-decisao C3). No confronto com
+   outra gente na cena, o veto «dar a fala, o gesto ou o lugar de quem está à frente a X: … e não é nenhum deles»
+   (motor/a-resolucao-a-vista.js#O_FATO_DO_CONFRONTO.naoE) entra pelo canal de um turno, no fim do NÃO PODE — e
+   foi o primeiro a ceder quando o pacote Q somou a linha EM CENA e O FECHO à pauta do confronto: montado, e
+   cortado. É a verdade de quem fala na cena (A-T16 da 23.ª: a prosa deu a conversa ao Wren); não cede aos vetos
+   genéricos. A suíte confere que o começo é o mesmo da tabela do confronto. */
+export const QUEM_ESTA_A_FRENTE_ADIANTA = Object.freeze({ secao: "naoPode", inicio: "dar a fala, o gesto ou o lugar de quem está à frente a ", prio: 1.96, linhas: 1 });
+/* E A ESCOLHA ABERTA NÃO SE NARRA COMO FEITA (04/12, Pacote R, a bancada frases-da-decisao D6/D7). Com a decisão
+   da quest aberta, o veto «narrar como feito o que uma das cartas de «…» oferece» (motor/a-quest-ate-o-fim.js#
+   A_QUEST_ATE_O_FIM.aberta.naoPode) entra no fim do NÃO PODE; o veto único da cena (quem-esta-aqui.js#O_VETO_DA_CENA)
+   ficou à frente dele e, na pauta da pergunta, ele cedia — e é ele que segura a decisão por palavras próprias (a
+   24.ª). A suíte confere que o começo é o mesmo da tabela da quest. */
+export const A_ESCOLHA_ABERTA_ADIANTA = Object.freeze({ secao: "naoPode", inicio: "narrar como feito o que uma das cartas de «", prio: 1.97, linhas: 1 });
+export const AS_LINHAS_QUE_ADIANTAM = Object.freeze([O_PASSO_ADIANTA, QUEM_ESTA_A_FRENTE_ADIANTA, A_ESCOLHA_ABERTA_ADIANTA]);
+
 /* ---------------- O TEXTO ----------------
    Monta na ordem de LEITURA e corta na ordem de PRIORIDADE. Uma seção
    com mais de uma linha perde as últimas antes de perder a primeira: a
@@ -767,9 +789,15 @@ export function textoDaPauta(p, { teto = TETO_DA_PAUTA, turno = 0 } = {}) {
   const pe = "";
   /* candidatas: uma entrada por LINHA, para o corte ser fino */
   const cand = [];
+  const adiantou = new Map();
   for (const s of SECOES) {
     const linhas = pauta[s.id] || [];
-    linhas.forEach((t, i) => cand.push({ secao: s.id, ordem: SECOES.indexOf(s), i, prio: prioDaLinha(s, i), texto: t }));
+    linhas.forEach((t, i) => {
+      /* 04/12 (Pacote R): a linha do passo aberto passa à frente dos vetos genéricos (O_PASSO_ADIANTA) */
+      const adianta = AS_LINHAS_QUE_ADIANTAM.find((a) => s.id === a.secao && (adiantou.get(a) || 0) < a.linhas && typeof t === "string" && t.startsWith(a.inicio)) || null;
+      if (adianta) adiantou.set(adianta, (adiantou.get(adianta) || 0) + 1);
+      cand.push({ secao: s.id, ordem: SECOES.indexOf(s), i, prio: adianta ? adianta.prio : prioDaLinha(s, i), texto: t });
+    });
   }
   cand.sort((a, b) => a.prio - b.prio);
   let gasto = cabeca.length + pe.length;

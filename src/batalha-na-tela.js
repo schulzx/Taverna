@@ -411,7 +411,7 @@ export function linhaDaEscolha(veredito, estado, o) {
   const custo = obj(v.custo) || {};
   const chance = impedida ? "—" : fugaSegura ? "CERTO" : v.id === "lutar" ? null : `${Number(v.chance) || 0}%`;
   const falha = impedida ? (v.porqueNao || "")
-    : fugaSegura ? (e.quemViu === "heroi" ? "ainda não te viu: recuar é seguro" : "recuar é seguro")
+    : fugaSegura ? (e.quemViu === "heroi" ? "ainda não viu você: recuar é seguro" : "recuar é seguro") /* 04/12 (Pacote R): PT-BR, era «ainda não te viu» */
       : lenda ? "Isto não é um encontro. É uma lenda."
         : obj(v.seFalhar) && v.seFalhar.frase ? `se falhar: ${v.seFalhar.frase}` : null;
   return {
@@ -436,7 +436,7 @@ export function faixaDaAmeaca(estado) {
 export function chipDoAvistamento(estado) {
   const e = obj(estado);
   if (!e || !e.quemViu) return null;
-  return e.quemViu === "heroi" ? { visto: false, texto: "ainda não te viu" } : { visto: true, texto: "já te viu" };
+  return e.quemViu === "heroi" ? { visto: false, texto: "ainda não viu você" } : { visto: true, texto: "já te viu" };
 }
 /* o botão de confirmar diz a escolha e o preço: «Esconder-se · 45% · 1 h» */
 export function botaoDoEncontro(linha) {

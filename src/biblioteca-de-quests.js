@@ -64,7 +64,7 @@
    estado que entra por argumento, que nunca é mutado. O `null` e o lixo
    não abrem, não fecham e não lançam.
    ============================================================ */
-import { validarCondicao, avaliarCondicao, julgarEtapa, resolverPapeis, PAPEIS_DA_CONDICAO } from "./condicoes-da-quest.js";
+import { validarCondicao, avaliarCondicao, julgarEtapa, resolverPapeis, PAPEIS_DA_CONDICAO, semFaltaRepetida } from "./condicoes-da-quest.js";
 import { TIPOS_DE_LACO } from "./npcs.js";
 import { SITUACOES } from "./mundo-base.js";
 import { ESTRUTURAS } from "./historia.js";
@@ -3476,7 +3476,8 @@ export function estadoDaQuest(ficha, registo, contexto) {
     const nClimax = atual.doClimax || 0;
     const doClimax = atual.exige.slice(0, nClimax).flatMap((c) => julgarEtapa({ conclui: c }, ctx).falta);
     const exige = atual.exige.slice(nClimax).flatMap((c) => julgarEtapa({ conclui: c }, ctx).falta);
-    falta = [...doClimax, ...exige, ...(exige.length ? [] : julgarEtapa({ conclui: atual.conclui }, ctx).falta)];
+    /* 04/12 (Pacote R): o que se contém vai uma vez só (condicoes-da-quest.js#semFaltaRepetida) */
+    falta = semFaltaRepetida([...doClimax, ...exige, ...(exige.length ? [] : julgarEtapa({ conclui: atual.conclui }, ctx).falta)]);
   }
   const ult = R.reviravoltas[R.reviravoltas.length - 1];
   const rv = ult ? arr(F.reviravoltas).find((x) => x.id === ult.id) : null;
@@ -3621,7 +3622,8 @@ export function missaoDaQuest(ficha, registo, contexto) {
     const nClimax = atual.doClimax || 0;
     const doClimax = atual.exige.slice(0, nClimax).flatMap((c) => julgarEtapa({ conclui: c }, ctx).falta);
     const exige = atual.exige.slice(nClimax).flatMap((c) => julgarEtapa({ conclui: c }, ctx).falta);
-    falta = [...doClimax, ...exige, ...(exige.length ? [] : julgarEtapa({ conclui: atual.conclui }, ctx).falta)];
+    /* 04/12 (Pacote R): o que se contém vai uma vez só (condicoes-da-quest.js#semFaltaRepetida) */
+    falta = semFaltaRepetida([...doClimax, ...exige, ...(exige.length ? [] : julgarEtapa({ conclui: atual.conclui }, ctx).falta)]);
   }
   const M = MISSAO_DA_QUEST;
   return {

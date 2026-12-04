@@ -56,7 +56,7 @@ import { arredoresDaCidade } from "../arredores.js";
 import { balcaoParaPauta } from "../bolsa-da-frase.js";
 import { AMANHECER, ehNoite } from "../calendario.js";
 import { elencoDaCena } from "../cena.js";
-import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, linhaDeQuemNaoEsta, ondeDaCena, falasDoMestreAqui, comRotuloDoHomonimo, rotulosDosHomonimos } from "../quem-esta-aqui.js";
+import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, linhaDeQuemNaoEsta, aFraseCita, ondeDaCena, falasDoMestreAqui, comRotuloDoHomonimo, rotulosDosHomonimos } from "../quem-esta-aqui.js";
 import { fichaDaCidade, fichaParaPauta } from "../cidade-por-dentro.js";
 import { oQueAMesaFecha } from "../mesa-do-buraco.js";
 import { consultarCobrador, envelopeDoMundo, linhaDoMundo } from "../cobrador.js";
@@ -115,7 +115,8 @@ import { ELENCO_DO_LUGAR } from "../elenco-do-lugar.js";
 import { TIPOS_DE_LACO, comLaco, garantirLaco, paresEntre } from "../npcs.js";
 import { garantirCoracaoDoSave, nucleoDaCampanha, quemEParaPauta } from "../nucleo.js";
 import { PESO_AMEACA, avaliarEncontro } from "../orcamento.js";
-import { cederNaCena, garantirPauta, porNaPauta } from "../pauta.js";
+import { cederNaCena, garantirPauta, porNaPauta, FICA_NA_PERGUNTA } from "../pauta.js";
+import { oPassoUmaVez } from "./o-balanco-do-turno.js";
 import { juntarRespostas } from "../perguntas.js";
 import { pesoDaCena, vetoDoPeso } from "../peso.js";
 import { fatorDeMercado, garantirPosturaAtiva, moralDoInimigo } from "../posturas.js";
@@ -262,7 +263,10 @@ export const REFS_DA_PAUTA = Object.freeze({
 /* 03/12 (Pacote K do lote da 21.ª): e `semVeto` (`tira`) — não é secção: são os vetos que saem da pauta deste
    turno, porque o fato do mesmo turno manda dizer o que eles proibiam (a-quest-ate-o-fim.js#
    aPautaDaEscolhaComAVerdade: o nome e o sítio que a carta revelou) */
-export const PAUTA_DE_UM_TURNO = Object.freeze({ secoes: Object.freeze(["fato", "acabou", "naoPode", "maoFechada", "mao", "balanco", "resolucao", "premissa"]), tira: "semVeto" });
+/* 04/12 (Pacote R, a 24.ª sessão): e `cena` — não é secção: são os rótulos de quem está aqui que a ficha da cena
+   (a-ficha-da-cena.js: `aqui`, `bancas`) e o elenco fechado (motor/o-figurante.js: `nomes`) sabem; a pauta junta-os
+   ao veto da cena, que é uma linha só (quem-esta-aqui.js#O_VETO_DA_CENA) */
+export const PAUTA_DE_UM_TURNO = Object.freeze({ secoes: Object.freeze(["fato", "acabou", "naoPode", "maoFechada", "mao", "balanco", "resolucao", "premissa"]), tira: "semVeto", cena: "cena", camposDaCena: Object.freeze(["aqui", "bancas", "nomes"]) });
 const linhasDe = (x) => (Array.isArray(x) ? x : typeof x === "string" && x.trim() ? [x] : []).filter((l) => typeof l === "string" && l.trim());
 export function juntarNaPautaDeUmTurno(atual, mais) {
   const a = atual && typeof atual === "object" && !Array.isArray(atual) ? atual : {};
@@ -271,6 +275,12 @@ export function juntarNaPautaDeUmTurno(atual, mais) {
   for (const sec of [...PAUTA_DE_UM_TURNO.secoes, PAUTA_DE_UM_TURNO.tira]) {
     const l = [...linhasDe(a[sec]), ...linhasDe(m[sec])];
     if (l.length) out[sec] = l;
+  }
+  const ca = a[PAUTA_DE_UM_TURNO.cena], cm = m[PAUTA_DE_UM_TURNO.cena];
+  if ((ca && typeof ca === "object") || (cm && typeof cm === "object")) {
+    const cena = {};
+    for (const k of PAUTA_DE_UM_TURNO.camposDaCena) { const l = [...linhasDe((ca || {})[k]), ...linhasDe((cm || {})[k])].filter((v, i, x) => x.indexOf(v) === i); if (l.length) cena[k] = l; }
+    if (Object.keys(cena).length) out[PAUTA_DE_UM_TURNO.cena] = cena;
   }
   return Object.keys(out).length ? out : null;
 }
@@ -961,13 +971,18 @@ export function aPautaDoTurno(estado, entrada, portas) {
     let quem = null;
     try { quem = quemAgora(); } catch (e) { calou("QUEM ESTÁ", e); quem = null; }
     const { longe, aqui } = quem || elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { comGrupo: aCompanhiaDe($ref.personagem || $render.personagem), masmorra: $ref.masmorra });
+    /* 04/12 (Pacote R, a 24.ª sessão, U5): com o Mestre vivo, o veto de distância («X está em Vau, a 1 dia daqui —
+       …») só vai quando a frase cita a pessoa (o nome, ou o lugar onde ela está): de quem ninguém falou, o veto da
+       cena (uma linha) já a deixa de fora — T18 e T20 gastavam ~300 caracteres com gente que ninguém citou */
+    let longeDaPauta = longe;
+    if ($E.porId === true) { try { longeDaPauta = (longe || []).filter((f) => aFraseCita(acaoDoTurno, f)); } catch (e) { calou("o veto de distância só de quem a frase cita", e); longeDaPauta = longe; } }
     const g = paraPauta({
       ...contextoDoEspaco(),
       espaco: espacoDaMesa(),
       lex: (mundoAtual() || {}).lexico,
       sitio: $ref.acampado ? $ref.sitio : null,
       clima: ($ref.clima && $ref.clima.rotulo) || "",
-      longe,
+      longe: longeDaPauta,
     });
     p = porNaPauta(p, "onde", g.onde);
     /* MM16 nº 4: A PLANTA À VOLTA DA SALA (a sala mesma vai na 1.ª linha do
@@ -1149,11 +1164,19 @@ export function aPautaDoTurno(estado, entrada, portas) {
        herói num sítio ou fora dos muros) não age nem fala nesta cena; e quem
        está, numa linha só. Na 22.ª prova, fora dos portões, «Ivarr e Ceridwen
        acendem uma fogueira» — a tela vazia e nenhuma linha a dizê-lo. */
+    /* 04/12 (Pacote R, a 24.ª sessão, U5 e U7): com o Mestre vivo, O VETO DA CENA — uma linha só, em toda cena fora
+       da luta (também na estrada e à beira da masmorra), com os rótulos que a ficha e o elenco deixaram no canal de
+       um turno (`cena`). Ele diz o que o veto do mural dizia («ninguém oferece trabalho avulso»), que então não vai. */
+    let vetoDaCenaUnico = false;
     try {
       if (quem && !$ref.combate) {
         const cidadeDe = $ref.cidadeAtual || ($ref.jornada && $ref.jornada.de) || "";
         const daCidade = cidadeDe ? ((oQueExisteAqui(sementeMundo(), $ref.mapa, cidadeDe, $ref.baseMundo, generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico) || {}).gente || []) : [];
-        p = porNaPauta(p, "naoPode", linhaDeQuemNaoEsta(quem, { mostrado: falasDoMestre($ref.mensagens), gente: daCidade }));
+        const unico = $E.porId === true;
+        const lv = linhaDeQuemNaoEsta(quem, { mostrado: falasDoMestre($ref.mensagens), gente: daCidade, cidade: cidadeDe, sitio: ($ref.lugar && $ref.lugar.nome) || "",
+          ...(unico ? { unico: true, cena: ($ref.pautaDeUmTurno && $ref.pautaDeUmTurno[PAUTA_DE_UM_TURNO.cena]) || null } : {}) });
+        p = porNaPauta(p, "naoPode", lv);
+        vetoDaCenaUnico = unico && !!lv;
       }
     } catch (e) { calou("o veto de quem não está", e); }
     /* 11/10 (MM11 · 5.ª sessão, M10): a compra ou a dádiva que a frase
@@ -1169,7 +1192,9 @@ export function aPautaDoTurno(estado, entrada, portas) {
     {
       const vetos = vetosDaAbertura({ abertura: $ref.abertura, missoes: $ref.missoes });
       const fechado = !secundariasAbertas({ abertura: $ref.abertura, espinha: $ref.espinha, nivel: ($ref.personagem || $render.personagem || {}).nivel }).mural;
-      p = porNaPauta(p, "naoPode", fechado && !vetos.includes(PORTAO_DAS_SECUNDARIAS.veto) ? [...vetos, PORTAO_DAS_SECUNDARIAS.veto] : vetos);
+      const vetosM = fechado && !vetos.includes(PORTAO_DAS_SECUNDARIAS.veto) ? [...vetos, PORTAO_DAS_SECUNDARIAS.veto] : vetos;
+      /* 04/12 (Pacote R): o veto da cena já diz «oferecer trabalho avulso … sem o sistema» — o do mural não se repete */
+      p = porNaPauta(p, "naoPode", vetoDaCenaUnico ? vetosM.filter((v) => v !== PORTAO_DAS_SECUNDARIAS.veto) : vetosM);
     }
     /* MM15 (4): o segredo que a espinha guarda não é a boca do Narrador —
        o veto só nasce quando a frase do turno nomeia um segredo de pé. */
@@ -1236,7 +1261,11 @@ export function aPautaDoTurno(estado, entrada, portas) {
       try {
         if ($ref.pautaDeUmTurno) {
           const um = $ref.pautaDeUmTurno;
-          for (const sec of PAUTA_DE_UM_TURNO.secoes) { const l = linhasDe(um[sec]); if (l.length) p = porNaPauta(p, sec, l); }
+          /* 04/12 (Pacote R, a 24.ª sessão, U5): o passo vai uma vez só — a premissa que repete a etapa do MOMENTO
+             sai, e a figura que ela trazia colada passa para a linha do MOMENTO (o-balanco-do-turno.js#oPassoUmaVez) */
+          let premissaUm = linhasDe(um.premissa);
+          if (premissaUm.length && Array.isArray(p.momento)) { try { const u = oPassoUmaVez(p.momento, premissaUm, FICA_NA_PERGUNTA.inicio.momento); premissaUm = u.premissa; p = { ...p, momento: u.momento }; } catch (e) { calou("o passo uma vez só", e); } }
+          for (const sec of PAUTA_DE_UM_TURNO.secoes) { const l = sec === "premissa" ? premissaUm : linhasDe(um[sec]); if (l.length) p = porNaPauta(p, sec, l); }
           /* 03/12 (Pacote K): o veto do mesmo turno que proibiria o que o fato manda dizer sai (o servo que
              «não diz quem manda», no turno em que uma escolha revela gente do vilão) */
           const tira = linhasDe(um[PAUTA_DE_UM_TURNO.tira]);

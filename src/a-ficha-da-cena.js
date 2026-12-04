@@ -56,21 +56,19 @@ const doOriginal = (frase, ini, fim) => {
 };
 
 /* ---------------- A TABELA ----------------
-   `naLista`: quantos nomes (gente e bancas) o veto de quem está leva — o
-   resto vira «…»; `familiasDaCoisa`: as famílias da régua cuja ação cai
+   04/12 (Pacote R, a 24.ª sessão): o veto de quem está («pôr para falar, vender ou entregar quem não está
+   aqui; aqui estão só: …») saiu daqui — era um de três que diziam «quem está aqui» (quem-esta-aqui.js#
+   O_VETO_DA_CENA, o porquê à letra). A ficha passa a dar só os rótulos (`cena`), e a linha é uma só.
+   `familiasDaCoisa`: as famílias da régua cuja ação cai
    sobre UMA coisa (a arca que se força, o muro que se escala, o cantil que
    se afana) — é nelas que a prosa trocava a coisa. As frases vão no
    infinitivo (NÃO PODE) ou na primeira pessoa (ACABOU DE), como as outras
    do canal de um turno; nenhuma fala de dado, teste, regra ou sistema de
    jogo — o Narrador repete o que lê. */
 export const A_FICHA_DA_CENA = Object.freeze({
-  naLista: 4,
   /* o papel na lista: as primeiras palavras dele («mercador de tecidos finos» → «mercador de tecidos») */
   palavrasDoPapel: 3,
   familiasDaCoisa: Object.freeze(["forcar", "travessia", "furtar"]),
-  quem: "pôr para falar, vender ou entregar quem não está aqui; aqui estão só: {lista}",
-  ninguem: "pôr alguém novo para falar, vender ou entregar: aqui não há ninguém além de mim",
-  quemAtende: "quem atende {banca}",
   doGrupo: "comigo",
   mao: "dar-me coisa, tirar-me moedas ou dizer preço além do que já foi registrado",
   /* 21/11 (§24): A COISA VIROU VETO. Ia em ACABOU DE («Eu mexo em «…», e
@@ -132,12 +130,11 @@ export function fichaDaCenaNaPauta(o) {
     if (!cena) return null;
     const F = A_FICHA_DA_CENA;
     const acabou = [], naoPode = [];
-    const lista = [
-      ...arr(cena.pessoas).map(quemNaLista),
-      ...arr(x.bancas).filter(obj).map((b) => (txt(b.nome) ? F.quemAtende.replace("{banca}", txt(b.nome)) : "")),
-    ].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i);
-    const corte = lista.length > F.naLista ? [...lista.slice(0, F.naLista), "…"] : lista;
-    naoPode.push(corte.length ? F.quem.replace("{lista}", corte.join(", ")) : F.ninguem);
+    /* 04/12 (Pacote R): quem está e quem atende, em rótulos — a linha é O VETO DA CENA (quem-esta-aqui.js), uma só */
+    const uniq = (l) => l.filter(Boolean).filter((v, i, a) => a.indexOf(v) === i);
+    const aqui = uniq(arr(cena.pessoas).map(quemNaLista));
+    /* as bancas pelo nome: o veto da cena diz «quem atende A, B…» uma vez só (O_VETO_DA_CENA.atende) */
+    const bancas = uniq(arr(x.bancas).filter(obj).map((b) => txt(b.nome)));
     naoPode.push(F.mao);
     /* a coisa: só quando a ação cai sobre uma coisa (no NÃO PODE, §24) */
     const fam = familiaDaAcao(m.veredito);
@@ -152,7 +149,7 @@ export function fichaDaCenaNaPauta(o) {
     if (calados.length) naoPode.push(F.calados.replace("{lista}", calados.slice(0, 2).join(" e ")));
     const a = obj(x.ausente) ? pautaDeQuemNaoEsta(x.ausente) : null;
     if (a) { acabou.push(...a.acabou); naoPode.push(...a.naoPode); }
-    return Object.freeze({ acabou, naoPode });
+    return Object.freeze({ acabou, naoPode, cena: Object.freeze({ aqui, bancas }) });
   } catch {
     return null;
   }

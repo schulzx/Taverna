@@ -542,9 +542,20 @@ export const VOLTAR_A = Object.freeze({
    isso o «onde» só conta com o ponto de interrogação, `interrogacao`). */
 export const A_IDA_DECLARADA = Object.freeze({
   verbos: /\b(corro|corremos|viajo|viajamos|parto|partimos|saio para|saimos para|sigo para|seguimos para|vou-me|apresso-me|me apresso|disparo para)\b/,
-  pergunta: /\b(pergunt\w*|indag\w*|qual (e|eh) o caminho|que caminho (eu )?(pego|tomo|sigo)|como (eu )?(chego|se chega|faco pra chegar|faco para chegar)|(me )?(indica|indique|ensina|ensine|mostra|mostre|diz|diga|aponta|aponte) o caminho)\b/,
+  /* 04/12 (Pacote R, U8): o perguntar que cancela a ida é o do CAMINHO («pergunto qual é o caminho para o posto»),
+     a mesma régua do prelúdio (PERGUNTA_DO_CAMINHO). «Vou até a Roda e pergunto ao Isen quem levou o livro» é ida: o
+     verbo solto «pergunto» a cancelava aqui e não no envio, e o herói andava sem cartão (as duas portas divergiam) */
+  pergunta: /\b((pergunt\w*|indag\w*)[^.!?]{0,40}\b(o caminho|como (se )?chega|onde fica)|qual (e|eh) o caminho|que caminho (eu )?(pego|tomo|sigo)|como (eu )?(chego|se chega|faco pra chegar|faco para chegar)|(me )?(indica|indique|ensina|ensine|mostra|mostre|diz|diga|aponta|aponte) o caminho)\b/,
   interrogacao: /\b(onde|aonde|como|qual)\b[^?]*\?/,
 });
+/* UMA PORTA PARA ANDAR (04/12, Pacote R, a 24.ª sessão, U8 e U9) — lida pelo prelúdio do envio
+   (motor/preludio-do-turno.js#talvezAndarNaCidade):
+   `aMesmaRegua`: com o Mestre vivo, o envio só anda com a régua do cartão (o verbo de ir declarado, aFraseMandaIr):
+   a frase que o App não lê como ida («levo você até a Roda») não ganha cartão e não pode andar pela porta do envio;
+   a que ele lê («Vou até a Roda e pergunto ao Isen…») anda nas duas, pela mesma régua;
+   `naChegadaNaoAnda`: no turno em que a estrada acaba, a frase que pôs o herói nela não o leva outra vez
+   para fora dos muros da cidade a que acabou de chegar (a chegada diz uma coisa só). */
+export const UMA_PORTA_PARA_ANDAR = Object.freeze({ aMesmaRegua: true, naChegadaNaoAnda: true });
 export function aFraseMandaIr(texto) {
   try {
     const cru = String(texto || "");

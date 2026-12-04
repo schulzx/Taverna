@@ -128,7 +128,7 @@ sec("3. T18, T59: a linha 🔎 diz onde a pessoa está, pela mesma conta de pres
   t("PAR: na casa dela, está aqui", rP.desfecho === "aqui");
   t("a fiação: a procura recebe `longe` da mesma lista dos ausentes", /longe: ausentesAgora\(\)\.aus,/.test(app));
   const pt = lerSrc(path.join("motor", "pauta-do-turno.js"));
-  t("as narrações por clique («Seguir», a chegada) levam o veto de quem não está: a pauta de TODO turno o põe (linhaDeQuemNaoEsta)", /p = porNaPauta\(p, "naoPode", linhaDeQuemNaoEsta\(quem,/.test(pt));
+  t("as narrações por clique («Seguir», a chegada) levam o veto de quem não está: a pauta de TODO turno o põe (linhaDeQuemNaoEsta)", /const lv = linhaDeQuemNaoEsta\(quem, \{[\s\S]{0,600}?p = porNaPauta\(p, "naoPode", lv\);/.test(pt) /* MOVIDA em 04/12 (Pacote R): a linha passa por `lv` (com o Mestre vivo é o veto da cena, e o do mural sai por ela); continua em TODO turno fora da luta */);
 }
 
 sec("4. a furna e a estrada: a luta abre no chão onde se pisa");

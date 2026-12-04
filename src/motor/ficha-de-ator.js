@@ -1065,7 +1065,11 @@ export const TRADUCAO_DA_PAUTA = Object.freeze({
     { de: /^o lugar não comporta:/, cai: "regra" },
     /* S4d: o veto de quem não está (quem-esta-aqui.js, naoEstao.linha) — a
        fronteira dita como fato: quem não está, e onde ficou */
-    { de: /^pôr a agir ou a falar quem não está nesta cena: ([^(;…]+?)(?: \(ficou em ([^)]+)\))?(?:[;…].*)?$/, vai: "fronteira", como: (m) => { const n = m[1].split(/,\s+/).filter(Boolean); const v = n.length > 1; return `${n.join(", ")} não ${v ? "estão" : "está"} aqui${m[2] ? `: ${v ? "ficaram" : "ficou"} em ${m[2]}` : ""}.`; } },
+    /* 04/12 (Pacote R): «(ficou no Posto Perdido)» — a preposição contraída vem da linha (lugar.js#comEm) */
+    { de: /^pôr a agir ou a falar quem não está nesta cena: ([^(;…]+?)(?: \(ficou ((?:em|n[oa]s?) [^)]+)\))?(?:[;…].*)?$/, vai: "fronteira", como: (m) => { const n = m[1].split(/,\s+/).filter(Boolean); const v = n.length > 1; return `${n.join(", ")} não ${v ? "estão" : "está"} aqui${m[2] ? `: ${v ? "ficaram" : "ficou"} ${m[2]}` : ""}.`; } },
+    /* 04/12 (Pacote R, a 24.ª sessão): O VETO DA CENA (quem-esta-aqui.js#O_VETO_DA_CENA) — quem está, quem não está,
+       e que ninguém mais ganha nome, oferece trabalho ou pede ajuda */
+    { de: /^pôr a agir, falar, vender ou entregar quem não está nesta cena; .*$/, vai: "fronteira", como: (m) => { const t = m[0]; const a = (t.match(/; aqui estão só: ([^;]+)/) || [])[1]; const f = (t.match(/; não estão aqui: (.+)$/) || [])[1]; return [a ? `Aqui estão só: ${a}.` : "Aqui não há mais ninguém.", f ? `Não estão aqui: ${f}.` : "", "Ninguém mais tem nome, oferece trabalho ou pede ajuda."].filter(Boolean).join(" "); } },
     /* S4d: a gente que a prosa inventou (memoria-do-inventado.js, MEMORIA_DO_INVENTADO.pessoa) */
     { de: /^pôr em cena quem não existe aqui: (.+?)…?$/, vai: "fronteira", como: (m) => `Não há ninguém aqui chamado ${m[1]}.` },
     { de: /^(.+?) está em (.+?), a (\d+) dias? daqui — .*$/, vai: "fronteira", como: (m) => `${m[1]} está longe, em ${m[2]}, a ${porExtenso(Number(m[3]))} dia${m[3] === "1" ? "" : "s"} daqui.` },
