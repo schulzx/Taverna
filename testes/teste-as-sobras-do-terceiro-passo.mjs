@@ -36,6 +36,7 @@ import { ENVELOPES_DO_CAMINHO, oEnvelopeDoCaminho } from "../src/motor/envelopes
 import { aPropostaDaFrase, A_PROPOSTA_DA_FRASE } from "../src/motor/a-proposta-da-frase.js";
 import { oBalancoDoTurno, oRetratoDoMundo, O_BALANCO_DO_TURNO } from "../src/motor/o-balanco-do-turno.js";
 import { TROCAS_DA_PORTA } from "./combate-bloco.mjs";
+import { textoDaPauta, prioDaLinha, SECOES } from "../src/pauta.js";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(AQUI, "..", "src");
@@ -103,6 +104,47 @@ sec("2. A FIGURA DA GENTE — o sexo e a raça do save, em forma curta");
   t("o escondido não ganha linha nem figura", !/Gorm|ogro/.test(p1), p1);
   const p2 = prem(bal("Tessa, você conhece a Berenice?"));
   t("o par: sem citar o Tito, ele não leva a figura (só o passo leva)", !/Tito \(/.test(p2) && /Berenice[^|;]*\(mulher, anã\)/.test(p2), p2 + " /// " + p1);
+
+  /* 03/12 (a regressão do próprio pacote N): a figura ia DENTRO da linha de quem é quem; com a pauta cheia
+     o cortador (textoDaPauta) deixava a linha inteira de fora, e a bancada frases-da-quest caiu de 19 para
+     16. A lei: o acréscimo nunca derruba o que já cabia. Quem é quem é a linha de antes do pacote N, igual;
+     a figura é uma linha à parte, depois dela, e cede primeiro. Gente e quest que não são as da bancada. */
+  const PR = O_BALANCO_DO_TURNO.premissa;
+  const PQ2 = [{
+    quest: "q_moinho", etapa: "ouvir", texto: "Ouvir Odete Marrom", escuta: true, primeira: true,
+    gancho: "O moinho do Vau parou numa noite sem vento, e a mó apareceu rachada ao meio, com marcas de garra que nenhum lobo da região deixaria na pedra.",
+    quem: [{ nome: "Odete Marrom", papel: "moleira", predicado: "conversou", onde: "o Moinho Velho" }],
+    candidatos: { lugar: [], item: [], pessoa: [{ tipo: "pessoa", nome: "Odete Marrom", papel: "moleira", predicado: "conversou", onde: "o Moinho Velho", rotulo: "quem mói o trigo" }] },
+    elenco: [
+      { nome: "Odete Marrom", papel: "moleira", rotulo: "quem mói o trigo", sabido: true, escondido: false, figura: "mulher, halfling" },
+      { nome: "Bastião Cardo", papel: "guarda", rotulo: "quem vigia a ponte", sabido: true, escondido: false, figura: "homem, meio-elfo" },
+    ],
+  }];
+  const ret2 = () => oRetratoDoMundo({ cidade: "Vau Claro", lugar: { nome: "Taverna do Sino" }, presentes: ["Tessa Ruiva"], grupo: [], passos: PQ2 });
+  const r2 = oBalancoDoTurno({ frase: "Tessa, o Bastião ainda vigia a ponte?", ouvido: OUV, antes: ret2(), depois: ret2(), lugares: [{ nome: "Vau Claro" }, { nome: "Moinho Velho" }, { nome: "Taverna do Sino" }], saber: { cidadeAtual: "Vau Claro", passos: PQ2 }, calado: true, turno: 4, heroi: "Sancho" });
+  const L = (r2 && r2.pauta && r2.pauta.premissa) || [];
+  /* a linha de quem é quem como era antes do pacote N: o nome e o rótulo, sem figura */
+  const quemAntes = PR.elenco.replace("{Lista}", ["Odete Marrom, quem mói o trigo", "Bastião Cardo, quem vigia a ponte"].join(PR.juntar));
+  const fig = L.find((x) => x.startsWith(PR.figuras.replace("{Lista}", "")));
+  t("quem é quem é a linha de antes, igual (sem a figura dentro)", L.includes(quemAntes), J(L));
+  t("a figura vai numa linha à parte, com quem a frase cita e quem o passo pede", !!fig && fig.includes("Odete Marrom (mulher, halfling)") && fig.includes("Bastião Cardo (homem, meio-elfo)") && !/quem mói|quem vigia/.test(fig), J(L));
+  const iQ = L.indexOf(quemAntes), iF = L.indexOf(fig), iG = L.findIndex((x) => x.startsWith("O moinho"));
+  t("a ordem: quem é quem, depois a figura, depois o gancho (a figura cede antes de quem é quem)", iQ >= 0 && iF === iQ + 1 && iG === iF + 1, J(L));
+  /* o par, pelo cortador de verdade: pauta cheia e pauta com folga */
+  const pautaCom = (extra) => ({ premissa: L, ...extra });
+  const folga = textoDaPauta(pautaCom({}));
+  t("pauta com folga: quem é quem e a figura, as duas", folga.includes(quemAntes) && folga.includes(fig), folga);
+  /* enche a pauta até a figura não caber e quem é quem caber: mede a sobra exata */
+  const custo = (s) => s.length + 14;
+  let cheia = null;
+  for (let n = 0; n < 400 && !cheia; n++) {
+    const enche = { naoPode: Array.from({ length: 6 }, (_, k) => ("Ninguém aqui sabe do moinho " + k + " ").padEnd(150 + (k === 5 ? n : 0), ".")) };
+    const tx = textoDaPauta(pautaCom(enche));
+    if (tx.includes(quemAntes) && !tx.includes(fig)) cheia = tx;
+    else if (!tx.includes(quemAntes)) break;
+  }
+  t("pauta cheia: quem é quem presente e igual ao de antes, a figura ausente", !!cheia && cheia.includes(quemAntes) && !cheia.includes(PR.figuras.replace("{Lista}", "")), String(cheia).slice(-400));
+  t("…e a régua do cortador: a linha da figura tem prioridade abaixo da de quem é quem (cede primeiro)", custo(fig) > 0 && prioDaLinha(SECOES.find((s) => s.id === "premissa"), iF) > prioDaLinha(SECOES.find((s) => s.id === "premissa"), iQ));
 }
 
 /* ============================================================ */

@@ -183,8 +183,14 @@ export const O_BALANCO_DO_TURNO = Object.freeze({
     juntar: "; ",
     /* pacote N (03/12, a 23.ª: «O gnomo?», «Ele escuta tudo» de uma mulher): quem a frase cita e quem o
        passo pede vão com o sexo e a raça que o save tem (a-quest-manda.js#aFiguraDaGente), em forma curta —
-       só nesse turno, e só eles (o resto do elenco, como era). {F} a figura. */
+       só nesse turno, e só eles (o resto do elenco, como era). {F} a figura.
+       03/12 (o acréscimo nunca derruba o que já cabia): a figura ia DENTRO da linha de quem é quem; a linha
+       ficou mais comprida e, com a pauta cheia, o cortador deixava-a inteira de fora (a bancada frases-da-
+       quest caiu de 19 para 16). Agora quem é quem é a linha de antes, igual, e a figura é uma linha à parte
+       (`figuras`), logo depois dela e antes do gancho: no turno apertado cede primeiro que quem é quem, e
+       vale mais que o começo do gancho (o corpo de quem está na cena a prosa inventa; o gancho, não). */
     nome: "{Nome} ({F})",
+    figuras: "sexo e raça: {Lista}",
   }),
   /* A CONVERSA QUE O PASSO PEDIA (R3): o passo de escuta («Ouvir X») fecha pela conversa (a régua da ficha,
      ficha-de-ator.js#comQuemAFraseConversa, a mesma que o registo da cena lê); no turno em que ela acontece,
@@ -799,16 +805,15 @@ export function oBalancoDoTurno(ctx) {
           const passoDito = linhas.some((x) => sem(x).includes(sem(pq.texto)));
           if (!conta1 && T && !passoDito) premissa.push(corta(tpl(PR.soPasso, { T }), PR.chars));
           /* pacote N: a figura (sexo e raça) de quem a frase cita e de quem o passo pede — antes de o herói
-             a conhecer, era o corpo que a prosa inventava. Eles entram primeiro (a linha corta pelo fim) */
+             a conhecer, era o corpo que a prosa inventava. Numa linha À PARTE, depois de quem é quem (que é a
+             de antes, igual): o acréscimo cede primeiro e nunca derruba o que já cabia */
           const doPasso = (e) => arr(pq.quem).some((q) => obj(q) && (q.id && e.id ? q.id === e.id : mesmaPessoa(q.nome, e.nome)));
           const comFigura = (e) => !!str(e.figura).trim() && (nomeados.includes(e) || doPasso(e));
           const daQuest = elenco.filter((e) => e.quest === str(pq.quest) && !e.escondido);
-          const quem = [...daQuest.filter(comFigura), ...daQuest.filter((e) => !comFigura(e) && e.sabido && str(e.rotulo).trim())].slice(0, PR.max);
-          const umDe = (e) => {
-            const Nome = comFigura(e) ? tpl(PR.nome, { Nome: curto(e.nome), F: str(e.figura).trim() }) : curto(e.nome);
-            return e.sabido && str(e.rotulo).trim() ? tpl(PR.um, { Nome, R: str(e.rotulo).trim() }) : Nome;
-          };
-          if (quem.length) premissa.push(corta(tpl(PR.elenco, { Lista: quem.map(umDe).join(PR.juntar) }), PR.chars));
+          const quem = daQuest.filter((e) => e.sabido && str(e.rotulo).trim()).slice(0, PR.max);
+          if (quem.length) premissa.push(corta(tpl(PR.elenco, { Lista: quem.map((e) => tpl(PR.um, { Nome: curto(e.nome), R: str(e.rotulo).trim() })).join(PR.juntar) }), PR.chars));
+          const figuras = daQuest.filter(comFigura).slice(0, PR.max);
+          if (figuras.length) premissa.push(corta(tpl(PR.figuras, { Lista: figuras.map((e) => tpl(PR.nome, { Nome: curto(e.nome), F: str(e.figura).trim() })).join(PR.juntar) }), PR.chars));
           const G = !conta1 ? comeco(pq.gancho, PR.gancho) : "";
           if (G) premissa.push(corta(tpl(PR.historia, { G }), PR.chars));
         }
