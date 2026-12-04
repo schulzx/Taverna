@@ -24,6 +24,22 @@ O coordenador, com o bastão das 21:55 às 22:05. A prova viva do mapa (v9.443) 
 
 ---
 
+## 04/12 · as sobras do quarto passo: o nome que a quest esconde, quem foi entregue, o save que fecha com a quest · commit 0bff2b0
+
+Quem rege (Fable), manual, com uma mão em Opus em worktree próprio, sobre a v9.692. São as cinco sobras que o bloco abaixo deixou em «o que ficou».
+
+- **O nome que a quest esconde não sai em nenhuma linha** (`src/motor/a-resolucao-a-vista.js#osNomesEscondidos`, `semONomeEscondido`): a linha «EM CENA» tirava o nome da lista de inimigos da luta, que guarda o verdadeiro. Uma régua só, no fim da pauta do turno, lê o elenco da quest e troca o nome inteiro pelo papel em toda linha; depois que o herói vê a pessoa, o nome volta.
+- **O save fecha junto com a quest** (`src/App.jsx`, `aplicarAsQuests`): o motor já tirava da companhia quem foi entregue; o save é que saía com a ficha de antes do turno, e por isso a quest cumprida era gravada **sem a recompensa** e com a pessoa ainda acompanhando, até outro salvamento passar por cima. Na 24.ª eu tinha lido isso como atraso do meu instrumento; era defeito no salvamento da quest. Naquela sessão a recarga da página trouxe a ficha certa, então algum salvamento posterior cobriu; não medi se há caminho em que o prêmio se perde. Régua nova ao lado: quem acompanha por uma quest aberta sai quando nenhum passo por fazer pede aquele papel ao lado (`src/o-acompanhante.js#quemJaNaoEPedido`).
+- **A linha do sistema entra depois da fala** também quando é empurrada no envio da frase (`o-balanco-do-turno.js#aFalaEsperada`).
+- **O que falta sai inteiro** (`a-quest-ate-o-fim.js#oQueFaltaInteiro`): corta entre exigências e diz quantas ficaram, nunca no meio; conferido nos 213 passos do acervo.
+- **A espera que a frase pede** (`src/motor/a-espera-da-frase.js`): «espero a noite» abre o cartão com «Esperar até…» e o tempo que custa; o outro pedido da frase aparece no cartão e fica dito na tela como «fica para depois».
+
+Suíte nova de 76; 613 suítes e 30 varredores verdes no worktree; pior pedido 81.131 de 82.000.
+
+**Decisões médias tomadas por quem rege:** (1) a mesa de batalha continua mostrando o nome verdadeiro do adversário quando a luta abre: o registro de quem foi derrotado casa pelo nome, e trocá-lo podia impedir a quest de fechar; (2) quem acompanha não é solto quando o passo fecha, e sim quando nenhum passo por fazer o pede, para a escolta de vários passos não se desfazer no meio.
+
+**O que ficou:** o item 2 (o save), o item 3 e a espera estão provados no motor e na leitura do App, sem bancada própria; a 25.ª sessão é que os mede. A terceira via na escolha final da quest e a iniciativa (P1-13) seguem com a pessoa.
+
 ## 04/12 · o quarto passo do lote: a decisão é do sistema, a gente da quest chega como é, a pauta cabe o que importa · commits d842653 · ab26c21 · b1624db · f688f5c
 
 Quem rege (Fable), manual, com três mãos em Opus, nunca mais de duas ao mesmo tempo, cada uma em worktree próprio. A 24.ª sessão (`mente/lancamento/mestre-vivo-sessao-24.md`, v9.691, uma campanha, 18 turnos, US$ 0,059) jogou a quest inteira e **não passou**: o confronto por palavras próprias, o dado, a escolta de dois pedidos e a recompensa valem ao vivo, e a decisão escrita com palavras próprias falhou duas vezes, com a prosa narrando a escolha como feita contra o fato de ferro. O plano está na secção «O quarto passo» de `mente/lancamento/lote-da-21a.md`.
