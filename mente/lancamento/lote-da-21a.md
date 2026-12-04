@@ -128,6 +128,17 @@ ninguém pelo que é e não usavam o verbo de outra porta. E a figura passava na
 save de verdade não tem. Os estados de bancada passam a sair de um save jogado, e as frases da decisão ganham as três
 famílias que faltavam.
 
+**O que entrou do quarto passo (04/12):** os três pacotes. Na conferência da árvore a bancada da decisão caiu um
+caso (o veto «não é nenhum deles» cedeu a duas linhas novas do Q); o R fechou pela classe, com uma tabela das linhas
+que não cedem no cortador da pauta, e tirou do «ACABOU DE» o nome que o herói ainda não conhece. As quinze bancadas
+sem IA estão em 100% na árvore integrada (bloco «o quarto passo» de `mente/diario.md`). Um quarto pacote,
+**S — as sobras**, corre à parte e entra na versão seguinte: o nome escondido que ainda sai na linha «EM CENA», quem
+foi entregue e continua acompanhando, a linha do sistema antes da fala, o que falta cortado no meio, a espera até a
+noite. **O portão continua sendo a sessão jogada** (a 25.ª): a decisão por palavras próprias com negação, com a
+pessoa dita pelo que é e com verbo de outra porta; sexo e raça da gente; o passo na pauta cheia; o «ouvir» pela
+procura; a estrada sem gente inventada; andar só por cartão; a chegada; e o que a 24.ª não cobriu (carroça, noite ao
+relento, luta, magia de área, celular).
+
 ## O que fica de fora, e por quê
 
 - Magia em combate, furto, Guilda, segunda quest, celular: não foram jogados na 21.ª; entram na sessão do
