@@ -333,6 +333,13 @@ export function aVendaNaBanca(o) {
    oQueSeGasta({ moedas, identidade, turno }) → [t] — a moeda que some (o
      dízimo, a taxa): do herói para `nada`.
    ============================================================ */
+/* O ITEM QUE É USO (04/12/2026, Pacote X, a 25.ª, T18-b): o «Feixe de Tochas» de um achado entrava na mochila
+   como item, e o contador de tochas da mesa continuava 5 — a tocha que se acha não acendia nada. O consumível
+   cujo id está aqui não é coisa da mochila: é dado de uso (QUEM_TEM_O_QUE.usos), e o que o mundo dá entra
+   no contador que a tela mostra (`suprimentos`), na quantidade que o catálogo diz (pocoes.js, `quantas`; a
+   suíte lê as duas de volta). */
+export const O_ITEM_QUE_E_USO = Object.freeze({ tochas: Object.freeze({ uso: "tochas", quantos: 3 }) });
+
 export function oQueOMundoDa(o) {
   try {
     const c = obj(o) || {};
@@ -342,7 +349,10 @@ export function oQueOMundoDa(o) {
     const out = [];
     const n = inteiro(c.moedas);
     if (n > 0) out.push({ oQue: moedasDe(n), k: "moedas" });
-    arr(c.itens).forEach((it, i) => { const nome = nomeDe(it); if (nome) out.push({ oQue: { tipo: "item", nome, quantos: 1, item: it, ...(Q.destinos.includes(obj(it) && it.destino) ? { destino: it.destino } : {}) }, k: `item|${i}|${nome}` }); });
+    arr(c.itens).forEach((it, i) => {
+      const comoUso = obj(it) && typeof it.consumivel === "string" ? O_ITEM_QUE_E_USO[it.consumivel] : null;
+      if (comoUso && Q.usos.includes(comoUso.uso)) { out.push({ oQue: { tipo: "uso", nome: comoUso.uso, quantos: comoUso.quantos }, k: `uso|${i}|${comoUso.uso}` }); return; }
+      const nome = nomeDe(it); if (nome) out.push({ oQue: { tipo: "item", nome, quantos: 1, item: it, ...(Q.destinos.includes(obj(it) && it.destino) ? { destino: it.destino } : {}) }, k: `item|${i}|${nome}` }); });
     return out.map((x) => Object.freeze({ de: Q.lados.mundo, para: Q.lados.heroi, oQue: x.oQue, contra: null, consentimento: "dado", origem: C.origem[caminho], chave: aChaveDoCaminho(caminho, turno, id || c.frase || "", x.k) }));
   } catch { return []; }
 }

@@ -187,7 +187,7 @@ import { criarTorneio, garantirTorneio, correrForaDeTela, minhaLuta, meuRival } 
 /* O DUELO (v9.219 — D2): jogador contra jogador com o determinismo por
    juiz. Codigo de ficha, selo, serie seca. Conta em duelo.js. */
 import { codigoDaFicha, fichaDoCodigo, resumoParaAviso, tipoDoDuelo, duelar, rivalDaCasa, heroiDoSave, cartaDaFicha, cartaDoSelo, lerCarta, souLadoA, sementeDaSala, versoesBatem } from "./duelo.js";
-import { garantirMesa, temperaturaDaMesa, pilarDoTexto, seguraOTeste, falaDaConcessao, envelopeDaConcessao, pilarFaminto, pilarRepetido, fioDaMemoria, marcarFio, envelopeDoFio, linhaDoFio, brilhoDoSucesso, falaDoBrilho, envelopeDoBrilho, avisarAntesDeMorder, marcarAvisado, envelopeDoAviso, linhaDoAviso } from "./mestria.js";
+import { garantirMesa, temperaturaDaMesa, pilarDoTexto, seguraOTeste, falaDaConcessao, envelopeDaConcessao, pilarFaminto, pilarRepetido, fioDaMemoria, oHeroiConheceu, marcarFio, envelopeDoFio, linhaDoFio, brilhoDoSucesso, falaDoBrilho, envelopeDoBrilho, avisarAntesDeMorder, marcarAvisado, envelopeDoAviso, linhaDoAviso } from "./mestria.js";
 import { moverRelacao, envelopeSocial, falaDosBlefes, consultouInformante, oQueAContaAindaCobra, comOQueAQuestConta } from "./social.js";
 import { custoDeVoltar, formasDeVoltar, aplicarVolta, heranca, nivelDoHerdeiro, envelopeDoHerdeiro, resumoLegadoPrompt, LEGADO_PROMPT } from "./legado.js";
 import { distanciaDoPasso as distanciaDoPassoNoMapa, alvoNoMapa, garantirMissoes, criarMissao, semearMissoes, encerrarLegado, ativas as missoesAtivas, ofertas as missoesOferecidas, etapaAtual, progresso as progressoMissao, textoDaEtapa, tipoDef as tipoMissao, aceitarProposta as ofertaDoMestre, responderOferta, recompensaDe, textoDaPaga, envelopeDeAceite, envelopeDeRecusa, envelopeDeFalhaPorTempo, relogioDaMissao, falharPorRelogio, temPrazo, textoDoPrazo, resumoMissoesPrompt, chegadaConfirmada } from "./missoes.js";
@@ -211,6 +211,7 @@ import { tipoDaPalavra, vereditoDaPalavra, ouvirAPalavra, envelopeDaPalavra, env
 import { lerCrime, consequenciaDoCrime, garantirLei, registrarCrime, agravarParaMorte, fatorDePreco, servicoRecusado, guardaQueVem, envelopeDaGuarda, veredictoDoCrime, reacaoDoElenco } from "./crime.js";
 import { SALVAGUARDAS, salvaguardaPorId, salvasDaClasse, ehProficienteNaSalva, fonteDaSalvaguarda, condicaoDaFonte, danoDoPerigo, ehSalvaMental, dcDaFonte, rolarSalvaguarda, linhaDaSalvaguarda, envelopeDaSalvaguarda, SALVAGUARDAS_PROMPT } from "./salvaguardas.js";
 import { locaisDaCidade, garantirBase, porSituacao, matar as matarNaBase, estaMorto as estaMortoNaBase, saquear as saquearNaBase, revelar as revelarNaBase, achavelAqui, recompensaDoAchado, envelopeDoAchado, resumoDaqui, resumoChefesPrompt, chefesDoMundo, oQueExisteAqui, masmorrasDoMundo, chaveDoLugar, BASE_PROMPT } from "./mundo-base.js";
+import { oAchadoNoTeto } from "./a-economia-dos-achados.js";
 import { envelopeDaDificuldade, pesarCompanheiro } from "./dificuldade.js";
 import { poderDe, poderDoItem, pontosDoItem, trocaDeItem, formatarPoder, contaDoPoder } from "./poder.js";
 import { montarTrama, envelopeDaTrama, quemPede } from "./tramas.js"; import { promessaEmAberto, sementeDaPalavra } from "./palavra-dada.js";
@@ -257,7 +258,7 @@ import { criarChao, garantirChao, porNoChao, tirarDoChao, pertoDaqui, achadoDeEq
 import { CUSTO_ZERO, somarChamada, linhasDoCusto } from "./custo.js";
 import { custoRef, ultimoProvedorRef } from "./bastidor.js";
 import { textoDoArquivo, nomeDoArquivo, abrir as abrirArquivo, linhaDoResumo, nomeDaCampanha, salvoSemNome } from "./arquivo.js";
-import { abrir as abrirAbas, estaAberta, subsAbertas, novidades, falaDaNovidade, TODAS_AS_PORTAS } from "./abas.js";
+import { abrir as abrirAbas, estaAberta, subsAbertas, novidades, falaDaNovidade, TODAS_AS_PORTAS, aPortaVale } from "./abas.js";
 import { cabecalhoDaCena, TONS, TOM_PADRAO, camadaEmPalavras, fundoDaPlanta } from "./palco.js";
 import { janelaAncorada, memoriaDoTurno } from "./janela.js"; import { garantirLeitura, decidirOCronista, pularALeitura, lerALeitura, blocoDaFila } from "./gatilho-do-cronista.js"; import { semFalaInventada } from "./fala-do-heroi.js";
 import { houveIntervalo, recapitular, textoDoRecap, envelopeDaRetomada, ehHoraDeParar, falaDoFim } from "./sessoes.js";
@@ -15887,6 +15888,10 @@ export default function Taverna() {
       const usadas = [];
       const sequencia = [];   // ordem real de uso — é dela que o combo sai
       let custoTotal = 0;
+      /* 04/12 (Pacote X, a 25.ª, T17-c): a fala de quem joga vem ANTES do dado — as linhas do golpe saem de dentro
+         de resolverHabilidadeOfensiva, no laço, e a fala só entrava depois dele: o relato mostrava o dado e só
+         então «Palavra Cortante — Ataco Wren». A fala é dita primeiro; a recusa e o dado vêm atrás dela */
+      try { if (escolhidas.length) pushMsgs([{ autor: "jogador", texto: `${escolhidas.map((h) => h.nome).join(" + ")} — ${acao}` }]); } catch (e) { calou("X · a fala antes do dado", e); }
       for (const h of escolhidas) {
         /* v9.32: a Dádiva da Magia desconta 1 PM por conjuração. Estava escrita
            na tabela desde a v8.1 e nunca chegou a nenhuma conta — como todo o
@@ -16030,9 +16035,7 @@ export default function Taverna() {
       if (!usadas.length) return;
       pers = mudarFicha(() => pers);
       habUsadaRef.current = true;
-      const nomes = usadas.map((u) => u.h.nome);
       pushMsgs([
-        { autor: "jogador", texto: `${nomes.join(" + ")} — ${acao}` },
         { autor: "sistema", texto: `Você gastou ${custoTotal} PM · ${oVerboDaConta("resta", pers.mana)}/${pers.manaMax}${usadas.some((u) => u.recH > 0) ? ` · ⏳ recarga: ${usadas.filter((u) => u.recH > 0).map((u) => `${u.h.nome} ${u.recH}t`).join(", ")}` : ""}` },
         ...linhas.map((t) => ({ autor: "sistema", texto: t })),
       ]);
@@ -19211,7 +19214,9 @@ export default function Taverna() {
         const pg = pagarOAchadoDaCoisa(r.achado, persT);
         if (pg.env) { persT = pg.pers; personagemRef.current = persT; setPersonagem(persT); env = `${pg.env}\n${env}`; }
       } else if (passou && r.achado) {
-        const rec = recompensaDoAchado(r.achado);
+        let rec = recompensaDoAchado(r.achado);
+        /* 04/12 (Pacote X): o segredo achado paga no teto do nível (a-economia-dos-achados.js) — dc × 12 sem nível dava ◉ 168 a um herói de nível 1 */
+        try { rec = { ...rec, moedas: oAchadoNoTeto(rec.moedas, persT.nivel || 1, "segredo") }; } catch (e) { calou("X · o achado no teto", e); }
         const extras = [];
         /* 24/11 (identidade e posse · etapa 7): o que o achado dá sai do mundo, pela porta */
         persT = fichaPelaPorta("o achado", oQueOMundoDa({ caminho: "achado", moedas: rec.moedas, identidade: "achado|" + r.achado.id }), persT);
@@ -22987,7 +22992,11 @@ export default function Taverna() {
            primeira versão desta linha copiou o acesso errado que morava no
            vizinho (`npcs[cidade].gente`), e com ele herdou o defeito: o fio
            do nome esquecido nasceu tão mudo quanto o que ele imitou. */
-        const longe = elencoDaCena(npcsRef.current, cid, mapaRef.current, { comGrupo: aCompanhiaDe(p0) }).longe || [];
+        const longe0 = elencoDaCena(npcsRef.current, cid, mapaRef.current, { comGrupo: aCompanhiaDe(p0) }).longe || [];
+        /* 04/12 (Pacote X): só volta quem o herói conheceu de fato (mestria.js#oHeroiConheceu) — a passante com quem
+           ele nunca falou não é passado dele */
+        let longe = [];
+        try { longe = longe0.filter((n) => oHeroiConheceu(n, { livro: factosRef.current })); } catch (e) { calou("X · quem o herói conheceu", e); longe = []; }
         const cic = (p0.cicatrizes || [])[0];
         const lug = ((mapaRef.current || {}).cidades || []).filter((c) => c.descoberta && c.nome !== cid);
         const mv = fioDaMemoria({
@@ -29257,6 +29266,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
     try { retrato = retratoDoOuvido(); } catch (e) { calou("a porta do lugar: o ouvido", e); retrato = null; }
     let estado = {};
     try { estado = estadoDoPedido(); } catch (e) { calou("a porta do lugar: o estado", e); estado = {}; }
+    /* 04/12 (Pacote X): e os passos das quests — a pessoa de um papel sem registro tem paradeiro por eles */
+    try { estado = { ...estado, passos: passosDasQuestsAgora() }; } catch (e) { calou("a porta do lugar: os passos", e); }
     let extra = [];
     try { extra = pistasDoCanone() || []; } catch (e) { calou("a porta do lugar: as pistas", e); extra = []; }
     const lg = lugarRef.current;
@@ -30317,6 +30328,11 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
      Em `try/catch` porque nunca pode custar o turno: uma linha do sistema
      com um rótulo que já não existe devolve `null` bem antes daqui, e o
      que sobra é a fiação — que, estourando, não pode derrubar a cena. */
+  /* 04/12 (Pacote X): a porta do relato é do lugar e do turno de agora (abas.js#aPortaVale): o Mercado só abre
+     pela linha enquanto há quem venda aqui; a carroça que seguiu viagem deixa a linha, sem a seta */
+  const portaDoSistemaViva = (porta) => {
+    try { return !porta || !porta.sub ? true : aPortaVale(porta.sub, estadoDasAbas()); } catch (e) { calou("X · a porta de agora", e); return true; }
+  };
   const abrirPortaDoSistema = (porta) => {
     try {
       if (!porta || !porta.aba) return;
@@ -32217,14 +32233,14 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
               ) : (() => {
                 const mf = manhaDaFogueira;
                 const k = mf ? mf.inicio : -1;
-                if (!mf || !(k >= 0) || k > mensagens.length) return <Relato mensagens={mensagensDaFolha} carregando={carregando} voz={voz} abertura={abertura} aoAbrir={abrirPortaDoSistema} aoOuvir={ouvirMestre} horizonte={horizonteDoRelato} tocaveis={tocaveisDaProsa} achados={achadosDoRelato} />;
+                if (!mf || !(k >= 0) || k > mensagens.length) return <Relato mensagens={mensagensDaFolha} carregando={carregando} voz={voz} abertura={abertura} aoAbrir={abrirPortaDoSistema} portaViva={portaDoSistemaViva} aoOuvir={ouvirMestre} horizonte={horizonteDoRelato} tocaveis={tocaveisDaProsa} achados={achadosDoRelato} />;
                 return (
                   <>
-                    <Relato mensagens={mensagens.slice(0, k)} carregando={false} voz={voz} abertura={abertura} aoAbrir={abrirPortaDoSistema} aoOuvir={ouvirMestre} horizonte={horizonteDoRelato} tocaveis={tocaveisDaProsa} achados={achadosDoRelato} />
+                    <Relato mensagens={mensagens.slice(0, k)} carregando={false} voz={voz} abertura={abertura} aoAbrir={abrirPortaDoSistema} portaViva={portaDoSistemaViva} aoOuvir={ouvirMestre} horizonte={horizonteDoRelato} tocaveis={tocaveisDaProsa} achados={achadosDoRelato} />
                     <div className="tv-coluna">
                       <LimiteDaFogueira aoEstourar={() => setManhaDaFogueira(null)}><PainelFogueira manha={mf} /></LimiteDaFogueira>
                     </div>
-                    <Relato mensagens={mensagensDaFolha.slice(k)} carregando={carregando} voz={voz ? { ...voz, i: voz.i - k } : null} abertura={abertura != null ? abertura - k : null} aoAbrir={abrirPortaDoSistema} aoOuvir={(i, texto) => ouvirMestre(i + k, texto)} horizonte={horizonteDoRelato ? { ...horizonteDoRelato, i: horizonteDoRelato.i - k } : null} tocaveis={tocaveisDaProsa ? { ...tocaveisDaProsa, i: tocaveisDaProsa.i - k } : null} achados={achadosDoRelato} />
+                    <Relato mensagens={mensagensDaFolha.slice(k)} carregando={carregando} voz={voz ? { ...voz, i: voz.i - k } : null} abertura={abertura != null ? abertura - k : null} aoAbrir={abrirPortaDoSistema} portaViva={portaDoSistemaViva} aoOuvir={(i, texto) => ouvirMestre(i + k, texto)} horizonte={horizonteDoRelato ? { ...horizonteDoRelato, i: horizonteDoRelato.i - k } : null} tocaveis={tocaveisDaProsa ? { ...tocaveisDaProsa, i: tocaveisDaProsa.i - k } : null} achados={achadosDoRelato} />
                   </>
                 );
               })()}

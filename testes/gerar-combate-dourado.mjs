@@ -35,6 +35,7 @@ import { completarInimigo } from "../src/bestiario.js";
 import { devolverSegura } from "../src/gatilhos.js";
 import { abrirCombateTracos, iniciativaDeTraco } from "../src/tracos.js";
 import { avaliarEncontro, gastarDoDia, selo, resumoOrcamentoPrompt } from "../src/orcamento.js";
+import { oMaiorGolpeAnunciado } from "../src/previsao.js";
 import { reconciliarGraus } from "../src/presenca-divina.js";
 import { rolarIniciativa, resumoIniciativa, novosRecursos, acoesBonusDe, ordemJogada, linhaDaOrdemJogada, notaDaOrdemJogada } from "../src/combate.js";
 import { atributoEfetivo } from "../src/regras-jogo.js";
@@ -171,7 +172,7 @@ const ORGAOS = {
       const publicados = [], codex = [], agendas = [], presencas = [], calados = [];
       const pA = k.plantaA;
       const S = {
-        completarInimigo, devolverSegura, abrirCombateTracos, avaliarEncontro, gastarDoDia, selo, resumoOrcamentoPrompt,
+        completarInimigo, devolverSegura, abrirCombateTracos, avaliarEncontro, gastarDoDia, selo, resumoOrcamentoPrompt, oMaiorGolpeAnunciado,
         reconciliarGraus, rolarIniciativa, resumoIniciativa, ordemJogada, linhaDaOrdemJogada, notaDaOrdemJogada, novosRecursos, acoesBonusDe, acoesPorRodada, atributoEfetivo,
         iniciativaDeTraco, iniciativaDeItem, mapaEmTexto, ladoDe, tamanhoDe, alcanceNatural, montarGrade, posicionar, rng, hashSemente,
         territorioEmLutaRef: ref("território de antes"), fichaViva: () => null, personagem: null,

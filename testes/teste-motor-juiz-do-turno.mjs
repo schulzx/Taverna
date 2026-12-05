@@ -176,7 +176,10 @@ sec("7 · a praça do Juiz no App é a da pauta (Fase 4, trilha A, 29/10)");
   const A = ler("sessao-navegador.json");
   const FICHA = { atributos: { forca: 2, destreza: 1, constituicao: 2, inteligencia: 0, sabedoria: 1, carisma: 0 }, conceito: "Andarilha sem nome" };
   const comoOLoadAbre = (e) => { const x = Object.fromEntries(Object.entries(e).filter(([, v]) => v != null)); const p = x.personagem || {}; x.personagem = { ...p, atributos: p.atributos || FICHA.atributos, conceito: p.conceito || FICHA.conceito }; return x; };
-  const can = (x) => JSON.stringify(x);
+  /* MOVIDA (04/12, Pacote X, «Pesado Rapieira»): a sessão do navegador foi gravada com o adjetivo da peça ANTES do
+     nome («Elegante Pique»), e o gerador passou a pô-lo depois («Pique Elegante»). O nome compara-se pelas
+     palavras, sem a ordem — o que se prova (a mesma praça, o mesmo veredito) continua o mesmo */
+  const can = (x) => JSON.stringify(x, (k, v) => (k === "nome" && typeof v === "string" ? v.split(" ").sort().join(" ") : v));
   /* MOVIDA (29/10, trilha A, a ligação do load): o servidor abre agora o save
      como o load do App o abre (abrirOSave), e a ficha da sessão do navegador
      — gravada por um herói que ainda não tinha passado pela migração —

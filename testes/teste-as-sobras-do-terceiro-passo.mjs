@@ -62,7 +62,9 @@ sec("1. A ORDEM DA RODADA — a que se joga, e nenhum dado que não decide");
   t("sem ninguém, nenhuma linha (lixo dá vazio, nunca exceção)", linhaDaOrdemJogada(null) === "" && notaDaOrdemJogada([]) === "" && J(ordemJogada(null, null)) === "[]");
   const motor = readFileSync(path.join(SRC, "motor", "combate-do-turno.js"), "utf8");
   t("a abertura da luta mostra a ordem jogada e não o «🎲 Iniciativa —» (o d20 que não decide)", /linhaDaOrdemJogada\(jogada\)/.test(motor) && !/resumoIniciativa\(/.test(motor) && /notaDaOrdemJogada\(jogada\)/.test(motor));
-  t("as trocas declaradas do dourado dizem o mesmo (a abertura antiga, com a ordem nova)", Array.isArray(TROCAS_DA_PORTA) && TROCAS_DA_PORTA.length === 2 && TROCAS_DA_PORTA.every((x) => /OrdemJogada/.test(x[1])));
+  /* MOVIDA (Pacote X, 04/12): a porta ganhou uma 3.ª troca (a avaliação lê o maior golpe anunciado), que não é
+     da ordem; o que esta asserção guarda continua: as DUAS trocas da abertura antiga dizem a ordem jogada */
+  t("as trocas declaradas do dourado dizem o mesmo (a abertura antiga, com a ordem nova)", Array.isArray(TROCAS_DA_PORTA) && TROCAS_DA_PORTA.filter((x) => /OrdemJogada/.test(x[1])).length === 2 && TROCAS_DA_PORTA.filter((x) => /resumoIniciativa/.test(x[0])).every((x) => /OrdemJogada/.test(x[1])));
   const vez = readFileSync(path.join(SRC, "vez-na-mesa.js"), "utf8");
   t("a fila da vez não mostra o número da iniciativa (não decide nada)", /const ini = new Map\(\);/.test(vez));
 }

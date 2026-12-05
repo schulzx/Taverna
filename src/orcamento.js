@@ -101,8 +101,27 @@ export function faixaDe(razao) {
   return FAIXAS.find((f) => razao <= f.ate) || FAIXAS[FAIXAS.length - 1];
 }
 
+/* ---------------- O GOLPE QUE DERRUBA (04/12/2026, Pacote X, a 25.ª sessão) ----------------
+   «○ Encontro fácil — resolve-se sem sustos» com a intenção do inimigo à vista «7–20 → Gareth» e o herói com
+   10 PV: o rótulo e o número se contradiziam, e um golpe só derrubava o herói. A faixa mede a soma das forças
+   (quem aguenta mais), e não o pior golpe — e o pior golpe é o que a pílula da intenção anuncia. Quando o maior
+   dano que um inimigo pode anunciar (o máximo com o crítico, a mesma conta da pílula: motor/combate-do-turno.js
+   passa-o em `maiorGolpe`) chega ao PV de alguém do grupo que pode recebê-lo (o herói e os companheiros de pé), o
+   encontro nunca é menos que `piso`, e a nota diz por quê. Sem `maiorGolpe`, a conta é a de sempre. */
+export const O_GOLPE_QUE_DERRUBA = Object.freeze({
+  piso: "medio",
+  nota: "um golpe só pode derrubar alguém do grupo",
+  porque: "a 25.ª sessão: «Encontro fácil» com «7–20 → Gareth» à vista e o herói com 10 PV",
+});
+/* o menor PV de quem pode receber o golpe: o herói e os companheiros de pé */
+export function oMenorPvDoGrupo(pers) {
+  const p = pers && typeof pers === "object" ? pers : {};
+  const pvs = [p, ...((Array.isArray(p.grupo) ? p.grupo : []))].map((x) => (x && typeof x === "object" ? Number(x.vida) : NaN)).filter((v) => Number.isFinite(v) && v > 0);
+  return pvs.length ? Math.min(...pvs) : null;
+}
+
 /* ---------------- A AVALIAÇÃO ---------------- */
-export function avaliarEncontro(inimigos, pers) {
+export function avaliarEncontro(inimigos, pers, opcoes) {
   const vivos = (inimigos || []).filter((e) => e && !e.derrotado && (e.vida == null || e.vida > 0));
   if (!vivos.length) return null;
   const nivel = (pers && pers.nivel) || 1;
@@ -111,8 +130,17 @@ export function avaliarEncontro(inimigos, pers) {
   const ajustado = bruto * mult;
   const capacidade = capacidadeDoGrupo(pers);
   const razao = ajustado / capacidade;
-  const faixa = faixaDe(razao);
+  let faixa = faixaDe(razao);
+  /* Pacote X: o golpe anunciado que derruba alguém do grupo sobe a faixa ao piso, com a nota que diz por quê */
+  const maiorGolpe = Number(opcoes && typeof opcoes === "object" ? opcoes.maiorGolpe : NaN);
+  const menorPv = oMenorPvDoGrupo(pers);
+  const derruba = Number.isFinite(maiorGolpe) && menorPv != null && maiorGolpe >= menorPv;
+  if (derruba) {
+    const piso = FAIXAS.find((f) => f.id === O_GOLPE_QUE_DERRUBA.piso);
+    if (piso && FAIXAS.indexOf(faixa) <= FAIXAS.indexOf(piso)) faixa = { ...piso, nota: O_GOLPE_QUE_DERRUBA.nota };
+  }
   return {
+    ...(derruba ? { derruba: true } : {}),
     quantos: vivos.length, bruto: Number(bruto.toFixed(2)), mult,
     ajustado: Number(ajustado.toFixed(2)), capacidade: Number(capacidade.toFixed(2)),
     razao: Number(razao.toFixed(2)), faixa,

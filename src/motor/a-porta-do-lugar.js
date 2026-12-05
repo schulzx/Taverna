@@ -81,6 +81,7 @@ import { oQueSeSabeDaPessoa } from "./a-proposta-da-frase.js";
 import { aCenaDoOuvido } from "./a-cena-do-ouvido.js";
 import { falaDaTrava, proximoAndar } from "../lei-da-forma.js";
 import { oSitioPeloNome, PALAVRAS_DO_TIPO } from "../lugar.js";
+import { osNomesEscondidos } from "./a-resolucao-a-vista.js";
 
 const ehObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -570,6 +571,12 @@ export function aPortaDoLugar(entrada) {
       if (!leva && !procurada && a.familia !== P.familiaQueMove) continue;
       const pessoa = aPessoaParaOnde(a.trecho, conhecidos) || procurada;
       if (!pessoa) continue;
+      /* 04/12 (Pacote X, o resíduo do V9): a pessoa de um papel da quest sem registro (a criança que mora num lugar
+         da quest) tem paradeiro pelos passos (`L.estado.passos`, lidos por oQueSeSabeDaPessoa) — mas o nome que a
+         quest esconde (a-resolucao-a-vista.js#osNomesEscondidos) não tem: quem o herói ainda não conhece não se
+         acha pelo nome, e a porta não diz onde ele está */
+      const primeiroDe = (x) => sem(x).split(/[\s,]+/)[0];
+      if (osNomesEscondidos(arr(ehObj(L.estado) ? L.estado.passos : [])).some((x) => mesmoNome(x.nome, pessoa) || primeiroDe(x.nome) === primeiroDe(pessoa))) continue;
       if (arr(L.presentes).some((x) => mesmoNome(x, pessoa) || sem(x).split(/[\s,]+/)[0] === sem(pessoa).split(/[\s,]+/)[0])) return null;
       let sabe = [];
       try { sabe = oQueSeSabeDaPessoa(L.estado, pessoa).map((x) => aMoradaComCidade(x, L.mapa)); } catch { sabe = []; }

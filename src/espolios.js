@@ -99,6 +99,7 @@ import { contrair } from "./lugar.js";
 import { compararItem, rotuloDoEquipar, encaixeDoItem, fraseDaTroca } from "./comparar-item.js";
 import { ARTEFACTOS_LOTE_1 } from "./acervo/artefactos-lote-1.js";
 import { oTipoDoLocal } from "./o-tipo-do-local.js";
+import { A_ECONOMIA_DOS_ACHADOS, oAchadoNoTeto } from "./a-economia-dos-achados.js";
 
 /* ============================================================
    1. AS TABELAS
@@ -425,7 +426,8 @@ function sitioDe(F, R, lugar, tipoDoLugar) {
 
 /* o que um achado de caminho dá: moedas (múltiplo da base) ou um consumível */
 function darAchado(a, nivel) {
-  if (Number.isFinite(a.moedas)) return { moedas: Math.max(1, Math.round(baseDasMoedas(nivel) * a.moedas)) };
+  /* 04/12 (Pacote X): o achado da etapa paga pela economia dos achados — o múltiplo e o teto do nível */
+  if (Number.isFinite(a.moedas)) return { moedas: oAchadoNoTeto(Math.max(1, Math.round(baseDasMoedas(nivel) * a.moedas * A_ECONOMIA_DOS_ACHADOS.caminho)), nivel, "caminho") };
   const it = a.consumivel ? itemConsumivel(a.consumivel) : null;
   return it ? { item: it } : { moedas: Math.max(1, Math.round(baseDasMoedas(nivel) * 0.5)) };
 }

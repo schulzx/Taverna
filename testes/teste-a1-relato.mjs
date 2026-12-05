@@ -64,7 +64,9 @@ sec("1. O RELATO MORA NO MÓDULO DELE");
    ({ heroi, aoTocar }) — o achado do turno é o primeiro chip do recibo, com
    a peça dele, e tocar abre o exame do chão (formas.md §TE 3). A mesma
    intenção: a assinatura é contrato, e mudá-la passa por aqui. */
-t("painel-relato.jsx exporta `Relato` com a assinatura do contrato", /export function Relato\(\{ mensagens, carregando = false, voz = null, abertura = null, aoAbrir, aoOuvir, horizonte = null, tocaveis = null, achados = null \}\)/.test(RELATO));
+/* MOVIDA (04/12, Pacote X): a assinatura ganhou `portaViva = null` — a porta da linha é de agora (abas.js#aPortaVale),
+   e o App diz se ela ainda abre; o contrato continua a passar por aqui */
+t("painel-relato.jsx exporta `Relato` com a assinatura do contrato", /export function Relato\(\{ mensagens, carregando = false, voz = null, abertura = null, aoAbrir, portaViva = null, aoOuvir, horizonte = null, tocaveis = null, achados = null \}\)/.test(RELATO));
 t("e NENHUM pedaço do relato voltou ao App.jsx",
   !/function BlocoSistema\(|function portaDaLinhaDeSistema\(|function semSetaQueMente\(|const PORTAS_DO_SISTEMA|const SETA_DA_PORTA|agruparMensagens\(/.test(APP),
   "o relato é da mesa: um pedaço dele de volta no App pede o bastão outra vez");

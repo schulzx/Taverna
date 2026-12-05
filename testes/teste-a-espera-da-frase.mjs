@@ -27,11 +27,14 @@ sec("§2 a hora dita");
 t("«aguardo até as 14h», às 13h → 60 min", (e("Aguardo até as 14h", 780) || {}).minutos === 60);
 t("«espero até as 14:30», às 13h → 90 min", (e("espero até as 14:30", 780) || {}).minutos === 90);
 t("«espero até o meio-dia», às 9h → 180 min", (e("espero até o meio-dia", 540) || {}).minutos === 180);
-t("«fico à espera até anoitecer», às 15h → 180 min", (e("fico à espera até anoitecer", 900) || {}).minutos === 180);
+/* MOVIDA (04/12, Pacote X, miúdo 8): o anoitecer era 18h, e a vela da mesa diz «Tarde» até as 20h — às 19:50
+   «espero o anoitecer» dava 22 h. O marco sai agora da tabela da vela (PALAVRA_DA_HORA, o começo da «Noite»): 20h */
+t("«fico à espera até anoitecer», às 15h → 300 min (o começo da Noite na vela)", (e("fico à espera até anoitecer", 900) || {}).minutos === 300);
 t("«espero até as sete da noite», às 15h → 240 min", (e("espero até as sete da noite", 900) || {}).minutos === 240);
 t("«espero até as sete», às 15h → as sete da noite (a primeira que vem), 240 min", (e("espero até as sete", 900) || {}).minutos === 240, J(e("espero até as sete", 900)));
 t("«espero até as onze», às 23h30 → as onze da manhã, 690 min", (e("espero até as onze", 1410) || {}).minutos === 690, J(e("espero até as onze", 1410)));
-t("«espero até de manhã», às 22h → 480 min", (e("espero até de manhã", 1320) || {}).minutos === 480);
+/* MOVIDA (04/12, Pacote X, miúdo 8): a manhã começa onde a vela diz «Dia» (PALAVRA_DA_HORA, 5h), e não às 6h */
+t("«espero até de manhã», às 22h → 420 min (o começo do Dia na vela)", (e("espero até de manhã", 1320) || {}).minutos === 420);
 
 sec("§3 a duração dita");
 t("«espero uma hora» → 60", (e("Espero uma hora.", 600) || {}).minutos === 60);

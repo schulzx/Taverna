@@ -31,6 +31,8 @@
    seria cobrado na campanha inteira para servir num turno a cada dez.
    ============================================================ */
 import { sorteDaCasa } from "./semente.js";
+import { investimentoDe } from "./npcs.js";
+import { pessoaDoLivro, conversou, afeicaoAlcancada } from "./livro-de-factos.js";
 
 /* ---------------- DE ONDE VEM CADA PADRÃO ----------------
    Não são citações: é o ofício documentado desses mestres reduzido à
@@ -417,10 +419,34 @@ export const FIOS_DA_MEMORIA = [
   },
 ];
 
+/* ---------------- QUEM VOLTA É QUEM O HERÓI CONHECEU (04/12/2026, Pacote X, a 25.ª sessão) ----------------
+   O envelope «O passado volta» elegeu três vezes em 23 turnos, e duas delas uma passante com quem o herói
+   nunca falou: o fio do nome pegava o PRIMEIRO de quem está longe, e «longe» é todo o registro. Quem volta é
+   quem o herói conheceu de fato, pelo que o registro e o livro guardam — falou com ele frente a frente
+   (livro-de-factos.js#conversou), ganhou-lhe afeição, tem com ele um laço, uma relação, um segredo ou
+   consultas (npcs.js#investimentoDe, sem o contexto da cena). E o fio que já voltou não volta antes de
+   `intervalo` outros fios (o «sem repetir» de cima tinha uma saída: quando só ele estava aberto, repetia-o). */
+export const O_PASSADO_VOLTA = Object.freeze({
+  intervalo: Object.freeze({ nome: 3 }),
+  porque: "a 25.ª sessão: «O passado volta» três vezes em 23 turnos, e duas com uma passante que o herói nunca viu",
+});
+export function oHeroiConheceu(npc, opcoes) {
+  try {
+    const n = npc && typeof npc === "object" ? npc : null;
+    if (!n || !String(n.nome || "").trim()) return false;
+    if (investimentoDe(n, {}).length) return true;
+    const livro = opcoes && typeof opcoes === "object" ? opcoes.livro : null;
+    const id = pessoaDoLivro(livro, String(n.nome));
+    return !!id && (conversou(livro, id) || afeicaoAlcancada(livro, id) > 0);
+  } catch { return false; }
+}
+
 export function fioDaMemoria(ctx = {}, { sorte = sorteDaCasa, mesa = null } = {}) {
   const m = garantirMesa(mesa);
   const recentes = new Set(m.fiosUsados.slice(-3));
-  let abertos = FIOS_DA_MEMORIA.filter((f) => { try { return !!f.quando(ctx); } catch { return false; } });
+  /* Pacote X: o fio com intervalo próprio não volta antes dele, nem pela saída do «sem repetir» */
+  const cedo = (f) => { const k = O_PASSADO_VOLTA.intervalo[f.id]; return !!k && m.fiosUsados.slice(-k).includes(f.id); };
+  let abertos = FIOS_DA_MEMORIA.filter((f) => { try { return !cedo(f) && !!f.quando(ctx); } catch { return false; } });
   const semRepetir = abertos.filter((f) => !recentes.has(f.id));
   if (semRepetir.length) abertos = semRepetir;
   if (!abertos.length) return null;

@@ -47,7 +47,7 @@ import { QUEM_FALA, ESCOLHAS_DO_CONFRONTO, escolhasDoEncontro, O_SEU_JEITO } fro
 import { anotarTurno, RESOLVER_NOME } from "./livro-de-factos.js";
 import { aEscolhaDoAtaque, aEscolhaDeAtacar, osAdversariosDoEncontro, aLinhaDoAtaque, oAlvoDaLeitura } from "./a-luta-e-a-cena.js";
 import { aFraseEmpunha, aFraseApontaPara, aFraseNomeia, semOArmamento } from "./o-que-o-heroi-empunha.js";
-import { O_OUVIDO } from "./o-ouvido.js";
+import { O_OUVIDO, oOuvido } from "./o-ouvido.js";
 import { aCartaDaFrase } from "./motor/a-quest-ate-o-fim.js";
 
 /* `ameacaSemFicha`: quem o mundo não acha pelo nome (um servo de uma
@@ -230,6 +230,14 @@ export const A_FRASE_DIANTE_DO_CARTAO = Object.freeze({
     confronto: Object.freeze({ lutar: "lutar", falar: "negociar", convencer: "negociar" }),
     estrada: Object.freeze({ lutar: "lutar" }),
   }),
+  /* 04/12 (Pacote X, V10): PAGAR a quem está do outro lado (o subtipo do ouvido, com a forma «para: outro») é
+     uma proposta, e a proposta é o Falar. «Pago a dívida de Quilla» diante de quem cobra marca o Falar; o que se
+     paga, se se paga, é o veredito que a quest já tem. Dar ou mostrar uma COISA (o pão, a capa, o selo) não é
+     isto: é o gesto que o cartão não oferece, e vai ao «Do seu jeito» (Pacote D). Tomar (pegar, furtar) também não.
+     Na estrada, não: Negociar paga tributo, e o tributo fica no toque (a régua de cima) */
+  /* `subtipos`: o subtipo da troca que é proposta, e para quem a forma aponta (pagar AO outro; pedir que o outro
+     faça ou deixe — «peço ao ogro que me deixe passar» —, cuja forma aponta ao herói) */
+  porProposta: Object.freeze({ confronto: "negociar", estrada: null, para: "outro", subtipos: Object.freeze({ pagar: "outro", pedir: "heroi" }) }),
   /* a perícia do desafio que a frase rolaria (pericias.js) → a escolha */
   porPericia: Object.freeze({
     confronto: Object.freeze({ furtividade: "espreitar" }),
@@ -257,6 +265,29 @@ function eDoOutroLado(estado, alvo) {
   return nomes.includes(semAcento(alvo.nome));
 }
 
+/* 04/12 (Pacote X, V10): A QUEM A FRASE SE DIRIGE. O alvo que o ouvido resolveu noutra pessoa só tira a frase do
+   cartão quando a frase DIZ essa pessoa — e não como assunto. «Digo a ela que vim tratar da dívida de Quilla» fala
+   com quem está à frente sobre Quilla: o nome depois de «de», «por», «sobre» é o assunto da fala, e não o ouvinte.
+   E o pronome que o ouvido deu à companheira («quero conversar com ela») não a diz: com o cartão aberto, quem está
+   à frente é quem se ouve. Sem a frase (os leitores antigos), vale a régua de antes. */
+function soComoAssunto(frase, nome) {
+  const toks = semAcento(frase).split(/[^a-z0-9-]+/).filter(Boolean);
+  const cab = semAcento(nome).split(/[^a-z0-9-]+/).filter((w) => w.length >= O_ATO_PRINCIPAL.nomeMin);
+  const inicios = toks.map((t, i) => (cab.includes(t) && !cab.includes(toks[i - 1]) ? i : -1)).filter((i) => i >= 0);
+  return inicios.length > 0 && inicios.every((i) => O_ATO_PRINCIPAL.assunto.includes(toks[i - 1]));
+}
+function oAlvoTiraDoCartao(e, alvo, frase) {
+  if (!alvo || !limpo(alvo.nome) || eDoOutroLado(e, alvo)) return false;
+  if (frase == null) return true;
+  return aFraseNomeia(frase, alvo.nome) && !soComoAssunto(frase, alvo.nome);
+}
+/* a troca que é proposta: o herói dá a quem está do outro lado (a forma do ouvido) */
+const eProposta = (leitura) => {
+  const P = A_FRASE_DIANTE_DO_CARTAO.porProposta;
+  const para = leitura && Object.prototype.hasOwnProperty.call(P.subtipos, limpo(leitura.subtipo)) ? P.subtipos[limpo(leitura.subtipo)] : null;
+  return !!(para && limpo(leitura.familia) === "trocar" && obj(leitura.forma) && leitura.forma.para === para);
+};
+
 export function aEscolhaDoCartaoPelaFrase(estado, turno) {
   try {
     const e = obj(estado);
@@ -265,8 +296,8 @@ export function aEscolhaDoCartaoPelaFrase(estado, turno) {
     const A = A_FRASE_DIANTE_DO_CARTAO;
     const tabela = e.tabela === "confronto" ? "confronto" : "estrada";
     const alvo = obj(T.alvo);
-    if (alvo && limpo(alvo.nome) && !eDoOutroLado(e, alvo)) return null;
-    const id = A.porFamilia[tabela][limpo(T.familia)] || A.porPericia[tabela][limpo(T.pericia)] || null;
+    if (oAlvoTiraDoCartao(e, alvo, T.frase == null ? null : String(T.frase))) return null;
+    const id = A.porFamilia[tabela][limpo(T.familia)] || (T.proposta ? A.porProposta[tabela] : null) || A.porPericia[tabela][limpo(T.pericia)] || null;
     if (!id) return null;
     const v = escolhasDoEncontro(e, {}).find((x) => x.id === id);
     return v && v.disponivel ? id : null;
@@ -362,11 +393,15 @@ function oAtaquePeloQueEmpunha(estado, T, leitura, escolhas) {
      aEscolhaDoCartaoPeloConteudo(estado, turno) → { marca } | { empate: [ids] } | null */
 export const O_QUE_A_ESCOLHA_DIZ = Object.freeze({
   confronto: Object.freeze({
-    espreitar: "espreitar e observar de perto, às escondidas, sem ser visto",
-    negociar: "falar, conversar e negociar frente a frente",
+    /* 04/12 (Pacote X, V10): «de perto» saiu do espreitar — chegar perto é o caminho até o ato, e não o ato
+       («chego perto e pago a dívida» marcava Espreitar); o que espreitar é: ver sem ser visto, esgueirar-se.
+       O Falar ganhou o que se diz frente a frente (propor, pedir, pagar o que se deve). O recuar perdeu «para
+       trás», que casava com «por trás das caixas» de quem se esgueira */
+    espreitar: "espreitar, espiar, observar e vigiar às escondidas, esgueirar sem ser visto",
+    negociar: "falar, conversar e negociar frente a frente: propor um acordo, pedir, pagar o que se deve",
     capturar: "capturar e prender com a corda, amarrar e imobilizar",
     lutar: "lutar: atacar e golpear com a arma, de frente",
-    recuar: "recuar, afastar e retirar antes de ser visto, voltar para trás",
+    recuar: "recuar, afastar e retirar antes de ser visto, voltar atrás",
   }),
   estrada: Object.freeze({
     evitar: "contornar, desviar e dar a volta por fora",
@@ -395,6 +430,73 @@ export function aEscolhaDoCartaoPeloConteudo(estado, turno) {
   } catch { return null; }
 }
 
+/* ---------------- O ATO PRINCIPAL GANHA DA CIRCUNSTÂNCIA (04/12/2026, Pacote X, a 25.ª sessão, V10) ----------------
+   Com o confronto aberto, «Chego perto de quem conta os braços e pago a dívida de Quilla» marcou Espreitar: o
+   ouvido lê o PRIMEIRO verbo da frase (chego: mover), e o conteúdo casou «perto» com o espreitar. Chegar perto
+   é o caminho até o ato; o ato é o que se faz lá.
+
+   A CLASSE: a frase de várias orações escolhe pelo que cada oração FAZ. Cada oração é lida pelo ouvido (a mesma
+   tabela de verbos, sem lista nova); a oração sem verbo lido («sessenta moedas na mesa», «sem armas»), a negada
+   e a condicional não fazem nada; a que faz dá a escolha pela família (porFamilia), pela proposta (porProposta)
+   ou pelo conteúdo (O_QUE_A_ESCOLHA_DIZ). A oração de andar (a família de `circunstancia`: «chego perto»,
+   «recuo um passo») é circunstância quando há outra oração que age: o ato é o outro. A oração que age com um
+   gesto que o cartão não oferece («deixo um balde de leite perto do bicho e me afasto») é o ato principal, e é
+   do «Do seu jeito» (Pacote D): nenhuma escolha se marca pela circunstância dela. Uma escolha só, dita pelas orações que agem: marca-a. Duas: o cartão
+   pergunta qual (a linha de sempre, com as `ditas`). Nenhuma: segue a régua da frase inteira, como antes.
+   Aproximar-se para falar é falar; esgueirar-se para ver é espreitar; recuar e dizer que não quer briga são
+   duas escolhas, e o cartão pergunta. */
+export const O_ATO_PRINCIPAL = Object.freeze({
+  /* a pontuação e as conjunções que coordenam partem a frase em orações */
+  oracoes: /[,;:.!?…]+|\s(?:e|mas|porém|porem|então|entao|depois|enquanto)\s/iu,
+  /* as preposições que fazem do nome o assunto da fala, e não o ouvinte (soComoAssunto) */
+  assunto: Object.freeze(["de", "da", "do", "dos", "das", "por", "pela", "pelo", "sobre"]),
+  nomeMin: 3,
+  /* a família do ouvido que é caminho, e não ato, quando outra oração age */
+  circunstancia: Object.freeze(["mover"]),
+  /* a oração de família genérica («fico agachado atrás dos barris»: a postura, sem verbo que o ouvido classifique)
+     cede à oração de família própria que diz uma escolha («…observando a coisa»): a postura é o como, e o ver é o ato */
+  generica: Object.freeze(["agir"]),
+  porque: "a 25.ª sessão: «chego perto… e pago a dívida» marcou Espreitar, e três frases de falar deram «primeiro, o que você faz?»",
+});
+
+function aEscolhaPeloAtoPrincipal(e, frase, leitura, escolhas) {
+  const partes = String(frase || "").split(O_ATO_PRINCIPAL.oracoes).map((x) => limpo(x)).filter(Boolean);
+  if (partes.length < 2) return null;
+  const tabela = e.tabela === "confronto" ? "confronto" : "estrada";
+  const A = A_FRASE_DIANTE_DO_CARTAO;
+  const disponiveis = arr(escolhas).filter((x) => obj(x) && x.disponivel).map((x) => x.id);
+  const atos = [];
+  for (const o of partes) {
+    let l = null;
+    try { l = oOuvido(o, {}); } catch { l = null; }
+    if (!l || l.negada || l.condicional || l.pergunta || !(Number(l.confianca) > O_OUVIDO.confianca.semVerbo)) continue;
+    let id = A.porFamilia[tabela][limpo(l.familia)] || (eProposta(l) ? A.porProposta[tabela] : null) || null;
+    /* o conteúdo que fica entre duas escolhas («fico escondido atrás do muro»: espreitar ou recuar) guarda as duas,
+       e a outra oração desempata («…vigiando o ogro»: espreitar) */
+    let ids = id ? [id] : [];
+    if (!id) { const c = aEscolhaDoCartaoPeloConteudo(e, { frase: o, escolhas }); ids = c && c.marca ? [c.marca] : c && arr(c.empate).length ? arr(c.empate) : []; }
+    ids = ids.filter((x) => disponiveis.includes(x));
+    const daAoOutro = limpo(l.familia) === "trocar" && obj(l.forma) && l.forma.para === A.porProposta.para;
+    atos.push({ generica: O_ATO_PRINCIPAL.generica.includes(limpo(l.familia)), id: ids.length === 1 ? ids[0] : null, ids, caminho: O_ATO_PRINCIPAL.circunstancia.includes(limpo(l.familia)), daAoOutro, proposta: eProposta(l) });
+  }
+  /* pôr as moedas na mesa, dito junto do pagar, é o mesmo pagar: a oração que dá ao outro acompanha a proposta */
+  const paga = atos.some((x) => x.proposta && x.id);
+  const agem0 = atos.filter((x) => !x.caminho && !(paga && x.daAoOutro && !x.id));
+  /* só a postura que aponta uma escolha pelo lugar («atrás») cede; o gesto genérico sem escolha nenhuma («ponho a bolsa no chão») é ato, e é do «Do seu jeito» */
+  const agem = agem0.some((x) => !x.generica && x.ids.length) ? agem0.filter((x) => !(x.generica && x.ids.length)) : agem0;
+  const principais = agem.length ? agem : atos;
+  /* o ato principal que o cartão não oferece: é do «Do seu jeito» */
+  if (agem.some((x) => !x.ids.length)) return { gesto: true };
+  /* as orações de uma escolha só mandam; a de duas só desempata (a escolha dela que outra oração disse) */
+  const certas = [...new Set(principais.map((x) => x.id).filter(Boolean))];
+  const duvidas = principais.filter((x) => !x.id && x.ids.length > 1);
+  let ditas = certas;
+  if (!certas.length && duvidas.length) ditas = duvidas.reduce((acc, x) => acc.filter((y) => x.ids.includes(y)), duvidas[0].ids);
+  else if (certas.length === 1 && duvidas.some((x) => !x.ids.includes(certas[0]))) ditas = [...new Set([certas[0], ...duvidas.flatMap((x) => x.ids)])];
+  if (ditas.length === 1) return { marca: ditas[0] };
+  return ditas.length >= 2 ? { empate: ditas } : null;
+}
+
 export function oCartaoDianteDaFrase(estado, turno) {
   const e = obj(estado);
   if (!e || e.fase !== "escolha") return null;
@@ -406,11 +508,20 @@ export function oCartaoDianteDaFrase(estado, turno) {
     if (idP) return { marca: idP, linha: aLinhaDoAtaque(e) };
     const idA = oAtaquePeloQueEmpunha(e, T, leitura, escolhas);
     if (idA) return { marca: idA, linha: aLinhaDoAtaque(e) };
+    /* Pacote X: a frase com quem o herói diz falar (fora do outro lado) não é do cartão; a pergunta e a
+       condicional também não. O resto escolhe pelo ato principal, oração a oração */
+    const fraseT = String(T.frase || "");
+    const comOutro = oAlvoTiraDoCartao(e, oAlvoDoTurno(leitura), fraseT);
+    const semGesto = !!leitura && (leitura.condicional || leitura.pergunta);
+    const pa = comOutro || semGesto ? null : aEscolhaPeloAtoPrincipal(e, fraseT, leitura, escolhas);
+    if (pa && pa.marca) return { marca: pa.marca, linha: A_FRASE_DIANTE_DO_CARTAO.marcada };
+    if (pa && pa.empate) return { espera: aLinhaDoEncontroAFrente(e), ditas: pa.empate };
+    if (pa && pa.gesto) return { espera: aLinhaDoEncontroAFrente(e) };
     const naoMarca = !!leitura && O_CARTAO_ESPERA.naoMarca.some((k) => leitura[k]);
-    const idQ = naoMarca ? null : aEscolhaDoCartaoPelaFrase(e, { familia: leitura ? leitura.familia : "", alvo: oAlvoDoTurno(leitura), pericia: T.pericia });
+    const idQ = naoMarca ? null : aEscolhaDoCartaoPelaFrase(e, { frase: fraseT, familia: leitura ? leitura.familia : "", proposta: eProposta(leitura), alvo: oAlvoDoTurno(leitura), pericia: T.pericia });
     if (idQ) return { marca: idQ, linha: A_FRASE_DIANTE_DO_CARTAO.marcada };
     /* Pacote K: a escolha dita pelo que ela é; no empate, o cartão pergunta (`ditas`: não é «Do seu jeito») */
-    const k = naoMarca ? null : aEscolhaDoCartaoPeloConteudo(e, { frase: T.frase, leitura, escolhas });
+    const k = naoMarca || comOutro ? null : aEscolhaDoCartaoPeloConteudo(e, { frase: T.frase, leitura, escolhas });
     if (k && k.marca) return { marca: k.marca, linha: A_FRASE_DIANTE_DO_CARTAO.marcada };
     if (k && k.empate) return { espera: aLinhaDoEncontroAFrente(e), ditas: k.empate };
     return { espera: aLinhaDoEncontroAFrente(e) };

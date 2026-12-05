@@ -61,6 +61,7 @@ import * as motorLuta from "../src/motor/luta-do-turno.js";
 import { oModoDoNarrador } from "../src/motor/portas-do-narrador.js";
 import * as motorAntes from "../src/motor/antes-do-mestre.js";
 import * as motorAplicar from "../src/motor/aplicar.js";
+import * as previsao from "../src/previsao.js";
 
 /* Os nomes que o código recortado lê dos módulos, um a um (nunca um
    módulo inteiro: dois módulos podem exportar o mesmo nome com sentidos
@@ -84,6 +85,7 @@ const NOMES = {
   gatilhos: ["devolverSegura"],
   tracos: ["abrirCombateTracos", "iniciativaDeTraco"],
   orcamento: ["avaliarEncontro", "gastarDoDia", "selo", "resumoOrcamentoPrompt"],
+  previsao: ["oMaiorGolpeAnunciado"],
   dadivas: ["iniciativaDeItem"],
   grid: ["mapaEmTexto", "ladoDe", "tamanhoDe", "alcanceNatural", "montarGrade", "posicionar"],
   semente: ["rng", "hashSemente"],
@@ -104,7 +106,7 @@ const NOMES = {
   motorLuta: ["aLutaDaResposta"],
   motorAplicar: ["notaComOTurno"],
 };
-const MODULOS = { regrasJogo, emboscada, mundoBase, leiDaForma, presenca, divindades, combateMod, profissoes, loot, chao, pocoes, craft, ascensao, calendario, bestiario, gatilhos, tracos, orcamento, dadivas, grid, semente, habilidades, unicas, fama, masmorras, ermos, crime, vilao, nomes, gestao, saga, vinculos, reciboDaLuta, invocacoes, motorCombate, motorLuta, motorAplicar };
+const MODULOS = { regrasJogo, emboscada, mundoBase, leiDaForma, presenca, divindades, combateMod, profissoes, loot, chao, pocoes, craft, ascensao, calendario, bestiario, gatilhos, tracos, orcamento, dadivas, grid, semente, habilidades, unicas, fama, masmorras, ermos, crime, vilao, nomes, gestao, saga, vinculos, reciboDaLuta, invocacoes, motorCombate, motorLuta, motorAplicar, previsao };
 function osModulos({ novo }) {
   const o = {};
   for (const [mod, lista] of Object.entries(NOMES)) {
@@ -193,6 +195,10 @@ export const TROCAS_DECLARADAS = [
    bloco (gerar-combate-dourado.mjs lê esta lista nas duas fotos). */
 export const TROCAS_DA_PORTA = [
   ["msgs.push(`🎲 Iniciativa — ${resumoIniciativa(ordem)}`);", "{ const jogada = ordemJogada(pers, g.inimigos); if (jogada.length) msgs.push(linhaDaOrdemJogada(jogada)); }"],
+  /* pacote X (04/12, a 25.ª sessão) — «Encontro fácil» com «7–20 → Gareth» à vista e o herói com 10 PV: a
+     avaliação passa a ler o maior golpe anunciado (previsao.js#oMaiorGolpeAnunciado, orcamento.js#O_GOLPE_QUE_DERRUBA),
+     e o rótulo não diz «sem sustos» quando um golpe só derruba alguém do grupo. */
+  ["const aval = avaliarEncontro(eq.combate.inimigos, pers);", "const aval = avaliarEncontro(eq.combate.inimigos, pers, { maiorGolpe: oMaiorGolpeAnunciado(eq.combate.inimigos) });"],
   ["[INICIATIVA ROLADA PELO SISTEMA] Ordem do combate: ${resumoIniciativa(eq.combate.ordem)}. Respeite essa ordem ao narrar quem age quando.`;", "${notaDaOrdemJogada(ordemJogada(pers, eq.combate.inimigos))}`;"],
 ];
 /* o App de hoje: a fiação que ficou — as portas, a chamada, os invólucros */

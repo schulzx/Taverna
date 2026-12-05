@@ -146,7 +146,10 @@ function concordancia(par, baseNome) {
      como "de patrulha" e "com núcleo" — saía "de patrulhas Botas de
      Pelagem". Uma palavra concorda; duas ou mais, não. */
   const cru = Array.isArray(par) ? par[0] : par;
-  if (/s/.test(String(cru || "").trim())) return maiuscula(cru);
+  /* 04/12 (Pacote X, a 25.ª, «Pesado Rapieira»): a guarda era /s/ — a LETRA s, e não o espaço (a barra do \s
+     comida no caminho) — e toda palavra com um s («Pesado», «Rústico», «Silencioso», «Abençoado») saía no
+     masculino sem olhar o nome. A locução é a que tem espaço. */
+  if (/\s/.test(String(cru || "").trim())) return maiuscula(cru);
   const primeiro = (baseNome || "").split(" ")[0];
   const fem = /a(s)?$/i.test(primeiro) || /^(Veste|Aegis|Coifa|Manga)/.test(primeiro);
   const plural = /s$/i.test(primeiro);
@@ -271,7 +274,9 @@ export function gerarLoot(raridade = "comum", { tipo = null, nivel = 1, rnd = nu
   if (lex) for (let g = 0; g <= tier; g++) doMundoAfixo.push(...afixosDoGrau(lex, g));
   const dosMeus = (doMundoAfixo && doMundoAfixo.length) ? doMundoAfixo : PREFIXOS.filter((p) => pesoDoPrefixo(p) <= tier);
   const comPrefixo = dosMeus.length && (tier >= 2 ? true : tier === 1 ? rand() < 0.6 : rand() < 0.15);
-  if (comPrefixo) nome = `${concordancia(pickL(dosMeus), visivel)} ${visivel}`;
+  /* 04/12 (Pacote X): o adjetivo vem DEPOIS do nome, como o português o põe numa peça («Rapieira Pesada»,
+     «Botas de Couro Silenciosas»); a locução do mundo («de patrulha») também só lê bem depois */
+  if (comPrefixo) nome = `${visivel} ${concordancia(pickL(dosMeus), visivel)}`;
   if (tier >= 2) {
     const sufs = lex ? sufixosDo(lex) : [];
     nome = `${nome} ${pickL(sufs.length ? sufs : SUFIXOS)}`;

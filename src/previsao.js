@@ -364,6 +364,20 @@ export function danoDoInimigo(inim, mult) {
   return fin(mult) && Number(mult) !== 1 ? { vezes: Number(mult), de: f } : f;
 }
 
+/* O MAIOR GOLPE ANUNCIADO (Pacote X, 04/12, a 25.ª sessão): de uma lista de inimigos, o máximo que um golpe
+   só pode tirar — o crítico, a mesma conta da pílula da intenção (intencao.js#vistaDe: previsaoDoAtaque sobre
+   danoDoInimigo). É o que a avaliação do encontro lê (orcamento.js#O_GOLPE_QUE_DERRUBA) para não dizer
+   «sem sustos» quando um golpe derruba alguém. Lista vazia ou ilegível: null (a conta de sempre). */
+export function oMaiorGolpeAnunciado(inimigos) {
+  let maior = null;
+  for (const e of lista(inimigos)) {
+    const pv = previsaoDoAtaque({ alvo: { vida: 9999 }, dano: danoDoInimigo(e), bonusAtaque: 0, ehAtacanteInimigo: true });
+    const mx = pv ? Number((pv.danoCritico || pv.dano || {}).max) : NaN;
+    if (Number.isFinite(mx) && (maior == null || mx > maior)) maior = mx;
+  }
+  return maior;
+}
+
 /* VÁRIOS GOLPES NO MESMO ALVO (o multiataque anunciado, CB6): a previsão
    de cada um e a chance de a soma o abater. `golpes`: a lista dos `args`
    de `previsaoDoAtaque`; `vida`: a do alvo. */

@@ -17,6 +17,7 @@
      voz         { i, status } do botão de ouvir, ou null
      abertura    o índice da resposta que abre com cerimónia, ou null
      aoAbrir     (porta) => abre a aba/sub-aba que a linha com seta anuncia
+     portaViva   (porta) => boolean: a porta ainda abre AGORA (abas.js#aPortaVale; Pacote X)
      aoOuvir     (i, texto) => lê em voz alta a resposta i
      tocaveis    { i, marcas, escrita, aberta, onToque, onAbrir, onFechar,
                  onVerbo } ou null — TP (09/11): os nomes da resposta i (a
@@ -139,7 +140,7 @@ function semSetaQueMente(texto) {
    pura desce para uma linha só de saldo, que abre com um toque. A dobra
    nasce FECHADA de propósito: quem quer conferir a conta clica; quem quer
    ler a cena não precisa fazer nada. */
-function BlocoSistema({ visiveis = [], dobradas = [], saldo = "", aoAbrir }) {
+function BlocoSistema({ visiveis = [], dobradas = [], saldo = "", aoAbrir, portaViva }) {
   const [aberto, setAberto] = useState(false);
   /* ---------------- A FORMA SEGUE O CONTEÚDO (v9.149) ----------------
      A pílula centralizada foi feita para o aviso de uma linha ("⛔ item
@@ -164,7 +165,9 @@ function BlocoSistema({ visiveis = [], dobradas = [], saldo = "", aoAbrir }) {
      ladrilho nunca é o alvo — é a linha inteira. */
   const linha = (txt, i) => {
     const bruto = String(txt);
-    const porta = aoAbrir ? portaDaLinhaDeSistema(bruto) : null;
+    /* 04/12 (Pacote X): a porta é de agora (abas.js#aPortaVale) — a que já não abre nada perde a seta e fica lembrança */
+    const porta0 = aoAbrir ? portaDaLinhaDeSistema(bruto) : null;
+    const porta = porta0 && (typeof portaViva !== "function" || portaViva(porta0)) ? porta0 : null;
     const { tom, resto } = assuntoDaLinha(semSetaQueMente(bruto));
     const bloco = resto.includes("\n");
     /* V4: a porta é uma tira de papel com a seta de brasa (a forma da
@@ -219,13 +222,13 @@ function BlocoSistema({ visiveis = [], dobradas = [], saldo = "", aoAbrir }) {
    para quem perguntar: a PRIMEIRA notícia fica à vista, e as outras moram
    numa `A dobra` (a de R15, sem eixo novo: `mais 2 notícias`), que fecha
    no mesmo alvo, o último da lista. */
-function DobraDoDia({ linhas = [], aoAbrir }) {
+function DobraDoDia({ linhas = [], aoAbrir, portaViva }) {
   const [aberta, setAberta] = useState(false);
   if (!linhas.length) return null;
   const vistas = aberta ? linhas : linhas.slice(0, 1);
   return (
     <div className="flex flex-col gap-2">
-      <BlocoSistema visiveis={vistas} aoAbrir={aoAbrir} />
+      <BlocoSistema visiveis={vistas} aoAbrir={aoAbrir} portaViva={portaViva} />
       {linhas.length > 1 && (
         <div className="tv-coluna">
           <Dobra quantos={linhas.length - 1} singular="notícia" plural="notícias"
@@ -349,7 +352,7 @@ function ProsaTocavel({ texto, abertura, tocaveis }) {
    declarado no corpo de outro remonta a cada letra e mata o foco. O `Relato`
    devolve um fragmento — os mesmos filhos que o laço devolvia dentro da área
    que rola —, e por isso o DOM é o de antes, nó por nó. */
-export function Relato({ mensagens, carregando = false, voz = null, abertura = null, aoAbrir, aoOuvir, horizonte = null, tocaveis = null, achados = null }) {
+export function Relato({ mensagens, carregando = false, voz = null, abertura = null, aoAbrir, portaViva = null, aoOuvir, horizonte = null, tocaveis = null, achados = null }) {
   /* `= []` no destructuring não cobre `null`: trata-se aqui. */
   const lista = Array.isArray(mensagens) ? mensagens : [];
   /* TE11: o chip do achado pousa só na resposta mais nova; nas de trás, parado */
@@ -367,8 +370,8 @@ export function Relato({ mensagens, carregando = false, voz = null, abertura = n
            A1: e antes disso cada linha passa pela sua morada — o que o
            recibo diz e o que a tela já disse não chegam aqui; o dia e a
            luta chegam como as suas dobras. */
-        if (item.tipo === "bloco") return <BlocoSistema key={`b${item.inicio}`} {...item} aoAbrir={aoAbrir} />;
-        if (item.tipo === "dia") return <DobraDoDia key={`d${item.inicio}`} linhas={item.linhas} aoAbrir={aoAbrir} />;
+        if (item.tipo === "bloco") return <BlocoSistema key={`b${item.inicio}`} {...item} aoAbrir={aoAbrir} portaViva={portaViva} />;
+        if (item.tipo === "dia") return <DobraDoDia key={`d${item.inicio}`} linhas={item.linhas} aoAbrir={aoAbrir} portaViva={portaViva} />;
         if (item.tipo === "luta") return <DobraDaLuta key={`l${item.inicio}`} linhas={item.linhas} fimDaLuta={item.fimDaLuta} />;
         const i = item.i, m = item.m;
         if (m.autor === "jogador") {

@@ -9,6 +9,7 @@
 import { sorteDaCasa, comSorte } from "./semente.js";
 import { criaturasDoGenero } from "./bestiario.js";
 import { gerarEspolios } from "./combate.js";
+import { oAchadoNoTeto } from "./a-economia-dos-achados.js";
 import { BIAS_CLIMA } from "./calendario.js";
 import { completarInimigo } from "./bestiario.js";
 import { quantosPara, pesoDe, avaliarEncontro } from "./orcamento.js";
@@ -97,6 +98,13 @@ const CENAS = [
    narrou sem declarar; sem a marca, "você acha 12 moedas na vala" pagaria
    o achado duas vezes. Quem escreve a marca e quem a lê é o mesmo módulo,
    para as duas pontas nunca discordarem. */
+/* O ACHADO DA ESTRADA (04/12/2026, Pacote X): o que a vala dá rola-se como o espólio de um bicho desta
+   ameaça — `comum` com esta chance, senão `fraco` (antes: competente 30%, senão comum: ◉ 9,8 em média, sem
+   nível, e quatro achados numa viagem pagavam quase uma quest) — e nunca passa o teto da estrada
+   (a-economia-dos-achados.js). A frequência (16% do d100) fica: o que a estrada conta continua
+   a contar; muda o quanto rende. */
+export const ACHADO_DA_ESTRADA = Object.freeze({ maior: "comum", chanceDoMaior: 0.3, menor: "fraco" });
+
 const marcaDoAchado = (n) => `◉ ${n} já na bolsa (creditadas pelo sistema)`;
 const RX_MARCA_DO_ACHADO = /◉ (\d+) já na bolsa \(creditadas pelo sistema\)/g;
 
@@ -255,7 +263,9 @@ export function rolarEncontro(genero, nivel, nomeViajante, sorte = null, estrada
     return { tipo: "viajante", titulo: nomeViajante || "um desconhecido", detalhe: `${nomeViajante ? `${nomeViajante} aparece como` : "Aparece"} ${VIAJANTES[Math.floor(sorteDaCasa() * VIAJANTES.length)]}.` };
   }
   if (r <= 66) {
-    const esp = gerarEspolios([{ ameaca: sorteDaCasa() < 0.3 ? "competente" : "comum" }]);
+    const A = ACHADO_DA_ESTRADA;
+    const esp0 = gerarEspolios([{ ameaca: sorteDaCasa() < A.chanceDoMaior ? A.maior : A.menor }]);
+    const esp = { ...esp0, moedas: oAchadoNoTeto(esp0.moedas, nivel, "estrada") };
     const partes = [esp.moedas > 0 ? marcaDoAchado(esp.moedas) : "nenhuma moeda"];
     if (esp.caiItem) partes.push("1 item útil");
     /* E3 do "o Narrador só narra" (12/10): o ◉ rolado vai em número e o App

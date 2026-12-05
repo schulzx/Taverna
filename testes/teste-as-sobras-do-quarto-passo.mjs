@@ -20,7 +20,7 @@ import { aFalaAntesDasLinhas, aFalaEsperada } from "../src/motor/o-balanco-do-tu
 import { oQueFaltaInteiro, O_QUE_FALTA_INTEIRO, aLinhaDoQueFalta, oGestoQueNaoFecha, A_QUEST_ATE_O_FIM } from "../src/motor/a-quest-ate-o-fim.js";
 import { BIBLIOTECA_DE_QUESTS, PAPEIS_DA_QUEST, estadoDaQuest } from "../src/biblioteca-de-quests.js";
 import { semFaltaRepetida } from "../src/condicoes-da-quest.js";
-import { aEsperaDaFrase, oOutroPedidoDaEspera, A_ESPERA_DA_FRASE } from "../src/motor/a-espera-da-frase.js";
+import { aEsperaDaFrase, oOutroPedidoDaEspera, A_ESPERA_DA_FRASE, oMinutoDoMarco } from "../src/motor/a-espera-da-frase.js";
 import { aPropostaDaFrase } from "../src/motor/a-proposta-da-frase.js";
 import { A_PORTA_DO_LUGAR } from "../src/motor/a-porta-do-lugar.js";
 
@@ -204,9 +204,14 @@ t("…e a linha «ainda não basta» também nunca corta no meio", gestos.length
 sec("S5 · a espera que a frase pede");
 const M8 = { minuto: 480 };
 const e1 = aEsperaDaFrase("Espero a noite cair e sigo Hilda quando ela sair pela janela.", M8);
-t("«espero a noite» às 8h: o cartão vai até a noite (20h), 12 h à vista", !!e1 && e1.minutos === 720 && e1.ate === A_ESPERA_DA_FRASE.marcos.find((m) => m.min === 1200).min, e1);
+t("«espero a noite» às 8h: o cartão vai até a noite (20h), 12 h à vista", !!e1 && e1.minutos === 720 && e1.ate === oMinutoDoMarco(A_ESPERA_DA_FRASE.marcos.find((m) => m.rx.test("a noite"))), e1);
+/* (04/12, Pacote X, miúdo 8: o marco da noite já não guarda `min` — sai do começo da «Noite» da vela, PALAVRA_DA_HORA;
+   a asserção lê o mesmo número pelo leitor do marco, e continua a provar 20h) */
+t("…e a noite do marco é as 20h da vela", e1 && e1.ate === 1200, e1);
 t("…e o segundo pedido não some: fica para depois", !!e1 && J(e1.depois) === J(["sigo Hilda quando ela sair pela janela."]) && e1.linhas[0] === "⚑ «sigo Hilda quando ela sair pela janela» fica para depois: diga de novo quando quiser.", e1);
-t("«aguardo pelo amanhecer» às 20h: 10 h, até as 6h", (() => { const r = aEsperaDaFrase("Aguardo pelo amanhecer junto ao fogo.", { minuto: 1200 }); return !!r && r.minutos === 600 && r.ate === 360; })());
+/* MOVIDA (04/12, Pacote X, miúdo 8): o amanhecer é o começo do «Dia» da vela (mesa-do-mestre.js#PALAVRA_DA_HORA,
+   5h) — o marco e o nome do período saem da mesma tabela; o que se prova continua: o marco é o fim da espera */
+t("«aguardo pelo amanhecer» às 20h: 9 h, até as 5h (o começo do Dia na vela)", (() => { const r = aEsperaDaFrase("Aguardo pelo amanhecer junto ao fogo.", { minuto: 1200 }); return !!r && r.minutos === 540 && r.ate === 300; })());
 t("«espero o meio-dia» às 9h: 3 h", (() => { const r = aEsperaDaFrase("espero o meio-dia", { minuto: 540 }); return !!r && r.minutos === 180 && r.ate === 720; })());
 t("«fico esperando a meia-noite» às 22h: 2 h", (() => { const r = aEsperaDaFrase("fico esperando a meia-noite", { minuto: 1320 }); return !!r && r.minutos === 120 && r.ate === 0; })());
 t("o par: «espero de manhã na praça» diz QUANDO, e não até quando (as escolhas de sempre)", J(aEsperaDaFrase("espero de manhã na praça", M8)) === J({ opcoes: A_ESPERA_DA_FRASE.opcoes }));

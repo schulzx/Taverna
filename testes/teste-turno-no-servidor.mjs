@@ -435,7 +435,10 @@ sec("10. A PRAÇA DO JUIZ E O CRONISTA NO SERVIDOR");
   const { CAMPOS_DO_SERVIDOR } = await import("../src/motor/eco-do-turno.js");
   const { REDE_DO_CRONISTA } = await import("../src/gatilho-do-cronista.js");
   const { nomeDaMoeda } = await import("../src/lexico.js");
-  const can = (x) => JSON.stringify(x);
+  /* MOVIDA (04/12, Pacote X, «Pesado Rapieira»): a sessão do navegador foi gravada com o adjetivo da peça ANTES do
+     nome («Elegante Pique»), e o gerador passou a pô-lo depois («Pique Elegante»). O nome compara-se pelas
+     palavras, sem a ordem — o que se prova (a mesma praça, o mesmo veredito) continua o mesmo */
+  const can = (x) => JSON.stringify(x, (k, v) => (k === "nome" && typeof v === "string" ? v.split(" ").sort().join(" ") : v));
   const sem = (x) => String(x || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
   /* (a) A SESSÃO DO JOGO: onde o App tinha a banca, o mercado da entrada do
      Juiz é o do App, item a item; no toque de abertura o App não o tinha (o

@@ -40,6 +40,7 @@ import { completarInimigo } from "../bestiario.js";
 import { devolverSegura } from "../gatilhos.js";
 import { abrirCombateTracos, iniciativaDeTraco } from "../tracos.js";
 import { avaliarEncontro, gastarDoDia, selo, resumoOrcamentoPrompt } from "../orcamento.js";
+import { oMaiorGolpeAnunciado } from "../previsao.js";
 import { reconciliarGraus } from "../presenca-divina.js";
 import { rolarIniciativa, novosRecursos, acoesBonusDe, ordemJogada, linhaDaOrdemJogada, notaDaOrdemJogada } from "../combate.js";
 /* CB3: o bónus de quem tem a surpresa mora na tabela do encontro */
@@ -380,7 +381,12 @@ export function abrirOCombate(estado, ctx) {
   /* a luta posta */
   let combateNoRef = equipado;
   msgs.push(...msgsEq);
-  const aval = avaliarEncontro(equipado.inimigos, pers);
+  /* 04/12 (Pacote X): o maior golpe que um inimigo pode anunciar — o máximo com o crítico, a mesma conta da
+     pílula da intenção (intencao.js#vistaDe: previsaoDoAtaque sobre danoDoInimigo) — vai à avaliação: o rótulo
+     não diz «sem sustos» quando um golpe só derruba alguém do grupo (orcamento.js#O_GOLPE_QUE_DERRUBA) */
+  let maiorGolpe = null;
+  try { maiorGolpe = oMaiorGolpeAnunciado(equipado.inimigos); } catch (e) { calar("o maior golpe anunciado", e); maiorGolpe = null; }
+  const aval = avaliarEncontro(equipado.inimigos, pers, { maiorGolpe });
   let diaLuta = e0.diaLuta;
   if (aval) {
     combateNoRef = { ...combateNoRef, aval };

@@ -20,6 +20,7 @@
    ============================================================ */
 import { asAcoesDaFrase } from "../o-ouvido.js";
 import { A_PORTA_DO_LUGAR } from "./a-porta-do-lugar.js";
+import { PALAVRA_DA_HORA } from "../mesa-do-mestre.js";
 
 const str = (x) => (typeof x === "string" ? x : x == null ? "" : String(x));
 const sem = (x) => str(x).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -36,13 +37,18 @@ export const A_ESPERA_DA_FRASE = Object.freeze({
   horas: Object.freeze({ uma: 1, duas: 2, "tres": 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12 }),
   /* os minutos por extenso, para as durações */
   numeros: Object.freeze({ um: 1, uma: 1, dois: 2, duas: 2, "tres": 3, quatro: 4, cinco: 5, seis: 6, dez: 10, quinze: 15, vinte: 20, trinta: 30, quarenta: 40 }),
-  /* os marcos do dia, em minutos */
+  /* os marcos do dia, em minutos. 04/12 (Pacote X, a 25.ª, T-miúdo 8): «Espero o anoitecer» às 19:50, com a
+     vela da mesa a dizer «Tarde», deu «Esperar até as seis da tarde · 22 h» — o marco era 18h e a tela diz
+     Tarde até as 20h. O marco que é o começo de um período sai da MESMA tabela que dá o nome do período à
+     vela (mesa-do-mestre.js#PALAVRA_DA_HORA, `inicio`: a `palavra` cujo `de` abre o marco): enquanto a tela
+     diz Tarde, o anoitecer ainda vem hoje. O meio-dia e a meia-noite são horas, e não períodos (`min`). */
   marcos: Object.freeze([
-    { rx: /\b(o )?(amanhecer|nascer do sol|raiar do dia|de manha cedo|de manha|a manha)\b/, min: 360 },
+    { rx: /\b(o )?(amanhecer|nascer do sol|raiar do dia|de manha cedo|de manha|a manha)\b/, inicio: "Dia" },
     { rx: /\b(o )?meio[- ]dia\b/, min: 720 },
-    { rx: /\b(o )?(entardecer|fim da tarde|por do sol|anoitecer|cair da noite)\b/, min: 1080 },
+    { rx: /\b(o )?(entardecer|por do sol)\b/, inicio: "Tarde" },
+    { rx: /\b(o )?(fim da tarde|anoitecer|cair da noite)\b/, inicio: "Noite" },
     { rx: /\ba meia[- ]noite\b|\bmeia[- ]noite\b/, min: 0 },
-    { rx: /\b(a )?noite\b/, min: 1200 },
+    { rx: /\b(a )?noite\b/, inicio: "Noite" },
   ]),
   /* a parte do dia que desambigua «as sete» */
   tarde: /\b(da tarde|da noite|de noite|a noite)\b/,
@@ -85,8 +91,16 @@ function oMarcoEsperado(t) {
   const resto = t.slice(m.index + m[0].length).replace(E.objeto, "");
   /* «espero de manhã» é QUANDO se espera, e não até quando */
   if (/^de\s/.test(resto)) return null;
-  for (const k of E.marcos) { const r = resto.match(k.rx); if (r && r.index === 0) return k.min; }
+  for (const k of E.marcos) { const r = resto.match(k.rx); if (r && r.index === 0) return oMinutoDoMarco(k); }
   return null;
+}
+
+/* o minuto do dia de um marco: a hora fixa (`min`) ou o começo do período da vela (`inicio`, PALAVRA_DA_HORA) */
+export function oMinutoDoMarco(k) {
+  if (!k) return null;
+  if (Number.isFinite(k.min)) return k.min;
+  const p = PALAVRA_DA_HORA.find((x) => x.palavra === k.inicio);
+  return p ? (Number(p.de) * 60) % 1440 : null;
 }
 
 const numero = (w) => { const n = Number(w); if (Number.isFinite(n)) return n; return A_ESPERA_DA_FRASE.numeros[w] ?? A_ESPERA_DA_FRASE.horas[w] ?? null; };
@@ -102,7 +116,7 @@ function aHoraDoAte(t) {
     if (h < 12 && E.tarde.test(t)) h += 12;
     return { h, mm, ambigua: h <= 12 && !E.tarde.test(t) && !E.manha.test(t) && !/\d{1,2}[:h]/.test(m[0]) };
   }
-  for (const k of E.marcos) if (/\bate\b/.test(t) && k.rx.test(t.slice(t.indexOf("ate")))) return { h: Math.floor(k.min / 60), mm: k.min % 60, ambigua: false };
+  for (const k of E.marcos) if (/\bate\b/.test(t) && k.rx.test(t.slice(t.indexOf("ate")))) { const mk = oMinutoDoMarco(k); if (mk !== null) return { h: Math.floor(mk / 60), mm: mk % 60, ambigua: false }; }
   return null;
 }
 

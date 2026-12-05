@@ -128,6 +128,24 @@ export function novidades(antes, depois) {
   return (Array.isArray(depois) ? depois : []).filter((x) => !a.has(x) && !caladas.has(x));
 }
 
+/* ---------------- A PORTA É DE AGORA (04/12/2026, Pacote X, a 25.ª sessão) ----------------
+   A aba, uma vez aberta, fica (a união de `abrir`). A PORTA no relato — a linha
+   com seta, «▸ Mercado — veja o que ele traz» da carroça, «▸ Mercado — há quem
+   venda por aqui» — é um convite, e o convite é do lugar e do turno de agora:
+   duas carroças que já seguiram viagem continuavam a abrir o Mercado em Casa
+   clara, e a porta da casa de muda abria um mercado sem ninguém. As sub-abas
+   desta lista só abrem pela linha enquanto a condição dela vale AGORA (a mesma
+   `quando` que a abriu); fora disso a linha fica como lembrança, sem seta. As
+   outras portas valem sempre (o Diário, o Correio: o que anunciam continua lá). */
+export const PORTA_DE_AGORA = Object.freeze(["mercado"]);
+export function aPortaVale(id, estado) {
+  try {
+    if (!PORTA_DE_AGORA.includes(id)) return true;
+    const a = TODAS.find((x) => x.id === id);
+    return !!(a && a.quando && a.quando(estado && typeof estado === "object" ? estado : {}));
+  } catch { return false; }
+}
+
 const ROTULO = Object.fromEntries([...SUBS_GESTAO.map((s) => [s.id, s.rotulo]), ["codex", "Códex"]]);
 
 export function falaDaNovidade(id) {

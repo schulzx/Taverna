@@ -36,7 +36,10 @@ const hoje = blocoComoFuncao(recorte);
 sec("1 · o bloco inteiro, byte a byte contra o de antes");
 t(`o dourado do bloco é do commit de antes (7338870), ${N_CASOS} casos`, D.commit === "7338870" && Array.isArray(fotos) && fotos.length === N_CASOS);
 /* o dourado é o App de antes COM as trocas declaradas em combate-bloco.mjs (hoje uma: o painel que se dissolve, §2b) */
-t(`e ${TROCAS_DA_PORTA.length} trocas na porta de abrir (a ordem jogada, pacote N), cada uma de verdade`, TROCAS_DA_PORTA.length === 2 && TROCAS_DA_PORTA.every(([de, para]) => de && para && de !== para && para.includes("OrdemJogada")));
+/* MOVIDA (Pacote X, 04/12): eram 2 trocas, as duas da ordem jogada; a 3.ª é a avaliação que lê o maior golpe
+   anunciado (O_GOLPE_QUE_DERRUBA). A asserção continua a exigir cada troca de verdade e com o seu motivo:
+   a da ordem jogada diz OrdemJogada, a do golpe diz oMaiorGolpeAnunciado. */
+t(`e ${TROCAS_DA_PORTA.length} trocas na porta de abrir (a ordem jogada, pacote N; o golpe que derruba, pacote X), cada uma de verdade`, TROCAS_DA_PORTA.length === 3 && TROCAS_DA_PORTA.every(([de, para]) => de && para && de !== para && (para.includes("OrdemJogada") || para.includes("oMaiorGolpeAnunciado"))) && TROCAS_DA_PORTA.filter(([, para]) => para.includes("OrdemJogada")).length === 2);
 t(`com ${TROCAS_DECLARADAS.length} troca declarada, e cada uma com o porquê escrito`, TROCAS_DECLARADAS.length === 1 && TROCAS_DECLARADAS.every(([de, para]) => de && para && de !== para));
 const novas = casos.map((k) => fotoDoBloco(correrOBloco(hoje, k, { novo: true })));
 const batem = novas.filter((f, i) => igual(f, fotos[i])).length;

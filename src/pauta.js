@@ -748,7 +748,15 @@ export const QUEM_ESTA_A_FRENTE_ADIANTA = Object.freeze({ secao: "naoPode", inic
    ficou à frente dele e, na pauta da pergunta, ele cedia — e é ele que segura a decisão por palavras próprias (a
    24.ª). A suíte confere que o começo é o mesmo da tabela da quest. */
 export const A_ESCOLHA_ABERTA_ADIANTA = Object.freeze({ secao: "naoPode", inicio: "narrar como feito o que uma das cartas de «", prio: 1.97, linhas: 1 });
-export const AS_LINHAS_QUE_ADIANTAM = Object.freeze([O_PASSO_ADIANTA, QUEM_ESTA_A_FRENTE_ADIANTA, A_ESCOLHA_ABERTA_ADIANTA]);
+/* E O QUE O HERÓI ACABOU DE RECEBER É FATO DO TURNO (04/12, Pacote X, achado do Pacote W). A linha do espólio
+   («O QUE O HERÓI LEVA: …», espolios.js#LINHA_DO_ESPOLIO) é a 1.ª do MOMENTO e cortava com a frente dele (2,475);
+   numa cena cheia o recado de quem carrega (QUEM CARREGA, 2,46) passava à frente, e o prêmio da quest caía do
+   turno em que o Narrador narra o fecho — e a linha vive um turno só. O que o herói recebeu neste turno não cede a
+   uma lista de quem carrega o quê: corta logo depois da planta da masmorra (2,45) e antes do coração (2,46). Uma
+   linha de cada (a paga e o achado). A suíte confere que os começos são os da tabela do espólio. */
+export const O_ESPOLIO_ADIANTA = Object.freeze({ secao: "momento", inicio: "O QUE O HERÓI LEVA: ", prio: 2.455, linhas: 1 });
+export const O_ACHADO_ADIANTA = Object.freeze({ secao: "momento", inicio: "O QUE O HERÓI ACHOU: ", prio: 2.456, linhas: 1 });
+export const AS_LINHAS_QUE_ADIANTAM = Object.freeze([O_PASSO_ADIANTA, QUEM_ESTA_A_FRENTE_ADIANTA, A_ESCOLHA_ABERTA_ADIANTA, O_ESPOLIO_ADIANTA, O_ACHADO_ADIANTA]);
 
 /* ---------------- O TEXTO ----------------
    Monta na ordem de LEITURA e corta na ordem de PRIORIDADE. Uma seção

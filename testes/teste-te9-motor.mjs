@@ -193,6 +193,10 @@ sec("§2 a campanha de ponta a ponta");
      veto em NÃO PODE (o que a mesa entrega), e o texto cabe no teto; a ordem entre o espólio e o recado do vilão
      numa cena cheia é do cortador (pauta.js), e ficou anotada no relatório do pacote. */
   t("e a pauta dá-a ao Narrador, no MOMENTO, com o veto em NÃO PODE, dentro do teto", (paW.momento || []).includes(an.linhas[0]) && pt.includes(LINHA_DO_ESPOLIO.naoPode) && pt.length <= TETO_DA_PAUTA, `${pt.length}`);
+  /* DEVOLVIDA (04/12, Pacote X): a ordem que o W deixou anotada foi decidida no cortador — o que o herói acabou
+     de receber passa à frente de QUEM CARREGA (pauta.js#O_ESPOLIO_ADIANTA, 2,455). A linha do espólio volta a
+     chegar ao TEXTO da pauta nesta cena cheia, e não só à secção. */
+  t("e a linha do espólio chega ao texto, à frente do recado de quem carrega (O_ESPOLIO_ADIANTA)", pt.includes(an.linhas[0]), `${pt.length}`);
   const pt2 = textoDaPauta(aPautaDoTurno({ ...depois.E, render: { personagem: depois.E.personagem } }, { frase: "olho à minha volta", sorte: rngDe("te9") }, {}).pauta);
   t("no turno a seguir a esse, a linha já não chega (vive um turno)", !pt2.includes(LINHA_DO_ESPOLIO.abre) && !pt2.includes(LINHA_DO_ESPOLIO.naoPode) && !Q(depois.E).anuncio);
   t("a quest fechada não volta a pagar no turno seguinte", depois.E.personagem.xp === p1.xp && depois.E.personagem.moedas === p1.moedas && !depois.r.efeitos.some((x) => x.tipo === "espolio"));

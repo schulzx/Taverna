@@ -1,0 +1,17 @@
+{
+ "sobre": "04/12/2026, Pacote X do lote da 21.ª («o confronto ouve o falar»; o-confronto-da-quest.js#O_ATO_PRINCIPAL, aEscolhaPeloAtoPrincipal). O estado «confronto» (fazer-estado-decisao.mjs): Sable na Ala Estéril, o covil de quem lê o livro à noite (que o herói ainda não viu), com o cartão do confronto aberto e Piotr no grupo. Frases escritas para este mundo, não copiadas da sessão. CF01–CF08, CF12: a frase escolhe pelo ato principal, oração a oração — andar é circunstância, a negada não age, pagar e pedir ao outro são proposta (Falar) — e marca a escolha do cartão (`encontro`: o rótulo marcado), sem IA. CF09: duas escolhas ditas, nada marcado (o cartão pergunta). CF10–CF11: a ordem à companheira e a pergunta não são escolha: nada marcado, sem IA.",
+ "frases": [
+  { "id": "CF01", "estado": "confronto", "frase": "Me esgueiro rente à parede para ver o que ele lê.", "tipo": ["nada", "pergunta", "nega", "cartao"], "ficha": null, "encontro": "Espreitar", "semIA": true },
+  { "id": "CF02", "estado": "confronto", "frase": "Chego perto de quem lê o livro e proponho um acordo.", "tipo": ["nada", "pergunta", "nega", "cartao"], "ficha": null, "encontro": "Falar", "semIA": true },
+  { "id": "CF03", "estado": "confronto", "frase": "Peço a ele que me deixe passar sem briga.", "tipo": ["nada", "pergunta", "nega", "cartao"], "ficha": null, "encontro": "Falar", "semIA": true },
+  { "id": "CF04", "estado": "confronto", "frase": "Não vou atacar: quero conversar com ele.", "tipo": ["nada", "pergunta", "nega", "cartao"], "ficha": null, "encontro": "Falar", "semIA": true },
+  { "id": "CF05", "estado": "confronto", "frase": "Amarro o homem com a corda antes que ele grite.", "tipo": ["nada", "pergunta", "nega", "cartao"], "ficha": null, "encontro": "Capturar", "semIA": true },
+  { "id": "CF06", "estado": "confronto", "frase": "Ando até ele e ataco com a besta.", "tipo": ["nada", "pergunta", "nega", "cartao"], "ficha": null, "encontro": "Lutar", "semIA": true },
+  { "id": "CF07", "estado": "confronto", "frase": "Não falo com ele; recuo devagar pelo corredor.", "tipo": ["nada", "pergunta", "nega", "cartao"], "ficha": null, "encontro": "Recuar", "semIA": true },
+  { "id": "CF08", "estado": "confronto", "frase": "Fico escondido atrás da estante, vigiando o homem em silêncio.", "tipo": ["nada", "pergunta", "nega", "cartao"], "ficha": null, "encontro": "Espreitar", "semIA": true },
+  { "id": "CF09", "estado": "confronto", "frase": "Converso com ele e depois amarro ele.", "tipo": ["nada", "pergunta", "nega", "cartao"], "ficha": null, "encontro": "", "semIA": true },
+  { "id": "CF10", "estado": "confronto", "frase": "Digo ao Piotr para ficar atrás de mim.", "tipo": ["nada", "pergunta", "nega", "cartao"], "ficha": null, "encontro": "", "semIA": true },
+  { "id": "CF11", "estado": "confronto", "frase": "Será que consigo convencê-lo?", "tipo": ["nada", "pergunta", "nega", "cartao"], "ficha": null, "encontro": "", "semIA": true },
+  { "id": "CF12", "estado": "confronto", "frase": "Pago a ele dez moedas para que me deixe em paz.", "tipo": ["nada", "pergunta", "nega", "cartao"], "ficha": null, "encontro": "Falar", "semIA": true }
+ ]
+}

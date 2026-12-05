@@ -46,7 +46,13 @@ fs.writeFileSync(path.join(tmp, "package.json"), JSON.stringify({ type: "module"
       Narrador os sinais «fe:» e «milagre:» — a fé conta-se pelo que o herói faz
       (divindades.js#FE_PELO_SISTEMA) e o milagre sai pelo gesto do jogador.
       Muda só o caso `divindades.prompt`; as duas linhas trocam à letra. */
+/* 3. Pacote X (04/12/2026, a 25.ª sessão, «Pesado Rapieira»): a guarda da locução em
+      loot.js#concordancia era /s/ (a letra) e não /\s/ (o espaço), e o adjetivo da peça
+      passa a vir depois do nome. Muda só os nomes das peças das bancas semeadas
+      (mercado.banca.*); as duas linhas trocam à letra. */
 const CONSERTOS_DECLARADOS = [
+  ["src/loot.js", "  if (/s/.test(String(cru || \"\").trim())) return maiuscula(cru);", "  if (/\\s/.test(String(cru || \"\").trim())) return maiuscula(cru);"],
+  ["src/loot.js", "  if (comPrefixo) nome = `${concordancia(pickL(dosMeus), visivel)} ${visivel}`;", "  if (comPrefixo) nome = `${visivel} ${concordancia(pickL(dosMeus), visivel)}`;"],
   ["src/divindades.js", "- GANHO DE FÉ (por SINAL, nunca por número): quando o herói fizer algo que mereça fé, mande em \"sinais\" a magnitude — \"fe:sussurro\" (gesto notado por poucos), \"fe:feito\" (a cidade comenta), \"fe:proeza\" (a região conta), \"fe:marco\" (muda a história do mundo). O SISTEMA converte em fiéis levando a fama dele em conta. NÃO envie quantidade de fiéis nem de PF.", "- GANHO DE FÉ: o SISTEMA conta a fé pelo que o herói faz (o feito cumprido, o gesto devoto, o milagre), levando a fama dele em conta, e avisa; você narra quem passa a crer. Você nunca dá fiéis nem PF."],
   ["src/divindades.js", "- PF (Pontos de Fé) é o combustível de milagres e REGENERA SOZINHO por dia, proporcional aos fiéis — você nunca concede PF. Para gastar, mande \"milagre:<id>\" (bencao, cura, presagio, juramento, furia, refugio, ressurgir, decreto, avatar): o sistema cobra o custo, aplica o efeito e te avisa; você só narra a manifestação. Se o jogador pedir um milagre que ele ainda não pode pagar ou cujo grau não alcançou, o sistema recusa e você narra o silêncio do domínio.", "- PF (Pontos de Fé) é o combustível de milagres e REGENERA SOZINHO por dia, proporcional aos fiéis. O milagre sai pelo gesto do jogador: o sistema cobra o custo, aplica o efeito e te avisa; você só narra a manifestação. Se ele não pode pagar ou o grau não alcança, o sistema recusa e você narra o silêncio do domínio."],
   ["src/combate.js", "  const pv = Math.max(4, Math.round(base * mult));", "  const pv = Math.max(4, Number(nivelJogador) <= 2 && ameaca === \"comum\" ? 12 : 0, Math.round(base * mult));"],

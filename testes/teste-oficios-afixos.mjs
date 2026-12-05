@@ -105,7 +105,9 @@ const doGrau0 = new Set(A.grau0);
 let comumComGrau4 = 0, achouAlgum = 0;
 for (let i = 0; i < 400; i++) {
   const x = gerarLoot("comum", { nivel: 3, lex: garantirLexico({ afixos: A }) });
-  const prim = String(x.nome).split(" ")[0].toLowerCase();
+  /* MOVIDA (04/12, Pacote X, «Pesado Rapieira»): o adjetivo passou para DEPOIS do nome («Rapieira Pesada»), e o
+     comum não leva sufixo — a palavra do afixo é a ÚLTIMA, e não a primeira. A régua provada é a mesma */
+  const prim = String(x.nome).split(" ").slice(-1)[0].toLowerCase();
   if ([...doGrau4].some((w) => prim === w.toLowerCase())) comumComGrau4++;
   if ([...doGrau0].some((w) => prim === w.toLowerCase())) achouAlgum++;
 }
