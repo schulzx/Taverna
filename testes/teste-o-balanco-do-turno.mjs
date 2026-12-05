@@ -289,7 +289,10 @@ const tudoQ = (r) => [...linhas(r), ...vetos(r), ...premissa(r)].join(" | ");
   /* R1b: o mundo de depois é o do sítio de chegada */
   const vai = "Vou até a Casa das Rendas falar com a Berenice";
   const ok1 = balQ(vai, { leitura: { familia: "mover" }, depois: naCasa() });
-  t("o cartão «Ir até» confirmado e aplicado: nem «continuo», nem «não está aqui» (quem está é quem está no sítio)", !/quis ir|não está aqui/.test(tudoQ(ok1)) && !(ok1 && ok1.tela.length), tudoQ(ok1));
+  /* 05/12 (Pacote AE, AE3) — ASSERÇÃO MOVIDA, e o motivo: «ir falar com a Berenice» é conversa, e o que a
+     pessoa do passo conta passou a ir também à tela («🗣 … conta: …»), porque na 27.ª sessão o que a quest
+     contava nunca chegava a quem joga. A intenção fica: nenhuma linha de «continuo» nem de «não está aqui». */
+  t("o cartão «Ir até» confirmado e aplicado: nem «continuo», nem «não está aqui» (quem está é quem está no sítio)", !/quis ir|não está aqui/.test(tudoQ(ok1)) && !(ok1 && ok1.tela.some((l) => !/^🗣 /.test(l))), tudoQ(ok1));
   const nf = balQ(vai, { leitura: { familia: "mover" } });
   t("o par: o sítio não mudou — «quis ir … e não fui» e a Berenice longe", linhas(nf).some((l) => /^quis ir até Casa das Rendas e não fui/.test(l)) && /Berenice Tasso não está aqui/.test(tudoQ(nf)), tudoQ(nf));
 

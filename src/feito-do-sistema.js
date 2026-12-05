@@ -87,7 +87,11 @@ export const FEITO_DO_SISTEMA = Object.freeze({
   fontes: Object.freeze({
     marco: Object.freeze({ grau: "marco", de: "espinha", porque: "a história mudou de lugar" }),
     passo: Object.freeze({ grau: "feito", de: "teste", porque: "o que o caminho escondia veio à luz" }),
-    segredo: Object.freeze({ grau: "feito", de: "livro", porque: "um segredo arrancado ao lugar" }),
+    /* 05/12 (Pacote AE, a 27.ª, AE2): uma busca com desastre deu «↯ … não encontra» e «+60 XP — um segredo arrancado
+       ao lugar» no mesmo turno: a carta essencial vira sempre (com preço), escreve o «descobriu», e o livro pagava o
+       segredo como se o dado tivesse passado. naFalha "lembra": no turno de um teste que falhou, o segredo entra na
+       memória (aconteceu, e não paga depois) e não paga — achar pagando não é arrancar */
+    segredo: Object.freeze({ grau: "feito", de: "livro", porque: "um segredo arrancado ao lugar", naFalha: "lembra" }),
     cidade: Object.freeze({ grau: "feito", de: "livro", porque: "uma terra onde você nunca tinha posto o pé" }),
     teste: Object.freeze({ grau: "pequeno", de: "teste", porque: "um risco enfrentado, e vencido" }),
     /* 19/11 (o-mestre-vivo.md §19): era «o que você tentou, conseguiu» — a
@@ -188,6 +192,8 @@ export function osFactosDoTurno(entrada) {
     /* S5: a terra natal não é «uma terra onde nunca tinhas posto o pé» */
     if (obj(x.esteve) && id !== natal) por(id.startsWith("cidade|") ? "cidade" : "lugar", `esteve|${id}`);
     if (obj(x.descobriu)) por("segredo", `descobriu|${id}`);
+    /* AE2: o segredo do turno de um teste que falhou fica só lembrado (FEITO_DO_SISTEMA.fontes.segredo.naFalha) */
+    if (obj(x.descobriu) && t && t.sucesso === false && F.segredo.naFalha === "lembra") out[out.length - 1] = Object.freeze({ ...out[out.length - 1], semPaga: true });
   }
   const pessoas = obj(lv && lv.pessoas) || {};
   for (const id of Object.keys(pessoas).sort()) {
@@ -248,6 +254,7 @@ export function oFeitoDoTurno(factos, memoria, opcoes) {
     const linha = F[f.fonte];
     if (!mem && linha.de !== "teste") continue;
     if (jaVisto(mem, f)) continue;
+    if (f.semPaga === true) continue; /* AE2: lembrado, não pago */
     /* o risco vencido conta no teto dele; esgotado, ainda cabe no das miudezas */
     if (linha.grau === "pequeno" && tetoDoDia && !(f.risco === true && !tetoDosRiscos)) continue;
     const ganha = !melhor

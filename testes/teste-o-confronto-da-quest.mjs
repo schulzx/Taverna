@@ -104,7 +104,10 @@ const ESC = { quests: [{ id: "x", tipo: 1, estado: "concluida" }] };
   e = consulta(falar(e, "Vasco"), "Vasco"); av();
   t("[T14] o tratador consultado e a toca visitada: a etapa da fera NÃO fecha sem a besta em cena", !R.feitas.fera, J(R.feitas));
   const v2 = estadoDaQuest(DES, R, { estado: e, ...ESC });
-  t("e a escolha do destino não abre antes do encontro (o veredito vem depois de a ver)", v2.etapa === "fera" && !v2.escolhas.length && v2.faltaTexto.some((x) => /dar de cara/.test(x)), J(v2.faltaTexto));
+  /* 05/12 (Pacote AE, miúdo 3) — ASSERÇÃO MOVIDA, e o motivo: o texto da condição «encontrou» passou de «dar de
+     cara com {0}» a «ir ao encontro de {0}», e os caminhos do «ou» dividem a cauda comum («vencer ou ir ao
+     encontro do …», em vez de repetir o alvo). A intenção fica: o que falta diz o encontro com a besta. */
+  t("e a escolha do destino não abre antes do encontro (o veredito vem depois de a ver)", v2.etapa === "fera" && !v2.escolhas.length && v2.faltaTexto.some((x) => /ao encontro d/.test(x)), J(v2.faltaTexto));
   /* o encontro de verdade, pelo cartão: espreitar com sucesso */
   const id = R.papeis.fera.id;
   const est = { tabela: "confronto", fase: "resolvido", escolha: "espreitar", desfecho: { id: "espreitou", luta: false }, quest: { quest: DES.id, etapa: "fera", papel: "fera", alvo: id, nome: "Lobo Cinzento" } };

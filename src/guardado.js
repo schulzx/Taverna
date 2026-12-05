@@ -1099,6 +1099,15 @@ export const O_QUE_O_TURNO_ANDA = [
      linha, nenhuma catraca via que `aplicarRetrato` não os repõe. */
   { campo: "desdeMundo", ref: "desdeMundoRef", noSave: true, quem: ["talvezOMundoSeMexer", "marcarTurnoDoMundo"] },
   { campo: "prometido", ref: "prometidoRef", noSave: true, quem: ["pautaDoTurno"] },
+  /* 05/12 (Pacote AE, achado do AB): desde o Pacote W (04/12) as quests correm ANTES da pauta, dentro de
+     `enviar` e depois da foto do envio — e escrevem a espinha (as `feitas`, a paga em `aplicadas`), o saber,
+     a gente e o livro dos factos. Faltavam aqui, e `aplicarRetrato` não os repunha: o Mestre calava, a ficha
+     voltava sem a paga e a espinha ficava com a quest cumprida e paga; o «Tentar de novo» corria as quests
+     outra vez, achava a paga já em `aplicadas` e não pagava nada. */
+  { campo: "espinha", ref: "espinhaRef", noSave: true, quem: ["aplicarAsQuests"] },
+  { campo: "saber", ref: "saberRef", noSave: true, quem: ["aplicarAsQuests"] },
+  { campo: "npcs", ref: "npcsRef", noSave: true, quem: ["aplicarAsQuests"] },
+  { campo: "factos", ref: "factosRef", noSave: true, quem: ["aplicarAsQuests", "anotarNoLivro"] },
   /* os soltos — fora do save, e por isso fotografados à parte */
   { campo: "nota", ref: "notaRef", noSave: false, quem: ["moverParaLocal", "marcarTurnoDoMundo", "mexerNaPostura", "enviar"] },
   { campo: "oficina", ref: "oficinaRef", noSave: false, quem: ["enviar"] },

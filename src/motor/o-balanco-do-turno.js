@@ -196,7 +196,11 @@ export const O_BALANCO_DO_TURNO = Object.freeze({
      ficha-de-ator.js#comQuemAFraseConversa, a mesma que o registo da cena lê); no turno em que ela acontece,
      o que X conta vai como fato — o começo do gancho, se é o primeiro passo, e o passo que vem a seguir.
      Vai na 1.ª linha do DE FATO (de ferro), cortada a `chars`. */
-  conta: Object.freeze({ linha: "{N} me conta agora: {G}", depois: "O que vem a seguir: {T}.", chars: 230 }),
+  /* 05/12 (Pacote AE, a 27.ª, AE3): «✓ Ouvir Petra» fechou, a pauta trazia o caso inteiro e a prosa disse uma frase
+     solta — o que a quest conta só existia na pauta, e quem joga nunca o leu. O começo do caso vai também à tela, na
+     linha da mesa do turno (tela), com o nome de quem conta: o fato é do sistema, não do Narrador. telaChars: o teto
+     da linha; telaGancho: as letras do caso (frases inteiras, como a premissa). */
+  conta: Object.freeze({ linha: "{N} me conta agora: {G}", depois: "O que vem a seguir: {T}.", chars: 230, tela: "🗣 {N} conta: {G}", telaGancho: 240, telaChars: 280 }),
   /* R1c: a linha da mesa que o sistema decide antes de a fala do jogador entrar na tela (o 🧭 de quem não
      está, o 📍 do passo do cartão confirmado) espera a fala e entra logo depois dela; `max` linhas guardadas */
   depoisDaFala: Object.freeze({ max: 4 }),
@@ -631,7 +635,7 @@ export function oBalancoDoTurno(ctx) {
     const um = obj(c.um) || {};
     const jaVetado = (n) => arr(um.naoPode).some((l) => palavras(l).includes(primeiro(n)));
     const linhas = [], naoPode = [], tela = [], vetos = [], premissa = [];
-    let conta = "", contou = null;
+    let conta = "", contou = null, contaNaTela = "";
     const conf = { chegadas: [], ausentes: [], companhia: [], reposicao: "" };
     const ditos = new Set();
     const onde = ondeEstou(depois);
@@ -864,6 +868,7 @@ export function oBalancoDoTurno(ctx) {
         if (!G && !D) continue;
         conta = corta(tpl(B.conta.linha, { N: curto(alvo.nome), G: [G, D].filter(Boolean).join(" ") }), B.conta.chars);
         contou = p.quest;
+        if (G) contaNaTela = corta(tpl(B.conta.tela, { N: curto(alvo.nome), G: comeco(p.gancho, B.conta.telaGancho) }), B.conta.telaChars);
       }
       /* 6b. O PASSO DE ESCUTA QUE FECHOU POR OUTRO CAMINHO (04/12, Pacote R, a 24.ª sessão, U6) — T20: «Procuro
          Gwynn… e peço que me conte…» fechou «✓ Ouvir Gwynn» pela procura que encontra, sem a conversa que a régua da
@@ -881,6 +886,7 @@ export function oBalancoDoTurno(ctx) {
           if (!G && !D) continue;
           conta = corta(tpl(B.conta.linha, { N: curto(q.nome), G: [G, D].filter(Boolean).join(" ") }), B.conta.chars);
           contou = p.quest;
+          if (G) contaNaTela = corta(tpl(B.conta.tela, { N: curto(q.nome), G: comeco(p.gancho, B.conta.telaGancho) }), B.conta.telaChars);
         }
       }
 
@@ -963,10 +969,11 @@ export function oBalancoDoTurno(ctx) {
     if (vs.length) pauta.naoPode = Object.freeze(vs);
     if (premissa.length) pauta[B.premissa.secao] = Object.freeze(premissa);
     const temConf = conf.chegadas.length || conf.ausentes.length || conf.companhia.length;
-    if (!ls.length && !vs.length && !tela.length && !temConf && !premissa.length) return null;
+    if (!ls.length && !vs.length && !tela.length && !contaNaTela && !temConf && !premissa.length) return null;
     return Object.freeze({
       pauta: Object.freeze(pauta),
-      tela: Object.freeze([...new Set(tela)].slice(0, 2)),
+      /* AE3: o que a pessoa do passo contou vem primeiro (é o fato do turno) */
+      tela: Object.freeze([...new Set([...(contaNaTela ? [contaNaTela] : []), ...tela])].slice(0, 2)),
       conferir: temConf ? Object.freeze({ chegadas: Object.freeze(conf.chegadas), ausentes: Object.freeze(conf.ausentes), companhia: Object.freeze(conf.companhia), reposicao: conf.reposicao }) : null,
       vetos: Object.freeze(vetos.slice(0, B.teto.vetos)),
     });

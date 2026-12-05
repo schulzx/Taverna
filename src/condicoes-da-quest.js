@@ -129,6 +129,9 @@ export const LIMITES_DA_CONDICAO = Object.freeze({
   profundidade: 6,
   filhos: 8,
   contagem: " ({tem} de {precisa})",
+  /* AE (miúdo 3): as palavras iguais no fim de todos os caminhos de um «algum» que se dizem uma vez só */
+  caudaComum: 2,
+  artigos: Object.freeze(["o", "a", "os", "as", "um", "uma"]),
 });
 
 /* ---------------- OS COMBINADORES ----------------
@@ -254,7 +257,9 @@ export const CONDICOES = Object.freeze({
   encontrou: Object.freeze({
     args: [A.pessoa], le: ["livro"], facto: "encontrado", volta: false, acontece: true, diante: true,
     portas: [P("src/o-confronto-da-quest.js", "oLivroDoEncontro", "o cartão do encontro com quem a quest põe à frente: o sistema escreve «encontrado» no livro")],
-    texto: "dar de cara com {0}", nao: "nunca dar de cara com {0}" }),
+    /* 05/12 (Pacote AE, a 27.ª, miúdo 3): «dar de cara com» não diz o que fazer — o encontro é o herói indo até
+       quem a quest põe à frente (o cartão do encontro abre ali) */
+    texto: "ir ao encontro de {0}", nao: "nunca ir ao encontro de {0}" }),
   morto: Object.freeze({
     args: [A.pessoa], le: ["livro", "base", "ficha"], facto: "derrotado", volta: false,
     portas: [P("src/mundo-base.js", "matar", "o nome riscado no registo do mundo"), PORTA_DA_LUTA],
@@ -841,6 +846,25 @@ function depoisDoMarco(c, def, out) {
   return carimboDoFacto(c.factos, de, alvo.id, def.facto) > marco;
 }
 const ehComb = (cond) => Array.isArray(cond) && !!COMBINADORES[cond[0]];
+/* 05/12 (Pacote AE, a 27.ª, miúdo 3): «falta vencer quem guarda as cartas ou dar de cara com quem guarda as cartas» —
+   o mesmo alvo em todos os caminhos diz-se uma vez («vencer ou ir ao encontro de quem guarda as cartas»). A régua é a
+   da pauta (motor/quests-do-turno.js, doOu): a cauda de pelo menos LIMITES_DA_CONDICAO.caudaComum palavras iguais em
+   todos os caminhos sai do meio e fica no fim. Na fonte, para a linha da tela e a pauta dizerem o mesmo. */
+function juntarOsCaminhos(frases, junta) {
+  const ps = [...new Set(frases)];
+  if (ps.length < 2) return ps.join(junta);
+  const ws = ps.map((p) => p.split(" "));
+  let k = 0;
+  while (ws.every((w) => w.length > k + 1 && w[w.length - 1 - k] === ws[0][ws[0].length - 1 - k])) k++;
+  if (k < LIMITES_DA_CONDICAO.caudaComum) return ps.join(junta);
+  /* o artigo solto no fim de um caminho do meio cai («vencer o» + «ir ao encontro do» → «vencer ou ir ao encontro do
+     X»): quem leva o alvo é o último caminho, com o artigo ou a contração dele */
+  const cabecas = ws.map((w, i) => {
+    const c = w.slice(0, w.length - k);
+    return i < ws.length - 1 && c.length > 1 && LIMITES_DA_CONDICAO.artigos.includes(c[c.length - 1].toLowerCase()) ? c.slice(0, -1) : c;
+  });
+  return `${cabecas.map((c) => c.join(" ")).join(junta)} ${ws[0].slice(-k).join(" ")}`;
+}
 function julgar(c, cond, prof) {
   if (!Array.isArray(cond) || typeof cond[0] !== "string" || prof > LIMITES_DA_CONDICAO.profundidade) {
     return { v: false, falta: [{ predicado: null, invalida: true, texto: "" }], descr: "", semVolta: false };
@@ -864,7 +888,7 @@ function julgar(c, cond, prof) {
   if (nome === "algum") {
     const v = js.some((j) => j.v);
     const opcoes = js.map((j) => j.falta);
-    return { v, falta: v ? [] : [{ predicado: "algum", opcoes, texto: js.map(frase).filter(Boolean).join(comb.junta) }], descr, semVolta: js.some((j) => j.semVolta) };
+    return { v, falta: v ? [] : [{ predicado: "algum", opcoes, texto: juntarOsCaminhos(js.map(frase).filter(Boolean), comb.junta) }], descr, semVolta: js.some((j) => j.semVolta) };
   }
   if (nome === "nenhum") {
     const verdade = js.filter((j) => j.v);

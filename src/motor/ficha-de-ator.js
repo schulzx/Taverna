@@ -523,6 +523,12 @@ export const A_CONVERSA_DA_FRASE = Object.freeze({
   aQuemSemArtigo: /\b(?:falo|converso|conversar|falar|fala)\s+com\s+([a-z][a-z-]{2,})/,
   /* o pronome não diz QUEM («falo com ela», «pergunto a ele»): a frase segue para a reserva, como antes */
   pronomes: Object.freeze(["ele", "ela", "eles", "elas", "voce", "voces", "todos", "todas", "alguem", "ninguem", "quem", "esse", "essa", "este", "esta", "aquele", "aquela", "senhor", "senhora", "moca", "moco"]),
+  /* 05/12 (Pacote AE do lote da 21.ª, a 27.ª, AE3): «Vou até a Coroa & o Âmbar procurar Petra» fechou «Ouvir Petra»
+     na chegada, e a pauta mandou «Petra me conta agora» — o nome dela numa frase de ir contava como conversa.
+     Nomear não é falar: o nome só conta como conversa numa frase que fala com alguém (a quem fala, o vocativo,
+     `fala`) ou que pede para ouvir (`escuta`: ouvir, escutar, conversar, interrogar, o imperativo de quem pede que
+     o outro diga). Ir, procurar, seguir, esperar alguém — o nome é o destino, não a conversa. (sem acento) */
+  escuta: /\b(ouco|ouvir|ouvi-l[ao]|escuto|escutar|converso|conversar|falar|perguntar|pedir|interrogo|interrogar|questiono|indago|saudo|cumprimento|conte|conta-me|diga|diz-me|fale|explique|responda|me (?:conta|diz|fala|explica))\b/,
 });
 
 /* comQuemAFraseConversa(frase, lista) → [nome] (03/12, Pacote H do lote da 21.ª)
@@ -548,6 +554,9 @@ export function comQuemAFraseConversa(frase, lista) {
     const radical = (w) => (w.length > 4 ? w.replace(A_CONVERSA_DA_FRASE.terminacao, "") : w);
     const peloPapel = (p) => !!aQuemFala && sem(`${str(p.papel)} ${str(p.nome)}`).split(/[^a-z]+/).some((w) => w && radical(w) === radical(aQuemFala));
     const ehOOuvinte = (p) => !aQuemFala || sem(p.nome).split(/[ ,]/)[0] === aQuemFala || peloPapel(p);
+    /* AE3: nomear numa frase que não fala nem pede para ouvir não é conversa */
+    const deFala = !!aQuemFala || A_CONVERSA_DA_FRASE.fala.test(str(frase).toLowerCase()) || A_CONVERSA_DA_FRASE.escuta.test(falaSem);
+    if (!deFala) return [];
     for (const p of L) {
       const prim = sem(p.nome).split(/[ ,]/)[0];
       if (prim.length >= A_CONVERSA_DA_FRASE.nomeMin && new RegExp(`(^|[^a-z])${comEscape(prim)}([^a-z]|$)`).test(falaSem) && ehOOuvinte(p) && !out.includes(p.nome)) out.push(p.nome);

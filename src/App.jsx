@@ -257,7 +257,8 @@ import { garantirAliados, andarVontade } from "./aliado.js";
 import { garantirRegistro, anotar, podar, resumoDoRegistro } from "./registro.js";
 import { criarChao, garantirChao, porNoChao, tirarDoChao, pertoDaqui, achadoDeEquipamento, achadoDeConsumivel, achadoDeComponente, resumoDoChao, envelopeDoRecolhimento, distanciaAte, RAIO_EXAME, CHAO_PROMPT } from "./chao.js";
 /* 05/12 (Pacote AA, a 26.ª, Y6): o fato no turno em que aconteceu (o-fato-no-seu-turno.js) */
-import { aBolsaDoFimDoTurno, oRecolhimentoVaiANota, oChaoDaVitoria } from "./o-fato-no-seu-turno.js";
+import { aBolsaDoFimDoTurno, oRecolhimentoDaVitoria, oChaoDaVitoria } from "./o-fato-no-seu-turno.js";
+import { oDadoEAAchado, osDaRoda } from "./a-cena-e-o-achado.js";
 import { CUSTO_ZERO, somarChamada, linhasDoCusto } from "./custo.js";
 import { custoRef, ultimoProvedorRef } from "./bastidor.js";
 import { textoDoArquivo, nomeDoArquivo, abrir as abrirArquivo, linhaDoResumo, nomeDaCampanha, salvoSemNome } from "./arquivo.js";
@@ -5983,6 +5984,8 @@ export default function Taverna() {
      `agirInterno`. Nenhum dos dois é save. */
   const segredosReveladosRef = useRef([]);
   const testeDoTurnoRef = useRef(null);
+  /* 05/12 (Pacote AE, AE2): as quests cujo escondido se perdeu neste turno (a essencial virou pagando) — as duas corridas das quests do turno o leem */
+  const escondidoPerdidoRef = useRef([]);
   /* MM-C · C0: a frase anterior do jogador, para o "pago" sem item herdar o
      "quanto é" (bolsa-da-frase.js, `anterior`). Posta no começo de cada
      `agirInterno`, lida pela bolsa da frase. Não é save. */
@@ -8065,7 +8068,7 @@ export default function Taverna() {
           if (f2) factosRef.current = f2;
         }
       } catch (e) { calou("peças B · a chegada não fecha a etapa", e); }
-      const r = oTurnoDasQuests(estadoDasQuests(), { mundo: mundoDoLivro(), feitoDoTurno });
+      const r = oTurnoDasQuests(estadoDasQuests(), { mundo: mundoDoLivro(), feitoDoTurno, escondidoPerdido: escondidoPerdidoRef.current || [] });
       if (r) aplicarAsQuests(r, onde);
       setEscolhaAdiada("");
       return r;
@@ -9714,6 +9717,14 @@ export default function Taverna() {
        por teste-mm15-ligacao): o mundo que andou e o Livro de Promessas */
     desdeMundoRef.current = Number.isFinite(r.desdeMundo) ? r.desdeMundo : desdeMundoRef.current;
     try { prometidoRef.current = r.prometido !== undefined ? garantirPrometido(r.prometido) : prometidoRef.current; } catch (e) { calou("o Livro no retrato", e); }
+    /* 05/12 (Pacote AE, achado do AB): o que as quests escrevem antes da pauta (Pacote W) volta com o turno que
+       não houve — a espinha (as feitas e a paga), o saber, a gente e o livro dos factos. Sem isto o Mestre calava,
+       a ficha voltava sem a paga e a quest ficava cumprida e paga; o «Tentar de novo» já não pagava nada. */
+    try { espinhaRef.current = r.espinha !== undefined ? garantirEspinha(r.espinha) : espinhaRef.current; } catch (e) { calou("AE · a espinha no retrato", e); }
+    try { saberRef.current = r.saber !== undefined ? r.saber : saberRef.current; } catch (e) { calou("AE · o saber no retrato", e); }
+    try { npcsRef.current = r.npcs !== undefined && r.npcs ? r.npcs : npcsRef.current; setNpcs(npcsRef.current); } catch (e) { calou("AE · a gente no retrato", e); }
+    try { factosRef.current = r.factos !== undefined ? garantirFactos(r.factos) : factosRef.current; } catch (e) { calou("AE · o livro no retrato", e); }
+    try { escolhasCacheRef.current = null; setVersaoDasQuests((n) => n + 1); } catch (e) { calou("AE · as quests no retrato", e); }
   };
 
   const salvar = useCallback((extra = {}) => {
@@ -11898,7 +11909,7 @@ export default function Taverna() {
     try {
       if (mestreVivoLigado() && comEsqueleto() && !pecasLigadas()) {
         try { const rlW = { ...retratoDoLivro(), sitios: sitiosConhecidosAgora() }; const ceW = oQueACenaDaAoLivro(rlW, { narrativa: "", modoDoNarrador: MODO_DA_MESA }); anotarNoLivro("antes da pauta", { emCena: ceW.emCena, lugar: ceW.lugar }, rlW); } catch (e) { calou("W · o livro antes da pauta", e); }
-        const rW = oTurnoDasQuests(estadoDasQuests(), { mundo: mundoDoLivro(), antesDaPauta: true });
+        const rW = oTurnoDasQuests(estadoDasQuests(), { mundo: mundoDoLivro(), antesDaPauta: true, escondidoPerdido: escondidoPerdidoRef.current || [] });
         if (rW) { aplicarAsQuests(rW, "antes da pauta"); const fW = oFatoDaQuestNoTurno(rW); if (fW) porNaPautaDoTurno(fW); }
       }
     } catch (e) { calou("W · a quest antes da pauta", e); }
@@ -13721,7 +13732,7 @@ export default function Taverna() {
           combateRef.current = { ...combateRef.current, fecho: { ...fe, perguntas: perguntasAgora } };
           setCombate(combateRef.current);
           golpeFinalCtxRef.current = { acao, pers, ataque, porAlvo };
-          setGolpeFinalPendente({ quedas: perguntar.map(({ r, alvo }) => ({ nome: alvo.nome, dano: r.dano, critico: !!r.critico })) });
+          setGolpeFinalPendente({ quedas: perguntar.map(({ r, alvo }) => { let genero = ""; try { genero = generoDoAlvo(alvo, npcsRef.current); } catch (e) { calou("AE · o gênero de quem cai", e); } return { nome: alvo.nome, dano: r.dano, critico: !!r.critico, genero }; }) });
           return true;
         }
       }
@@ -15706,6 +15717,7 @@ export default function Taverna() {
     }
     ultimoDesfechoRef.current = null;
     testeDoTurnoRef.current = null;
+    escondidoPerdidoRef.current = []; /* AE2: o escondido perdido é do turno do dado */
     /* v9.72: o pilar do turno sai do que o JOGADOR escreveu, e não só do
        desafio que rolou. A leitura antiga servia ao turno com dado e
        deixava de fora o que mais acontece — a conversa: um turno inteiro
@@ -17815,7 +17827,7 @@ export default function Taverna() {
     if (quedasPendentesComp.length) {
       combateRef.current = combPos; setCombate({ ...combPos });
       golpeFinalCompCtxRef.current = { finalizar: finalizarRodada, entregar, persAtual };
-      setGolpeFinalCompPendente({ quedas: quedasPendentesComp.map(({ nome, companheiro, dano, critico }) => ({ nome, companheiro, dano, critico })) });
+      setGolpeFinalCompPendente({ quedas: quedasPendentesComp.map(({ nome, companheiro, dano, critico }) => { let genero = ""; try { genero = generoDoAlvo((combPos.inimigos || []).find((e) => e && e.nome === nome) || { nome }, npcsRef.current); } catch (e) { calou("AE · o gênero de quem cai", e); } return { nome, companheiro, dano, critico, genero }; }) });
       return;
     }
     finalizarRodada(prefGF === "perguntar" ? null : prefGF, "");
@@ -18191,9 +18203,12 @@ export default function Taverna() {
      aqui, e por isso não existe caminho em que o item apareça na tela e
      não apareça na bolsa. Abaixar-se é gesto, não turno — a mesma regra
      da poção. */
-  const recolherDoChao = (ids) => {
+  const recolherDoChao = (ids, opRec = null) => {
     const { chao: novo, pegos } = tirarDoChao(chaoRef.current, ids);
     if (!pegos.length) return;
+    /* AE4: o retrato da mão de antes do recolhimento (para saber se o guardado ainda é ele) */
+    let retAntesAE4 = null;
+    try { retAntesAE4 = JSON.stringify(oRetratoDaMao(aBolsaAgora(fichaViva() || personagem), (aPosseAgora() || {}).posses)); } catch (e) { calou("AE4 · a mão antes do recolhimento", e); }
     chaoRef.current = novo; setChao(novo);
     const p = mudarFicha((base) => {
       let np = { ...base };
@@ -18208,8 +18223,17 @@ export default function Taverna() {
     /* 05/12 (Pacote AA, a 26.ª, Y6): com a prosa já pedida (o desfecho no ar), o recolhimento fica na linha da tela —
        a nota já foi levada, e o envelope iria ao turno seguinte como coisa dele; com a nota à espera de um envio (o
        desfecho na fila), é fato desse envio */
+    /* 05/12 (Pacote AE, a 27.ª, AE4): o recolhimento da tela da vitória é do turno da vitória — fica como já contado
+       (o-fato-no-seu-turno.js#oRecolhimentoDaVitoria); com o turno fechado, o retrato guardado passa a ser o de depois */
     let vaiANotaY6 = true;
-    try { vaiANotaY6 = oRecolhimentoVaiANota({ noAr: !!(envioNoArRef.current || turnoDoReciboRef.current), notaPendente: !!String(notaRef.current || "").trim() }); } catch (e) { calou("Y6 · o recolhimento no turno certo", e); vaiANotaY6 = true; }
+    try {
+      const daVitoria = !!(opRec && opRec.daVitoria);
+      let guardadaEraADeAntes = false;
+      try { guardadaEraADeAntes = !!retAntesAE4 && JSON.stringify(bolsaDoUltimoEnvioRef.current) === retAntesAE4; } catch (e) { calou("AE4 · o retrato guardado", e); }
+      const rv = oRecolhimentoDaVitoria({ daVitoria, noAr: !!(envioNoArRef.current || turnoDoReciboRef.current), notaPendente: !!String(notaRef.current || "").trim(), guardadaEraADeAntes });
+      vaiANotaY6 = rv.nota;
+      if (rv.trocar) bolsaDoUltimoEnvioRef.current = oRetratoDaMao(aBolsaAgora(fichaViva() || personagem), (aPosseAgora() || {}).posses);
+    } catch (e) { calou("Y6 · o recolhimento no turno certo", e); vaiANotaY6 = true; }
     if (vaiANotaY6) notaRef.current = `${notaRef.current ? notaRef.current + "\n" : ""}${envelopeDoRecolhimento(pegos)}`;
     if (!novo.itens.length) setExaminando(false);
     salvar({ personagem: p, chao: novo });
@@ -19121,12 +19145,11 @@ export default function Taverna() {
       ultimoDesfechoRef.current = passou ? "sucesso" : "falha";
       try { testeDoTurnoRef.current = { pericia: (r && r.pericia) || "", sucesso: !!passou }; } catch (e) { calou("o teste do turno", e); }
       let envQueda = "";
+      /* 05/12 (Pacote AE, a 27.ª, AE2): a linha e o tempo do custo esperam a carta do teste, mais abaixo — a falha que
+         vira a essencial diz o preço da carta, e não «não encontra» (a-cena-e-o-achado.js#oDadoEAAchado) */
+      let falaDoCustoAgora = "", viraDoTeste = null;
       if (custo) {
-        pushMsgs([{ autor: "sistema", texto: falaDaMesaOu(() => falaDoCustoNaMesa(custo), () => falaDoCusto(custo), "a fala do custo") }]);
-        if (custo.minutosExtra && !combateRef.current) {
-          const tx = avancarMinutos(custo.minutosExtra);
-          if (tx) pushMsgs([{ autor: "sistema", texto: tx }]);
-        }
+        try { falaDoCustoAgora = falaDaMesaOu(() => falaDoCustoNaMesa(custo), () => falaDoCusto(custo), "a fala do custo"); } catch (e) { calou("AE2 · a fala do custo", e); }
         /* ---------------- O PREÇO EM PELE (v9.66) ----------------
            Tempo e barulho são reversíveis; a pele é o custo que o jogador
            sente na ficha, e é ele que faz a vitória paga do `porPouco` ser
@@ -19179,10 +19202,24 @@ export default function Taverna() {
           if (!alvoQ) alvoQ = aCartaDoTeste(quadrosDoTeste, { ...des, resultado: passou ? "sucesso" : "falha", passou, total, dc, frase: r.frase || r.motivo || "" }, { ...ondeDoPasso(), emCena: presentesAgora() });
           const quadroQ = alvoQ && quadrosDoTeste.find((q) => q.quest === alvoQ.quest);
           const viraQ = quadroQ && virarCarta(quadroQ, alvoQ.veredito, { carta: alvoQ.carta, caminho: alvoQ.caminho, memoria: quadroRef.current, dia: diaRef.current });
+          viraDoTeste = viraQ || null;
           const jaConsultou = des.social && des.pessoa && des.pessoa.nome && consultouInformante({ conta: des.social, pessoa: des.pessoa, passou }) ? des.pessoa.nome : "";
           if (viraQ) aplicarACartaVirada(viraQ, quadroQ, { pago: !!alvoQ.pago, achado: achadoDoTeste, jaConsultou });
         }
       } catch (e) { calou("Q3 · a carta do teste", e); }
+      /* AE2: o dado é a entrada única — a linha do custo, o tempo dele, o escondido e o envelope saem do mesmo veredito */
+      let dadoEAchado = null;
+      try { dadoEAchado = oDadoEAAchado({ passou, custo, vira: viraDoTeste, fala: falaDoCustoAgora, rotulo: des && des.rotulo, total, dc }); } catch (e) { calou("AE2 · o dado e a carta", e); dadoEAchado = null; }
+      try {
+        const linhaDoCusto = dadoEAchado ? dadoEAchado.linha : falaDoCustoAgora;
+        if (custo && linhaDoCusto) pushMsgs([{ autor: "sistema", texto: linhaDoCusto }]);
+        const minDoCusto = dadoEAchado ? dadoEAchado.minutos : (custo ? Number(custo.minutosExtra) || 0 : 0);
+        if (custo && minDoCusto > 0 && !combateRef.current) {
+          const tx = avancarMinutos(minDoCusto);
+          if (tx) pushMsgs([{ autor: "sistema", texto: tx }]);
+        }
+        if (dadoEAchado && dadoEAchado.semEscondido) escondidoPerdidoRef.current = [...new Set([...(escondidoPerdidoRef.current || []), dadoEAchado.semEscondido])];
+      } catch (e) { calou("AE2 · a linha do custo", e); }
       let env = (passou && des && des.fechaDepois && !r.achado && !facto)
         ? envelopeDeBuscaVazia(des.rotulo)
         : envelopeDoTeste({
@@ -19190,6 +19227,8 @@ export default function Taverna() {
           valor, mod, total, dc, resultado: passou ? "sucesso" : "falha", critico, desastre, gesto: !!(des && des.gesto), meio: custo && (custo.porPouco || custo.meiaVerdade) ? custo : null,
           facto,
         });
+      /* AE2: falhou e a essencial virou — o envelope diz «acho, pagando», e não «você NÃO revela nada» */
+      if (dadoEAchado && dadoEAchado.pagou && dadoEAchado.envelope) env = dadoEAchado.envelope;
       /* ---------------- O BARULHO PARA DE SER DELEGADO (v9.62) ----------------
          O envelope antigo dizia "se houver alguém por perto, ELE OUVIU —
          isto é seu para narrar". Era o sistema pedindo à IA que decidisse um
@@ -19309,7 +19348,7 @@ export default function Taverna() {
       /* MM16 nº 6: passou, a nota substitui o "revele UMA coisa" (num
          esconder-se é ordem para inventar); falhou, soma-se ao envelope da falha */
       if (notaEsc) env = passou ? notaEsc : `${env}\n${notaEsc}`;
-      if (custo && !custo.porPouco && !custo.meiaVerdade) env = `${envQueda}${envelopeDoCusto(custo, des && des.rotulo)}\n${env}`; else if (envQueda) env = `${envQueda}${env}`;
+      if (custo && !custo.porPouco && !custo.meiaVerdade && !(dadoEAchado && dadoEAchado.pagou)) env = `${envQueda}${envelopeDoCusto(custo, des && des.rotulo)}\n${env}`; else if (envQueda) env = `${envQueda}${env}`;
       if (des && des.testemunha && !passou && !des.secaDoMomento) {
         const q = perguntarTestemunha(des);
         env = `${envelopeDaPerguntaDoSistema(q, { oQue: `Eu falhei ao ${des.rotulo}` })}\n${env}`;
@@ -25752,14 +25791,18 @@ export default function Taverna() {
       const nucleo = nucleoAgora();
       if (!nucleo || !(nucleo.pessoas || []).length) return null;
       const sem = (x) => String(x == null ? "" : x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-      const presentes = (pers.grupo || []).filter((g) => g && g.nome && !g.invocada).map((g) => g.nome);
       /* S4 (16/11): fora dos muros (a boca da masmorra, o arredor) a cidade
          fica lá — Isen e Ceridwen não se sentam à fogueira da Paliçada. A
          conta é a de quem-esta-aqui.js, a mesma da pauta e do chip */
       let fora = !!jornadaRef.current;
       try { fora = fora || !!quemAgora().fora; } catch (e) { calou("a fogueira: fora dos muros", e); }
       const cidade = !fora ? sem(cidadeAtualRef.current) : "";
-      if (cidade) for (const p of nucleo.pessoas) if (p && p.nome && sem(p.cidade) === cidade && !presentes.includes(p.nome)) presentes.push(p.nome);
+      /* 05/12 (Pacote AE, a 27.ª, AE1): «Sentar-me com Morgane» sem Morgane em cena — a roda sentava toda a gente do
+         núcleo que mora na cidade, e a pauta dizia dela «NÃO está nesta cena». À fogueira senta quem a cena tem: o
+         grupo, e do núcleo só quem quemEstaAqui põe aqui (a mesma fonte da pauta e do chip) — a-cena-e-o-achado.js#osDaRoda */
+      let naCena = [];
+      if (cidade) { try { const q = quemAgora() || {}; naCena = [...(q.aqui || []), ...(q.doSitio || []), ...(q.doPasso || [])]; } catch (e) { calou("AE1 · quem a cena tem à fogueira", e); } }
+      const presentes = [...osDaRoda({ grupo: pers.grupo || [], nucleo: cidade ? nucleo.pessoas : [], presentes: naCena })];
       if (!presentes.length) return null;
       const ctx = { ...contextoDoCoracao(nucleo), coracao: coracaoRef.current, presentes };
       const lista = quemAoFogo(nucleo, ctx);
@@ -31963,7 +32006,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       precoDaFuga={precoDaFugaNoCampo || precoDaPalavraNoCampo}
       fugiu={!!fugiuNoFim}
       espolio={espolioDaLuta}
-      aoRecolher={(id) => { try { recolherDoChao([id]); } catch (e) { calou("recolher no fim da luta", e); } }}
+      aoRecolher={(id) => { try { recolherDoChao([id], { daVitoria: true }); } catch (e) { calou("recolher no fim da luta", e); } }}
       previsao={previsaoDeArea}
       mira={mira} aoMirar={definirMira} alcanceMira={alcanceDaHabilidade}
       acaoBonus={temAcaoBonus(personagem)}

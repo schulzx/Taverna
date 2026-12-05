@@ -384,10 +384,14 @@ sec("10. A Aposta — três versões, e o teto");
     chamada.includes("meio: custo && (custo.porPouco || custo.meiaVerdade) ? custo : null"), chamada.slice(0, 200));
 
   const kEnv = corpo.indexOf("envelopeDoCusto(custo,");
-  const linhaEnv = kEnv >= 0 ? corpo.slice(Math.max(0, kEnv - 80), kEnv + 120) : "";
+  /* 05/12 (Pacote AE): a janela recua 140 em vez de 80 — a condição ganhou a cláusula da carta paga (o motivo, logo abaixo) */
+  const linhaEnv = kEnv >= 0 ? corpo.slice(Math.max(0, kEnv - 140), kEnv + 120) : "";
+  /* 05/12 (Pacote AE, AE2) — ASSERÇÃO MOVIDA, e o motivo: na falha seca em que a carta essencial vira
+     pagando (oDadoEAAchado.pagou), o preço é o da carta e o envelope já o diz; o custo do catálogo seria
+     uma segunda entrada para o mesmo dado. A intenção fica: o custo só entra na falha seca. */
   t("o envelope do custo só entra na falha seca (o 'mas' já foi dito pelo meio)",
     /* EM4: e nem na meia-verdade, que não tem preço (o motivo, logo acima) */
-    /if \(custo && !custo\.porPouco && !custo\.meiaVerdade\)/.test(linhaEnv), linhaEnv);
+    /if \(custo && !custo\.porPouco && !custo\.meiaVerdade(?: && !\(dadoEAchado && dadoEAchado\.pagou\))?\)/.test(linhaEnv), linhaEnv);
   t("e a queda (envQueda) continua entrando mesmo no sim pago",
     /else if \(envQueda\) env = /.test(linhaEnv), linhaEnv);
 

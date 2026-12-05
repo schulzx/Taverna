@@ -38,6 +38,7 @@ export const O_FATO_NO_SEU_TURNO = Object.freeze({
     bolsa: "o retrato da mão do turno é o do fim dele: o que caiu com a prosa no ar não volta como fato do turno seguinte",
     recolhimento: "recolher com a prosa já pedida fica na linha da tela; com a nota à espera de um envio, é fato desse envio",
     chao: "a vitória diz o chão de agora, o mesmo do veto da mão",
+    vitoria: "o que se recolhe na tela da vitória é do turno da vitória: fica como já contado, e não volta como fato do turno seguinte",
   }),
 });
 
@@ -52,6 +53,28 @@ export function aBolsaDoFimDoTurno(guardada, doEnvio, agora) {
 export function oRecolhimentoVaiANota(estado) {
   const e = estado && typeof estado === "object" ? estado : {};
   return !e.noAr || !!e.notaPendente;
+}
+
+/* 05/12 (Pacote AE, a 27.ª, AE4): Y6 não valeu ao vivo. A prosa do desfecho é pedida no golpe que acaba a luta, e quem
+   joga lê a tela da vitória enquanto ela vem — e recolhe DEPOIS de ela chegar, com o turno já fechado. Sem prosa no ar e
+   sem nota à espera, oRecolhimentoVaiANota mandava o «[RECOLHIMENTO — JÁ APLICADO]» à nota, e a mão do turno seguinte
+   (que compara com o retrato do fim do turno da vitória) dizia «FATO DESTE TURNO: … entrou Retalho de Couro»: o que se
+   recolhe na tela da vitória virava fato de um turno que não tinha nada com ele.
+   A DECISÃO (pela raiz das duas que o briefing deu): o recolhimento da tela da vitória é do turno da vitória, e fica
+   registrado como já contado — a tela já o diz («🤲 Você recolhe», e o «na bolsa» na linha do chão). Esperar a tela
+   fechar para pedir a prosa mudaria o golpe final (o clique que mata já pede a cena dele) e deixaria a prosa refém de um
+   painel que quem joga pode largar aberto.
+     · com a nota à espera de um envio (o desfecho na fila): vai à nota — é fato desse envio;
+     · com a prosa no ar: fica na linha da tela, e o retrato do fim do turno (aBolsaDoFimDoTurno) já o absorve;
+     · com o turno já fechado: fica na linha da tela, e o retrato guardado passa a ser o de depois do recolhimento
+       (`trocar`) — só se ele ainda é o de antes, para não engolir outra mudança que o turno seguinte deve contar.
+   Fora da tela da vitória: a regra de Y6, como era.
+   estado: { daVitoria, noAr, notaPendente, guardadaEraADeAntes } → { nota, trocar } */
+export function oRecolhimentoDaVitoria(estado) {
+  const e = estado && typeof estado === "object" ? estado : {};
+  if (!e.daVitoria) return Object.freeze({ nota: oRecolhimentoVaiANota(e), trocar: false });
+  if (e.notaPendente) return Object.freeze({ nota: true, trocar: false });
+  return Object.freeze({ nota: false, trocar: !e.noAr && !!e.guardadaEraADeAntes });
 }
 
 /* chao: { itens } (o chão de agora); caiu: [achado] (o que a luta deixou) → os achados que a vitória diz */

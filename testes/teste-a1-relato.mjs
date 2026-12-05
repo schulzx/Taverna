@@ -290,8 +290,11 @@ t("B6: e o retrato só acende pelo que não tem porta própria (a Gestão)",
 
 sec("8. B7 — o espólio e o chão vão para a mesa de batalha no fim");
 const tela = corpoDe("const telaDaBatalha = emBatalha ? (", ") : null;");
+/* 05/12 (Pacote AE, AE4): o recolher da tela da vitória passou a dizer de onde vem (`{ daVitoria: true }`) — o que se
+   recolhe ali é do turno da vitória (o-fato-no-seu-turno.js#oRecolhimentoDaVitoria). O contrato é o mesmo; a régua
+   aceita o segundo argumento. */
 t("a TelaDeBatalha recebe `espolio` e `aoRecolher` (o contrato)",
-  /espolio=\{espolioDaLuta\}/.test(tela) && /aoRecolher=\{\(id\) => \{ try \{ recolherDoChao\(\[id\]\); \} catch \(e\) \{ calou\(/.test(tela));
+  /espolio=\{espolioDaLuta\}/.test(tela) && /aoRecolher=\{\(id\) => \{ try \{ recolherDoChao\(\[id\](?:, \{ daVitoria: true \})?\); \} catch \(e\) \{ calou\(/.test(tela));
 const esp = corpoDe("const espolioDaLuta = (() => {", "})();");
 t("o espólio só existe no fim (sem luta viva, com fecho conhecido) e em try/calou",
   /if \(!emBatalha \|\| combate \|\| !fimDaLuta \|\| !fechoNaTela \|\| !personagem\) return null;/.test(esp) && /calou\("o espólio do fim da luta", e\); return null;/.test(esp));

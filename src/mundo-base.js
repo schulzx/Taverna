@@ -899,6 +899,16 @@ export function chaveDoLugar(semente, mapa, nome, { genero = cenarioAtivo().gene
     const l = locaisDaCidade(semente, c, genero, molde, lex).find((x) => semAcento(x.nome).trim() === alvo);
     if (l) return idDoLocal(c.nome, l);
   }
+  /* 05/12 (Pacote AE, achado do AB): «O Entreposto do Trigo» (o texto da quest) e «Entreposto do Trigo» (o registo da
+     cidade) davam dois ids — um da base, o outro «cidade|sitio|…» —, e o `esta_em lugar:desvio` nunca batia com onde o
+     herói estava. Sem o nome exato, o mesmo nome sem o artigo (a régua de concluirLugar, `chaveDeLugar`): o artigo não
+     faz outro lugar. Exato primeiro, para nunca trocar um lugar que bate pelo nome inteiro. */
+  const semArtigo = chaveDeLugar(nome);
+  if (!semArtigo) return "";
+  for (const c of ordem) {
+    const l = locaisDaCidade(semente, c, genero, molde, lex).find((x) => chaveDeLugar(x.nome) === semArtigo);
+    if (l) return idDoLocal(c.nome, l);
+  }
   return "";
 }
 

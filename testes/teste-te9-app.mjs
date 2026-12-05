@@ -75,7 +75,9 @@ console.log("\n2. o feito do turno: do aplicar ao fim do turno, e só lá");
   t("o feito sai do que o aplicar pagou, e o da IA é reserva", app.includes("const feito = saida && saida.feitoDoTurno ? saida.feitoDoTurno.grau : (saida && saida.podado && saida.podado.mudancas ? saida.podado.mudancas.feito : null);"));
   t("o ref do feito não vai ao save", !/salvar\([^)]*feitoDoTurno/.test(app) && conta("feitoDoTurnoRef") >= 3);
   t("tomar o feito limpa o ref", corpo("tomarOFeitoDoTurno").includes("const f = feitoDoTurnoRef.current; feitoDoTurnoRef.current = null; return f || null;"));
-  t("correrAsQuests passa o feito ao motor", corpo("correrAsQuests").includes("oTurnoDasQuests(estadoDasQuests(), { mundo: mundoDoLivro(), feitoDoTurno })"));
+  /* 05/12 (Pacote AE, AE2) — ASSERÇÃO MOVIDA, e o motivo: a chamada leva também o escondido que a carta já
+     pagou (escondidoPerdido). A intenção fica: o feito do turno chega ao motor. */
+  t("correrAsQuests passa o feito ao motor", corpo("correrAsQuests").includes("oTurnoDasQuests(estadoDasQuests(), { mundo: mundoDoLivro(), feitoDoTurno"));
   t("o feito entra nos dois sítios do fim do turno",
     app.includes('correrAsQuests("o fim do turno", feitoDeste)') && app.includes('correrAsQuests("o fim do turno, sem o Cronista", feitoDeste)'));
   t("e só neles (o feito tira-se duas vezes, uma por sítio)", conta("const feitoDeste = tomarOFeitoDoTurno();") === 2 && conta("tomarOFeitoDoTurno()") === 2);

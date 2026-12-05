@@ -91,7 +91,10 @@ console.log("\n2. o turno das quests: depois do Cronista, antes da linha da sess
   t("e a linha da sessão grava depois delas", iS > iQ);
   t("o Cronista que não corre não as cala", app.includes('correrAsQuests("o fim do turno, sem o Cronista", feitoDeste)'));
   t("sem esqueleto a fila é a de sempre (só a sessão a abre)", app.includes("if (turnoDaSessao || comQuests) {") && app.includes("const comQuests = comEsqueleto();"));
-  t("o turno é o do motor, sobre o estado do livro", /oTurnoDasQuests\(estadoDasQuests\(\), \{ mundo: mundoDoLivro\(\), feitoDoTurno \}\)/.test(corpo("correrAsQuests"))); /* AJUSTADA em 09/11 (TE9): e o feito do turno, que só o fim do turno diz */
+  /* AJUSTADA em 05/12 (Pacote AE, AE2): o motor recebe também o escondido que o dado falhado deixou
+     pago pela carta (escondidoPerdido), para não o pagar duas vezes; o que a asserção protege — o turno é
+     o do motor, sobre o estado do livro, com o feito do turno — é o mesmo. */
+  t("o turno é o do motor, sobre o estado do livro", /oTurnoDasQuests\(estadoDasQuests\(\), \{ mundo: mundoDoLivro\(\), feitoDoTurno(?:, escondidoPerdido: escondidoPerdidoRef\.current \|\| \[\])? \}\)/.test(corpo("correrAsQuests"))); /* AJUSTADA em 09/11 (TE9): e o feito do turno, que só o fim do turno diz */
 }
 
 console.log("\n3. a encruzilhada está ligada");

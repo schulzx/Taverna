@@ -21,7 +21,7 @@
 import React from "react";
 import { T } from "./constantes.js";
 import { Botao, PilulaDeEscolha } from "./ui.jsx";
-import { ESCOLHAS_DO_GOLPE_FINAL, TETO_DA_CENA_DO_JOGADOR } from "./golpe-final.js";
+import { ESCOLHAS_DO_GOLPE_FINAL, TETO_DA_CENA_DO_JOGADOR, aConsequenciaDoGolpe } from "./golpe-final.js";
 
 /* A MESMA LARGURA do cartão da reação (painel-reacao.jsx) — o mesmo teto de
    leitura no monitor largo, para as duas decisões que suspendem a luta
@@ -41,7 +41,7 @@ function LinhaDaQueda({ quedas }) {
 }
 
 export function PainelGolpeFinal({
-  quedas,      // [{ nome, dano, critico }] — quem cai e o golpe que derruba, já resolvido
+  quedas,      // [{ nome, dano, critico, genero? }] — quem cai e o golpe que derruba, já resolvido (o gênero diz o texto dos botões)
   aoEscolher,  // (escolhaId, comoFez, lembrar) => void
   linhasQuedas, // opcional (MM3b): strings já prontas ("Bram derruba o Bandido."),
                 // para quando quem derruba é o GRUPO — substitui `LinhaDaQueda`
@@ -123,10 +123,10 @@ export function PainelGolpeFinal({
           casa (`ALVOS.piso`, 48), que o `Botao corpo` já garante. */}
       <div className="flex gap-2 flex-wrap" style={{ marginTop: 8 }}>
         <Botao corpo primario className="flex-auto" onClick={() => escolher(ESCOLHAS_DO_GOLPE_FINAL.nao_letal.id)}>
-          <span style={{ textAlign: "center" }}>{ESCOLHAS_DO_GOLPE_FINAL.nao_letal.rotulo}{"\u00a0"}<span style={{ opacity: 0.75 }}>— cai desacordado, vivo</span></span>
+          <span style={{ textAlign: "center" }}>{ESCOLHAS_DO_GOLPE_FINAL.nao_letal.rotulo}{"\u00a0"}<span style={{ opacity: 0.75 }}>— {aConsequenciaDoGolpe(ESCOLHAS_DO_GOLPE_FINAL.nao_letal.id, quedas)}</span></span>
         </Botao>
         <Botao corpo className="flex-auto" onClick={() => escolher(ESCOLHAS_DO_GOLPE_FINAL.letal.id)}>
-          <span style={{ textAlign: "center" }}>{ESCOLHAS_DO_GOLPE_FINAL.letal.rotulo}{"\u00a0"}<span style={{ opacity: 0.75 }}>— não se levanta mais</span></span>
+          <span style={{ textAlign: "center" }}>{ESCOLHAS_DO_GOLPE_FINAL.letal.rotulo}{"\u00a0"}<span style={{ opacity: 0.75 }}>— {aConsequenciaDoGolpe(ESCOLHAS_DO_GOLPE_FINAL.letal.id, quedas)}</span></span>
         </Botao>
       </div>
 

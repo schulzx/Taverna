@@ -95,6 +95,24 @@ export const ESCOLHAS_DO_GOLPE_FINAL = {
   nao_letal: { id: "nao_letal", rotulo: "Poupar" },
 };
 
+/* O QUE CADA BOTÃO FAZ, NO GÊNERO DE QUEM CAI (05/12, Pacote AE, a 27.ª, miúdo 1).
+   «Poupar — cai desacordado, vivo» saiu para uma mulher: o texto era fixo no
+   cartão. Agora sai do gênero de quem cai (o mesmo que a linha do golpe usa,
+   envelopes-do-turno.js#generoDoAlvo: "mulher", "homem" ou sem saber); sem
+   saber, a forma que não tem gênero; mais de um, o plural. */
+export const CONSEQUENCIA_DO_GOLPE_FINAL = Object.freeze({
+  nao_letal: Object.freeze({ homem: "cai desacordado, vivo", mulher: "cai desacordada, viva", semSaber: "cai sem sentidos, com vida", varios: "caem sem sentidos, com vida" }),
+  letal: Object.freeze({ homem: "não se levanta mais", mulher: "não se levanta mais", semSaber: "não se levanta mais", varios: "não se levantam mais" }),
+});
+/* id: "letal" | "nao_letal"; quedas: [{ genero? }] → o texto do botão */
+export function aConsequenciaDoGolpe(id, quedas) {
+  const C = CONSEQUENCIA_DO_GOLPE_FINAL[id] || CONSEQUENCIA_DO_GOLPE_FINAL.letal;
+  const qs = Array.isArray(quedas) ? quedas.filter((q) => q && typeof q === "object") : [];
+  if (qs.length > 1) return C.varios;
+  const g = qs.length ? String(qs[0].genero || "") : "";
+  return C[g === "mulher" || g === "homem" ? g : "semSaber"];
+}
+
 /* A ESCOLHA DE LIXO É LETAL, e o motivo é a regressão zero: hoje todo
    golpe que leva a zero mata. Uma escolha que chega torta (save velho,
    clique perdido, envelope malformado) não pode inventar um desacordado

@@ -1085,7 +1085,11 @@ function correr(E0, opcoes, antes) {
         if (estavaAberta) {
           const Rv = comEspolio(R.estado === "aberta" ? R : { ...R, estado: "aberta" }, ids);
           const h = achadoEscondido(F, Rv, { ...op, estado: agora(), mundo });
-          if (h && h.achou && h.aberto && !h.levado) {
+          /* 05/12 (Pacote AE, AE2): a carta essencial que virou PAGANDO (o dado falhou) achou o lugar, e o extra
+             não sai na falha — o escondido daquela quest fica perdido: entra no espólio como levado, sem linha e
+             sem paga (a-cena-e-o-achado.js#oDadoEAAchado diz qual quest; `escondidoPerdido`, a lista dos ids) */
+          if (h && h.achou && h.aberto && !h.levado && arr(o.escondidoPerdido).includes(F.id)) ids.push(h.achado.id);
+          else if (h && h.achou && h.aberto && !h.levado) {
             ids.push(h.achado.id); achadosDoTurno.push(h.achado);
             linhas.push(encher(L.achado, { diz: dizDo(h.achado), ganho: levar(h.achado, F.titulo) }));
           }

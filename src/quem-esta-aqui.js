@@ -792,12 +792,15 @@ export const UMA_LISTA_DE_PRESENTES = Object.freeze({
   papelLetras: 40,
 });
 export function osPresentesDaCena(lista) {
-  const out = [];
+  const out = [], doGrupoP = new Set();
   for (const x of arr(lista)) {
     if (!ehObj(x) || x.tipo !== "pessoa" || !x.aqui || !nomeDe(x) || SO_DA_PROSA.deOnde.includes(str(x.deOnde))) continue;
-    if (out.some((p) => (x.id && p.id ? p.id === str(x.id) : sem(p.nome) === sem(nomeDe(x))))) continue;
+    /* AE1: a mesma pessoa é o mesmo id; sem id dos dois lados, o mesmo nome; e quem viaja com você é um só, venha
+       com que id vier de outra fonte (o do grupo e o do registo da cidade natal são a mesma companheira) */
+    if (out.some((p) => (x.id && p.id ? p.id === str(x.id) || ((doGrupoP.has(p) || doGrupo(x)) && sem(p.nome) === sem(nomeDe(x))) : sem(p.nome) === sem(nomeDe(x))))) continue;
     const papel = str(x.papel).trim();
     out.push(Object.freeze({ nome: nomeDe(x), papel: papel.length > UMA_LISTA_DE_PRESENTES.papelLetras ? "" : papel, ...(x.id ? { id: str(x.id) } : {}) }));
+    if (doGrupo(x)) doGrupoP.add(out[out.length - 1]);
   }
   return Object.freeze(out);
 }
@@ -843,7 +846,14 @@ export const ROTULO_DO_HOMONIMO = Object.freeze({
   /* as palavras da resposta que não escolhem ninguém («a da praça», «o ferreiro») */
   vazias: Object.freeze(["a", "o", "as", "os", "da", "do", "de", "das", "dos", "que", "e", "um", "uma"]),
   porque: "dois de mesmo primeiro nome em cena são ditos pelo que os distingue — o ofício, o lugar, o nome inteiro —, e a escolha leva o id",
+  /* 05/12 (Pacote AE, AE1): quem viaja com você nunca leva rótulo. A 27.ª tinha a companheira «Lysa Sombravinda» e uma
+     serviçal «Lysa» na mesma taverna; o rótulo trocava o nome da companheira por «Lysa Sombravinda, mestra de ofício»,
+     o nome deixava de bater com o grupo, e ela entrava na cena DUAS vezes (a do grupo e a da gente do lugar). O do
+     grupo é dito pelo nome — é o nome que o jogador conhece —; ele conta para a colisão (o outro leva o rótulo), mas
+     não recebe nenhum. O motivo é o que cena.js#elencoDaCena escreve a quem viaja junto. */
+  motivoDoGrupo: "viaja com você",
 });
+const doGrupo = (x) => ehObj(x) && (x.comVoce === true || x.comigo === true || str(x.deOnde) === "grupo" || str(x.motivo) === ROTULO_DO_HOMONIMO.motivoDoGrupo);
 const primeiroDe = (nome) => palavrasDoNomeQ(nome)[0] || "";
 export function rotulosDosHomonimos(lista) {
   const out = new Map();
@@ -861,6 +871,7 @@ export function rotulosDosHomonimos(lista) {
       const conta = new Map();
       ids.forEach((id, i) => {
         const r = rots[i];
+        if (doGrupo(g[i])) return; /* AE1: quem viaja com você conta para a colisão, e fica com o nome */
         if (vistos.get(sem(r)) > 1) { const n = (conta.get(sem(r)) || 0) + 1; conta.set(sem(r), n); out.set(id, ROTULO_DO_HOMONIMO.ordem(r, n)); } else out.set(id, r);
       });
     }
@@ -875,7 +886,7 @@ export function comRotuloDoHomonimo(q) {
   if (!x || x.porId !== true) return q;
   try {
     const presentes = [...arr(x.aqui), ...arr(x.doSitio), ...arr(x.doPasso)].filter((n) => ehObj(n) && str(n.id) && nomeDe(n));
-    const rots = rotulosDosHomonimos(presentes.map((n) => ({ id: n.id, nome: nomeDe(n), papel: str(n.rotulo || n.papel), local: str(n.local) })));
+    const rots = rotulosDosHomonimos(presentes.map((n) => ({ id: n.id, nome: nomeDe(n), papel: str(n.rotulo || n.papel), local: str(n.local), ...(doGrupo(n) ? { comVoce: true } : {}) })));
     if (!rots.size) return q;
     const troca = (n) => {
       if (!ehObj(n) || !rots.has(str(n.id))) return n;

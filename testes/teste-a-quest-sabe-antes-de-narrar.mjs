@@ -253,7 +253,9 @@ sec("a fiação no App: um ponto só, nomeado, dentro de try, depois do prelúdi
 {
   const app = fs.readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
   const iPre = app.indexOf("await oPreludioDoTurno(");
-  const iW = app.indexOf("oTurnoDasQuests(estadoDasQuests(), { mundo: mundoDoLivro(), antesDaPauta: true })");
+  /* 05/12 (Pacote AE, AE2): a corrida leva também `escondidoPerdido` (o escondido da quest cuja essencial virou
+     pagando neste turno); a âncora é o começo da chamada, que continua a ser uma só */
+  const iW = app.indexOf("oTurnoDasQuests(estadoDasQuests(), { mundo: mundoDoLivro(), antesDaPauta: true");
   const iBal = app.indexOf("oBalancoDoTurno(", iW);
   const iPed = app.indexOf("oPedidoDoTurno(", iW);
   t("a corrida de antes da pauta vem depois do prelúdio e antes do balanço e do pedido", iPre > 0 && iW > iPre && iBal > iW && iPed > iW, J([iPre, iW, iBal, iPed]));
