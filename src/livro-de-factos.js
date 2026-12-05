@@ -95,32 +95,38 @@ export const LIVRO_DE_FACTOS = Object.freeze({
    O `nomeado` NUNCA responde a `conheceu`: é a distinção que a MM14 pediu
    e que `conhecidoEm` (npcs.js) não faz. */
 const marcaDeDias = "{ de, ate, vezes, turno }";
+/* `renova` (05/12, Pacote Y do lote da 21.ª, a 26.ª sessão): o facto que o jogo
+   volta a escrever cada vez que acontece outra vez — ver alguém, falar com ele,
+   vencê-lo, dar de cara com ele, pisar um lugar. É o ACONTECIMENTO, e é dele que
+   o livro guarda o carimbo (O_CARIMBO_DO_FACTO, abaixo). O que só se escreve uma
+   vez (o segredo que caiu, o favor devido, o nome ouvido) é saber, e não se
+   repete: não tem carimbo, e nenhuma quest o pede «de novo». */
 export const TIPOS_DE_FACTO = Object.freeze({
   nomeado: Object.freeze({ de: "pessoa", entrada: "nomeados", peso: 0, forma: "{ de }",
     porta: "o registo do Cronista (motor/cronista-do-turno.js, SEÇÃO pessoas): quem entrou no registo por ser nomeado" }),
-  visto: Object.freeze({ de: "pessoa", entrada: "emCena", peso: 1, forma: marcaDeDias,
+  visto: Object.freeze({ de: "pessoa", entrada: "emCena", peso: 1, forma: marcaDeDias, renova: true,
     porta: "montarEmCena (em-cena.js): quem está à vista com fonte do sistema; e quem falou, lutou ou recebeu",
     /* de onde a presença conta sozinha: o grupo, o registo, o núcleo. O que
        só a prosa trouxe (SO_DA_PROSA, em-cena.js) não conta — mas passa a
        contar se o Cronista o puser na conversa */
     fontes: Object.freeze(["grupo", "registo", "nucleo"]) }),
-  falou: Object.freeze({ de: "pessoa", entrada: "falouCom", peso: 3, forma: marcaDeDias,
+  falou: Object.freeze({ de: "pessoa", entrada: "falouCom", peso: 3, forma: marcaDeDias, renova: true,
     porta: "o falou_com do Cronista (motor/cronista-do-turno.js, SEÇÃO falou_com), guardado em vez de apagado" }),
   afeicao: Object.freeze({ de: "pessoa", entrada: "afeicoes", peso: 2, forma: "{ grau, dia }",
     porta: "o vínculo do companheiro (vinculos.js) e o laço dos outros (npcs.js), lidos por grauDeAfeicao" }),
-  derrotado: Object.freeze({ de: "pessoa", entrada: "derrotados", peso: 3, forma: "{ dia, como }",
+  derrotado: Object.freeze({ de: "pessoa", entrada: "derrotados", peso: 3, forma: "{ dia, como }", renova: true,
     porta: "o fim da luta (App.jsx e motor/luta-do-turno.js): os caídos, com rendido, desacordado e fugiu" }),
   /* S7 (17/11, o clímax da quest): o encontro de verdade com quem é hostil
      — a luta, a palavra, a espreita ou a captura, pelo cartão do encontro
      (o-confronto-da-quest.js). É a prova de que a besta esteve EM CENA: a
      etapa cujo objeto é ela só fecha com isto (O_CLIMAX_DA_QUEST). */
-  encontrado: Object.freeze({ de: "pessoa", entrada: "encontros", peso: 3, forma: "{ dia, como }",
+  encontrado: Object.freeze({ de: "pessoa", entrada: "encontros", peso: 3, forma: "{ dia, como }", renova: true,
     porta: "o cartão do encontro com quem a quest põe à frente (o-confronto-da-quest.js, oLivroDoEncontro)" }),
   recebeu: Object.freeze({ de: "pessoa", entrada: "entregas", peso: 2, forma: "[item]",
     porta: null }),
   prometeu: Object.freeze({ de: "pessoa", entrada: "promessas", peso: 2, forma: "[{ o, dia }]",
     porta: null }),
-  esteve: Object.freeze({ de: "lugar", entrada: "lugar", peso: 1, forma: marcaDeDias,
+  esteve: Object.freeze({ de: "lugar", entrada: "lugar", peso: 1, forma: marcaDeDias, renova: true,
     porta: "o lugar e a cidade no fim do turno (lugarRef, cidadeAtualRef)" }),
   descobriu: Object.freeze({ de: "lugar", entrada: "segredos", peso: 3, forma: "{ dia }",
     porta: "segredosReveladosNoTurno (saga.js), com o herói no lugar; e a busca que acha o segredo do passo da quest (a-quest-manda.js, oLivroDoAchado)" }),
@@ -149,6 +155,28 @@ export const COMO_CAIU = Object.freeze({
      é queda nenhuma: o livro não o escreve em `derrotados`. */
   naoCaiu: Object.freeze(["saiuDePe"]),
 });
+
+/* ---------------- O CARIMBO DO FACTO (05/12, Pacote Y do lote da 21.ª) ----------------
+   A 26.ª sessão: Brigid, a Senhora das Cinzas, morreu na luta da primeira quest; a
+   segunda nasceu com o mesmo servo do vilão, e o passo «Tomar a torre de volta»
+   (`derrotou papel:servo`) fechou sozinho, porque o livro dizia «derrotado» e não
+   dizia QUANDO. O dia não basta: as duas quests eram do dia 1. O livro passa a
+   guardar a ORDEM em que cada acontecimento se deu — um contador do livro inteiro
+   que sobe uma vez por escrita (`anotarTurno`, `carimbar`) — e a quest guarda o
+   número do livro no dia em que nasceu (biblioteca-de-quests.js, `marco`). A
+   condição de acontecimento só conta o facto cujo carimbo é maior do que o marco
+   (condicoes-da-quest.js, `acontece`).
+   A forma no save, num campo NOVO e aditivo do livro (a versão antiga ignora-o, e
+   o primeiro autosave dela deixa-o cair, sem estragar nada):
+     carimbos: { ultimo, pessoas: { id: { tipo: n } }, lugares: { id: { tipo: n } } }
+   Só os tipos que se renovam (TIPOS_DE_FACTO.renova) têm carimbo; o facto sem
+   carimbo (as campanhas de antes) vale 0, e conta como anterior a toda quest que
+   nasce com marco. `de`: as duas metades do livro e o tipo de quem é cada uma. */
+export const O_CARIMBO_DO_FACTO = Object.freeze({
+  campo: "carimbos",
+  de: Object.freeze({ pessoas: "pessoa", lugares: "lugar" }),
+});
+const TIPOS_QUE_RENOVAM = Object.freeze(Object.keys(TIPOS_DE_FACTO).filter((k) => TIPOS_DE_FACTO[k].renova));
 
 /* ---------------- DO NOME AO ID: A REGRA DE DESEMPATE ----------------
    A régua (RESOLVER_NOME: as fontes, da que manda mais à que manda menos, e
@@ -369,7 +397,77 @@ export function garantirFactos(x, opcoes) {
     out[campo] = aparar(out[campo], LIVRO_DE_FACTOS[campo], protegidos);
   }
   out.pessoas = apararLinhas(out.pessoas);
-  return out;
+  const c = carimbosLimpos(o.carimbos, out);
+  return c ? { ...out, carimbos: c } : out;
+}
+/* os carimbos limpos: só de quem o livro ainda tem, só dos tipos que se renovam e
+   que a entrada guarda, inteiros maiores que zero; o `ultimo` nunca desce (é o
+   maior entre o guardado e os que ficaram). null quando não há nenhum. */
+function carimbosLimpos(x, livro) {
+  const o = obj(x);
+  if (!o) return null;
+  const out = { ultimo: 0, pessoas: {}, lugares: {} };
+  let algum = false;
+  for (const campo of Object.keys(O_CARIMBO_DO_FACTO.de)) {
+    const m = obj(o[campo]) || {};
+    for (const id of Object.keys(m)) {
+      const e = obj(livro[campo][id]);
+      const c0 = obj(m[id]);
+      if (!e || !c0) continue;
+      const c = {};
+      for (const tipo of TIPOS_QUE_RENOVAM) {
+        const n = inteiro(c0[tipo]);
+        if (n && n > 0 && obj(e[tipo])) { c[tipo] = n; out.ultimo = Math.max(out.ultimo, n); }
+      }
+      if (Object.keys(c).length) { out[campo][id] = c; algum = true; }
+    }
+  }
+  out.ultimo = Math.max(out.ultimo, inteiro(o.ultimo) || 0);
+  return algum || out.ultimo > 0 ? out : null;
+}
+/* o número do livro agora: o maior carimbo que ele já deu (0: nenhum) */
+export function ultimoCarimbo(livro) {
+  const c = obj(obj(livro) && livro.carimbos);
+  if (!c) return 0;
+  let n = inteiro(c.ultimo) || 0;
+  for (const campo of Object.keys(O_CARIMBO_DO_FACTO.de)) {
+    for (const v of Object.values(obj(c[campo]) || {})) for (const k of TIPOS_QUE_RENOVAM) { const x = inteiro(obj(v) && v[k]); if (x && x > n) n = x; }
+  }
+  return n;
+}
+/* o carimbo de um facto: `de` é "pessoa" ou "lugar", `tipo` um de TIPOS_DE_FACTO
+   que se renova. 0 quando não tem (o facto de antes do carimbo, ou nenhum) */
+export function carimboDoFacto(livro, de, id, tipo) {
+  const campo = Object.keys(O_CARIMBO_DO_FACTO.de).find((k) => O_CARIMBO_DO_FACTO.de[k] === de);
+  const c = obj(obj(livro) && livro.carimbos);
+  if (!campo || !c || typeof id !== "string") return 0;
+  return inteiro((obj(obj(c[campo]) && c[campo][id]) || {})[tipo]) || 0;
+}
+/* carimbar(livro, de, id, tipos) → o livro novo com o facto carimbado agora (o
+   número seguinte do livro) — para quem escreve o facto sem anotarTurno (a peça
+   do quadro, pecas/andar.js). Não cria o facto: só o carimba se ele existe. */
+export function carimbar(livro, de, id, tipos) {
+  const l = obj(livro);
+  const campo = Object.keys(O_CARIMBO_DO_FACTO.de).find((k) => O_CARIMBO_DO_FACTO.de[k] === de);
+  if (!l || !campo || typeof id !== "string" || !obj(obj(l[campo]) && l[campo][id])) return livro;
+  const ts = arr(Array.isArray(tipos) ? tipos : [tipos]).filter((k) => TIPOS_QUE_RENOVAM.includes(k) && obj(l[campo][id][k]));
+  if (!ts.length) return livro;
+  const n = ultimoCarimbo(l) + 1;
+  const c0 = obj(l.carimbos) || {};
+  const metade = { ...(obj(c0[campo]) || {}) };
+  metade[id] = { ...(obj(metade[id]) || {}), ...Object.fromEntries(ts.map((k) => [k, n])) };
+  return { ...l, carimbos: { ultimo: n, pessoas: obj(c0.pessoas) || {}, lugares: obj(c0.lugares) || {}, [campo]: metade } };
+}
+/* comOMarco(livro) → o livro com um número, quando tem factos e nenhum carimbo
+   (a campanha de antes do carimbo): o `ultimo` passa a 1, e todo facto de antes
+   fica anterior à quest que nascer daqui em diante. O livro vazio e o livro já
+   carimbado saem como entraram. */
+export function comOMarco(livro) {
+  const l = obj(livro);
+  if (!l || ultimoCarimbo(l) > 0) return livro;
+  const tem = Object.keys(obj(l.pessoas) || {}).length || Object.keys(obj(l.lugares) || {}).length;
+  if (!tem) return livro;
+  return { ...l, carimbos: { ultimo: 1, pessoas: {}, lugares: {} } };
 }
 /* o teto das linhas do QUEM É no livro inteiro (LIVRO_DE_FACTOS.quemE.total):
    sai a mais velha (o dia; o id e a ordem desempatam — a mesma em qualquer
@@ -447,6 +545,13 @@ export function anotarTurno(livro, ocorrido) {
   const notas = [];
   const pessoas = { ...base.pessoas };
   const lugares = { ...base.lugares };
+  /* O CARIMBO (Pacote Y): cada acontecimento desta escrita leva o número seguinte
+     do livro — o mesmo para todos, porque aconteceram juntos */
+  const n = ultimoCarimbo(base) + 1;
+  const c0 = obj(base.carimbos) || {};
+  const carimbos = { pessoas: { ...(obj(c0.pessoas) || {}) }, lugares: { ...(obj(c0.lugares) || {}) } };
+  let carimbou = false;
+  const carimbe = (campo, id, tipo) => { carimbos[campo][id] = { ...(obj(carimbos[campo][id]) || {}), [tipo]: n }; carimbou = true; };
   const resolver = (nome) => {
     const r = resolverCom(el, nome);
     if (!r.id && r.motivo === "ambiguo") notas.push({ nome: limpo(nomeDe(nome) || String(nome || "")), motivo: r.motivo, candidatos: r.candidatos });
@@ -462,6 +567,7 @@ export function anotarTurno(livro, ocorrido) {
     if (vistos.has(r.id)) return;
     vistos.add(r.id);
     tocar(r, (e) => ({ ...e, visto: marcar(e.visto, dia, turno) }));
+    carimbe("pessoas", r.id, "visto");
   };
 
   for (const n of arr(o.nomeados)) {
@@ -481,6 +587,7 @@ export function anotarTurno(livro, ocorrido) {
     if (!r || falou.has(r.id)) continue;
     falou.add(r.id);
     tocar(r, (e) => ({ ...e, falou: marcar(e.falou, dia, turno) }));
+    carimbe("pessoas", r.id, "falou");
     ver(r);
   }
   for (const d of arr(o.derrotados)) {
@@ -489,6 +596,8 @@ export function anotarTurno(livro, ocorrido) {
     if (!r) continue;
     const como = comoDe(d);
     tocar(r, (e) => (e.derrotado && COMO_CAIU.pesos[e.derrotado.como] >= COMO_CAIU.pesos[como] ? e : { ...e, derrotado: { dia, como } }));
+    /* a queda fica a pior (o peso); o carimbo é o da última vez que caiu */
+    carimbe("pessoas", r.id, "derrotado");
     ver(r);
   }
   /* S7: o encontro de verdade — o primeiro fica (o dia em que a besta
@@ -499,6 +608,8 @@ export function anotarTurno(livro, ocorrido) {
     if (!r) continue;
     const como = limpo(x.como, LIVRO_DE_FACTOS.id) || "encontro";
     tocar(r, (e) => (e.encontrado ? e : { ...e, encontrado: { dia, como } }));
+    /* o primeiro encontro fica; o carimbo é o do último */
+    carimbe("pessoas", r.id, "encontrado");
     ver(r);
   }
   for (const a of arr(o.afeicoes)) {
@@ -546,6 +657,7 @@ export function anotarTurno(livro, ocorrido) {
     estiveram.add(id);
     const atual = lugares[id] || {};
     lugares[id] = { ...atual, nome: atual.nome || limpo(nome), esteve: marcar(atual.esteve, dia, turno) };
+    carimbe("lugares", id, "esteve");
   };
   const l = typeof o.lugar === "string" ? { nome: o.lugar } : obj(o.lugar);
   if (l) {
@@ -575,8 +687,10 @@ export function anotarTurno(livro, ocorrido) {
   }
 
   const protegidos = arr(o.protegidos).filter((id) => typeof id === "string");
+  const factos = { v: LIVRO_DE_FACTOS.v, pessoas: apararLinhas(aparar(pessoas, LIVRO_DE_FACTOS.pessoas, protegidos)), lugares: aparar(lugares, LIVRO_DE_FACTOS.lugares, protegidos) };
+  const c = carimbou || obj(base.carimbos) ? carimbosLimpos({ ...carimbos, ultimo: carimbou ? n : ultimoCarimbo(base) }, factos) : null;
   return {
-    factos: { v: LIVRO_DE_FACTOS.v, pessoas: apararLinhas(aparar(pessoas, LIVRO_DE_FACTOS.pessoas, protegidos)), lugares: aparar(lugares, LIVRO_DE_FACTOS.lugares, protegidos) },
+    factos: c ? { ...factos, carimbos: c } : factos,
     notas,
   };
 }

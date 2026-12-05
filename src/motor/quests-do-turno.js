@@ -153,14 +153,14 @@
        `paga.xp` é o que entrou, com `xpDoFeito` o que o feito do turno já
        tinha dado; a tela mostra-a por revelacaoDoEspolio, TE10)
    ============================================================ */
-import { garantirEsqueleto, questsDoAto, reservaDoCoracao } from "../esqueleto.js";
+import { garantirEsqueleto, questsDoAto, reservaDoCoracao, papeisDePe } from "../esqueleto.js";
 import { questPorId, abrirQuest, avancarQuest, estadoDaQuest, vereditoDaEscolha, escolherNaQuest, osMortosDaLuta, missaoDaQuest, EFEITOS_DA_QUEST, PRESSUPOSTOS, PAPEIS_DA_QUEST } from "../biblioteca-de-quests.js";
 import { fichaDoVilao, relogioDoPlano, camadaDoVilao, reagirAoHeroi, desfechoDoVilao, oVilaoNaPauta, oVilaoNoDiario, garantirRegistroDoVilao } from "../plano-do-vilao.js";
 import { garantirHistoria, marcoDaQuest, virarEtapa, envelopeDeVirada, PESO_DA_QUEST } from "../historia.js";
 import { chegouAteEle } from "../antagonista.js";
 import { diasDoPasso, FASES } from "../vilao.js";
 import { firmarLaco, romperLaco } from "../npcs.js";
-import { anotarTurno, favoresDoLivro } from "../livro-de-factos.js";
+import { anotarTurno, favoresDoLivro, comOMarco } from "../livro-de-factos.js";
 import { avaliarCondicao, resolverPapeis, COMBINADORES } from "../condicoes-da-quest.js";
 import { oCaminhoAlcancavel } from "../o-caminho-alcancavel.js";
 import { pagaDaQuest, achadosDaEtapa, achadoEscondido, despertarArtefacto, espolioNaPauta, raridadeQuePodePagar, gravarNaLenda, RELIQUIA_DO_CONFRONTO, LINHA_DO_ESPOLIO } from "../espolios.js";
@@ -696,9 +696,17 @@ function correr(E0, opcoes, antes) {
      que esperam no portão (TE5): abrem quando o pressuposto vale, ou, ao fim
      da espera máxima, dão lugar à reserva */
   const jaTem = (id) => registos.some((r) => r.id === id) || fora.some((f) => f.id === id);
+  /* 05/12 (Pacote Y do lote da 21.ª, a 26.ª sessão): A QUEST SÓ SE CUMPRE JOGADA. Antes de nascer, (1) o livro
+     de uma campanha de antes do carimbo ganha um número (comOMarco), para que o que ele já guarda seja de antes
+     da quest; (2) o papel de fio cujo servo já morreu passa a quem ficou no lugar dele, e o papel de outra gente
+     morta não deixa a quest nascer (esqueleto.js, papeisDePe) — o esqueleto do save fica como está; o que muda
+     vai só no registo da quest que nasce. */
   const abrirUma = (q, a) => {
     let R = null;
-    try { R = abrirQuest(q.id, { estado: agora(), papeis: q.papeis, mundo, quests: registos }); } catch { R = null; }
+    try { factos = comOMarco(factos); } catch { /* o livro nunca custa o turno */ }
+    let papeis = q.papeis;
+    try { const v = papeisDePe(q.id, q.papeis, agora(), { mundo, ato: a }); papeis = v ? v.papeis : null; } catch { papeis = q.papeis; }
+    if (papeis) { try { R = abrirQuest(q.id, { estado: agora(), papeis, mundo, quests: registos }); } catch { R = null; } }
     if (R) registos.push(R); else fora.push({ id: q.id, ato: a, dia });
   };
   const abrir = () => {

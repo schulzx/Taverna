@@ -26,7 +26,7 @@
    PURO E DETERMINÍSTICO. O estado recebido nunca é mutado.
    ============================================================ */
 import { questPorId, escolherNaQuest } from "../biblioteca-de-quests.js";
-import { garantirFactos } from "../livro-de-factos.js";
+import { garantirFactos, carimbar } from "../livro-de-factos.js";
 import { PRECO_DA_FALHA, aplicarPrecoDoQuadro } from "../quadro-da-quest.js";
 import { memoriaDe, comMemoria, RELOGIO_DAS_PECAS } from "./calor.js";
 
@@ -90,8 +90,25 @@ export function escreverFato(estado, atomo, registo, opcoes) {
     }
     default: break;
   }
-  return { ...out, factos: garantirFactos({ ...livro, pessoas, lugares }) };
+  /* 05/12 (Pacote Y do lote da 21.ª): o facto que a peça escreve é um acontecimento de agora — leva o carimbo
+     do livro (livro-de-factos.js, O_CARIMBO_DO_FACTO), senão a quest nascida antes dele o daria por anterior e
+     a etapa nunca fecharia */
+  let factos = garantirFactos({ ...livro, pessoas, lugares });
+  const doPred = CARIMBO_DA_PECA[pred];
+  if (doPred && id) factos = garantirFactos(carimbar(factos, doPred.de, id, doPred.tipos));
+  return { ...out, factos };
 }
+/* os factos que cada predicado da peça escreve e que se renovam (TIPOS_DE_FACTO.renova) */
+const CARIMBO_DA_PECA = Object.freeze({
+  conheceu: Object.freeze({ de: "pessoa", tipos: Object.freeze(["visto"]) }),
+  conversou: Object.freeze({ de: "pessoa", tipos: Object.freeze(["visto", "falou"]) }),
+  consultou: Object.freeze({ de: "pessoa", tipos: Object.freeze(["visto", "falou"]) }),
+  derrotou: Object.freeze({ de: "pessoa", tipos: Object.freeze(["visto", "derrotado"]) }),
+  poupou: Object.freeze({ de: "pessoa", tipos: Object.freeze(["visto", "derrotado"]) }),
+  encontrou: Object.freeze({ de: "pessoa", tipos: Object.freeze(["visto", "encontrado"]) }),
+  afeicao: Object.freeze({ de: "pessoa", tipos: Object.freeze(["visto"]) }),
+  esteve: Object.freeze({ de: "lugar", tipos: Object.freeze(["esteve"]) }),
+});
 
 /* aplica um preço da tabela pelas portas do quadro; → { estado, minutos, aplicados } */
 function cobrar(E, precoId, custo) {

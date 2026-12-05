@@ -70,6 +70,7 @@ import { SITUACOES } from "./mundo-base.js";
 import { ESTRUTURAS } from "./historia.js";
 import { contrair, comEm } from "./lugar.js";
 import { RESOLVER_NOME, genteDaCidade, oMundoDaGente } from "./quem-e-quem.js";
+import { ultimoCarimbo } from "./livro-de-factos.js";
 /* o acervo, do lote 4 em diante: um ficheiro por lote (src/acervo/) */
 import { QUESTS_LOTE_4 } from "./acervo/quests-lote-4.js";
 import { QUESTS_LOTE_5 } from "./acervo/quests-lote-5.js";
@@ -307,6 +308,45 @@ export function asMarcasSemForma(texto, papeis) {
       if (ref && ambos(ref) && !out.some((x) => x.papel === ref && x.marca === w)) out.push({ papel: ref, marca: w });
     });
   }
+  return out;
+}
+
+/* O OFÍCIO AO LADO DO NOME (05/12, Pacote Y do lote da 21.ª, a 26.ª sessão). «Astrid Sem-Medo, capitão da
+   guarda»: o gancho punha um ofício de homem ao lado do nome de uma mulher. A catraca da cabeça do rótulo
+   (GENERO_DO_PAPEL) e a das marcas (MARCAS_DE_GENERO) não viam o APOSTO — o substantivo de pessoa colado ao
+   nome do papel («{capitao}, capitão da guarda», «o ferreiro {x}»). `pares`: os substantivos de pessoa que
+   mudam com o gênero (o ofício, o parentesco, o trato), cada um com o outro. O adjetivo («inteiro», que fala
+   do livro e não da pessoa) não entra: é das marcas, que têm a régua da frase. Num papel que qualquer um
+   ocupa (MARCAS_DE_GENERO.papeis, sem `sexo`), o substantivo vai na forma dos dois, «{capitao:capitão|capitã}».
+   O varredor é testes/check-oficio-ao-lado-do-nome.mjs. */
+export const NOMES_DE_GENERO = Object.freeze({
+  pares: Object.freeze({
+    "capitão": "capitã", "senhor": "senhora", "dono": "dona", "mestre": "mestra", "filho": "filha", "irmão": "irmã",
+    "tio": "tia", "viúvo": "viúva", "ferreiro": "ferreira", "criado": "criada", "patrão": "patroa", "pastor": "pastora",
+    "guardião": "guardiã", "carcereiro": "carcereira", "moleiro": "moleira", "aldeão": "aldeã", "rapaz": "moça",
+    "avô": "avó", "pai": "mãe", "juiz": "juíza", "escrivão": "escrivã", "herdeiro": "herdeira", "cozinheiro": "cozinheira",
+    "estalajadeiro": "estalajadeira", "taberneiro": "taberneira", "pescador": "pescadora", "caçador": "caçadora",
+    "curandeiro": "curandeira", "sacerdote": "sacerdotisa", "feiticeiro": "feiticeira", "noivo": "noiva", "marido": "mulher",
+    "primo": "prima", "sobrinho": "sobrinha", "neto": "neta", "amigo": "amiga", "menino": "menina", "prisioneiro": "prisioneira",
+    "mercador": "mercadora", "vizinho": "vizinha", "senhorio": "senhoria", "conselheiro": "conselheira", "cavaleiro": "dama",
+    "lavrador": "lavradora", "tecelão": "tecelã", "ladrão": "ladra", "carrasco": "carrasca", "monge": "monja",
+  }),
+  artigos: Object.freeze(["o", "a", "um", "uma", "do", "da", "ao", "à", "pelo", "pela"]),
+});
+/* os substantivos de pessoa de um gênero colados ao nome de um papel que qualquer um ocupa, fora da forma dos
+   dois: [{ papel, nome }]. `papeis`: a declaração da ficha. */
+export function osNomesSemForma(texto, papeis) {
+  if (typeof texto !== "string" || !texto.trim()) return [];
+  const decl = obj(papeis) || {};
+  const M = MARCAS_DE_GENERO, N = NOMES_DE_GENERO;
+  const ambos = (k) => { const d = obj(decl[k]); return !!d && M.papeis.includes(d.de) && !M.sexos[d.sexo]; };
+  const todos = new Set([...Object.keys(N.pares), ...Object.values(N.pares)]);
+  const s = texto.replace(/\{[a-z0-9_]+:[^{}]*\}/g, " § ");
+  const art = N.artigos.join("|");
+  const out = [];
+  const poe = (papel, nome) => { if (ambos(papel) && todos.has(nome) && !out.some((x) => x.papel === papel && x.nome === nome)) out.push({ papel, nome }); };
+  for (const m of s.matchAll(new RegExp("\\{([a-z0-9_]+)\\},\\s+(?:(?:" + art + ")\\s+)?([^\\s{},.;:!?»]+)", "gu"))) poe(m[1], m[2].toLowerCase());
+  for (const m of s.matchAll(new RegExp("(?:^|\\s)(?:" + art + ")\\s+([^\\s{},.;:!?»]+)\\s+\\{([a-z0-9_]+)\\}", "gu"))) poe(m[2], m[1].toLowerCase());
   return out;
 }
 
@@ -2867,6 +2907,11 @@ function garantirRegisto(r, F) {
        viaja quando existe, e a versão antiga ignora-o. */
     ...(obj(R.sabidos) && Object.keys(R.sabidos).length ? { sabidos: sabidosDe(R.sabidos) } : {}),
     ...(obj(R.espolio) ? { espolio: { achados: arr(R.espolio.achados).filter((x) => typeof x === "string"), pago: R.espolio.pago === true } } : {}),
+    /* 05/12 (Pacote Y do lote da 21.ª, a 26.ª sessão): O MARCO — o número do livro de factos quando a quest
+       nasceu (livro-de-factos.js, ultimoCarimbo). A condição de acontecimento só conta o que veio depois
+       (condicoes-da-quest.js, `acontece`). Campo novo e aditivo: só viaja quando existe, e a versão antiga
+       ignora-o; a quest de antes dele julga como sempre julgou. */
+    ...(inteiro(R.marco) > 0 ? { marco: inteiro(R.marco) } : {}),
   };
 }
 const diaDe = (E) => Math.max(0, inteiro(obj(E) && E.dia) || 0);
@@ -3023,7 +3068,7 @@ function contextoDe(F, R, E, mundo) {
   for (const [k, v] of Object.entries(R.escolhas)) if (obj(v) && typeof v.opcao === "string") escolhas[k] = v.opcao;
   const feitas = {};
   for (const k of Object.keys(R.feitas)) if (R.feitas[k]) feitas[k] = true;
-  return { estado: E, mundo, papeis, nomes, quest: { feitas, escolhas, rotulos } };
+  return { estado: E, mundo, papeis, nomes, quest: { feitas, escolhas, rotulos, ...(inteiro(R.marco) > 0 ? { marco: inteiro(R.marco) } : {}) } };
 }
 
 function estaAcesa(etapa, R, ctx, dia, outras) {
@@ -3093,12 +3138,19 @@ export function abrirQuest(ficha, contexto) {
       papeis[nome] = { ...papeis[nome], id: RESOLVER_NOME.prefixoDoRegisto + papeis[nome].nome.trim() };
     }
   }
+  /* Pacote Y: o marco — o que o livro já tinha quando a quest nasceu é de antes dela */
+  const marco = ultimoCarimbo(E.factos);
   const R = {
     v: LIMITES_DA_QUEST.versao, id: F.id, tipo: F.tipo, inicio: dia, ultimoAvanco: dia,
     papeis, feitas: {}, escolhas: {}, acesas: {}, reviravoltas: [], consequencias: [],
     estado: "aberta", motivo: null, desfecho: null, fecho: null, fechouEm: null,
+    ...(marco > 0 ? { marco } : {}),
   };
-  const ctx = contextoDe(F, R, E, mundo);
+  /* o NASCIMENTO julga como sempre julgou, sem o marco (Pacote Y): o que já aconteceu antes conta para a
+     quest NÃO nascer — a primeira etapa já cumprida, a falha já dada, o desfecho cedo. O marco vale daqui em
+     diante, para cada etapa que a quest nascida pede */
+  const { marco: _marco, ...semMarco } = R;
+  const ctx = contextoDe(F, semMarco, E, mundo);
   const primeira = etapasDe(F, R)[0];
   if (primeira && estaAcesa(primeira, R, ctx, dia, k.quests)) {
     const exigeOk = primeira.exige.every((c) => avaliarCondicao(c, ctx));

@@ -243,7 +243,7 @@ const AS_CHAVES_DA_GUARDA = quest({
   mao: { tipo: "tenente", contra: [1, 2], papel: "servo" },
   temperatura: "brasa",
   estabelece: [["camada", "mao"]],
-  gancho: "{capitao}, capitão da guarda de {quartel} há vinte anos, pôs as chaves na sua mão diante do conselho — ninguém da terra as quis, e era você quem estava na sala — e disse que a guarda era sua até haver outro. Tem a carroça carregada à porta, e não sai sem dizer o que sabe. Doze de guarda, e metade olha você de lado. A ronda já não passa pela rua do mercado, e ninguém sabe dizer quem mandou que não passasse.",
+  gancho: "{capitao}, {capitao:capitão|capitã} da guarda de {quartel} há vinte anos, pôs as chaves na sua mão diante do conselho — ninguém da terra as quis, e era você quem estava na sala — e disse que a guarda era sua até haver outro. Tem a carroça carregada à porta, e não sai sem dizer o que sabe. Doze de guarda, e metade olha você de lado. A ronda já não passa pela rua do mercado, e ninguém sabe dizer quem mandou que não passasse.",
   etapas: [
     /* 03/12 (a 21.ª jogada, A-T28): «antes que parta» prometia um prazo que o motor não tem — o capitão nunca parte (é consultado de novo no passo «servo»), e três dias depois o passo ainda o dizia. O texto deixa de prometer o que não acontece. */
     { id: "chaves", texto: "Ouvir {capitao}, que deixou as chaves com você", conclui: ["conversou", "papel:capitao"] },

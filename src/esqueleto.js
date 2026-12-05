@@ -92,7 +92,8 @@
    entra por argumento e nunca é mutado; o `null` e o lixo dão `null`.
    ============================================================ */
 import { dadoDo } from "./semente.js";
-import { BIBLIOTECA_DE_QUESTS, validarQuest, PAPEIS_DA_QUEST, QUANDO_DA_QUEST, MAOS_DO_VILAO, LIMITES_DA_QUEST, NATUREZAS_DO_FIO, TEMPERATURAS, PRESSUPOSTOS, IDADES_DO_PAPEL, ESCALA_DA_FERA, MARCAS_DE_GENERO } from "./biblioteca-de-quests.js";
+import { avaliarCondicao } from "./condicoes-da-quest.js";
+import { BIBLIOTECA_DE_QUESTS, questPorId, validarQuest, PAPEIS_DA_QUEST, QUANDO_DA_QUEST, MAOS_DO_VILAO, LIMITES_DA_QUEST, NATUREZAS_DO_FIO, TEMPERATURAS, PRESSUPOSTOS, IDADES_DO_PAPEL, ESCALA_DA_FERA, MARCAS_DE_GENERO } from "./biblioteca-de-quests.js";
 import { nomePessoa, sexoDoNome } from "./nomes.js";
 import { nascerOVilao, garantirRegistroDoVilao, PLANOS_DO_ARQUETIPO, PLANO_DE_RECUO, FRAQUEZAS } from "./plano-do-vilao.js";
 import { FASES } from "./vilao.js";
@@ -1259,4 +1260,113 @@ export function reservaDoCoracao(esqueleto, id) {
   if (!s || typeof id !== "string") return null;
   const c = s.coracao.find((x) => x.quest === id);
   return c && c.reserva ? { id: c.reserva.quest, tipo: 2, papeis: { ...c.reserva.papeis } } : null;
+}
+
+/* ============================================================
+   O PAPEL DE FIO DE PÉ (05/12, Pacote Y do lote da 21.ª, a 26.ª sessão)
+   papeisDePe(ficha, papeis, estado, { mundo, ato }) → { papeis, trocados } | null
+
+   O esqueleto planeia a campanha inteira ao nascer, antes de se saber quem vai
+   morrer, e PREFERE de propósito o servo do vilão que já serviu numa quest
+   anterior (umTenente: «o vilão como fio»). Na 26.ª, Brigid, a Senhora das
+   Cinzas, morreu na luta d'As Chaves da Guarda, e A Torre do Sino nasceu com ela
+   no papel de quem tomou a torre: o gancho dizia «Brigid e os seus tomaram a
+   torre», com a pauta a proibi-la viva. O `espinha` do save NÃO se reescreve:
+   resolve-se aqui, na leitura, no instante em que a quest nasce de verdade
+   (motor/quests-do-turno.js, abrirUma), e o que muda fica só no registo dela.
+   Para cada papel de pessoa cujo ocupante está MORTO (a condição `morto`: o
+   livro, a base do mundo, a ficha do registo):
+     · papel de fio (um servo, não o vilão) → QUEM FICOU NO LUGAR DELE: outro
+       servo vivo do vilão que o papel aceita (a natureza, a escala da fera, o
+       título do vilão antes do ato do rosto — as réguas de umTenente); sem
+       nenhum, um sucessor nascido pela semente, com um nome do banco do mundo
+       que ninguém da campanha usa (o papel que só aceita bicho não o tem);
+     · qualquer outro (o vilão, a gente do elenco, o companheiro) → a quest não
+       nasce (null), e o ato segue sem ela — o caminho que já existe para o
+       papel vazio.
+   O servo POUPADO continua de pé e pode voltar (é o fio); vencê-lo DE NOVO é
+   preciso, porque a condição de acontecimento só conta o que veio depois de a
+   quest nascer (condicoes-da-quest.js, `acontece`). `trocados`: [{ papel, de,
+   por }]. Sem ficha, ou sem nenhum morto, os papéis saem como entraram.
+   `tentativas`: quantos nomes a semente tenta antes de desistir do sucessor.
+   ============================================================ */
+export const O_SUCESSOR_DO_FIO = Object.freeze({
+  tentativas: 24,
+  pessoa: Object.freeze(["elenco", "fio", "grupo"]),
+});
+export function papeisDePe(ficha, papeis, estado, opcoes) {
+  try {
+    const Fq = typeof ficha === "string" ? questPorId(ficha) : obj(ficha);
+    const entrada = obj(papeis) || {};
+    if (!Fq || !obj(Fq.papeis)) return { papeis: { ...entrada }, trocados: [] };
+    const E = obj(estado) || {};
+    const o = obj(opcoes) || {};
+    const mundo = obj(o.mundo) || {};
+    const ato = inteiro(o.ato);
+    const decl = Fq.papeis;
+    const morto = (p) => {
+      if (!obj(p) || !texto(p.nome, ESQUELETO.nome)) return false;
+      try { return !!avaliarCondicao(["morto", "papel:x"], { estado: E, papeis: { x: { ...p, tipo: "pessoa" } }, mundo }); } catch { return false; }
+    };
+    const out = { ...entrada };
+    const trocados = [];
+    for (const nome of Object.keys(decl)) {
+      const d = obj(decl[nome]) || {};
+      if (!O_SUCESSOR_DO_FIO.pessoa.includes(d.de)) continue;
+      const p = obj(out[nome]);
+      if (!p || !morto(p)) continue;
+      if (d.de !== "fio" || d.papel === "vilao") return null;
+      const novo = quemFicouNoLugar(Fq, nome, d, out, E, mundo, ato, morto);
+      if (!novo) return null;
+      out[nome] = novo;
+      trocados.push({ papel: nome, de: p.nome, por: novo.nome });
+    }
+    return { papeis: out, trocados };
+  } catch { return { papeis: { ...(obj(papeis) || {}) }, trocados: [] }; }
+}
+/* quem fica no lugar do servo que caiu: { nome, genero? } | null */
+function quemFicouNoLugar(Fq, nome, d, papeis, E, mundo, ato, morto) {
+  const esp = obj(E.espinha) || {};
+  const fio = obj(esp.fio) || {};
+  const reg = obj(fio.vilao) || {};
+  const semente = mundo.semente == null ? String(esp.semente == null ? "" : esp.semente) : String(mundo.semente);
+  const rnd = dadoDo(semente, "sucessor", Fq.id, nome);
+  const ocupados = new Set(Object.values(papeis).filter(obj).map((p) => norm(p.nome)).filter(Boolean));
+  const primeiros = new Set(Object.values(papeis).filter(obj).map((p) => primeiroNome(p.nome)).filter(Boolean));
+  let chefes = [];
+  try { chefes = arr(chefesDoMundo(semente, obj(E.mapa) || obj(mundo.mapa) || {}, mundo.genero || undefined, mundo.lex || null)); } catch { chefes = []; }
+  const natureza = new Map(chefes.filter(obj).map((c) => [norm(c.nome), naturezaDe(c)]));
+  const ameaca = new Map(chefes.filter(obj).map((c) => [norm(c.nome), typeof c.ameaca === "string" ? c.ameaca : ""]));
+  const tituloDoVilao = norm(texto(fio.titulo, ESQUELETO.nome) || tituloDe({ nome: fio.antagonista }));
+  const mesmoTitulo = new Set(chefes.filter((c) => obj(c) && c.linha !== "principal" && tituloDoVilao && norm(tituloDe(c)) === tituloDoVilao).map((c) => norm(c.nome)));
+  const nAtos = arr(esp.atos).length;
+  const atoDoRosto = nAtos ? formaPara(nAtos).comp.findIndex((c) => arr(c).includes("rosto")) : -1;
+  const antesDoRosto = atoDoRosto >= 0 && ato != null && ato < atoDoRosto;
+  const aceita = arr(d.aceita).length ? d.aceita : PAPEIS_DA_QUEST.fio.aceita;
+  const escala = arr(d.aceita).length && !arr(d.aceita).includes("gente") ? arr(ESCALA_DA_FERA[Fq.temperatura]) : [];
+  /* 1. outro servo vivo do vilão, pelas réguas de umTenente */
+  const servos = arr(reg.tenentes).filter((x) => obj(x) && texto(x.nome, ESQUELETO.nome))
+    .filter((x) => !ocupados.has(norm(x.nome)) && !primeiros.has(primeiroNome(x.nome)))
+    .filter((x) => aceita.includes(natureza.get(norm(x.nome)) || "gente"))
+    .filter((x) => !(antesDoRosto && mesmoTitulo.has(norm(x.nome))))
+    .filter((x) => !escala.length || (natureza.get(norm(x.nome)) || "gente") !== "fera" || !ameaca.get(norm(x.nome)) || escala.includes(ameaca.get(norm(x.nome))))
+    .filter((x) => !morto({ nome: x.nome }));
+  if (servos.length) return { nome: servos[Math.floor(rnd() * servos.length)].nome };
+  /* 2. um sucessor nascido pela semente: gente, com um nome que ninguém da campanha usa */
+  if (!aceita.includes("gente")) return null;
+  const usados = new Set([
+    ...Object.keys(obj(E.npcs) || {}), ...Object.values(obj(E.npcs) || {}).filter(obj).map((n) => n.nome),
+    ...arr(reg.tenentes).filter(obj).map((x) => x.nome), ...nomesDoVilao(fio),
+  ].filter((x) => typeof x === "string").map(norm));
+  const primeirosUsados = new Set([...usados].map(primeiroNome));
+  for (let k = 0; k < O_SUCESSOR_DO_FIO.tentativas; k++) {
+    const sexo = rnd() < 0.5 ? "masc" : "fem";
+    const n0 = texto(String(nomePessoa(mundo.genero || undefined, sexo, rnd, mundo.lex || null) || ""), ESQUELETO.nome);
+    if (!n0 || !n0.includes(" ")) continue;
+    if (usados.has(norm(n0)) || primeirosUsados.has(primeiroNome(n0)) || ocupados.has(norm(n0)) || primeiros.has(primeiroNome(n0))) continue;
+    const sx = sexoDoNome(n0.split(/\s+/)[0]);
+    if (sx && sx !== sexo) continue;
+    return { nome: n0, genero: sexo === "fem" ? "mulher" : "homem" };
+  }
+  return null;
 }

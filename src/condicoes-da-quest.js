@@ -71,6 +71,7 @@
 import {
   idDaPessoa, idDoLugar, pessoaDoLivro, grauDeAfeicao,
   conheceu, conversou, derrotou, poupou, afeicaoAlcancada, esteve, descobriu, deveFavor, encontrou,
+  carimboDoFacto,
 } from "./livro-de-factos.js";
 import { elencoDoLivro } from "./motor/livro-do-turno.js";
 import { situacaoDe, SITUACOES, lugarConcluido } from "./mundo-base.js";
@@ -161,7 +162,22 @@ export const COMBINADORES = Object.freeze({
               argumentos em {0}, {1};
      nao    — a frase do veto (dentro de `nenhum`);
      reservado — o motivo, quando ninguém escreve ainda o facto: o
-              predicado existe para a planta, e nenhuma quest o pode usar.
+              predicado existe para a planta, e nenhuma quest o pode usar;
+     acontece — (05/12, Pacote Y do lote da 21.ª) o predicado é um
+              ACONTECIMENTO, e numa quest só conta o que se deu DEPOIS de
+              ela nascer. O critério, e é ele que decide (a suíte confere-o
+              predicado a predicado): lê só o livro (`le: ["livro"]`) e o
+              facto que lê é dos que o jogo volta a escrever cada vez que
+              acontece outra vez (TIPOS_DE_FACTO.renova: ver, falar, vencer,
+              dar de cara, pisar o lugar). O que lê estado (estar no lugar,
+              ter o item, a morte, a situação, a relação) ou saber que não
+              se repete (o segredo que caiu, o favor devido) continua como
+              era. A régua: o carimbo do facto (livro-de-factos.js,
+              O_CARIMBO_DO_FACTO) maior que o `marco` da quest — o número
+              do livro quando ela nasceu (contexto.quest.marco). Sem marco
+              (a quest de antes desta versão, a que nasceu com o livro
+              vazio, a pergunta que não é de quest nenhuma), conta como
+              sempre contou.
    A afeição vai de 1 a MARCOS_VINCULO.length (a régua do livro, §3). */
 const P = (modulo, funcao, oque) => Object.freeze({ modulo, funcao, oque });
 const A = Object.freeze({
@@ -190,11 +206,11 @@ const A_CAMADA = Object.freeze({
 });
 export const CONDICOES = Object.freeze({
   conheceu: Object.freeze({
-    args: [A.pessoa], le: ["livro"], facto: "visto", volta: false,
+    args: [A.pessoa], le: ["livro"], facto: "visto", volta: false, acontece: true,
     portas: [PORTA_DA_CENA, PORTA_DO_CRONISTA, PORTA_DA_LUTA],
     texto: "encontrar {0} frente a frente", nao: "nunca se cruzar com {0}" }),
   conversou: Object.freeze({
-    args: [A.pessoa, A.vezes], le: ["livro"], facto: "falou", volta: false,
+    args: [A.pessoa, A.vezes], le: ["livro"], facto: "falou", volta: false, acontece: true,
     portas: [PORTA_DO_CRONISTA],
     texto: "falar com {0}", nao: "nunca falar com {0}" }),
   afeicao: Object.freeze({
@@ -203,18 +219,18 @@ export const CONDICOES = Object.freeze({
     portas: [PORTA_DA_CENA, P("src/npcs.js", "firmarLaco", "o laço com quem não anda no grupo")],
     texto: "ganhar a confiança de {0}", nao: "perder a confiança de {0}" }),
   derrotou: Object.freeze({
-    args: [A.pessoa], le: ["livro"], facto: "derrotado", volta: false,
+    args: [A.pessoa], le: ["livro"], facto: "derrotado", volta: false, acontece: true,
     portas: [PORTA_DA_LUTA],
     texto: "vencer {0}", nao: "não lutar com {0}" }),
   poupou: Object.freeze({
-    args: [A.pessoa], le: ["livro"], facto: "derrotado", volta: true,
+    args: [A.pessoa], le: ["livro"], facto: "derrotado", volta: true, acontece: true,
     portas: [PORTA_DA_LUTA],
     texto: "vencer {0} e deixar com vida", nao: "não poupar {0}" }),
   /* S7 (17/11, o clímax da quest): o encontro de verdade — a besta EM CENA,
      pelo cartão do encontro (a luta, a palavra, a espreita, a captura). É o
      que a etapa de confronto exige (O_CLIMAX_DA_QUEST, biblioteca-de-quests) */
   encontrou: Object.freeze({
-    args: [A.pessoa], le: ["livro"], facto: "encontrado", volta: false,
+    args: [A.pessoa], le: ["livro"], facto: "encontrado", volta: false, acontece: true,
     portas: [P("src/o-confronto-da-quest.js", "oLivroDoEncontro", "o cartão do encontro com quem a quest põe à frente: o sistema escreve «encontrado» no livro")],
     texto: "dar de cara com {0}", nao: "nunca dar de cara com {0}" }),
   morto: Object.freeze({
@@ -256,7 +272,7 @@ export const CONDICOES = Object.freeze({
     portas: [P("src/motor/meio-do-turno.js", "registrarOLugar", "onde o herói está agora, contra o lugar onde a pessoa está")],
     texto: "chegar onde {0} está", nao: "ficar longe de {0}" }),
   esteve: Object.freeze({
-    args: [A.lugar], le: ["livro"], facto: "esteve", volta: false,
+    args: [A.lugar], le: ["livro"], facto: "esteve", volta: false, acontece: true,
     portas: [PORTA_DA_CENA],
     texto: "ir a {0}", nao: "nunca pôr os pés em {0}" }),
   esta_em: Object.freeze({
@@ -781,9 +797,26 @@ function atomo(c, cond) {
   if (semId) return { v: false, item: { ...base, semId: true, texto: descr }, descr, nao, volta: def.volta };
   let r = { v: false };
   try { r = LEITURAS[nome](c, out) || { v: false }; } catch { r = { v: false }; }
+  if (r.v && def.acontece && !depoisDoMarco(c, def, out)) r = { ...r, v: false };
   const conta = r.precisa != null ? { tem: r.tem, precisa: r.precisa } : {};
   const texto = descr + (r.precisa > 1 ? preencher(LIMITES_DA_CONDICAO.contagem, conta) : "");
   return { v: !!r.v, item: { ...base, ...conta, texto }, descr, nao, volta: def.volta, ...conta };
+}
+/* O ACONTECIMENTO DEPOIS DE A QUEST NASCER (Pacote Y): o marco é o número do livro
+   quando a quest nasceu (biblioteca-de-quests.js, abrirQuest); o facto conta se o
+   carimbo dele é maior. Sem marco (ou marco 0: o livro estava vazio), sempre. */
+export function marcoDaQuest(quest) {
+  const q = obj(quest);
+  const n = q ? inteiro(q.marco) : null;
+  return n && n > 0 ? n : 0;
+}
+function depoisDoMarco(c, def, out) {
+  const marco = marcoDaQuest(c.quest);
+  if (!marco) return true;
+  const alvo = obj(out[0]);
+  if (!alvo || !alvo.id) return false;
+  const de = def.args[0] && def.args[0].tipo === "lugar" ? "lugar" : "pessoa";
+  return carimboDoFacto(c.factos, de, alvo.id, def.facto) > marco;
 }
 const ehComb = (cond) => Array.isArray(cond) && !!COMBINADORES[cond[0]];
 function julgar(c, cond, prof) {
