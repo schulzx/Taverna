@@ -203,6 +203,31 @@ de Persuasão, o chip «Examinar» para um item só e a recompensa que repete o 
 (morto numa campanha, poupado noutra); ir por frase a uma banca; o pronome; ir e comprar na mesma frase; a luta
 com mais de um inimigo e a companheira agindo; uma segunda campanha, de outra espinha.
 
+## O sétimo passo (05/12, depois da 27.ª sessão)
+
+A 27.ª (`mestre-vivo-sessao-27.md`) fechou ao vivo o defeito grave da 26.ª: a terceira quest nasceu com outro
+servo e não cumpriu passo nenhum sozinha. O portão não passou por três classes de ficha e de mundo que mentem, e
+por quatro menores. Quatro pacotes, dois de cada vez (AB com AC; depois AD com AE).
+
+| pacote | as classes | o sistema que fica |
+|---|---|---|
+| **AB — uma ficha por turno** | AB1 | dentro de um turno existe **uma** ficha, a viva; a ficha que um botão ou a volta do dado entrega ao turno só semeia a viva na entrada, e nenhum passo posterior volta a lê-la. Um conferente de fim de turno soma o que o sistema anunciou que deu e tirou (XP, moeda, item) e compara com a ficha que ficou: o que foi anunciado está na ficha, sempre. Provado na bancada com o passo de quest que fecha num turno aberto por botão e num turno com dado |
+| **AC — a gente da quest está onde a história a põe** | AC1, AC2 | o lugar de cada pessoa da quest, em cada etapa, sai da própria quest: a etapa que pede «estar em L e falar com P» tem P em L; a etapa que leva alguém a um lugar o leva; quem a quest prende está preso. Decidido pela estrutura das condições e por um campo aditivo no acervo, provado para a biblioteca inteira. O sucessor de um papel de fio herda a escala do papel |
+| **AD — levar alguém por frase** | AD1, AD2, AD3 | levar, trazer, chamar para vir junto e entregar alguém é uma porta: o sistema propõe (um cartão com quem vem e para onde), faz, ou recusa dizendo o que falta. O destino dito por relação a uma pessoa («o pai dela», «a casa de fulano») resolve pela ficha. Um lugar não casa pelo nome comum sem o que o distingue. O tempo do cartão de ir sai de onde o herói está |
+| **AE — a cena e o achado dizem uma coisa só** | AE1 a AE4 | uma pessoa aparece uma vez na lista de presentes, venha do grupo ou da cena; o resultado do dado e o que o turno achou saem da mesma conta (desastre não acha extra, e a linha não diz «não encontra» ao lado de um achado); o fato que a quest conta fica à vista de quem joga, e não só na pauta; o que se recolhe na tela da vitória é fato do turno da vitória |
+
+**A lição desta sessão:** o Pacote W (a quest corre antes da pauta) pôs um órgão a escrever a ficha no meio do
+turno, e ninguém provou os caminhos em que o turno já chegava com uma ficha na mão. A prova de um órgão novo
+inclui **todas as portas por onde o turno entra** (frase, botão, volta do dado, volta da luta), e não só a frase.
+E a biblioteca de quests foi provada pela lógica das condições, nunca pelo **lugar das pessoas**: uma quest pode
+fechar todos os passos e ainda contar uma história que o mundo desmente.
+
+**A pauta está em 1367 de 1400:** nenhum pacote soma linha sem tirar outra.
+
+**O portão continua sendo a sessão jogada** (a 28.ª): uma quest que fecha por botão e outra por dado, com a ficha
+conferida na tela e no save depois de cada paga; levar uma pessoa por frase; a quest da cadeia até o fim (a
+condenada na cela, o sucessor do servo vencível); uma segunda campanha, de outra espinha.
+
 ## O que fica de fora, e por quê
 
 - Magia em combate, furto, Guilda, segunda quest, celular: não foram jogados na 21.ª; entram na sessão do
