@@ -194,6 +194,11 @@ prova a biblioteca **em sequência**, com os fatos que a quest anterior pode dei
 
 **A pauta está em 1383 de 1400:** nenhum pacote soma linha sem tirar outra.
 
+**O que entrou do sexto passo (05/12):** os três pacotes (bloco «o sexto passo» de `mente/diario.md`), com 22
+bancadas em 100% na árvore integrada e a pauta no pior caso de volta a 1367. Ficaram de fora os números do mesmo
+movimento que não batem entre si (cartão, relógio, tela, pauta), a compra «pelo preço de sempre» que vira teste
+de Persuasão, o chip «Examinar» para um item só e a recompensa que repete o que o herói veste.
+
 **O portão continua sendo a sessão jogada** (a 27.ª): duas quests em sequência com o servo vencido na primeira
 (morto numa campanha, poupado noutra); ir por frase a uma banca; o pronome; ir e comprar na mesma frase; a luta
 com mais de um inimigo e a companheira agindo; uma segunda campanha, de outra espinha.
