@@ -57,6 +57,17 @@ narrada como feita com a ficha igual. O **quinto passo** (`lote-da-21a.md`, paco
 vinha sendo fechado por frase, e muda a ordem do turno para a quest ser conferida antes de narrar. **Os
 convites continuam esperando a sessão do portão (a 26.ª).**
 
+**Onde o portão está (05/12, depois da 26.ª sessão; v9.694 no ar).** A 26.ª (23 turnos, duas quests) foi a
+primeira sessão **sem ação narrada que o sistema não executou**: a compra por frase (inclusive depois de
+pechincha), quem caiu na luta, o lugar de outra cidade, a quest que sabe antes de narrar e o confronto que ouve
+o falar valeram ao vivo, com frases novas. **O portão ainda não passou, por um defeito do sentido contrário:**
+a segunda quest se cumpriu sem ser jogada (o servo do vilão, morto na primeira, era também o da segunda, e a
+condição de o vencer já nasceu verdadeira), pagando a recompensa inteira por três conversas. O **sexto passo**
+(`lote-da-21a.md`, pacotes Y, Z e AA) prova a biblioteca de quests **em sequência**, e fecha seis classes
+menores (o nome da banca que o jogo mostra e diz não conhecer, o pronome, ir e comprar na mesma frase, duas
+listas de presentes, o fato atrasado, a prosa sob recusa). **Os convites continuam esperando a sessão do portão
+(a 27.ª).**
+
 **Saem da porta, por decisão de 01/12** (correm com o beta): a divergência zero entre prosa e bolsa
 (a ficha não mente; a prosa pode enfeitar), o dado «onde um mestre real pediria», os três números da
 chegada (P0-5), a porta de convites (P0-4: o teto global já protege o gasto de um beta por link) e o
