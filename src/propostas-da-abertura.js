@@ -96,6 +96,11 @@ export function asPropostasDaAbertura(entrada) {
     const P = PROPOSTAS_DA_ABERTURA;
     const usados = new Set([chave(e.aqui), chave(e.cidade)].filter(Boolean));
     const doGrupo = new Set(arr(e.grupo).map(chave).filter(Boolean));
+    /* 05/12 (Pacote Z, a 26.ª): «Procurar Astrid» com a Astrid em cena — quem está aqui não se procura (a porta dela
+       é a da pessoa em cena, «Falar com»). O nome inteiro ou o primeiro: a ficha pode trazer o nome sem o aposto */
+    const p1 = (n) => chave(n).split(/[\s,]+/)[0];
+    const emCenaAgora = arr(e.emCena).map(obj).filter((x) => x && x.tipo === "pessoa").map((x) => txt(x.nome)).filter(Boolean);
+    const estaAqui = (n) => emCenaAgora.some((x) => chave(x) === chave(n) || (p1(x).length >= 3 && p1(x) === p1(n)));
     const out = {};
 
     /* o passo: o lugar da etapa (onde ainda não se está), senão a pessoa */
@@ -104,7 +109,7 @@ export function asPropostasDaAbertura(entrada) {
       if (!p) continue;
       const lugar = arr(p.lugares).map(obj).filter(Boolean).map((l) => txt(l.nome)).find((n) => cabe(n) && !usados.has(chave(n)));
       if (lugar) { out.passo = { id: `abertura|passo|${chave(lugar)}`, tipo: "passo", verbo: encher(P.passo.verbo, lugar), frase: encher(P.passo.frase, lugar), nome: lugar }; break; }
-      const pessoa = arr(obj(p.candidatos) && p.candidatos.pessoa).map(obj).filter(Boolean).map((c) => txt(c.nome)).find((n) => cabe(n) && !doGrupo.has(chave(n)));
+      const pessoa = arr(obj(p.candidatos) && p.candidatos.pessoa).map(obj).filter(Boolean).map((c) => txt(c.nome)).find((n) => cabe(n) && !doGrupo.has(chave(n)) && !estaAqui(n));
       if (pessoa) { out.passo = { id: `abertura|passo|${chave(pessoa)}`, tipo: "passo", verbo: encher(P.passoPessoa.verbo, pessoa), frase: encher(P.passoPessoa.frase, pessoa), nome: pessoa }; break; }
     }
     if (out.passo) usados.add(chave(out.passo.nome));

@@ -1,0 +1,27 @@
+{
+ "nota": "05/12 (o lote da 21.ª, Pacote Z — o que o jogo mostra, o jogo conhece; a 26.ª sessão: Y2, Y3, Y4 e Y7). Frases NOVAS, escritas para estes estados e não copiadas da sessão. As bancas de «balanca» (Rio do Martelo) são as que o painel do Mercado mostra ali: O Sino Rachado, A Âncora do Sul e O Cálice do Vigia; as de «pao» (Rio escura): O Cálice Torto, A Âncora Velha e O Martelo Dourado. A classe: o nome que a tela mostra é destino que a porta conhece (a banca aberta aqui não ouve «não conhece», e o pedido que vem com ela vale sozinho); o pronome de pessoa chega a quem foi nomeado antes (na mesma frase ou na anterior) e segue o mesmo caminho do nome (o cartão de ir até onde ela anda), nunca o aviso de destino não reconhecido; ir e trocar na mesma frase abre o cartão de ir e diz que o outro pedido fica para depois; e, com a compra recusada, a prosa não deixa dinheiro mudar de mão em forma nenhuma (`narracao` é o Narrador de mentira; `prosaDiz`/`prosaNaoDiz`, julgar.mjs), enquanto a prosa que só fala de dinheiro fica inteira.",
+ "frases": [
+  { "id": "Z01", "estado": "balanca", "frase": "Vou até a Âncora do Sul dar uma olhada nas velas.", "tipo": ["nada", "aplica", "nega", "pergunta", "dado"], "ficha": null, "naoDiz": ["Você não conhece", "Ir até", "Partir para", "não reconhecido"] },
+  { "id": "Z02", "estado": "balanca", "frase": "Vamos ao Cálice do Vigia e compro a adaga pelo preço da tabuleta.", "tipo": ["cartao", "aplica"], "ficha": { "moedas": -22 }, "linhas": ["Adaga"], "naoDiz": ["Você não conhece", "Ir até", "não reconhecido"] },
+  { "id": "Z03", "estado": "balanca", "frase": "Compro a corda de nós e depois sigo até o Sino Rachado.", "tipo": ["cartao", "aplica"], "ficha": { "moedas": -20 }, "linhas": ["Corda de Nós", "fica para depois"], "naoDiz": ["Você não conhece", "não reconhecido"] },
+  { "id": "Z04", "estado": "balanca", "frase": "Vou até a Bigorna Torta ver se tem ferraduras.", "tipo": "nada", "ficha": {}, "linhas": ["Bigorna Torta"], "naoDiz": ["Ir até", "Partir para"] },
+  { "id": "Z05", "estado": "pao", "frase": "Onde anda o Varek? Quero ir conversar com ele.", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Posto Perdido"], "naoDiz": ["não reconhecido", "Percepção", "Precisa de"], "semIA": true },
+  { "id": "Z06", "estado": "pao", "antes": ["Onde fica o Varek?"], "frase": "Vou atrás dele.", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Posto Perdido"], "naoDiz": ["não reconhecido", "Percepção"], "semIA": true },
+  { "id": "Z07", "estado": "casa-clara", "frase": "O Cedric sumiu de novo. Vou atrás dele.", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Sepultura do Ogro"], "naoDiz": ["não reconhecido", "Percepção"], "semIA": true },
+  { "id": "Z08", "estado": "casa-clara", "frase": "Quero ir falar com o Cedric antes que escureça.", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Sepultura do Ogro"], "naoDiz": ["não reconhecido", "Percepção"], "semIA": true },
+  { "id": "Z09", "estado": "pao", "frase": "Vou até o Posto Perdido e compro uma corda por lá.", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Ir até o Posto Perdido", "fica para depois"], "naoDiz": ["não reconhecido"], "semIA": true },
+  { "id": "Z10", "estado": "casa-clara", "frase": "Vou atrás do Cedric e pago a ele o que lhe devo.", "tipo": "viagem", "ficha": {}, "cartaoDiz": ["Sepultura do Ogro", "fica para depois"], "naoDiz": ["não reconhecido"], "semIA": true },
+  { "id": "Z11", "estado": "balanca", "frase": "compro o machado de guerra pelo preço combinado", "tipo": "nega", "ficha": {},
+    "narracao": "Cornelius cruza os braços. «Machado não tenho, mas o senhor já pagou a metade, isso eu reconheço.» A chuva bate no toldo.",
+    "prosaNaoDiz": ["pagou a metade"], "prosaDiz": ["A chuva bate no toldo"] },
+  { "id": "Z12", "estado": "balanca", "frase": "compro o escudo de torre pelo preço combinado", "tipo": "nega", "ficha": {},
+    "narracao": "Prudence ri baixo.\n— Escudo de torre? Vosmecê adiantou um sinal ontem. Hoje não tem nenhum.\nEla volta às balanças.",
+    "prosaNaoDiz": ["adiantou um sinal"], "prosaDiz": ["Hoje não tem nenhum", "volta às balanças"] },
+  { "id": "Z13", "estado": "balanca", "frase": "compro a lança de prata pelo preço combinado", "tipo": "nega", "ficha": {},
+    "narracao": "Barnabas pagou dezoito moedas pela lança, e Cornelius as guarda no avental. O mercado segue barulhento.",
+    "prosaNaoDiz": ["pagou dezoito", "as guarda no avental"], "prosaDiz": ["O mercado segue barulhento"] },
+  { "id": "Z14", "estado": "balanca", "frase": "compro o arco longo pelo preço combinado", "tipo": "nega", "ficha": {},
+    "narracao": "Cornelius balança a cabeça. «Um arco desses custaria quarenta, e metade disso não compra nem a corda.» O mercado segue barulhento.",
+    "prosaDiz": ["metade disso não compra nem a corda", "O mercado segue barulhento"] }
+ ]
+}

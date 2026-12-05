@@ -303,7 +303,7 @@ import { oPedidoDoAtor, aRespostaDoAtor } from "./motor/pedido-do-ator.js";
 import { aFichaDeAtor } from "./motor/ficha-de-ator.js";
 import { asPistasDoPasso, perguntarPelaPista } from "./motor/a-pista-como-cartao.js";
 import { aPropostaDaFrase, aPessoaChamada, propostaAindaVale, A_PROPOSTA_DA_FRASE } from "./motor/a-proposta-da-frase.js";
-import { aPortaDoLugar, aJornadaDeVolta, aLeituraDaVolta, oCartaoDaPartidaInferida, A_PORTA_DO_LUGAR, asLinhasDoOutroPedido, aFalaQueNaoAnda } from "./motor/a-porta-do-lugar.js";
+import { aPortaDoLugar, aJornadaDeVolta, aLeituraDaVolta, oCartaoDaPartidaInferida, A_PORTA_DO_LUGAR, asLinhasDoOutroPedido, aFalaQueNaoAnda, oPedidoQueValeAqui, osOutrosPedidosDaFrase, oDestinoQueNaoECidade } from "./motor/a-porta-do-lugar.js";
 import { aTrocaDoOuvido, oRegistroDoOuvido, osPratosDaCasa } from "./motor/a-cena-do-ouvido.js";
 import { aPortaUnica, UMA_PORTA_SO, oPrecoQueODadoDeixou, oFatoDoPreco } from "./motor/uma-porta-so.js";
 import { oPedidoDaLeitora, perguntarALeitora } from "./a-leitora.js";
@@ -6211,6 +6211,12 @@ export default function Taverna() {
   /* 03/12 (Pacote H do lote da 21.ª): o cartão «Ir até» confirmado (o turno anda ANTES de o balanço medir) e a linha
      da mesa que espera a fala do jogador para entrar depois dela (o-balanco-do-turno.js#comODepoisDaFala). Só memória */
   const passoConfirmadoRef = useRef(null);
+  /* 05/12 (Pacote Z do lote da 21.ª, Y4): o outro pedido da frase que o cartão «Ir até» confirmado não faz — o turno o
+     diz na tela, depois da fala, e o veta na prosa (asLinhasDoOutroPedido). Só em memória. */
+  const outroPedidoDoCartaoRef = useRef(null);
+  /* 05/12 (Pacote Z, Y3): as últimas frases que o jogador DIGITOU, tenham ou não virado mensagem (a pergunta «onde está
+     X?» que abriu um cartão não clicado não entra na conversa, e o «vou atrás dela» seguinte precisa dela). Só em memória. */
+  const frasesDitasRef = useRef([]);
   const depoisDaFalaRef = useRef(null);
   /* 03/12 (Pacote M, 23.ª): a frase que chegou e o tamanho do relato então — a linha do sistema que entrar antes da fala dela vai para depois (o-balanco-do-turno.js#aFalaAntesDasLinhas). Só memória */
   const falaEsperadaRef = useRef(null);
@@ -12068,7 +12074,7 @@ export default function Taverna() {
           if (!mexeu) {
             let doSistemaM = [];
             try { const todasM = [...(mensagensRef.current || []), ...(seguraRef.current || [])]; for (let i = todasM.length - 1; i >= 0; i--) { const x = todasM[i]; if (!x || x.autor === "jogador" || x.autor === "mestre") break; if (x.autor === "sistema" && typeof x.texto === "string") doSistemaM.push(x.texto); } } catch (e) { calou("Mestre vivo · as linhas do sistema da mão fechada", e); doSistemaM = []; }
-            const pmn = podarAEntradaNaMao(resp.narrativa, { posses: [...(Array.isArray(pM.inventario) ? pM.inventario : []), ...Object.values(pM.equipados || {})], doSistema: doSistemaM, pessoas: (() => { try { return quemAgeAqui(quemAgora()).map((x) => x && x.nome).filter(Boolean); } catch { return []; } })() });
+            const pmn = podarAEntradaNaMao(resp.narrativa, { heroi: pM.nome || "", posses: [...(Array.isArray(pM.inventario) ? pM.inventario : []), ...Object.values(pM.equipados || {})], doSistema: doSistemaM, pessoas: (() => { try { return quemAgeAqui(quemAgora()).map((x) => x && x.nome).filter(Boolean); } catch { return []; } })() });
             if (pmn.podadas.length && pmn.narrativa && pmn.narrativa.trim()) {
               resp = { ...resp, narrativa: pmn.narrativa };
               try { console.info("[a mão fechada] " + JSON.stringify({ cortes: pmn.podadas.map((x) => ({ motivo: x.motivo, frase: String(x.frase || "") })) })); } catch (e) { calou("Mestre vivo · a medida da mão fechada", e); }
@@ -14968,7 +14974,11 @@ export default function Taverna() {
                  continua honrada por outro caminho — o Mestre não pode
                  inventar o destino —, e é o envelope que garante isso, não o
                  silêncio. */
-              notaRef.current = (notaRef.current ? notaRef.current + "\n" : "") + oEnvelopeDoCaminho("destinoNaoReconhecido", {});
+              /* 05/12 (Pacote Z, Y3): o aviso é sobre cidades — «quero ir falar com ele», «vou até a Bigorna» não são
+                 cidade nenhuma, e o aviso falso mandava o Narrador dizer que o herói não saiu do lugar */
+              let naoECidade = "";
+              try { naoECidade = oDestinoQueNaoECidade(acao, retratoDaPortaDoLugar()); } catch (e) { calou("o destino que não é cidade", e); naoECidade = ""; }
+              if (!naoECidade) notaRef.current = (notaRef.current ? notaRef.current + "\n" : "") + oEnvelopeDoCaminho("destinoNaoReconhecido", {});
               return false;
             }
           }
@@ -15417,6 +15427,16 @@ export default function Taverna() {
     semFolgaDoTurnoRef.current = [];
     /* 03/12 (Pacote G): a pauta de um turno como estava antes desta frase — o «mudar de ideia» do chamado volta a ela */
     try { pautaAntesDoTurnoRef.current = { frase: acao, um: pautaDeUmTurnoRef.current }; } catch (e) { calou("a pauta antes do turno", e); }
+    /* 05/12 (Pacote Z, Y4): o cartão «Ir até» confirmado andou; o outro pedido da frase fica para depois — dito depois da
+       fala e vetado na prosa, nunca calado */
+    try {
+      const oc = outroPedidoDoCartaoRef.current;
+      outroPedidoDoCartaoRef.current = null;
+      if (oc && oc.frase === acao) {
+        const so = asLinhasDoOutroPedido(oc);
+        if (so.length) { guardarDepoisDaFala(acao, so.map((texto) => ({ autor: "sistema", texto }))); naoPodeDoTurnoRef.current = [...(naoPodeDoTurnoRef.current || []), ...asLinhasDoOutroPedido(oc, "veto")]; }
+      }
+    } catch (e) { calou("o outro pedido do cartão confirmado · o turno", e); }
     conferenteDoTurnoRef.current = null;
     trocaDoTurnoRef.current = null;
     fraseAnteriorRef.current = "";
@@ -15704,10 +15724,15 @@ export default function Taverna() {
         if (rP && rP.caminho === "recusa") {
           pushMsgs([{ autor: "jogador", texto: acao }, { autor: "sistema", texto: rP.linha }]);
           try { if (rP.fato) notaRef.current = (notaRef.current ? notaRef.current + "\n" : "") + oEnvelopeDoCaminho(rP.fato.qual, rP.fato.dados); } catch (e) { calou("a porta do lugar: o fato da recusa", e); }
+          /* 05/12 (Pacote Z, Y2): a recusa sem fato do caminho (a banca da cidade fora dos muros) veta na prosa */
+          try { if (rP.veto) naoPodeDoTurnoRef.current = [...(naoPodeDoTurnoRef.current || []), rP.veto]; } catch (e) { calou("a porta do lugar: o veto da recusa", e); }
           try { marcarTurnoDoMundo(); } catch (e) { calou("a porta do lugar: o turno do mundo", e); }
           enviar(acao, fichaViva());
           return;
         }
+        /* 05/12 (Pacote Z, Y2): o lugar pedido é onde o herói já está (a banca aberta que o mercado mostra): a linha o diz,
+           depois da fala, e a frase segue pelas portas de sempre (o outro pedido dela vale sozinho) */
+        if (rP && rP.caminho === "aqui" && rP.linha) { try { guardarDepoisDaFala(acao, [{ autor: "sistema", texto: rP.linha }]); } catch (e) { calou("a porta do lugar: a linha do aqui", e); } }
         if (rP && rP.caminho === "cartao" && rP.leitura) {
           if (rP.tipo === "sono") sonoDaPorta = rP.leitura.sono || null;
           else if (rP.tipo === "seguir" && jornadaRef.current) {
@@ -20096,6 +20121,19 @@ export default function Taverna() {
     perguntaDoOuvidoRef.current = null;
     let r = null;
     try { r = aPortaUnica(frase, retratoDoOuvido(), { pendente: pend, ofertaDe: (item) => ofertaPor(item), ofertaDoUso: ofertaDoUsoAqui, vaiAoCorpo: VAI_AO_CORPO, aPosse: aPosseAgora(), turno: turnoDeRegistroRef.current + 1, pechincha: pechinchaDaFrase, leitora: (() => { try { const lr = leitoraRef.current; return lr && lr.frase === frase && !lr.emVoo ? lr.resposta : null; } catch (e) { calou("a IA leitora · a resposta na porta", e); return null; } })() }); } catch (e) { calou("o ouvido · a porta única", e); r = null; }
+    /* 05/12 (Pacote Z do lote da 21.ª, Y4): IR E TROCAR, COM O LUGAR AQUI. «Vou ao Prego Amargo e digo ao dono: fico com a
+       armadura…» — a banca atende onde o herói já está (a porta do lugar: «aqui»), e a frase inteira, lida como «ir», não
+       era troca: nem cartão, nem recusa. O outro pedido vale sozinho: cada oração que não é o movimento passa pela porta
+       da troca, e a primeira que é troca é o resultado (o cartão leva a oração dela; o resto, a frase inteira) */
+    try {
+      if (!(r && r.troca) && !pend) {
+        for (const t0 of oPedidoQueValeAqui(frase, retratoDaPortaDoLugar())) {
+          let r2 = null;
+          try { const posseDaOracao = aPosseAgora(), turnoDaOracao = turnoDeRegistroRef.current + 1; r2 = aPortaUnica(t0, retratoDoOuvido(), { pendente: null, ofertaDe: (item) => ofertaPor(item), ofertaDoUso: ofertaDoUsoAqui, vaiAoCorpo: VAI_AO_CORPO, aPosse: posseDaOracao, turno: turnoDaOracao, pechincha: pechinchaDaFrase }); } catch (e) { calou("o ouvido · o outro pedido que vale aqui", e); r2 = null; }
+          if (r2 && r2.troca && r2.caminho) { r = Object.freeze({ ...r2, frase: ["cartao", "pergunta"].includes(r2.caminho) ? r2.frase : frase }); break; }
+        }
+      }
+    } catch (e) { calou("a porta do lugar · o outro pedido que vale aqui", e); }
     portaUnicaRef.current = r ? { entrada: frase, frase: r.frase, r, em: Date.now() } : null;
     return r;
   };
@@ -29277,6 +29315,11 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       acampado: !!acampadoRef.current,
       foraDosMuros: !jornadaRef.current && (!cidadeAtualRef.current || !!(lg && lg.distancia && lg.distancia !== "dentro")),
       retratoDoOuvido: retrato, sitios, conhecidos: [...gente], presentes, estado, fechadas, travas,
+      /* 05/12 (Pacote Z, Y2/Y3): as bancas que o painel do Mercado mostra (as abertas daqui: a mesma conta, asBancasAbertas),
+         as da cidade, e as últimas frases do jogador (o pronome que retoma a pessoa da frase anterior) */
+      bancas: (() => { try { return bancasDaCena().map((b) => b && b.nome).filter(Boolean); } catch (e) { calou("a porta do lugar: as bancas", e); return []; } })(),
+      bancasDaCidade: (() => { try { return (!jornadaRef.current && cidadeAtualRef.current ? (mercadoAqui || []) : []).map((b) => b && b.nome).filter(Boolean); } catch (e) { calou("a porta do lugar: as bancas da cidade", e); return []; } })(),
+      anteriores: (() => { try { const ms = (mensagensRef.current || []).filter((m) => m && m.autor === "jogador" && typeof m.texto === "string").slice(-2).map((m) => m.texto); return [...new Set([...ms, ...(frasesDitasRef.current || [])])].slice(-3); } catch (e) { calou("a porta do lugar: as frases de antes", e); return []; } })(),
       /* 04/12 (Pacote V): os sítios das outras cidades e os covis que o herói conhece (o nome que ninguém tem é recusa) */
       longe: jornadaRef.current ? [] : sitiosDeLonge(),
       masmorras: (() => { try { return (masmorrasDoMundo(sementeMundo(), mapaRef.current) || []).map((m) => m && m.nome).filter(Boolean); } catch (e) { calou("a porta do lugar: os covis", e); return []; } })(),
@@ -29313,6 +29356,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
   const comQuemVai = (leitura, saida) => {
     try {
       if (!leitura) return leitura;
+      /* 05/12 (Pacote Z, Y4): o cartão «Ir até» onde a pessoa está diz o outro pedido da frase (e só ele) */
+      if (leitura.ausente) { const so = asLinhasDoOutroPedido(saida); return so.length ? { ...leitura, ausente: { ...leitura.ausente, quem: so }, outros: (saida && saida.outros) || [] } : leitura; }
       const k = leitura.viagem ? "viagem" : leitura.volta ? "volta" : leitura.seguir ? "seguir" : "";
       if (!k) return leitura;
       const p = personagemRef.current || personagem || {};
@@ -29446,6 +29491,16 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       }
       const passo = alvo && !oPassoCede ? oPassoNaCidade({ cidadeAtual: cidadeAtualRef.current, lugar: lugarRef.current, dia: diaRef.current, mapa: mapaRef.current }, alvo) : null;
       if (passo) L.passo = { nome: alvo.nome, onde: alvo.onde, minutos: passo.minutos, cidade: cidadeAtualRef.current };
+      /* 05/12 (Pacote Z, Y4): ir e trocar na mesma frase — o cartão do passo diz que o outro pedido fica para depois (sem
+         o Mestre vivo a compra da frase vai no próprio cartão: aí não fica) */
+      if (L.passo) {
+        try {
+          const ou = osOutrosPedidosDaFrase(acao, retratoDaPortaDoLugar());
+          const ou2 = mestreVivoLigado() ? ou : ou.filter((x) => x && x.familia !== "trocar");
+          const ditas = asLinhasDoOutroPedido({ outros: ou2 });
+          if (ditas.length) { L.passo = { ...L.passo, quem: ditas }; L.outros = ou2; }
+        } catch (e) { calou("a proposta: o outro pedido do passo", e); }
+      }
     } catch (e) { calou("a proposta: o passo", e); }
     try {
       const dsc = descansoDaFrase(acao, { emCombate: false, sitios: sitiosDaFrase() });
@@ -29664,6 +29719,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
     /* 01/12 (a 20.ª sessão): com o cartão do encontro na escolha, a frase não vira proposta (o cartão de
        usar uma habilidade, de comprar…): vai ao turno, e o portão do cartão a lê como escolha ou espera */
     if (oCartaoEsperaAqui(String(texto || "").trim())) return false;
+    try { const d = String(texto || "").trim(); if (d && !d.startsWith("/") && !d.startsWith("[")) frasesDitasRef.current = [...(frasesDitasRef.current || []), d].slice(-3); } catch (e) { calou("as frases ditas", e); }
     /* UMA PORTA SÓ (23/11, a décima sexta sessão): com o Mestre vivo, a frase é lida
        aqui primeiro, pela porta única. A frase de troca parte sem abrir a mão da
        frase nem o cartão (eles só existem como aplicação da leitura do ouvido); a
@@ -29771,7 +29827,16 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       /* 03/12 (Pacote H): o cartão que leva à pessoa é outro turno — o retrato do turno da proposta e as
          linhas que ele guardou para depois da fala não valem para a viagem (a 22.ª: «quis ir… continuo» e
          «não está aqui» depois de o herói já ter chegado). */
-      if (p.faz === "ir" && d.ausente && d.ausente.alvo) { try { balancoAntesRef.current = null; depoisDaFalaRef.current = null; } catch (e) { calou("cartão de ir: o retrato velho", e); } irAoLugarPeloMapa(d.ausente.alvo); return; }
+      if (p.faz === "ir" && d.ausente && d.ausente.alvo) {
+        try { balancoAntesRef.current = null; depoisDaFalaRef.current = null; } catch (e) { calou("cartão de ir: o retrato velho", e); }
+        /* 05/12 (Pacote Z, Y4): o outro pedido da frase fica para depois — na tela e no NÃO PODE do turno do caminho */
+        try {
+          const oc = { outros: Array.isArray(p.outros) ? p.outros : [] };
+          const so = asLinhasDoOutroPedido(oc);
+          if (so.length) { pushMsgs(so.map((texto) => ({ autor: "sistema", texto }))); naoPodeDoTurnoRef.current = [...(naoPodeDoTurnoRef.current || []), ...asLinhasDoOutroPedido(oc, "veto")]; }
+        } catch (e) { calou("cartão de ir: o outro pedido", e); }
+        irAoLugarPeloMapa(d.ausente.alvo); return;
+      }
       if (p.faz === "atacar") crimeVistoNaPropostaRef.current = p.frase;
       if (p.faz === "habilidade" && d.habilidade && !d.habilidade.declarada) {
         /* a frase nomeou a habilidade com outro verbo: vai pela porta da ficha («Uso X») */
@@ -29787,6 +29852,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       }
       /* 03/12 (Pacote H, R1b): o cartão «Ir até» confirmado anda no topo do turno (agirInterno) */
       try { passoConfirmadoRef.current = Array.isArray(p.efeitos) && p.efeitos.includes("passo") ? { frase: p.frase } : null; } catch (e) { calou("o passo do cartão confirmado", e); }
+      /* 05/12 (Pacote Z, Y4): o outro pedido que o cartão de ir não faz vai com o turno (dito e vetado lá) */
+      try { outroPedidoDoCartaoRef.current = Array.isArray(p.outros) && p.outros.length ? { frase: p.frase, outros: p.outros } : null; } catch (e) { calou("o outro pedido do cartão confirmado", e); }
       lado(p.frase); partirOTurno(p.frase);
     } catch (e) { calou("confirmar a proposta", e); }
   };

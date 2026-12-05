@@ -41,6 +41,8 @@ import { caminhoNaRegiao, origemDoHeroi, tempoDoCaminho } from "./marcha.js";
 /* 9.ª sessão (12/10): o elo procura-se pelo papel do passado do herói */
 import { PROCURA_DO_ELO } from "./nucleo.js";
 import { candidatos, catalogoDasListas } from "./quem-e-quem.js";
+/* 05/12 (Pacote Z, a 26.ª): «Falk está em A Praça…» → «na Praça» (a contração da casa, lugar.js#contrair) */
+import { contrair } from "./lugar.js";
 
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
 
@@ -483,7 +485,7 @@ export function linhaDaProcura(r0) {
     case "aqui": if (r.outroSitio && r.onde) return PROCURA_NOUTRO_SITIO.linha.replace("{nome}", r.nome).replace("{onde}", r.onde);
       return `🔎 ${r.nome} está aqui${r.onde ? ` — ${r.onde}` : ""}.`;
     case "aqui_escondida": return `🔎 ${r.nome} está por aqui, mas não à vista.`;
-    case "noutro_lugar": return `🧭 ${r.nome} está em ${r.onde}${r.rumo ? ` — ${r.distancia} ${r.rumo}${r.tempo ? `, ${r.tempo}` : ""}` : ""}.`;
+    case "noutro_lugar": return `🧭 ${r.nome} está ${contrair(`em ${r.onde} `).trim()}${r.rumo ? ` — ${r.distancia} ${r.rumo}${r.tempo ? `, ${r.tempo}` : ""}` : ""}.`;
     case "morta": return `☠ ${r.nome} morreu${r.onde ? ` — ${r.onde}` : ""}.`;
     default: return `🔎 Ninguém com o nome de ${r.nome} passou por aqui.`;
   }

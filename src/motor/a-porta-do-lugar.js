@@ -40,6 +40,11 @@
         pergunta numerada (com as cidades que o herói conhece e os dias), e
         `escolha` ({ candidatos, oQueDisse }) é a escolha pendente que o App
         guarda: o turno é a pergunta, e nada vai ao Narrador.
+     2c. «aqui» — (05/12, Pacote Z) o lugar pedido é onde o herói já está: a
+        banca aberta que o mercado mostra (com a linha que o diz) ou o sítio de
+        agora dito pelo nome (sem linha). A frase segue para o turno, e o outro
+        pedido dela vale sozinho (oPedidoQueValeAqui). A recusa pode trazer
+        `veto` (o NÃO PODE do turno), quando não há fato do caminho que a diga.
      3. null — não é movimento («volto ao assunto», «vou pensar», «sigo o
         conselho dela», virar-se para alguém): a cascata segue como se esta
         porta não existisse.
@@ -58,9 +63,9 @@
    desde o ponto certo. Nenhum campo novo, nenhum campo mudado de forma.
 
      aPortaDoLugar({ frase, lugar }) → null | {
-       caminho: "cartao" | "recusa" | "pergunta",
+       caminho: "cartao" | "recusa" | "pergunta" | "aqui",
        escolha: { candidatos, oQueDisse } | null,   // só na pergunta
-       tipo: "viagem" | "volta" | "seguir" | "sono" | "ausente" | "rumo" | "fechado",
+       tipo: "viagem" | "volta" | "seguir" | "sono" | "ausente" | "rumo" | "fechado" | "banca" | "sitio" | "pessoa",
        leitura: { …a leitura do cartão (aPropostaDaFrase) } | null,
        linha: "…a linha da tela" | "",
        fato: { qual, dados } | null,   // para oEnvelopeDoCaminho
@@ -68,6 +73,7 @@
      lugar (o retrato): { cidade, lugar, jornada, mapa, extra, emLuta,
        encontro, masmorra, acampado, cena, sitios[{nome,onde,minutos}],
        conhecidos[], presentes[], estado, sono: { longo, curto },
+       bancas[], bancasDaCidade[], anteriores[],   // 05/12 (Pacote Z): as bancas abertas e as da cidade; as últimas frases do jogador
        fechadas[], travas[{ nome, lei, motivo, dica, guardiao }] }   // 03/12: o que a lei do mundo fecha daqui
 
    Puro, determinístico, sem React. Provado em testes/teste-a-porta-do-lugar.mjs.
@@ -219,6 +225,41 @@ export const A_PORTA_DO_LUGAR = Object.freeze({
      pessoa conhecida: aqui, é falar com ela (sem cartão); num sítio daqui, o cartão de ir; noutra cidade, o de
      partir; onde ninguém sabe, das outras portas (a procura de gente diz). */
   procura: Object.freeze({ raizes: Object.freeze(["procur", "busc"]), linhaLonge: "{N} anda {L}, em {C}" }),
+  /* 05/12 (Pacote Z do lote da 21.ª, a 26.ª sessão, Y2): O QUE O JOGO MOSTRA, O JOGO CONHECE. O painel do Mercado
+     mostrava «A BIGORNA DE FERRO · Armazém · Vila Serena», a pauta dizia «aqui estão só: …, quem atende A Bigorna de
+     Ferro», e «Vou até a Bigorna de Ferro ver as ataduras» ouviu «Você não conhece nenhum lugar chamado Bigorna de
+     Ferro» — a porta não conhecia o nome das bancas. O retrato traz `bancas` (as abertas de onde o herói está,
+     mercado.js#asBancasAbertas: a mesma conta do painel) e `bancasDaCidade` (as da cidade, abertas ou não). A banca
+     aberta atende onde o herói já está: não há caminho a fazer, e a frase segue (o outro pedido dela vale sozinho);
+     a da cidade que daqui não atende (fora dos muros) é a recusa dita. Nunca «não conhece» para um nome da tela. */
+  banca: Object.freeze({
+    aqui: "🛒 {B} atende aqui mesmo: não é preciso ir a lugar nenhum.",
+    fora: "🛒 {B} atende dentro dos muros de {C}: daqui de fora, não.",
+    /* o nome dito pela cabeça só («vou até a Bigorna»): a palavra mais longa do nome, com a preposição de rumo antes */
+    cabeca: 5,
+    rumo: Object.freeze(["a", "ao", "aos", "as", "ate", "para", "pra", "pro", "na", "no"]),
+  }),
+  /* 05/12 (Pacote Z, a 26.ª, Y3): O PRONOME CHEGA À PESSOA. «Onde encontro Dagon Lâmina-Rápida? Quero ir falar com ele
+     ainda hoje.» deu o paradeiro sem cartão, e o aviso falso de destino não reconhecido; «vou atrás dele», logo depois
+     de perguntar onde estava Falk, não abriu nada. O pronome de pessoa que é o PARA-ONDE da oração (atrás dele, ao
+     encontro dela, até ele, falar com ele, encontrá-lo) resolve, pela estrutura e pelo estado, para: (1) a pessoa
+     nomeada antes na mesma frase; (2) a única de quem a frase anterior falou; (3) a única do passo aberto. Resolvido,
+     é o mesmo caminho de quem diz o nome. Sem ninguém, a pergunta («atrás de quem?»), nunca o silêncio — salvo o
+     clítico («encontrá-lo»), que pode ser uma coisa, e quem está em cena, de quem o ouvido cuida. */
+  pronome: Object.freeze({
+    destino: Object.freeze([
+      Object.freeze({ rx: /\b(?:atras|em busca|a procura|ao encontro|no encalco|na pista)\s+(dele|dela)\b/, clitico: false }),
+      Object.freeze({ rx: /\b(?:ate|junto|perto)\s+(?:de\s+)?(ele|ela|dele|dela)\b/, clitico: false }),
+      Object.freeze({ rx: /\b(?:falar|conversar|ter|tratar|acertar as contas)\s+com\s+(ele|ela)\b/, clitico: false }),
+      Object.freeze({ rx: /\b(?:procur|busc|encontr|ach|visit)[a-z]*-(lo|la)\b/, clitico: true }),
+    ]),
+    genero: Object.freeze({ ele: "m", dele: "m", lo: "m", ela: "f", dela: "f", la: "f" }),
+    pergunta: "🧭 Atrás de quem? Diga o nome de quem você quer encontrar.",
+  }),
+  /* 05/12 (Pacote Z, Y3): e o mesmo para-onde dito pelo NOME, numa oração de ir («vou atrás de Falk», «quero ir falar
+     com Dagon»): o que vem antes do nome da pessoa conhecida. O sítio ou a cidade nomeados na mesma oração mandam. */
+  paraPessoa: Object.freeze(["atras de", "atras do", "atras da", "em busca de", "a procura de", "ao encontro de", "ao encontro do", "ao encontro da",
+    "falar com", "falar com o", "falar com a", "conversar com", "conversar com o", "conversar com a", "ter com", "ter com o", "ter com a"]),
 });
 
 /* ---------------- leituras ---------------- */
@@ -389,7 +430,9 @@ function aMoradaComCidade(x, mapa) {
 function asAcoes(frase, cena) {
   const out = [];
   for (const trecho of asAcoesDaFrase(frase)) {
-    for (const parte of trecho.split(/[:;.!]+/).map(limpo).filter(Boolean)) {
+    /* 05/12 (Pacote Z, Y3): a pergunta é uma oração — «Onde encontro Dagon? Quero ir falar com ele» tem a pergunta (que
+       não move) e a ida (que move). O «?» fica com a oração dele: «Vamos à praça?» continua pergunta. */
+    for (const parte of trecho.split(/[:;.!]+|(?<=\?)/).map(limpo).filter(Boolean)) {
       let o = null;
       try { o = oOuvido(parte, ehObj(cena) ? cena : {}); } catch { o = null; }
       if (!o || o.negada || o.condicional || o.fala || o.pergunta) continue;
@@ -445,7 +488,7 @@ function oLugarQueNinguemTem(oracao, L) {
   const D = P.longe;
   const tipos = new Set(Object.values(PALAVRAS_DO_TIPO).flat().filter((p) => !p.includes(" ")));
   const conhecidos = [...arr(L.conhecidos), ...arr(L.presentes), ...asCidades(L), ...arr(L.masmorras),
-    ...arr(L.sitios), ...arr(L.longe), ...arr(L.extra)].map(nomeDe).filter(Boolean).map((x) => sem(x).replace(/^(o|a|os|as)\s+/, ""));
+    ...arr(L.sitios), ...arr(L.longe), ...arr(L.extra), ...asBancas(L), ...arr(L.bancasDaCidade)].map(nomeDe).filter(Boolean).map((x) => sem(x).replace(/^(o|a|os|as)\s+/, ""));
   const rx = new RegExp(D.nome.source, "gu");
   let m;
   while ((m = rx.exec(str(oracao)))) {
@@ -470,6 +513,164 @@ export function oLugarDesconhecido(nome, L) {
     fato: { qual: P.longe.fato, dados: { nome: X, de: limpo(ehObj(L) ? L.cidade : "") } },
     porque: "o lugar que ninguém conhece é a recusa dita, nunca o silêncio nem a prosa a inventá-lo",
   };
+}
+
+/* ---------------- 05/12 (Pacote Z): o que o jogo mostra, o jogo conhece ---------------- */
+const asBancas = (L) => arr(ehObj(L) ? L.bancas : []).map(nomeDe).filter(Boolean);
+const semArt = (x) => sem(x).replace(/^(o|a|os|as)\s+/, "");
+const naOracao = (n, alvo) => !!alvo && new RegExp(`(?:^|[^a-z0-9-])${alvo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9-])`).test(n);
+
+/* a banca que a oração nomeia: o nome inteiro (sem o artigo), ou a cabeça dele depois da preposição de rumo, se só
+   uma banca a tem → o nome, ou "" */
+export function aBancaDaOracao(oracao, nomes) {
+  const n = ` ${sem(oracao).replace(/[^a-z0-9-]+/g, " ")} `;
+  const lista = arr(nomes).map(nomeDe).filter(Boolean);
+  const inteiro = lista.filter((b) => semArt(b).length >= 4 && naOracao(n, semArt(b).replace(/[^a-z0-9-]+/g, " ").trim()))
+    .sort((a, b) => semArt(b).length - semArt(a).length)[0];
+  if (inteiro) return inteiro;
+  const B = P.banca;
+  const cabecaDe = (b) => palavras(semArt(b)).filter((w) => w.length >= B.cabeca).sort((x, y) => y.length - x.length)[0] || "";
+  const porCabeca = lista.filter((b) => { const c = cabecaDe(b); return c && B.rumo.some((r) => n.includes(` ${r} ${c} `) || n.includes(` ${r} o ${c} `) || n.includes(` ${r} a ${c} `)); });
+  return porCabeca.length === 1 ? porCabeca[0] : "";
+}
+
+/* a saída da banca nomeada: aberta aqui, a frase segue (caminho «aqui», com a linha); da cidade e fechada daqui, a
+   recusa dita; de nenhuma das duas listas, null */
+function aBancaPedida(a, L) {
+  const aberta = aBancaDaOracao(a.trecho, asBancas(L));
+  if (aberta) return { caminho: "aqui", tipo: "banca", leitura: null, linha: tpl(P.banca.aqui, { B: aberta }), fato: null, porque: "a banca que o mercado mostra atende onde o herói já está" };
+  const daCidade = aBancaDaOracao(a.trecho, arr(L.bancasDaCidade));
+  if (daCidade && limpo(L.cidade)) {
+    return { caminho: "recusa", tipo: "banca", leitura: null, linha: tpl(P.banca.fora, { B: daCidade, C: limpo(L.cidade) }), fato: null,
+      veto: tpl(P.outroPedido.veto, { X: limpo(a.trecho) }), porque: "a banca da cidade não atende fora dos muros: a recusa dita, nunca «não conhece»" };
+  }
+  return null;
+}
+
+/* a gente que a frase pode querer encontrar: quem o herói conhece, quem está à vista e quem o passo pede — menos o
+   nome que a quest esconde (quem o herói ainda não conhece não se acha pelo nome) */
+function aGenteDaFrase(L) {
+  const passos = arr(ehObj(L.estado) ? L.estado.passos : []);
+  const escondidos = osNomesEscondidos(passos).map((x) => primeiroNome(x.nome));
+  const doPasso = passos.flatMap((p) => arr(ehObj(p) && ehObj(p.candidatos) ? p.candidatos.pessoa : []).map(nomeDe)).filter(Boolean);
+  const todos = [...arr(L.conhecidos), ...arr(L.presentes), ...doPasso].map(nomeDe).filter(Boolean);
+  const vale = (n) => !escondidos.includes(primeiroNome(n));
+  const uniq = (l) => l.filter((x, i) => vale(x) && l.findIndex((y) => sem(y) === sem(x)) === i);
+  return { todos: uniq(todos), doPasso: uniq(doPasso) };
+}
+/* os nomes de gente que um texto diz (o inteiro, ou o primeiro nome de quatro letras ou mais), com a posição */
+function osNomesDitos(texto, pessoas) {
+  const n = ` ${sem(texto).replace(/[^a-z0-9-]+/g, " ")} `;
+  const out = [];
+  for (const nome of arr(pessoas)) {
+    const inteiro = sem(nome).replace(/[^a-z0-9-]+/g, " ").trim();
+    const p1 = inteiro.split(" ")[0];
+    let i = -1;
+    for (const alvo of [inteiro, p1.length >= 4 ? p1 : null].filter(Boolean)) i = Math.max(i, n.lastIndexOf(` ${alvo} `));
+    if (i >= 0) out.push({ nome, i });
+  }
+  return out.sort((x, y) => x.i - y.i);
+}
+const femDe = (nome) => /a$/.test(primeiroNome(nome));
+const concorda = (nome, g) => !g || (g === "f" ? femDe(nome) : !femDe(nome));
+
+/* O PRONOME DE DESTINO (P.pronome): a oração diz ir até alguém por pronome → { i, genero, clitico } | null */
+export function oPronomeDeDestino(oracao) {
+  const n = sem(oracao);
+  for (const d of P.pronome.destino) { const m = n.match(d.rx); if (m) return { i: m.index, genero: P.pronome.genero[m[1]] || "", clitico: !!d.clitico }; }
+  return null;
+}
+/* a quem o pronome de destino chega → null (não há pronome de destino, ou ele é de quem está aqui/de uma coisa)
+   | { nome } | { pergunta: true }. `L.anteriores`: as últimas frases do jogador (a mais recente por último). */
+export function aPessoaDoPronome(oracao, frase, L0) {
+  try {
+    const L = ehObj(L0) ? L0 : {};
+    const pr = oPronomeDeDestino(oracao);
+    if (!pr) return null;
+    const { todos, doPasso } = aGenteDaFrase(L);
+    /* 1. a pessoa nomeada antes, na mesma frase (a mais perto do pronome; o gênero desempata) */
+    const nf = sem(frase), nt = sem(oracao);
+    const i0 = Math.max(0, nf.indexOf(nt));
+    const ditos = osNomesDitos(nf.slice(0, i0 + pr.i), todos);
+    if (ditos.length) { const c = ditos.filter((x) => concorda(x.nome, pr.genero)); return { nome: (c.length ? c : ditos)[(c.length ? c : ditos).length - 1].nome }; }
+    /* 2. a única pessoa de quem a frase anterior falou */
+    const ant = arr(L.anteriores).map(limpo).filter((x) => x && sem(x) !== sem(frase));
+    if (ant.length) {
+      const u = [...new Set(osNomesDitos(ant[ant.length - 1], todos).map((x) => x.nome))];
+      const c = u.filter((x) => concorda(x, pr.genero));
+      if (u.length === 1) return { nome: u[0] };
+      if (c.length === 1) return { nome: c[0] };
+    }
+    /* quem está em cena é o «ele» da conversa: o ouvido decide (o pronome não é para-onde de quem já está aqui) */
+    if (arr(L.presentes).length) return null;
+    /* 3. a única pessoa do passo aberto */
+    if (doPasso.length === 1) return { nome: doPasso[0] };
+    return pr.clitico ? null : { pergunta: true };
+  } catch { return null; }
+}
+/* a pessoa conhecida que a oração de ir põe como para-onde pelo nome, com a locução antes («atrás de Falk», «falar
+   com Dagon») → o nome, ou null */
+function aPessoaPeloRumo(oracao, pessoas) {
+  const n = ` ${sem(oracao).replace(/[^a-z0-9-]+/g, " ")} `;
+  let achou = null;
+  for (const nome of arr(pessoas)) {
+    const inteiro = sem(nome).replace(/[^a-z0-9-]+/g, " ").trim();
+    const p1 = inteiro.split(" ")[0];
+    for (const alvo of [inteiro, p1.length >= 4 ? p1 : null].filter(Boolean)) {
+      for (const pr of P.paraPessoa) {
+        const i = n.indexOf(` ${pr} ${alvo} `);
+        if (i >= 0 && (!achou || i < achou.i)) achou = { nome, i };
+      }
+    }
+  }
+  return achou ? achou.nome : null;
+}
+/* a oração nomeia um lugar (um sítio daqui ou de lá, uma cidade, uma banca)? — então o lugar manda, e não a pessoa */
+function nomeiaUmLugar(oracao, L) {
+  const cidades = asCidades(L);
+  try { const s = oSitioPeloNome(oracao, [...arr(L.sitios), ...arr(L.longe)], { cidades }); if (s && s.inteiro) return true; } catch { /* segue */ }
+  if (cidadeNomeada(oracao, L.mapa)) return true;
+  return !!aBancaDaOracao(oracao, [...asBancas(L), ...arr(L.bancasDaCidade)]);
+}
+
+/* O OUTRO PEDIDO QUE VALE AQUI (05/12, Pacote Z, Y4). «Vou ao Prego Amargo e digo ao dono: fico com a armadura…»
+   — a banca atende onde o herói já está, e o «ir» não tem o que fazer: o outro pedido da frase vale sozinho (a
+   compra propõe ou recusa de verdade). → as orações da frase que não são o movimento, pela ordem, quando a porta diz
+   que o lugar pedido é onde o herói já está; senão []. Quem chama as lê pela porta da troca. */
+export function oPedidoQueValeAqui(frase, lugar) {
+  try {
+    const r = aPortaDoLugar({ frase, lugar });
+    if (!r || r.caminho !== "aqui") return [];
+    return arr(r.outros).filter((x) => ehObj(x) && x.familia !== P.familiaQueMove && limpo(x.trecho)).map((x) => limpo(x.trecho));
+  } catch { return []; }
+}
+/* OS OUTROS PEDIDOS DA FRASE DE IR (05/12, Pacote Z, Y4): a frase que tem um movimento e outras ações → as outras
+   ({ trecho, familia }), para o cartão do passo dizer «fica para depois» (asLinhasDoOutroPedido); sem movimento, [] */
+export function osOutrosPedidosDaFrase(frase, lugar) {
+  try {
+    const L = ehObj(lugar) ? lugar : {};
+    let cena = ehObj(L.cena) ? L.cena : null;
+    if (!cena && ehObj(L.retratoDoOuvido)) { try { cena = aCenaDoOuvido(L.retratoDoOuvido); } catch { cena = null; } }
+    const acoes = asAcoes(limpo(frase), cena);
+    if (!acoes.some((a) => a.familia === P.familiaQueMove)) return [];
+    return acoes.filter((a) => a.familia !== P.familiaQueMove).map((a) => ({ trecho: a.trecho, familia: a.familia, quem: a.quem }));
+  } catch { return []; }
+}
+/* O DESTINO QUE NÃO É CIDADE (05/12, Pacote Z, Y3): o aviso «destino não reconhecido» é sobre cidades do mapa; ele
+   nunca dispara quando o para-onde da frase é uma pessoa (pelo nome ou por pronome), uma banca ou um sítio que o jogo
+   mostra → "pessoa" | "banca" | "sitio" | "" */
+export function oDestinoQueNaoECidade(frase, lugar) {
+  try {
+    const L = ehObj(lugar) ? lugar : {};
+    const f = limpo(frase);
+    const { todos } = aGenteDaFrase(L);
+    for (const parte of f.split(/[:;.!]+|(?<=\?)/).map(limpo).filter(Boolean)) {
+      if (oPronomeDeDestino(parte) || aPessoaPeloRumo(parte, todos) || aPessoaParaOnde(parte, todos) || aPessoaProcurada(parte, todos)) return "pessoa";
+      if (aBancaDaOracao(parte, [...asBancas(L), ...arr(L.bancasDaCidade)])) return "banca";
+      try { const s = oSitioPeloNome(parte, [...arr(L.sitios), ...arr(L.longe)], { cidades: asCidades(L) }); if (s && s.inteiro) return "sitio"; } catch { /* segue */ }
+    }
+    return "";
+  } catch { return ""; }
 }
 
 /* a pessoa conhecida que a oração PROCURA (o primeiro nome depois do verbo de procurar) */
@@ -568,8 +769,19 @@ export function aPortaDoLugar(entrada) {
       const leva = P.levar.raizes.some((r) => primeira.startsWith(r));
       /* 04/12 (Pacote V, V9): procurar uma pessoa conhecida é o mesmo paradeiro do levar */
       const procurada = aPessoaProcurada(a.trecho, [...conhecidos, ...arr(L.presentes)]);
-      if (!leva && !procurada && a.familia !== P.familiaQueMove) continue;
-      const pessoa = aPessoaParaOnde(a.trecho, conhecidos) || procurada;
+      const pron = oPronomeDeDestino(a.trecho);
+      if (!leva && !procurada && a.familia !== P.familiaQueMove && !(pron && pron.clitico)) continue;
+      let pessoa = aPessoaParaOnde(a.trecho, conhecidos) || procurada;
+      /* 05/12 (Pacote Z, Y3): «vou atrás de Falk», «quero ir falar com ele» — a pessoa pelo nome com a locução de
+         rumo, ou o pronome que chega a ela; o lugar nomeado na mesma oração manda */
+      if (!pessoa && !leva && !nomeiaUmLugar(a.trecho, L)) {
+        pessoa = aPessoaPeloRumo(a.trecho, aGenteDaFrase(L).todos);
+        if (!pessoa && pron) {
+          const rp = aPessoaDoPronome(a.trecho, frase, L);
+          if (rp && rp.pergunta) return com(a, aPergunta(P.pronome.pergunta, null, frase, "o pronome sem ninguém a quem chegar: o sistema pergunta, nunca o silêncio"));
+          pessoa = rp && rp.nome ? rp.nome : null;
+        }
+      }
       if (!pessoa) continue;
       /* 04/12 (Pacote X, o resíduo do V9): a pessoa de um papel da quest sem registro (a criança que mora num lugar
          da quest) tem paradeiro pelos passos (`L.estado.passos`, lidos por oQueSeSabeDaPessoa) — mas o nome que a
@@ -624,7 +836,13 @@ export function aPortaDoLugar(entrada) {
     for (const a of move) {
       let aqui = null;
       try { aqui = oSitioPeloNome(a.trecho, arr(L.sitios), { cidades }); } catch { aqui = null; }
+      /* 05/12 (Pacote Z, Y4): o sítio onde o herói já está, dito pelo nome inteiro, não é caminho: a frase segue, e o
+         outro pedido dela vale sozinho (oPedidoQueValeAqui) */
+      if (aqui && aqui.inteiro && ehObj(L.lugar) && mesmoNome(L.lugar.nome, aqui.nome)) return com(a, { caminho: "aqui", tipo: "sitio", leitura: null, linha: "", fato: null, porque: "o lugar onde o herói já está não é caminho" });
       if (aqui && aqui.inteiro) { peloNomeAqui.add(a); continue; }
+      /* 05/12 (Pacote Z, Y2): a banca que o mercado mostra (depois do sítio: a banca que tem sítio é o sítio) */
+      const banca = aBancaPedida(a, L);
+      if (banca) return com(a, banca);
       const via = aCidadeDaEstrada(a.trecho, L);
       if (via && !mesmoNome(via, L.cidade)) {
         if (asFechadas(L).has(sem(via))) return com(a, fechado(via, aTravaDe(L, via), L));

@@ -413,7 +413,9 @@ function osEfeitos(l, e) {
     const longe = onde === "comodo" ? LN.comodo : tpl(onde === "arredores" ? LN.arredores : LN.dentro, { M: aPeEmTexto(min) });
     let sabe = [];
     try { sabe = oQueSeSabeDoSitio(e, l.passo); } catch { sabe = []; }
-    ef.passo = { verbo: tpl(V.passo, { L: artigoMinusculo(l.passo.nome) }), confirmar: C.passo, preco: "", minutos: minutosDe(min), linhas: [longe, ...sabe] };
+    /* 05/12 (Pacote Z, Y4): o outro pedido da frase («e compro uma cerveja») fica para depois — dito no cartão do passo,
+       como no da estrada (as linhas vêm prontas em `quem`: a-porta-do-lugar.js#asLinhasDoOutroPedido) */
+    ef.passo = { verbo: tpl(V.passo, { L: artigoMinusculo(l.passo.nome) }), confirmar: C.passo, preco: "", minutos: minutosDe(min), linhas: [longe, ...quemVai(l.passo), ...sabe] };
   }
   if (ehObj(l.sono) && (l.sono.tipo === "longo" || l.sono.tipo === "curto")) {
     ef.sono = { verbo: V.sono[l.sono.tipo], confirmar: C.sono[l.sono.tipo], preco: limpo(l.sono.preco), minutos: null, linhas: limpo(l.sono.retorno) ? [limpo(l.sono.retorno)] : [] };
@@ -451,7 +453,7 @@ function osEfeitos(l, e) {
     const daqui = sabe.find((x) => (!x.cidade || !aqui || mesmoNome(x.cidade, aqui)) && sitios.some((q) => mesmoNome(q.nome, x.lugar)));
     const alvo = daqui ? sitios.find((q) => mesmoNome(q.nome, daqui.lugar)) : null;
     ef.ausente = alvo
-      ? { verbo: tpl(V.ausente, { L: artigoMinusculo(alvo.nome) }), confirmar: C.ausente, preco: "", minutos: minutosDe(alvo.minutos), linhas: [tpl(LN.ausente, { N }), ...sabe.map((x) => x.linha)], alvo }
+      ? { verbo: tpl(V.ausente, { L: artigoMinusculo(alvo.nome) }), confirmar: C.ausente, preco: "", minutos: minutosDe(alvo.minutos), linhas: [tpl(LN.ausente, { N }), ...quemVai(l.ausente), ...sabe.map((x) => x.linha)], alvo }
       : { verbo: tpl(V.ausenteSemSitio, { N }), confirmar: C.ausenteSemSitio, preco: "", minutos: null, linhas: l.ausente.desconhecido ? [tpl(LN.desconhecido, { N })] : sabe.map((x) => x.linha), semSitio: true };
   }
   if (ehObj(l.espera) && (Number(l.espera.minutos) > 0 || arr(l.espera.opcoes).length)) {
@@ -562,6 +564,9 @@ export function aPropostaDaFrase(leitura, estado) {
        diz já no cartão fechado POR QUE a cidade é aquela — o jogador disse um sítio e o cartão fala de uma cidade */
     diz: t0 === "viagem" && ehObj(l.viagem) && l.viagem.pelaPorta ? limpo(arr(l.viagem.linhas)[0]) : "",
     dados,
+    /* 05/12 (Pacote Z, Y4): o outro pedido da frase que o cartão de ir não faz ({ trecho, familia }): o clique o diz na
+       tela e o veta na prosa do turno (quem confirma lê asLinhasDoOutroPedido) */
+    outros: ["passo", "ausente"].includes(t0) ? arr(l.outros).filter((x) => ehObj(x) && limpo(x.trecho)) : [],
     /* S4b: o sítio onde a proposta nasceu (propostaAindaVale) */
     sitio: chaveDoSitio(e),
   };

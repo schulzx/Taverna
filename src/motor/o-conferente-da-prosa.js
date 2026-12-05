@@ -449,6 +449,34 @@ export const O_CONFERENTE = Object.freeze({
     janelaDaNega: 3,
     janelaDaCoisa: 60,
   }),
+  /* 05/12 (Pacote Z do lote da 21.ª, a 26.ª sessão, Y7): O DINHEIRO QUE A PROSA FAZ MUDAR DE MÃO SOB RECUSA. Com a
+     compra recusada («◉ Não chega»), Loras disse «Preço de placas, o senhor pagou a metade.» — um pagamento que não
+     houve, dito na FALA de quem vende e numa quantia sem número. A régua é a estrutura, e não uma lista de frases:
+     o herói (o pronome de tratamento ou o nome dele) é o sujeito de um verbo de pagar AFIRMADO (não o infinitivo, o
+     imperativo, o futuro); ou alguém recebe, embolsa ou guarda uma quantia (moeda, número, ou a parte: a metade, um
+     sinal, o resto); ou o pago se diz pelo particípio («já está pago»). Vale na narração e na fala — quem afirma o
+     pagamento na cena mente igual. Fica: a pergunta, o condicional, o modal, a negação, o «quando pagar», e o
+     dinheiro de que se fala sem ninguém pagar («a armadura custa vinte e duas», «metade não veste»). */
+  dinheiroSobRecusa: Object.freeze({
+    /* quem paga é o herói: o tratamento logo antes do verbo (até dois advérbios no meio) */
+    tratamento: /(?:^|[^a-z])(?:voce|voces|tu|o senhor|a senhora|os senhores|as senhoras|senhor|senhora|vossa merce|vossemece|vosmece)\s+(?:(?:ja|so|ainda|enfim|entao|agora|bem|mesmo|tambem)\s+){0,2}$/,
+    /* o verbo de pagar afirmado */
+    paga: Object.freeze(["paga", "pagou", "pagas", "pagaste", "pagam", "pagaram", "pagava", "pagavam", "adianta", "adiantou", "adiantaram", "quita", "quitou", "quitaram",
+      "salda", "saldou", "desembolsa", "desembolsou", "desembolsaram", "acerta", "acertou"]),
+    /* o verbo de receber, por qualquer um, com a quantia logo depois */
+    recebe: Object.freeze(["recebe", "recebeu", "embolsa", "embolsou", "guarda", "guardou", "aceita", "aceitou", "recolhe", "recolheu", "cobra", "cobrou", "pega", "pegou", "apanha", "apanhou", "leva", "levou"]),
+    /* a quantia sem número */
+    parte: Object.freeze(["metade", "parte", "sinal", "adiantamento", "resto", "diferenca", "terco", "dobro"]),
+    /* a parte que é de outra coisa («a metade da história») não é dinheiro: só vale sozinha, ou «do preço», «das moedas» */
+    parteDeDinheiro: Object.freeze(["preco", "valor", "conta", "divida", "moeda", "moedas", "dinheiro", "prata", "ouro", "cobre", "que", "combinado", "pedido"]),
+    /* o pago pelo particípio */
+    pago: /\b(?:esta|estao|ficou|fica|ficam|ficaram|foi|foram)\s+(?:(?:ja|bem|todo|toda|tudo|mais que|metade)\s+)?(?:pago|paga|pagos|pagas|quitado|quitada|quitados|saldado|saldada)\b/,
+    /* o que trava o gesto, até três palavras antes do verbo (e o «se», o «quando», o «caso» em qualquer ponto antes, na oração) */
+    trava: Object.freeze(["quer", "queria", "pode", "podia", "poderia", "vai", "ia", "iria", "deve", "devia", "precisa", "tem", "tinha", "falta", "faltam", "talvez", "quase", "nao", "nem", "nunca", "jamais", "sem", "antes", "ninguem"]),
+    condicao: Object.freeze(["se", "quando", "caso", "assim que", "logo que"]),
+    oracoes: /[;:—–()]|\bmas\b|\bporem\b/,
+    janela: 5,
+  }),
   /* 04/12 (Pacote T, a 25.ª, V8): O PREÇO NA BOCA DE QUEM VENDE. O sistema dizia ◉ 18 pelo arco (a pechincha
      aceita) e o mercador disse «Dou-lhe por dezesseis». O número dito (algarismo, «◉», ou por extenso, pelo leitor
      do Juiz) que é preço de uma coisa à venda na cena e não é o preço dela troca-se pelo do sistema, escrito do
@@ -1022,12 +1050,67 @@ export function aCoisaQueEntraNaMao(nar, ctx) {
 }
 
 /* ============================================================
+   oDinheiroQueMudaDeMao(frase, ctx) → "pagamento" | ""
+   (05/12, Pacote Z, a 26.ª, Y7) A frase (narração ou fala, inteira) em que o
+   dinheiro muda de mão, em quantia nenhuma que seja: veja
+   O_CONFERENTE.dinheiroSobRecusa. ctx: { heroi: o nome do herói }. A
+   pergunta não afirma nada. Lixo devolve "".
+   ============================================================ */
+const DR = C.dinheiroSobRecusa;
+const DR_PAGA = new Set(DR.paga), DR_RECEBE = new Set(DR.recebe), DR_PARTE = new Set(DR.parte), DR_DE = new Set(DR.parteDeDinheiro), DR_TRAVA = new Set(DR.trava);
+export function oDinheiroQueMudaDeMao(frase, ctx) {
+  try {
+    const bruto = String(frase == null ? "" : frase).trim();
+    if (!bruto || /\?\s*["»”'’]?\s*$/.test(bruto)) return "";
+    const c = obj(ctx) || {};
+    const heroi = primeiro(c.heroi);
+    const ehNumero = (x) => /^\d+$/.test(x) || Object.prototype.hasOwnProperty.call(NUMERO_POR_EXTENSO, x);
+    for (const oracao of sem(bruto).split(DR.oracoes)) {
+      const w = ws(oracao);
+      if (!w.length) continue;
+      const travado = (i) => w.slice(Math.max(0, i - 3), i).some((x) => DR_TRAVA.has(x)) || DR.condicao.some((k) => ` ${w.slice(0, i).join(" ")} `.includes(` ${k} `));
+      /* o pago pelo particípio */
+      const mp = oracao.match(DR.pago);
+      if (mp) { const k = ws(oracao.slice(0, mp.index)).length; if (!travado(k)) return "pagamento"; }
+      for (let i = 0; i < w.length; i++) {
+        /* o herói paga: o tratamento ou o nome logo antes do verbo afirmado */
+        if (DR_PAGA.has(w[i]) && !travado(i)) {
+          const antes = ` ${w.slice(Math.max(0, i - 4), i).join(" ")} `;
+          if (DR.tratamento.test(antes) || (heroi && w.slice(Math.max(0, i - 3), i).includes(heroi))) return "pagamento";
+        }
+        /* alguém recebe uma quantia: a moeda, o número com moeda, ou a parte (sozinha, ou «do preço», «das moedas») */
+        if (DR_RECEBE.has(w[i]) && !travado(i)) {
+          const depois = w.slice(i + 1, i + 1 + DR.janela);
+          const k = depois.findIndex((x) => DR_PARTE.has(x) || MOEDA.has(x) || C.moedaDaTroca.includes(x));
+          if (k < 0) continue;
+          const x = depois[k];
+          if (MOEDA.has(x) || C.moedaDaTroca.includes(x)) { if (depois.slice(0, k).some(ehNumero) || ["as", "os", "suas", "seus", "umas", "uns"].includes(depois[k - 1])) return "pagamento"; continue; }
+          const seg = depois.slice(k + 1, k + 3);
+          if (!seg.length || !["de", "da", "do", "das", "dos"].includes(seg[0]) || DR_DE.has(seg[1])) return "pagamento";
+        }
+      }
+    }
+    return "";
+  } catch { return ""; }
+}
+/* a fala inteira de uma linha de travessão sem a frase do dinheiro (o resto da fala fica) */
+function semAFraseDoDinheiro(linha, ctx) {
+  const partes = [...String(linha).matchAll(/[^.!?…]+(?:[.!?…]+["»”']?|$)\s*/g)].map((m) => m[0]);
+  const fica = partes.filter((p) => !oDinheiroQueMudaDeMao(p.replace(/^\s*[—–]\s*/, ""), ctx));
+  if (fica.length === partes.length) return linha;
+  const abre = /^\s*[—–]/.test(linha) && fica.length && !/^\s*[—–]/.test(fica[0]) ? "— " : "";
+  return (abre + fica.join("")).replace(/\s+$/, "");
+}
+
+/* ============================================================
    podarAEntradaNaMao(prosa, ctx) → { narrativa, podadas: [{ motivo, frase }] }
    O passo que corre em TODO turno narrado em que o sistema sabe que nada
    mudou de mão (a pauta levou «A MÃO … fechada»): a frase em que a coisa
    entra na mão do herói sai, a órfã logo depois vai junto, e a prosa que
    encolhe demais dá lugar à linha de troca. ctx: { posses, doSistema:
-   [linhas do sistema do turno], pessoas: [nomes] }. Lixo devolve a prosa.
+   [linhas do sistema do turno], pessoas: [nomes], heroi: o nome do herói }.
+   (05/12, Pacote Z, Y7) E a frase em que o dinheiro muda de mão, na narração
+   ou na fala, em quantia nenhuma (oDinheiroQueMudaDeMao). Lixo devolve a prosa.
    ============================================================ */
 export function podarAEntradaNaMao(prosa, ctx) {
   const texto = typeof prosa === "string" ? prosa : "";
@@ -1042,8 +1125,20 @@ export function podarAEntradaNaMao(prosa, ctx) {
     const opc = { posses: c.posses, doSistema, pessoas: arr(c.pessoas) };
     const ps = pedacosDe(texto);
     const fora = new Set();
+    const repoe = new Map();
     const podadas = [];
+    const opcD = { heroi: c.heroi };
     for (const p of ps) {
+      /* 05/12 (Pacote Z, Y7): o dinheiro que muda de mão, dito na narração ou na fala (a frase inteira, aspas e
+         travessão incluídos): a frase sai; da linha de travessão sai só a frase do dinheiro; a aspa que abria e não
+         fechava fica no lugar, para o resto da fala não ficar órfão dela */
+      if (oDinheiroQueMudaDeMao(p.texto.replace(/^\s*[—–]\s*/, ""), opcD) || (p.linhaDeFala && semAFraseDoDinheiro(p.texto, opcD) !== p.texto)) {
+        fora.add(p);
+        podadas.push({ motivo: "pagamento", frase: p.texto.trim() });
+        if (p.linhaDeFala) repoe.set(p, semAFraseDoDinheiro(p.texto, opcD));
+        else { const a = p.texto.trim().match(/^[«“"]/); if (a && aspasAbertas(p.texto)) repoe.set(p, a[0]); }
+        continue;
+      }
       if (!p.nar.trim()) continue;
       /* 04/12 (Pacote T, a 25.ª, V1): a mão fechada vale nos DOIS sentidos — a coisa ou a moeda que entra na mão do
          herói, e a que sai dela ou que ele guarda («Você conta as peças de prata, e ele as embolsa… Você guarda o
@@ -1053,8 +1148,14 @@ export function podarAEntradaNaMao(prosa, ctx) {
       if (r) { fora.add(p); podadas.push({ motivo: r === "pagamento" ? "pagamento" : "objeto", frase: p.texto.trim() }); }
     }
     if (!fora.size) return nada;
-    let t = remontar(texto, ps, fora, null);
-    if (t.trim()) { const o = cortarOrfas(texto, t); for (const f of o.orfas) podadas.push({ motivo: "orfa", frase: f }); t = o.texto; }
+    let t = remontar(texto, ps, fora, repoe);
+    /* a linha de travessão que só perdeu a frase do dinheiro não saiu: a órfã se mede contra ela já sem essa frase
+       (senão o «Ela volta às balanças.» logo depois caía como órfã de uma fala que ficou) */
+    const ficaram = new Map([...repoe].filter(([p, v]) => p.linhaDeFala && String(v || "").trim()));
+    const base = ficaram.size ? remontar(texto, ps, new Set(ficaram.keys()), ficaram) : texto;
+    if (t.trim()) { const o = cortarOrfas(base, t); for (const f of o.orfas) podadas.push({ motivo: "orfa", frase: f }); t = o.texto; }
+    /* a aspa reposta cujo resto da fala também saiu (a órfã) não fica sozinha no fim da linha */
+    t = t.replace(/\s*[«“]\s*(?=\n|$)/g, "").trim();
     if (t.replace(/\s+/g, " ").trim().length < C.minLetras) t = C.troca.objeto;
     return { narrativa: t, podadas };
   } catch { return nada; }
