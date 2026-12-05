@@ -18,7 +18,8 @@ const lista=(l)=>(Array.isArray(l)?l:[]).filter(Boolean).map(nome).sort();
 const eq=Object.entries(p.equipados||{}).filter(([k,v])=>v).map(([k,v])=>k+"="+(v.nome||v)).sort();
 const sup=p.suprimentos||{};
 return JSON.stringify({moedas:p.moedas,inv:lista(p.inventario),eq,rac:sup.racoes,agua:sup.agua,toc:sup.tochas,
-grupo:(p.grupo||[]).map(c=>({nome:c.nome,inv:lista(c.inventario),moedas:c.moedas})),lugar:(s.lugar&&s.lugar.nome)||"",cidade:s.cidadeAtual||"",pv:p.vida,dia:s.dia})})()`;
+grupo:(p.grupo||[]).map(c=>({nome:c.nome,inv:lista(c.inventario),moedas:c.moedas})),lugar:(s.lugar&&s.lugar.nome)||"",cidade:s.cidadeAtual||"",pv:p.vida,dia:s.dia,xp:p.xp,nivel:p.nivel})})()`;
+/* 05/12 (Pacote AB do lote da 21.ª): `xp` e `nivel` entram na ficha lida — a conta do turno (julgar.mjs#aContaDaBancada) confere o XP que as linhas anunciam */
 
 /* as mensagens do save, na ordem: { autor, texto } */
 export const LER_MENSAGENS = R`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(CHAVE_DO_SAVE)})||"{}");return JSON.stringify((s.mensagens||[]).map(m=>({autor:m.autor,texto:String(m.texto||"")})))})()`;

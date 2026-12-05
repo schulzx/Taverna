@@ -385,7 +385,10 @@ sec("10 · o que a luta leva quando acaba (limparConjuracoesDaLuta → limparAsC
   const semNada = casos.filter((k, i) => !igual(foto(k, { nome: "Vera", grupo: [] }), fotos[i])).length;
   t(`morde: com uma ficha sem nada a levar, ${semNada} fotos divergem`, semNada > 150);
   t("não muta a ficha que entra", (() => { const k = casos.find((x, i) => fotos[i].publicados.length && !x.persLNoRef); const p = copia(k.persL); limparAsConjuracoes(p, {}); return igual(p, k.persL); })());
-  t("no App, o órgão é o invólucro da peça", /const limparConjuracoesDaLuta = \(persBase\) => \{\s*const p0 = persBase \|\| personagemRef\.current \|\| personagem;\s*if \(!p0\) return p0;\s*const r = limparAsConjuracoes\(p0, \{ calou \}\);\s*for \(const linhas of r\.telas\) pushMsgs\(linhas\.map\(\(texto\) => \(\{ autor: "sistema", texto \}\)\)\);\s*notaRef\.current = notaComOTurno\(notaRef\.current, r\.paraOCronista\);\s*if \(r\.mudou\) \{ personagemRef\.current = r\.pers; setPersonagem\(r\.pers\); \}\s*return r\.pers;/.test(C));
+  /* 05/12 (Pacote AB, uma ficha por turno): a âncora mudou de `persBase || personagemRef.current || personagem` para
+     `aFichaDoPasso(persBase)` — a ficha de trabalho segue e a que já foi a viva cede à viva, sem escrever
+     (src/uma-ficha-por-turno.js#aFichaDaEntrada); o invólucro da peça é o mesmo, e o resto da âncora fica como estava */
+  t("no App, o órgão é o invólucro da peça", /const limparConjuracoesDaLuta = \(persBase\) => \{\s*const p0 = aFichaDoPasso\(persBase\);\s*if \(!p0\) return p0;\s*const r = limparAsConjuracoes\(p0, \{ calou \}\);\s*for \(const linhas of r\.telas\) pushMsgs\(linhas\.map\(\(texto\) => \(\{ autor: "sistema", texto \}\)\)\);\s*notaRef\.current = notaComOTurno\(notaRef\.current, r\.paraOCronista\);\s*if \(r\.mudou\) \{ personagemRef\.current = r\.pers; setPersonagem\(r\.pers\); \}\s*return r\.pers;/.test(C));
 }
 
 sec("11 · o rito do deicídio (abrirRitoAscensao → oRitoDoDeicidio)");

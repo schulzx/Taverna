@@ -25,6 +25,7 @@ import { VINCULO_INICIAL, VINCULO_MAX, MARCOS_VINCULO, marcoDe, proximoMarco, ga
 import { RARIDADES_FORJAVEIS, RARIDADE_ROTULO, CUSTO_FORJA, gerarEspolioItem, gerarLoot, essenciaDe, essenciaDeEspolio, valorDe } from "./loot.js";
 import { gerarMasmorra, aSaidaDaMasmorra, chefeDesgastado, desgasteDoChefe, acenderTochas, ROTULO_SALA, ICONE_SALA, saidasDe, saidasDeRecuo, entrarNaSala, marcarResolvida, progressoMasmorra, noEscuro, RITMOS, ritmoPorId, percepcaoPassiva, checarPassiva, resultadoBusca, armadilhaDispara, custoBusca, enigmaDaSala, dificuldadeDoEnigma, tentarEnigma, falaDoEnigma, envelopeDoEnigma, MINUTOS_POR_TENTATIVA, viradaAoCruzar, aplicarVirada, falaDaViradaDoChefe, envelopeDaViradaDoChefe, fasesDoChefe, voltarASalaLimpa, abreLuta, linhaDaLuta as linhaDaLutaDaSala, envelopeDaLuta, desfechoDaLuta, notarArmadilha, opcoesDaArmadilha, fecharArmadilha, armadilhaNoCaminho, ARMADILHA_DA_SALA, grupoNaArmadilha } from "./masmorras.js";
 import { ofertasDaqui, propostaDaOferta, envelopeDoCartaz, ICONE_OFERTA, genteDaHistoria, cartazVencido, objetoDoCartaz, aOfertaEstaAqui } from "./ofertas.js";
+import { UMA_FICHA_POR_TURNO, aVistaComPassado, aFichaDaEntrada, aContaDoTurno, oConsertoDaConta, aLinhaDaConta } from "./uma-ficha-por-turno.js";
 import { O_ACOMPANHANTE, comOAcompanhante, quemOPassoMandaLevar, osQueAcompanham, aLinhaDoAcompanhante, aCompanhiaDe, quemOPassoPedeAoLado, aLinhaDeQuemFalta, quemAFraseLeva } from "./o-acompanhante.js";
 import { vereditoDoCartaz, etapaDoDador } from "./veredito-do-cartaz.js";
 import { TIPOS_DECRETO, tipoDecreto, recompensaJusta, criarDecreto, tentarAceite, resolverDecreto, ROTULO_DESFECHO, ditosDoBando } from "./decretos.js";
@@ -5422,7 +5423,9 @@ const lerSave = (sv) => { if (!sv || typeof sv !== "object" || Array.isArray(sv)
    `useRef` de antes tinha. */
 function useVistaDoEstado(estadoRef, campo, inicial) {
   const r = useRef(null);
-  if (r.current === null) { r.current = vistaDoCampo(estadoRef, campo); r.current.current = inicial; }
+  /* 05/12 (Pacote AB): a vista guarda o que já foi (uma-ficha-por-turno.js#aVistaComPassado) — a ficha que um
+     botão entrega ao turno só semeia a viva se nunca foi a viva; e o diário de um turno vê cada escrita */
+  if (r.current === null) { r.current = aVistaComPassado(vistaDoCampo(estadoRef, campo)); r.current.current = inicial; }
   return r.current;
 }
 
@@ -5518,6 +5521,25 @@ export default function Taverna() {
     personagemRef.current = novo;
     setPersonagem(novo);
     return novo;
+  };
+  /* 05/12 (Pacote AB do lote da 21.ª, a 27.ª, AB1): UMA FICHA POR TURNO. Quem recebe uma ficha por argumento e
+     mais tarde escreve a viva (o turno, a resposta, o fim da luta, o encontro) só a usa para SEMEAR a viva na
+     entrada — e só se ela nunca foi a viva (uma-ficha-por-turno.js#aFichaDaEntrada) — e daí em diante lê a
+     viva. Devolve a viva. A catraca é testes/check-uma-ficha-por-turno.mjs.
+     `aFichaDoPasso` é a mesma escolha SEM escrever, para o passo de dentro do turno que recebe a ficha de trabalho
+     (a que o turno vai montando e grava no fim) e só escreve a viva se mudou algo: a ficha que já foi a viva cede
+     à viva, a de trabalho segue — e o passo não grava uma ficha a meio caminho. */
+  const aFichaDoPasso = (argumento) => {
+    const viva = personagemRef.current || personagem;
+    try { return aFichaDaEntrada({ argumento, viva, jaFoiViva: personagemRef.jaFoiViva }) || null; } catch (e) { calou("AB · a ficha do passo", e); return viva || null; }
+  };
+  const semearAViva = (argumento) => {
+    try {
+      const viva = personagemRef.current || personagem;
+      const f = aFichaDaEntrada({ argumento, viva, jaFoiViva: personagemRef.jaFoiViva });
+      if (f && f !== viva) { personagemRef.current = f; setPersonagem(f); }
+    } catch (e) { calou("AB · a ficha da entrada", e); }
+    return personagemRef.current || personagem || null;
   };
   const [mensagens, setMensagens] = useState([]);
   const [historico, setHistorico] = useState([]);
@@ -6600,7 +6622,7 @@ export default function Taverna() {
      esmaga; o herói que ascendeu faz joelho dobrar. A segunda metade nunca
      rodava em lugar nenhum — era o "não tinha efeito sobre os outros". */
   const presencaNaLuta = (comb, persBase, { contraMim = true } = {}) => {
-    const pers = persBase || personagemRef.current || personagem;
+    const pers = semearAViva(persBase);
     if (!comb || !pers) return;
     const gdJ = grauDe(divindadeRef.current, pers.nivel || 1);
     const linhas = [];
@@ -7973,6 +7995,13 @@ export default function Taverna() {
     /* TE10: a ficha de ANTES da paga — a faixa do ganho mostra o que já havia
        por baixo do que entra, e o despertar compara o artefacto antes/depois */
     const fichaAntes = personagemRef.current || personagem;
+    /* 05/12 (Pacote AB): as pagas desta corrida — as chaves «espolio:» que entram agora em `aplicadas` — etiquetam a escrita da ficha (a conta do turno) */
+    let chavesDaPaga = [];
+    try {
+      const apA = garantirQuestsDaEspinha((espinhaRef.current || {}).quests).aplicadas || {};
+      const apD = e.espinha ? (garantirQuestsDaEspinha(e.espinha.quests).aplicadas || {}) : {};
+      chavesDaPaga = Object.keys(apD).filter((k) => k.startsWith(UMA_FICHA_POR_TURNO.chaveDaPaga) && !apA[k]);
+    } catch (err) { calou("AB · " + onde + " · as chaves da paga", err); chavesDaPaga = []; }
     try { if (e.personagem) acordouNaQuest(fichaAntes, e.personagem); } catch (err) { calou("TE10 · " + onde + " · o despertar", err); }
     try { if (e.espinha) espinhaRef.current = e.espinha; } catch (err) { calou("BQ7 · " + onde + " · a espinha", err); }
     /* a abertura alcançável: a cidade que a quest aberta nomeia (o destino da escolta, a ilha do passo) entra no mapa — sem ela, o resolver não deixa viajar */
@@ -7988,13 +8017,13 @@ export default function Taverna() {
     } catch (err) { calou("BQ7 · " + onde + " · as cidades da quest no mapa", err); }
     try { if (e.saber) saberRef.current = e.saber; } catch (err) { calou("BQ7 · " + onde + " · o saber", err); }
     try { if (e.historia) historiaRef.current = e.historia; } catch (err) { calou("BQ7 · " + onde + " · o arco", err); }
-    try { if (e.personagem) { personagemRef.current = e.personagem; setPersonagem(e.personagem); } } catch (err) { calou("BQ7 · " + onde + " · a ficha", err); }
+    try { if (e.personagem) { personagemRef.etiquetar("quest", chavesDaPaga, () => { personagemRef.current = e.personagem; }); setPersonagem(e.personagem); } } catch (err) { calou("BQ7 · " + onde + " · a ficha", err); }
     try { if (e.npcs) { npcsRef.current = e.npcs; setNpcs(e.npcs); } } catch (err) { calou("BQ7 · " + onde + " · a gente", err); }
     try { if (e.factos) factosRef.current = e.factos; } catch (err) { calou("BQ7 · " + onde + " · o livro", err); }
     try { if (e.chao) { chaoRef.current = e.chao; setChao(e.chao); } } catch (err) { calou("BQ7 · " + onde + " · o chão", err); }
     try { if (notas.length) notaRef.current = notaComOTurno(notaRef.current, notas); } catch (err) { calou("BQ7 · " + onde + " · a nota", err); }
     try { if (linhas.length) pushMsgs(linhas.map((texto) => ({ autor: "sistema", texto }))); } catch (err) { calou("BQ7 · " + onde + " · o relato", err); }
-    for (const ef of efeitos) { try { aplicarEfeitoDaQuest(ef, { fichaAntes, onde }); } catch (err) { calou("BQ7 · " + onde + " · " + (ef && ef.tipo), err); } }
+    for (const ef of efeitos) { try { personagemRef.etiquetar("quest", "", () => aplicarEfeitoDaQuest(ef, { fichaAntes, onde })); } catch (err) { calou("BQ7 · " + onde + " · " + (ef && ef.tipo), err); } }
     try { if (Array.isArray(r.achados) && r.achados.length) porOsAchadosNoRecibo(r.achados); } catch (err) { calou("TE11 · " + onde + " · os achados no recibo", err); }
     if (Object.keys(e).length || notas.length || linhas.length || efeitos.length) {
       /* 04/12 (Pacote S, S2): o `personagem` do save sai do estado React, que ainda não viu a ficha que as quests
@@ -10403,7 +10432,7 @@ export default function Taverna() {
        pressa, as invocações) mora em `limparAsConjuracoes`
        (src/motor/combate-do-turno.js), com os porquês; daqui sai a tela,
        a nota e a ficha */
-    const p0 = persBase || personagemRef.current || personagem;
+    const p0 = aFichaDoPasso(persBase);
     if (!p0) return p0;
     const r = limparAsConjuracoes(p0, { calou });
     for (const linhas of r.telas) pushMsgs(linhas.map((texto) => ({ autor: "sistema", texto })));
@@ -11012,7 +11041,10 @@ export default function Taverna() {
        lugar nenhum, não há turno (o motor diz `semFicha`). E a ficha do
        envio é esta mesma, antes do relógio: o CÓDEX lá embaixo compara com
        ela (MM-C · C6). */
-    let pers = persAtual || personagemRef.current || personagem;
+    /* 05/12 (Pacote AB, AB1): a resposta parte da ficha VIVA. Partia da do argumento — a da entrada do turno —, e
+       as quests que correm antes da pauta (Pacote W) já tinham pago na viva: a resposta regravava a ficha de antes
+       da paga («+100 XP · +37 moedas» na tela, e nada no save). O argumento só semeia (semearAViva). */
+    let pers = semearAViva(persAtual) || personagem;
     const persDoEnvio = pers;
     /* ---------------- O TURNO NUMA ORDEM SÓ (T1-A, 3.ª fatia, 28/10) ----------------
        Do começo até o registo, o turno corre em `aplicarOTurno`
@@ -11732,6 +11764,8 @@ export default function Taverna() {
     if (envioNoArRef.current) return depoisDaVez(conteudo, persAtual, histBase);
     const soltarAVez = tomarAVez();
     setCarregando(true); setFalha(null);
+    /* 05/12 (Pacote AB, AB1): uma ficha por turno — o argumento só semeia a viva, antes da foto (semearAViva); daqui em diante `persAtual` é null e todo passo lê a viva; o diário da ficha vê cada escrita do turno, e a conta dele corre no fim */
+    const fichaDaEntrada = semearAViva(persAtual); persAtual = null; let diarioDaFicha = null, turnoInteiroDaFicha = false; try { diarioDaFicha = personagemRef.abrirODiario(); } catch (e) { calou("AB · o diário da ficha", e); }
     const aceiteDesteTurno = aceiteDoTurnoRef.current; aceiteDoTurnoRef.current = null;
     /* MM15 (3): A FOTO DO ENVIO — antes de qualquer coisa que este turno
        ainda vai mexer. Se o Mestre calar mais adiante, é a este instante que o desfeito volta
@@ -12005,7 +12039,7 @@ export default function Taverna() {
           conferenteDoTurnoRef.current = null;
           const ultimaC = [...(mensagensRef.current || [])].reverse().find((x) => x && x.autor === "jogador");
           if (ultimaC && String(ultimaC.texto || "").trim() === String(cf.frase || "").trim()) {
-            const pC = persAtual || personagemRef.current || personagem || {};
+            const pC = fichaViva() || {};
             const moedasC = Number(pC.moedas), antesC = moedasDaUltimaProsaRef.current;
             /* 21/11 (sessão 7): o que mudou de mão neste turno (a bolsa de quando a frase
                chegou contra a de agora) e as linhas que o sistema escreveu desde a frase */
@@ -12053,7 +12087,7 @@ export default function Taverna() {
         const bc = balancoDoTurnoRef.current;
         balancoDoTurnoRef.current = null;
         if (bc && mestreVivoLigado() && !combateRef.current && resp && typeof resp.narrativa === "string" && resp.narrativa.trim()) {
-          const pB = persAtual || personagemRef.current || personagem || {};
+          const pB = fichaViva() || {};
           let outrosB = [];
           try { outrosB = quemAgeAqui(quemAgora()).map((x) => x && x.nome).filter(Boolean); } catch (e) { calou("o balanço · quem está", e); outrosB = []; }
           const cb = conferirOBalanco(resp.narrativa, bc, { outros: outrosB, heroi: pB.nome || "" });
@@ -12072,7 +12106,7 @@ export default function Taverna() {
         const mfc = maoFechadaDoTurnoRef.current;
         maoFechadaDoTurnoRef.current = null;
         if (mfc && mestreVivoLigado() && !combateRef.current && resp && typeof resp.narrativa === "string" && resp.narrativa.trim()) {
-          const pM = persAtual || personagemRef.current || personagem || {};
+          const pM = fichaViva() || {};
           let mexeu = false;
           try { const eM = mfc.bolsa ? oQueEntrou(mfc.bolsa, aBolsaAgora(pM)) : null; mexeu = !!(eM && (eM.ganhou || (Array.isArray(eM.entrou) && eM.entrou.length))); } catch (e) { calou("Mestre vivo · a bolsa da mão fechada", e); mexeu = true; }
           if (!mexeu) {
@@ -12091,7 +12125,7 @@ export default function Taverna() {
          que é preço de uma coisa à venda na cena troca-se pelo preço vigente dela, antes da tela. Sem chamada nova. */
       try {
         if (mestreVivoLigado() && !combateRef.current && resp && typeof resp.narrativa === "string" && resp.narrativa.trim()) {
-          const pPr = persAtual || personagemRef.current || personagem || {};
+          const pPr = fichaViva() || {};
           let precosPr = [];
           try { precosPr = [...bancasDaCena().flatMap((b) => (b && Array.isArray(b.estoque) ? b.estoque : [])), ...(balcaoAbertoAgora() || [])].filter((it) => it && it.nome && Number.isFinite(Number(it.preco))).map((it) => ({ nome: it.nome, preco: Number(it.preco) })); } catch (e) { calou("o preço na prosa · as bancas", e); precosPr = []; }
           const frasePr = (() => { try { const pb = lerOPedido(conteudo); return pb && pb.doJogador ? pb.texto : ""; } catch { return ""; } })();
@@ -12124,7 +12158,7 @@ export default function Taverna() {
       let fotoDoJuiz = null;
       try {
         fotoDoJuiz = {
-          personagem: persAtual || personagemRef.current || personagem, npcs: npcsRef.current, mapa: mapaRef.current, base: baseMundoRef.current,
+          personagem: fichaViva(), npcs: npcsRef.current, mapa: mapaRef.current, base: baseMundoRef.current,
           cidadeAtual: cidadeAtualRef.current, lugar: lugarRef.current, oferecidos: nomesOferecidosRef.current, missoes: missoesRef.current,
           /* a praça do Juiz é a que a pauta do turno mostrou ao Narrador: o
              herói, o mercado e os governos do render (o que o enviar vê), a
@@ -12301,7 +12335,8 @@ export default function Taverna() {
          ia embora no recarregamento, com o Mestre "esquecendo" o que tinha
          acabado de acontecer. Agora o save é a primeira coisa da fila, e cada
          serviço de manutenção falha sozinho, sem levar os outros junto. */
-      setTimeout(() => salvar({ personagem: pers, historico: histFinal, rolagem: resp.rolagem || null }), 0);
+      /* 05/12 (Pacote AB): a ficha que se grava é a viva da hora de gravar — o `pers` desta função é de antes da fé, do trabalho e do livro */
+      setTimeout(() => salvar({ personagem: fichaViva() || pers, historico: histFinal, rolagem: resp.rolagem || null }), 0);
       /* v9.105: A LINHA DESTE TURNO. Escrita por código, com o que o
          sistema já sabia — nenhuma IA relê nada. O PESO é derivado do que
          de fato aconteceu, não de um palpite sobre importância:
@@ -12439,6 +12474,7 @@ export default function Taverna() {
       }
       /* DESPERTAR: checa DEPOIS do turno (o XP do combate pode ter cruzado o nível) */
       setTimeout(() => checarDespertar(pers), 600);
+      turnoInteiroDaFicha = true;
     } catch (e) {
       /* MM15 (3): o valor de sempre, para o caso de nada mais abaixo
          conseguir repor o retrato (sem foto nenhuma) — fica exatamente o
@@ -12495,7 +12531,7 @@ export default function Taverna() {
              MODULO continua a conta de tentativas em vez de voltar a zero.
              A regra inteira mora em `guardado.js`, onde a suite a le de
              volta; aqui so se entrega o que o App tem na mao. */
-          g = guardarTurno({ conteudo, histBase: base, persAtual, motivo, quando: Date.now(), anterior: guardadoRef.current, fuso });
+          g = guardarTurno({ conteudo, histBase: base, persAtual: fichaDaEntrada, motivo, quando: Date.now(), anterior: guardadoRef.current, fuso });
           guardadoRef.current = g;
         } catch (err) { calou("guardar o turno", err); }
       }
@@ -12509,7 +12545,7 @@ export default function Taverna() {
       try { salvar({ personagem: personagemRef.current || persAtual || personagem, guardado: guardadoRef.current }); } catch (err) { calou("salvar o turno guardado", err); }
       /* a tela le a VOZ DE MUNDO e o que aconteceu com o TURNO - o
          tecnico nao sobe daqui */
-      setFalha({ conteudo, persAtual, histBase: base, casa: destino.silencio.casa, linha: destino.linha, podeTentar: destino.podeTentar, frase: destino.frase, reenvio: destino.reenvio });
+      setFalha({ conteudo, persAtual: fichaDaEntrada, histBase: base, casa: destino.silencio.casa, linha: destino.linha, podeTentar: destino.podeTentar, frase: destino.frase, reenvio: destino.reenvio });
       if (destino.frase) { try { setEntrada(destino.frase); } catch (err) { calou("devolver a frase a caixa", err); } }
     } finally {
       /* o portão jamais pode engolir um turno: se a tela ficou retida por
@@ -12529,6 +12565,26 @@ export default function Taverna() {
           else encerrarOFechoDaLuta(f, fichaViva());
         }
       } catch (e) { calou("o fim do turno no recibo", e); }
+      /* 05/12 (Pacote AB, AB1): A CONTA DO TURNO (uma-ficha-por-turno.js#aContaDoTurno). Na fila, depois do Cronista
+         e das quests do fim do turno: o que o sistema anunciou que deu (a paga, os achados) e uma escrita sem anúncio
+         desfez vai ao console; a paga da quest perdida inteira (moedas e XP) volta, uma vez — o critério está no
+         cabeçalho do módulo. Nunca fala na tela, nunca custa o turno. O turno que caiu só fecha o diário. */
+      try {
+        const dF = diarioDaFicha;
+        if (dF && !turnoInteiroDaFicha) dF.fechar();
+        else if (dF) {
+          filaDaSessaoRef.current = filaDaSessaoRef.current.then(() => {
+            try {
+              const conta = aContaDoTurno({ inicio: dF.inicio, lancamentos: dF.fechar(), fim: fichaViva() });
+              if (conta.bate) return;
+              const fA = fichaViva();
+              const cs = oConsertoDaConta({ conta, ficha: fA, aplicadas: garantirQuestsDaEspinha((espinhaRef.current || {}).quests).aplicadas, repostas: [] });
+              if (cs.repos.length && cs.ficha !== fA) { personagemRef.etiquetar("conferente", cs.repostas, () => { personagemRef.current = cs.ficha; }); setPersonagem(cs.ficha); salvar({ personagem: cs.ficha }); }
+              if (typeof console !== "undefined" && console.warn) console.warn(aLinhaDaConta(conta, cs.repos));
+            } catch (e) { calou("AB · a conta do turno", e); }
+          });
+        }
+      } catch (e) { calou("AB · a conta do turno (a fila)", e); }
       setCarregando(false);
       try { soltarAVez(); } catch { /* a fila nunca prende um turno */ }
     }
@@ -16309,8 +16365,9 @@ export default function Taverna() {
   const fecharSemSaida = (persBase, { forcar = false } = {}) => {
     try {
       const c = combateRef.current;
-      let pers = persBase || personagemRef.current || personagem;
-      if (!c || !pers) return null;
+      if (!c) return null;
+      let pers = semearAViva(persBase);
+      if (!pers) return null;
       const dec = decidirSemSaida({
         heroi: pers, grupo: pers.grupo || [], inimigos: c.inimigos || [], paradas: c.paradas || 0,
         intencao: intencaoRef.current || "", lex: (mundoAtual() || {}).lexico,
@@ -16339,12 +16396,15 @@ export default function Taverna() {
          ficha viva passar a ser a do herdeiro */
       const desfechoDoFecho = (!r || dec.motivo === "parada") ? "encerrada" : (r.heroi && r.heroi.morto) ? "queda" : "derrota";
       notarFechoDaLuta({ combate: fimDaLuta, desfecho: desfechoDoFecho, linha: r ? r.linha : null });
-      cobrarADerrotaNoConfronto(desfechoDoFecho);
       combateRef.current = null; intencaoRef.current = ""; impressionouRef.current = 0; setCombate(null); combateOciosoRef.current = 0;
       territorioEmLutaRef.current = null;
       golpesDaRodadaRef.current = null;
       try { const pL = limparConjuracoesDaLuta(pers); if (pL) pers = pL; } catch (e) { calou("a conjuração da luta sem saída", e); }
       pers = mudarFicha(() => pers) || pers;
+      /* 05/12 (Pacote AB): o preço da derrota no confronto escreve a viva (aplicarAsQuests) — cobrava-se ANTES desta
+         escrita, e a ficha da luta, calculada antes dele, regravava-o. Agora cobra-se sobre a ficha da luta já gravada */
+      cobrarADerrotaNoConfronto(desfechoDoFecho);
+      pers = personagemRef.current || pers;
       if (!r) return { pers, envelope: "", linha: "" };
       const linhas = [{ autor: "sistema", texto: r.linha }];
       if (r.moedasLevadas > 0) linhas.push({ autor: "sistema", texto: "A bolsa foi junto: -" + r.moedasLevadas + " moedas." });
@@ -16365,8 +16425,7 @@ export default function Taverna() {
 
   const fecharSeTodosCairam = (persBase = null) => {
     const c = combateRef.current;
-    let base0 = persBase || personagemRef.current || personagem || null;
-    if (base0) personagemRef.current = base0;
+    let base0 = semearAViva(persBase);
     if (!c || !(c.inimigos || []).length) return false;
     const todosCairam = c.inimigos.every((e) => e.derrotado || (e.vida || 0) <= 0);
     if (!todosCairam) return false;
@@ -16456,7 +16515,7 @@ export default function Taverna() {
        Recompensas ganha o mesmo, quer a luta feche pelo golpe dele, quer
        feche pela narrativa do Mestre. */
     const espCru = gerarEspolios(derrotados, (personagemRef.current || personagem).nivel || 1, sorteDoTurno("espolio"));
-    const esp = { ...espCru, moedas: moedasDeEspolio(persBase || personagemRef.current || personagem, espCru.moedas) };
+    const esp = { ...espCru, moedas: moedasDeEspolio(personagemRef.current || personagem, espCru.moedas) };
     const msgsU = [];
     /* CALCULA FORA DO UPDATER (v9.13). Isto morava dentro de
        setPersonagem(p => …), e o updater do React só roda na renderização
@@ -27243,7 +27302,7 @@ export default function Taverna() {
   const seguirOEncontro = (e, p0) => {
     try {
       if (!e) return;
-      const p = p0 || fichaViva() || personagem;
+      const p = semearAViva(p0);
       /* S7 · O CONFRONTO DA QUEST resolvido escreve o encontro no livro de
          factos (o «encontrado» que a etapa de confronto exige); o recuo
          guarda a chave, para o mesmo cartão não reabrir no mesmo covil */

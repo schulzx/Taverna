@@ -71,7 +71,12 @@ export function subirNarradorDeMentira(porta, { leitora = false } = {}) {
         if (g !== undefined) daLeitora.gravadas++;
         texto = !gravacoes ? NARRACAO_FIXA : g !== undefined ? g : "";
         chamadas[chamadas.length - 1].leitora = { frase: f, resposta: texto };
-      } else if (j.formato === "json") texto = j.tarefa && j.tarefa !== "narrador" ? "{}" : JSON.stringify({ narrativa: fila.length ? fila.shift() : NARRACAO_FIXA, mudancas: {} });
+      } else if (j.formato === "json") {
+        /* 05/12 (Pacote AB do lote da 21.ª): «[calar]» na fila faz o Narrador de mentira cair (HTTP 500) nesse pedido — o
+           turno guardado e o «Tentar de novo» (o reenvio) entram na bancada sem IA */
+        if (!(j.tarefa && j.tarefa !== "narrador") && fila[0] === "[calar]") { fila.shift(); res.statusCode = 500; res.end(JSON.stringify({ erro: "a bancada calou o Narrador" })); return; }
+        texto = j.tarefa && j.tarefa !== "narrador" ? "{}" : JSON.stringify({ narrativa: fila.length ? fila.shift() : NARRACAO_FIXA, mudancas: {} });
+      }
       else texto = NARRACAO_FIXA;
       res.end(JSON.stringify({ texto, provedor: "bancada", uso: { entrada: 0, saida: 0, cache: 0 } }));
     });

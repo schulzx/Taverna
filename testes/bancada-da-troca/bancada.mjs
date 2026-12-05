@@ -114,12 +114,22 @@ async function medir(pag, infra, f) {
   infra.narrador.fila.push(...(Array.isArray(f.narracaoAntes) ? f.narracaoAntes : []));
   /* 05/12 (Pacote AA do lote da 21.ª): «[confirmar]» no antes confirma o cartão aberto (ir até a pessoa do passo, e
      então falar com ela); «[botao:Texto]» toca o botão com esse texto (vencer, «Recolher tudo», «Respirar fundo») */
-  for (const a of f.antes || []) {
-    if (a === "[rolar]") { await M.rolar(pag); await M.esperarFim(pag); continue; }
-    if (a === "[confirmar]") { const ab = await M.abrirProposta(pag); if (ab) await M.confirmarProposta(pag); await M.esperarFim(pag); continue; }
-    if (/^\[botao:.+\]$/.test(a)) { await M.clicarBotao(pag, a.slice(7, -1)); await M.esperarFim(pag); continue; }
-    await M.digitar(pag, a); await M.esperarFim(pag);
-  }
+  /* 05/12 (Pacote AB do lote da 21.ª): O LIVRO DA FICHA — cada turno do caso (os do «antes», o medido e os do «depois»)
+     com a ficha de antes, a de depois e as linhas do sistema que ele deu: a conta de cada turno (julgar.mjs#aContaDaBancada)
+     confere em todos os casos que o que as linhas anunciam que entrou está na ficha, e continua lá no turno seguinte */
+  const livro = [];
+  const fichaDoEstado = (() => { try { const p = (JSON.parse(estadoDe(f.estado).ls.taverna_save_v1 || "{}").personagem) || {}; return { moedas: p.moedas, xp: p.xp, nivel: p.nivel }; } catch { return null; } })();
+  const umPasso = async (a) => {
+    const fA = await M.ficha(pag), nA = (await M.mensagens(pag)).length;
+    if (a === "[rolar]") { await M.rolar(pag); await M.esperarFim(pag); }
+    else if (a === "[confirmar]") { const ab = await M.abrirProposta(pag); if (ab) await M.confirmarProposta(pag); await M.esperarFim(pag); }
+    else if (/^\[botao:.+\]$/.test(a)) { await M.clicarBotao(pag, a.slice(7, -1)); await M.esperarFim(pag); }
+    else if (a === "[tentar]") { await M.clicarBotao(pag, "Tentar de novo"); await M.esperarFim(pag); }
+    else { await M.digitar(pag, a); await M.esperarFim(pag); }
+    const ms = await M.mensagens(pag);
+    livro.push({ rotulo: "«" + String(a).slice(0, 40) + "»", antes: fA, depois: await M.ficha(pag), linhas: ms.slice(nA).filter((m) => m.autor === "sistema").map((m) => m.texto) });
+  };
+  for (const a of f.antes || []) await umPasso(a);
   infra.narrador.fila.length = 0;
   /* 04/12 (Pacote T do lote da 21.ª, a 25.ª): `narracao` — a prosa que o Narrador de mentira devolve ao turno MEDIDO
      (o Narrador que desobedece o fato: narra a compra que o sistema recusou, diz outro preço). É ela que o conferente
@@ -205,6 +215,16 @@ async function medir(pag, infra, f) {
   r.chamadasIAQuais = infra.narrador.chamadas.slice(nPedidos0).map((x) => (x.url || "") + (x.tarefa ? " · " + x.tarefa : ""));
   r.ms = Date.now() - tIni; r.msRestaurar = msRestaurar;
   r.fase2 = classificar({ linhas: r.linhas2, cartoes: [], pergunta: null, ouvido: r.ouvido, fichaAntes: fichaMeio, fichaDepois: r.fichaDepois });
+  /* 05/12 (Pacote AB): o turno medido entra no livro; os passos do «depois» (o turno seguinte, o descanso) também;
+     e a ficha é lida de novo depois da fila do fim do turno (o Cronista e as quests da fila correm depois da tela) */
+  livro.push({ rotulo: "o turno medido", antes: fichaAntes, depois: await M.ficha(pag), linhas: (await M.mensagens(pag)).slice(n0).filter((m) => m.autor === "sistema").map((m) => m.texto) });
+  infra.narrador.fila.length = 0;
+  for (const a of f.depois || []) await umPasso(a);
+  await M.dorme(1200);
+  r.fichaFila = await M.ficha(pag);
+  r.fichaFinal = r.fichaFila;
+  r.fichaDoEstado = fichaDoEstado;
+  r.livro = livro;
   return r;
 }
 

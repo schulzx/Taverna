@@ -38,6 +38,7 @@ import * as ascensao from "../src/ascensao.js";
 import * as calendario from "../src/calendario.js";
 import * as bestiario from "../src/bestiario.js";
 import * as gatilhos from "../src/gatilhos.js";
+import { aFichaDaEntrada } from "../src/uma-ficha-por-turno.js";
 import * as tracos from "../src/tracos.js";
 import * as orcamento from "../src/orcamento.js";
 import * as dadivas from "../src/dadivas.js";
@@ -331,6 +332,10 @@ export function dublesDoBloco(k, { novo, sorte, extras }) {
     sementeMundo: () => k.semente, generoMundo: () => k.semente.split("|")[1], moldeMundo: () => moldePorId(MOLDE_PADRAO), mundoAtual: () => ({ lexico: null, genero: k.semente.split("|")[1] }),
     cidadeDoMapa: (nome) => ((S.mapaRef.current || {}).cidades || []).find((c) => c.nome === nome) || null,
     fichaViva: () => S.personagemRef.current || S.personagem,
+    /* 05/12 (Pacote AB, uma ficha por turno): o invólucro do App que o passo de dentro do turno chama — a ficha de
+       trabalho segue, a que já foi a viva cede à viva (src/uma-ficha-por-turno.js#aFichaDaEntrada, a mesma peça), sem
+       escrever. O dublê do ref não tem passado (nenhuma ficha dele foi substituída antes do bloco). */
+    aFichaDoPasso: (argumento) => aFichaDaEntrada({ argumento, viva: S.personagemRef.current || S.personagem, jaFoiViva: S.personagemRef.jaFoiViva }) || null,
     localAtualTxt: () => "a praça",
     setTimeout: (f, ms) => log.agendas.push([f, ms]),
     presencaNaLuta: (c, p, o) => log.presencas.push(copia({ c, p, o })),

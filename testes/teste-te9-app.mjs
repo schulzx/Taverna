@@ -55,7 +55,9 @@ console.log("\n1. o chão e a luta no estado das quests");
   t("o chão que o motor devolve volta ao ref e à tela, em calou",
     aq.includes('try { if (e.chao) { chaoRef.current = e.chao; setChao(e.chao); } } catch (err) { calou("BQ7 · " + onde + " · o chão", err); }'));
   t("a ficha de antes da paga é tirada antes de a nova entrar", aq.indexOf("const fichaAntes = personagemRef.current || personagem;") >= 0
-    && aq.indexOf("const fichaAntes") < aq.indexOf("if (e.personagem) { personagemRef.current = e.personagem;"));
+    /* 05/12 (Pacote AB): a escrita da ficha vai etiquetada como lançamento da quest (a conta do turno);
+       a ordem que esta asserção guarda — a ficha de antes tirada antes de a nova entrar — é a mesma */
+    && aq.indexOf("const fichaAntes") < aq.indexOf("if (e.personagem) { personagemRef.etiquetar(\"quest\", chavesDaPaga, () => { personagemRef.current = e.personagem; });"));
   t("e vai a cada efeito", aq.includes("aplicarEfeitoDaQuest(ef, { fichaAntes, onde })"));
 }
 

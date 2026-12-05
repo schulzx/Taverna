@@ -329,8 +329,11 @@ bloco(() => {
   const iH = APP.indexOf("function useVistaDoEstado(");
   const iT = APP.indexOf("export default function Taverna()");
   t("o gancho da vista mora FORA de `Taverna()` (nada definido dentro do render)", iH > 0 && iT > iH);
+  /* 05/12 (Pacote AB): a vista passa a nascer embrulhada em `aVistaComPassado` (uma-ficha-por-turno.js), que lê e
+     escreve o mesmo campo do estado e só guarda o que já foi (a ficha que um botão entrega ao turno só semeia a viva
+     se nunca foi a viva). A intenção — nasce uma vez, sobre `vistaDoCampo`, com o valor inicial — continua a mesma. */
   t("e nasce uma vez só, com o valor inicial do `useRef` de antes",
-    /if \(r\.current === null\) \{ r\.current = vistaDoCampo\(estadoRef, campo\); r\.current\.current = inicial; \}/.test(APP));
+    /if \(r\.current === null\) \{ r\.current = aVistaComPassado\(vistaDoCampo\(estadoRef, campo\)\); r\.current\.current = inicial; \}/.test(APP));
   t("o `estadoRef` nasce antes da primeira vista, no topo de `Taverna()`",
     APP.indexOf("const estadoRef = useRef(null);") > iT && APP.indexOf("const estadoRef = useRef(null);") < APP.indexOf("= useVistaDoEstado(estadoRef,"));
   t("a ficha: `personagemRef` é vista sobre o estado", /const personagemRef = useVistaDoEstado\(estadoRef, "personagem", null\);/.test(APP));

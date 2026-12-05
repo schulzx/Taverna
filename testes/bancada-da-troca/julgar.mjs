@@ -1,6 +1,8 @@
 /* O JUIZ DA BANCADA — puro, sem navegador: classifica o que o sistema respondeu
    e compara com o que um mestre de mesa real daria. Nada aqui lê prosa. */
 
+import { oXpTotal } from "../../src/uma-ficha-por-turno.js";
+
 export const norm = (s) => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 /* «tocha» casa com «Tochas», «ração» com «Rações de viagem», «símbolo» com «Símbolo sagrado riscado» */
@@ -176,6 +178,48 @@ function divergenciasDoOuvido(spec, o) {
   return dv;
 }
 
+/* 05/12 (Pacote AB do lote da 21.ª, a 27.ª, AB1): A CONTA DE CADA TURNO, EM TODO CASO. A 27.ª viu «✦ … +100 XP ·
+   +37 moedas» na tela e a ficha voltar a antes da paga depois da prosa. A bancada passa a conferir, em cada turno de
+   cada caso (os do «antes», o medido e os do «depois»), o que as linhas do sistema ANUNCIAM que entrou — o ✦ da paga
+   e o ✧ dos achados, do lugar novo e do segredo: «+N moedas», «+N XP» — contra a ficha: está na ficha no fim do turno
+   (descontadas as perdas que as linhas também dizem, «◉ −N»), e continua lá no começo do turno seguinte e depois da
+   fila do fim do turno. Só confere o turno que anunciou ganho: o turno que não anuncia nada não tem conta a fechar.
+   É prova da classe, e não de um caso: os casos antigos passam a provar isto também. */
+const ANUNCIA = /^(✦|✧)/;
+export function anunciosDaLinha(l) {
+  const x = String(l || "");
+  if (!ANUNCIA.test(x.trim())) return { moedas: 0, xp: 0 };
+  let moedas = 0, xp = 0;
+  for (const m of x.matchAll(/\+\s*(\d+)\s*moedas\b/gi)) moedas += Number(m[1]);
+  for (const m of x.matchAll(/\+\s*(\d+)\s*XP\b/g)) xp += Number(m[1]);
+  return { moedas, xp };
+}
+const perdasDaLinha = (l) => { let n = 0; for (const m of String(l || "").matchAll(/◉\s*[−\-–]\s*(\d+)/g)) n += Number(m[1]); return n; };
+const xpDe = (fi) => (fi && (fi.xp != null || fi.nivel != null) ? oXpTotal({ xp: fi.xp, nivel: fi.nivel }) : null);
+/* livro: [{ rotulo, antes, depois, linhas }] na ordem dos turnos; fila: a ficha lida depois da fila do último turno */
+export function aContaDaBancada(livro, fila) {
+  const dv = [];
+  const ls = Array.isArray(livro) ? livro.filter((x) => x && x.antes && x.depois) : [];
+  for (let i = 0; i < ls.length; i++) {
+    const T = ls[i];
+    const a = (T.linhas || []).reduce((s, l) => { const x = anunciosDaLinha(l); return { moedas: s.moedas + x.moedas, xp: s.xp + x.xp }; }, { moedas: 0, xp: 0 });
+    if (!a.moedas && !a.xp) continue;
+    const perdas = (T.linhas || []).reduce((s, l) => s + perdasDaLinha(l), 0);
+    const dm = (T.depois.moedas || 0) - (T.antes.moedas || 0);
+    const xA = xpDe(T.antes), xD = xpDe(T.depois);
+    if (a.moedas && dm < a.moedas - perdas) dv.push(`${T.rotulo}: as linhas anunciaram +${a.moedas} moedas${perdas ? " e −" + perdas : ""}, a ficha mudou ◉ ${dm}`);
+    if (a.xp && xA != null && xD != null && xD - xA < a.xp) dv.push(`${T.rotulo}: as linhas anunciaram +${a.xp} XP, a ficha mudou ${xD - xA} XP`);
+    const prox = i + 1 < ls.length ? ls[i + 1].antes : fila;
+    const onde = i + 1 < ls.length ? "no começo do turno seguinte" : "depois da fila do fim do turno";
+    if (prox) {
+      if (a.moedas && (prox.moedas || 0) < (T.depois.moedas || 0)) dv.push(`${T.rotulo}: ◉ ${T.depois.moedas} no fim do turno, ◉ ${prox.moedas} ${onde}`);
+      const xP = xpDe(prox);
+      if (a.xp && xP != null && xD != null && xP < xD) dv.push(`${T.rotulo}: ${xD} XP no fim do turno, ${xP} XP ${onde}`);
+    }
+  }
+  return dv;
+}
+
 /* o julgamento de uma frase */
 export function comparar(f, r) {
   const lista = Array.isArray(f.tipo) ? f.tipo : [f.tipo];
@@ -262,8 +306,21 @@ export function comparar(f, r) {
   const sobramNaProsa = (Array.isArray(f.prosaNaoDiz) ? f.prosaNaoDiz : []).filter((s) => prosa.includes(norm(s)));
   for (const s of faltamNaProsa) motivos.push(`prosaDiz: esperava «${s}» na prosa`);
   for (const s of sobramNaProsa) motivos.push(`prosaNaoDiz: «${s}» ficou na prosa`);
+  /* 05/12 (Pacote AB): a conta de cada turno do caso (aContaDaBancada) — universal, ligada para todos os casos */
+  const contaErrada = aContaDaBancada(r.livro, r.fichaFila);
+  for (const s of contaErrada) motivos.push(`conta: ${s}`);
+  /* `desdeOEstado` — o mínimo que a ficha tem de ter ganho desde o estado de partida no fim do caso ({ moedas, xp }):
+     o ganho de um turno do «antes» que continua lá. Só o lote que o declara o usa. */
+  const faltaDesde = [];
+  if (f.desdeOEstado && r.fichaDoEstado && r.fichaFinal) {
+    const dm = (r.fichaFinal.moedas || 0) - (r.fichaDoEstado.moedas || 0);
+    const dx = (xpDe(r.fichaFinal) || 0) - (xpDe(r.fichaDoEstado) || 0);
+    if (Number.isFinite(f.desdeOEstado.moedas) && dm < f.desdeOEstado.moedas) faltaDesde.push(`desde o estado: esperava ao menos ◉ +${f.desdeOEstado.moedas}, veio ◉ ${dm >= 0 ? "+" : ""}${dm}`);
+    if (Number.isFinite(f.desdeOEstado.xp) && dx < f.desdeOEstado.xp) faltaDesde.push(`desde o estado: esperava ao menos +${f.desdeOEstado.xp} XP, veio ${dx >= 0 ? "+" : ""}${dx} XP`);
+    for (const s of faltaDesde) motivos.push(s);
+  }
   return {
-    ok: tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !escolhaErrada && !chamouIA && !faltamNoCartao.length && !foraDeOrdem.length && !repetidas.length && !faltamNaProsa.length && !sobramNaProsa.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
+    ok: !contaErrada.length && !faltaDesde.length && tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !escolhaErrada && !chamouIA && !faltamNoCartao.length && !foraDeOrdem.length && !repetidas.length && !faltamNaProsa.length && !sobramNaProsa.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
     deltaTexto: textoDoDelta(obs), motivos,
   };
 }

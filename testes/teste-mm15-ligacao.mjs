@@ -524,8 +524,14 @@ bloco(() => {
     depoisDaTrava.includes("fotoInicioRef.current = fotografarOTurno("));
   const iEnviar = A.indexOf("const enviar = useCallback(async (conteudo, persAtual, histBase) => {");
   t("achei `enviar`", iEnviar > 0);
-  const topoDoEnviar = iEnviar > 0 ? A.slice(iEnviar, iEnviar + 900) : "";
-  t("no topo de `enviar` a foto do envio é tirada", topoDoEnviar.includes("fotoEnvio = fotografarOTurno("));
+  /* 05/12 (Pacote AB): a janela era «os primeiros 900 caracteres de `enviar`». A semente da ficha viva
+     (semearAViva) entrou ANTES da foto, de propósito — a foto do envio tem de ser a da ficha que o turno de
+     facto usa —, e empurrou a foto para lá dos 900. A intenção («a foto é tirada no topo, antes de tudo o que o
+     turno vai mexer») passa a ser dita pela ordem: depois da semente e antes do prelúdio, que é o primeiro órgão
+     que mexe no mundo. */
+  const topoDoEnviar = iEnviar > 0 ? A.slice(iEnviar, A.indexOf("await oPreludioDoTurno(", iEnviar)) : "";
+  t("no topo de `enviar` a foto do envio é tirada", topoDoEnviar.includes("fotoEnvio = fotografarOTurno(")
+    && topoDoEnviar.indexOf("semearAViva(persAtual)") >= 0 && topoDoEnviar.indexOf("semearAViva(persAtual)") < topoDoEnviar.indexOf("fotoEnvio = fotografarOTurno("));
 
   /* `falha.linha` NA TELA, por baixo de `falha.casa` — a segunda metade
      do que o jogador lê, sem tirar `falha.casa`/`falha.podeTentar` de lá
