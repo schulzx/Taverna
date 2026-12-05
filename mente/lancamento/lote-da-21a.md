@@ -165,6 +165,12 @@ E a recusa de ferro só vale se o conferente a fizer valer: uma linha que o Narr
 dos achados, «Pesado Rapieira», o feixe de tochas e o contador, o acampamento com o escoltado, o marco do
 anoitecer, o «tu» que sobrou no acervo) vão num pacote final ou para `o-que-falta.md`.
 
+**O que entrou do quinto passo (04/12):** os cinco pacotes, um depois do outro na mesma árvore (bloco «o quinto
+passo» de `mente/diario.md`). Dos miúdos ficaram de fora o assento do escoltado à fogueira (mecânica nova), o custo
+dito no cartão de dormir ao relento, o chip «mercador» depois de a carroça ir embora, as tochas compradas em loja e
+a poda da mão fechada por estrutura. A pauta chegou a 1383 de 1400 nas bancadas: o próximo passo não soma linha sem
+tirar outra.
+
 **O portão continua sendo a sessão jogada** (a 26.ª): comprar por frase com o preço dito de três jeitos; a luta em
 que o inimigo tem o nome escondido; ir por frase a um lugar de outra cidade; o passo que fecha por chegada; procurar
 uma pessoa; falar no confronto; e o que a 25.ª não cobriu (magia de área, celular, o pedido perto do teto).
