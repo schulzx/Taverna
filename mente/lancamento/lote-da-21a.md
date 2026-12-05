@@ -175,6 +175,29 @@ tirar outra.
 que o inimigo tem o nome escondido; ir por frase a um lugar de outra cidade; o passo que fecha por chegada; procurar
 uma pessoa; falar no confronto; e o que a 25.ª não cobriu (magia de área, celular, o pedido perto do teto).
 
+## O sexto passo (05/12, depois da 26.ª sessão)
+
+A 26.ª (`mestre-vivo-sessao-26.md`) foi a primeira sessão sem ação narrada que o sistema não executou: as onze
+classes do quinto passo valeram. O portão não passou por um defeito do sentido contrário (o sistema cumpriu uma
+quest que não foi jogada) e por seis classes menores. Três pacotes; os dois primeiros ao mesmo tempo.
+
+| pacote | as classes | o sistema que fica |
+|---|---|---|
+| **Y — a quest só se cumpre jogada** | Y1 | uma condição de passo só conta o que aconteceu **depois de a quest nascer**; o papel de fio que já caiu (morto ou vencido) não volta a ser escalado como se estivesse de pé: a quest nasce com quem ficou no lugar dele, ou não nasce; o texto da quest nunca põe um morto a agir. Provado para a biblioteca inteira, e não para a quest da sessão: nenhuma etapa de nenhuma quest fecha no nascimento, quaisquer que sejam os fatos anteriores sobre os papéis dela |
+| **Z — o que o jogo mostra, o jogo conhece** | Y2, Y3, Y4, Y7 | o nome de uma banca que o mercado mostra é um destino que a porta do lugar conhece (propõe, ou diz onde fica); o pronome depois de uma pessoa nomeada chega à pessoa; a frase de dois pedidos (ir e trocar) abre o primeiro e guarda o segundo dito; o conferente corta pagamento dito sob recusa |
+| **AA — uma lista de presentes, e o fato no turno certo** | Y5, Y6 e os miúdos | a pauta e o bloco «quem está em cena» leem a presença da mesma fonte, e quem a tela põe em cena nunca é dado como ausente; o que o jogador recolhe ou acha antes da prosa é fato do turno em que aconteceu; os números do mesmo movimento (cartão, relógio, tela, pauta) saem de uma conta só |
+
+**A lição desta sessão:** as bancadas e as sessões provaram frase a frase que nada é narrado sem ser feito, e
+nenhuma prova olhava o outro lado: **o que o sistema faz sem ninguém ter jogado**. Uma quest é desenhada sozinha
+e provada sozinha; o defeito só existe quando duas se seguem na mesma campanha e dividem um papel. O sexto passo
+prova a biblioteca **em sequência**, com os fatos que a quest anterior pode deixar.
+
+**A pauta está em 1383 de 1400:** nenhum pacote soma linha sem tirar outra.
+
+**O portão continua sendo a sessão jogada** (a 27.ª): duas quests em sequência com o servo vencido na primeira
+(morto numa campanha, poupado noutra); ir por frase a uma banca; o pronome; ir e comprar na mesma frase; a luta
+com mais de um inimigo e a companheira agindo; uma segunda campanha, de outra espinha.
+
 ## O que fica de fora, e por quê
 
 - Magia em combate, furto, Guilda, segunda quest, celular: não foram jogados na 21.ª; entram na sessão do
