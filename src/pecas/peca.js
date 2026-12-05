@@ -124,7 +124,9 @@ export function aCenaDaPeca(F, R, etapa, E) {
     /* quem já está pelo sítio e É o papel da quest leva o papel consigo
        (A2: sem isto «o tratador» não achava Corwin, que entrou pelo sítio) */
     const ja = quem.findIndex((x) => sem(x.nome) === sem(p.nome));
-    if (ja >= 0) { if (!quem[ja].papel) quem[ja] = { ...quem[ja], papel: k }; continue; }
+    /* 05/12 (Pacote AC): e o servo do vilão no covil continua a ser do covil quando a quest o pôs lá e ele
+       entrou pelo sítio (quem-esta-aqui.js, `daQuest`) — não é gente a quem se pergunta pelo sino */
+    if (ja >= 0) { if (!quem[ja].papel || d.de === "fio") quem[ja] = { ...quem[ja], papel: quem[ja].papel || k, ...(d.de === "fio" ? { deOnde: "covil" } : {}) }; continue; }
     quem.push({ nome: p.nome, papel: k, deOnde: d.de === "fio" ? "covil" : "papel", oficio: "", genero: "" });
   }
   const oQue = [];

@@ -60,11 +60,47 @@
    aplicada a dado. Nada disto aparece na tela: é a ordem que o jogador
    sente, nunca o nome do mecanismo.
 
+   A GENTE DA QUEST NO LUGAR (05/12/2026, Pacote AC do lote da 21.ª, a 27.ª
+   sessão). A quest contava uma história e o mundo a desmentia: «Seguir
+   {crianca} de noite até {covil}» punha a criança no covil, e para o
+   sistema ela nunca saiu de casa; «Ouvir {acusado} pela grade de {cela}»
+   tinha a condenada solta no adro. O papel nascia com a casa da pessoa, e a
+   quest nunca dizia onde ela está em cada etapa. Agora diz, por duas fontes
+   (A_GENTE_NO_LUGAR, ondeAQuestPoe):
+     · a ESTRUTURA das condições, sem ler texto — um «todos» que junta um só
+       lugar e um encontro com uma pessoa (os predicados `pisa` e `diante`
+       de condicoes-da-quest.js) tem a pessoa naquele lugar enquanto a etapa
+       está aberta;
+     · o campo `onde`, para o que a estrutura não diz, com UM nome só nos
+       dois sítios onde pode estar: no papel de pessoa (`onde: "cela"`, o
+       papel de lugar onde ela está desde que a quest nasce: a presa na
+       cela) e na etapa (`onde: { crianca: "covil" }`: para onde a
+       história leva cada pessoa quando a etapa ABRE, e onde fica dali em
+       diante — a criança seguida está no covil).
+   Quem o aplica é o motor (motor/quests-do-turno.js, aGenteNoLugar),
+   quando a quest nasce e quando a etapa muda: o `local` do papel passa a
+   ser o lugar da história, e a casa fica guardada no papel (`casa`, campo
+   novo e aditivo); o ponto da quest em que isso se fez fica no registo
+   (`lugarDaGente`, aditivo), para não se refazer a cada turno — quem o
+   herói deixou noutro sítio fica lá até a quest mudar de ponto. Quem anda
+   com o herói (o grupo e quem acompanha) não é arrancado do lado dele;
+   quando a quest fecha, cada um volta para casa (quem não tinha paradeiro
+   volta a não ter), salvo o que a quest fez dele: o CATIVO
+   (A_GENTE_NO_LUGAR.fixa) fica onde a quest o deixou; o morto não se mexe.
+   A cena lê-o de dois lados (quem-esta-aqui.js): o registo da gente que o
+   motor marca (`daQuest`) e, para quem o herói ainda não conhece, o
+   elenco do passo (a-quest-manda.js, `noLugar`) — lá a qualquer hora, e
+   nunca no posto da base; a gente do vilão ainda não vista não entra.
+
+   O ACERVO DECLARA (o varredor testes/check-a-gente-no-lugar.mjs guarda):
+   26 quests põem gente pelo papel e 13 pela etapa — o texto que manda ter
+   com a pessoa de que a etapa depende, num lugar, tem de a ter lá.
+
    PURO E DETERMINÍSTICO. Nenhuma sorte, nenhum relógio: o dia sai do
    estado que entra por argumento, que nunca é mutado. O `null` e o lixo
    não abrem, não fecham e não lançam.
    ============================================================ */
-import { validarCondicao, avaliarCondicao, julgarEtapa, resolverPapeis, PAPEIS_DA_CONDICAO, semFaltaRepetida } from "./condicoes-da-quest.js";
+import { CONDICOES, COMBINADORES, validarCondicao, avaliarCondicao, julgarEtapa, resolverPapeis, PAPEIS_DA_CONDICAO, semFaltaRepetida } from "./condicoes-da-quest.js";
 import { TIPOS_DE_LACO } from "./npcs.js";
 import { SITUACOES } from "./mundo-base.js";
 import { ESTRUTURAS } from "./historia.js";
@@ -219,6 +255,22 @@ export const IDADES_DO_PAPEL = Object.freeze({
 export const ESCOLTA_DA_QUEST = Object.freeze({
   verbos: Object.freeze(["levar", "entregar", "devolver", "trazer", "conduzir", "escoltar"]),
   entrega: Object.freeze({ lugar: Object.freeze(["esta_em", "lugar"]), pessoa: Object.freeze(["esta_com", "papel"]) }),
+});
+
+/* A GENTE NO LUGAR (05/12, Pacote AC — o cabeçalho diz o porquê). `campo`:
+   o nome do campo da ficha, no papel de pessoa (um papel de lugar) e na etapa
+   ({ papel de pessoa: papel de lugar }). `lugar`: de que papéis pode ser o
+   lugar (um sítio com nome: a cidade inteira não põe ninguém em cena).
+   `fixa`: a situação que a quest deixa e que prende a pessoa onde ficou
+   quando a quest fecha (a presa fica na cela); a escondida e a livre voltam
+   para casa. `aoLado`: o predicado de quem anda com o herói — o varredor
+   (testes/check-a-gente-no-lugar.mjs) aceita que a etapa que cita {pessoa} e
+   {lugar} juntos leve a pessoa ao lado em vez de a ter lá. */
+export const A_GENTE_NO_LUGAR = Object.freeze({
+  campo: "onde",
+  lugar: Object.freeze(["lugar"]),
+  fixa: Object.freeze(["cativa"]),
+  aoLado: "acompanha",
 });
 
 /* O GÊNERO NA CABEÇA DO RÓTULO (pacote N, 03/12, a 23.ª sessão). «O rapaz das
@@ -804,7 +856,7 @@ const A_MAO_QUE_MUDOU_DE_LADO = quest({
   quando: ["meio"],
   afim: ["misterio", "arquipelago"],
   papeis: {
-    desertor: { de: "elenco", serviu: "vilao", rotulo: "quem mudou de lado" },
+    desertor: { de: "elenco", onde: "esconderijo", serviu: "vilao", rotulo: "quem mudou de lado" },
     esconderijo: { de: "lugar", e: "um lugar da cidade do ato" },
     refugio: { de: "cidade", distancia: [2, 4] },
     arquivo: { de: "lugar", fraqueza: "verdade" },
@@ -999,9 +1051,9 @@ const O_CONVITE_SEM_SELO = quest({
   afim: ["reinado", "misterio"],
   papeis: {
     vilao: { de: "fio", papel: "vilao", aceita: ["gente"], alcunha: "quem manda o convite", rotulo: "quem manda o convite" },
-    anfitriao: { de: "elenco", neutro: true, rotulo: "quem abre a casa" },
+    anfitriao: { de: "elenco", onde: "salao", neutro: true, rotulo: "quem abre a casa" },
     salao: { de: "lugar", do: "anfitriao" },
-    refem: { de: "elenco", exige: ["vivo", "cativa"], rotulo: "quem está à mesa sem a ter escolhido" },
+    refem: { de: "elenco", onde: "salao", exige: ["vivo", "cativa"], rotulo: "quem está à mesa sem a ter escolhido" },
   },
   mao: { tipo: "rosto", contra: [5], papel: "vilao" },
   temperatura: "fogueira",
@@ -1009,7 +1061,7 @@ const O_CONVITE_SEM_SELO = quest({
   gancho: "Chega um convite sem selo, escrito com boa letra: um lugar à mesa, amanhã à noite, em {salao}, sob a lei da casa de {anfitriao} — ninguém puxa de uma lâmina debaixo daquele teto, nem quem convida, nem quem é convidado. No fundo do papel, uma linha só: «{refem} também janta.»",
   etapas: [
     { id: "convite", texto: "Aceitar a lei da casa de {anfitriao}", conclui: ["conversou", "papel:anfitriao"] },
-    { id: "mesa", texto: "Sentar à mesa de {vilao}",
+    { id: "mesa", onde: { vilao: "salao" }, texto: "Sentar à mesa de {vilao}",
       conclui: ["todos", ["esta_em", "lugar:salao"], ["conversou", "papel:vilao"]] },
     { id: "oferta", texto: "Responder ao que {vilao} lhe oferece",
       conclui: ["algum", ["escolheu", "rosto", "aceitar"], ["escolheu", "rosto", "recusar"], ["escolheu", "rosto", "levar"]],
@@ -1086,10 +1138,10 @@ const O_CIMO_DA_ESCADA = quest({
   quando: ["fim"],
   afim: [],
   papeis: {
-    vilao: { de: "fio", papel: "vilao", alcunha: "quem espera ao cimo da escada", rotulo: "quem espera ao cimo da escada" },
+    vilao: { de: "fio", onde: "covil", papel: "vilao", alcunha: "quem espera ao cimo da escada", rotulo: "quem espera ao cimo da escada" },
     covil: { de: "lugar", e: "o covil dele" },
-    braco: { de: "fio", papel: "tenente", alcunha: "quem ainda guarda a escada", rotulo: "quem ainda guarda a escada" },
-    refem: { de: "elenco", exige: ["vivo", "querido_do_heroi"], rotulo: "quem está de joelhos ao cimo da escada" },
+    braco: { de: "fio", onde: "covil", papel: "tenente", alcunha: "quem ainda guarda a escada", rotulo: "quem ainda guarda a escada" },
+    refem: { de: "elenco", onde: "covil", exige: ["vivo", "querido_do_heroi"], rotulo: "quem está de joelhos ao cimo da escada" },
     fraqueza_quem: { de: "elenco", fraqueza: "pessoa", rotulo: "{vilao:a voz que ele ainda ouve|a voz que ela ainda ouve}" },
     fraqueza_coisa: { de: "item", fraqueza: "coisa" },
     fraqueza_verdade: { de: "lugar", fraqueza: "verdade" },
@@ -1529,7 +1581,7 @@ const O_QUE_DESCE_AO_ANOITECER = quest({
     { id: "ver", texto: "Ver o que ficou em {curral}", conclui: ["esteve", "lugar:curral"] },
     { id: "rasto", texto: "Seguir o rastro até onde a besta dorme",
       conclui: ["pelo_menos", 2, ["descobriu", "lugar:curral"], ["conversou", "papel:pastora"], ["esteve", "lugar:toca"]] },
-    { id: "fera", texto: "Encarar {fera} na toca",
+    { id: "fera", onde: { fera: "toca" }, texto: "Encarar {fera} na toca",
       conclui: ["algum", ["derrotou", "papel:fera"], ["todos", ["consultou", "papel:tratador"], ["esteve", "lugar:toca"]]],
       ramos: ["lamina", "assobio"] },
     { id: "destino", texto: "Decidir o que fica de {fera}",
@@ -1830,7 +1882,7 @@ const O_ULTIMO_A_SAIR = quest({
     { id: "ruina", texto: "Ver o que resta de {ruina}", conclui: ["esteve", "lugar:ruina"] },
     { id: "rasto", texto: "Achar o rasto de quem saiu com vida",
       conclui: ["pelo_menos", 2, ["descobriu", "lugar:ruina"], ["tem", "item:pagina"], ["conversou", "papel:guardiao"]] },
-    { id: "sobrevivente", texto: "Chegar a {sobrevivente} antes de {limpador}",
+    { id: "sobrevivente", onde: { sobrevivente: "esconderijo" }, texto: "Chegar a {sobrevivente} antes de {limpador}",
       conclui: ["algum", ["todos", ["esteve", "lugar:esconderijo"], ["conversou", "papel:sobrevivente"]], ["derrotou", "papel:limpador"]],
       ramos: ["achou", "lamina"] },
     { id: "voz", texto: "Decidir o que se faz com o que {sobrevivente} viu",
@@ -1924,7 +1976,7 @@ const O_VELORIO_PAGO = quest({
   etapas: [
     { id: "velorio", texto: "Ir velar o morto em {capela}",
       conclui: ["todos", ["esteve", "lugar:capela"], ["conversou", "papel:enlutada"]] },
-    { id: "visita", texto: "Ficar diante de {vilao} junto ao caixão",
+    { id: "visita", onde: { vilao: "capela" }, texto: "Ficar diante de {vilao} junto ao caixão",
       conclui: ["todos", ["esta_em", "lugar:capela"], ["conversou", "papel:vilao"]] },
     { id: "oferta", texto: "Responder ao que {vilao} lhe oferece",
       conclui: ["algum", ["escolheu", "rosto", "aceitar"], ["escolheu", "rosto", "recusar"], ["escolheu", "rosto", "acusar"]],
@@ -1999,9 +2051,9 @@ const A_HORA_MARCADA = quest({
   quando: ["fim"],
   afim: [],
   papeis: {
-    vilao: { de: "fio", papel: "vilao", alcunha: "quem marcou a hora", rotulo: "quem marcou a hora" },
+    vilao: { de: "fio", onde: "palco", papel: "vilao", alcunha: "quem marcou a hora", rotulo: "quem marcou a hora" },
     palco: { de: "lugar", e: "o covil dele", tipos: ["mercado", "templo", "arena", "quartel"] },
-    guardiao: { de: "fio", papel: "tenente", aceita: ["gente", "fera"], alcunha: "o que guarda a porta de {palco}", rotulo: "o que guarda a porta de {palco}" },
+    guardiao: { de: "fio", onde: "palco", papel: "tenente", aceita: ["gente", "fera"], alcunha: "o que guarda a porta de {palco}", rotulo: "o que guarda a porta de {palco}" },
     executor: { de: "elenco", do: "palco", rotulo: "quem tem a mão no que vai acontecer" },
     fraqueza_quem: { de: "elenco", fraqueza: "pessoa", rotulo: "{vilao:a voz que ele ainda ouve|a voz que ela ainda ouve}" },
     fraqueza_coisa: { de: "item", fraqueza: "coisa" },
@@ -2166,7 +2218,7 @@ const O_SANGUE_DO_OUTRO_LADO = quest({
   afim: [],
   papeis: {
     quem: { de: "grupo", ou: "elo", rotulo: "quem anda com você" },
-    irmao: { de: "elenco", cidade: "uma cidade dos atos 2 ou 3", rotulo: "{irmao:o irmão|a irmã} de {quem}" },
+    irmao: { de: "elenco", onde: "casa", cidade: "uma cidade dos atos 2 ou 3", rotulo: "{irmao:o irmão|a irmã} de {quem}" },
     casa: { de: "lugar", cidade: "uma cidade dos atos 2 ou 3", tipos: ["quartel", "cadeia", "guilda", "taverna"] },
   },
   mao: null,
@@ -2292,7 +2344,7 @@ const AS_CARTAS_DE_OUTRA_CASA = quest({
   afim: [],
   papeis: {
     quem: { de: "grupo", ou: "elo", rotulo: "quem anda com você" },
-    amado: { de: "elenco", cidade: "uma cidade dos atos 2 ou 3", rotulo: "quem {quem} ama" },
+    amado: { de: "elenco", onde: "casa", cidade: "uma cidade dos atos 2 ou 3", rotulo: "quem {quem} ama" },
     prometido: { de: "elenco", proximo: "amado", rotulo: "quem tem a mão de {amado} prometida" },
     casa: { de: "lugar", cidade: "uma cidade dos atos 2 ou 3", tipos: ["guilda", "mercado", "forja", "taverna"] },
     passagem: { de: "lugar", vizinho: "casa", tipos: ["docas", "cemitério", "arena", "mercado"] },
@@ -2507,6 +2559,8 @@ export function validarQuest(ficha) {
     if (p.idade !== undefined && !(p.de === "elenco" && IDADES_DO_PAPEL[p.idade])) err(`a «idade» de «${nome}» é de um papel do elenco, e das IDADES_DO_PAPEL`);
     /* Pacote Q: o papel que é de um sexo escolhe quem o ocupa por ele (esqueleto.js) — só no elenco, que se escolhe */
     if (p.sexo !== undefined && !(p.de === "elenco" && MARCAS_DE_GENERO.sexos[p.sexo])) err(`o «sexo» de «${nome}» é de um papel do elenco, e de MARCAS_DE_GENERO.sexos`);
+    /* Pacote AC: onde a pessoa está desde que a quest nasce — um papel de lugar da ficha (A_GENTE_NO_LUGAR) */
+    if (p[A_GENTE_NO_LUGAR.campo] !== undefined && !(d.tipo === "pessoa" && p.de !== "grupo" && lugarDaGente(papeis, p[A_GENTE_NO_LUGAR.campo]))) err(`o «${A_GENTE_NO_LUGAR.campo}» de «${nome}» é de uma pessoa que não anda com o herói, e nomeia um papel de lugar da ficha (A_GENTE_NO_LUGAR)`);
     /* pacote N (GENERO_DO_PAPEL): a cabeça do rótulo e da alcunha de uma pessoa concorda com quem a ocupa */
     if (d.tipo === "pessoa") for (const c of ["rotulo", "alcunha"]) {
       const sem = aCabecaSemForma(p[c], nome);
@@ -2562,6 +2616,12 @@ export function validarQuest(ficha) {
     verCond(e.conclui, `${onde}.conclui`);
     if (e.acende !== undefined) verCond(e.acende, `${onde}.acende`);
     if (e.espera !== undefined && !(Number.isInteger(e.espera) && e.espera >= 0)) err(`${onde}: a espera é um inteiro ≥ 0`);
+    /* Pacote AC: para onde a história leva cada pessoa quando a etapa abre (A_GENTE_NO_LUGAR) */
+    if (e[A_GENTE_NO_LUGAR.campo] !== undefined) {
+      const m = obj(e[A_GENTE_NO_LUGAR.campo]);
+      const ok = !!m && Object.keys(m).length > 0 && Object.entries(m).every(([pp, l]) => obj(papeis[pp]) && PAPEIS_DA_QUEST[papeis[pp].de] && PAPEIS_DA_QUEST[papeis[pp].de].tipo === "pessoa" && papeis[pp].de !== "grupo" && lugarDaGente(papeis, l));
+      if (!ok) err(`${onde}: o «${A_GENTE_NO_LUGAR.campo}» leva { pessoa: lugar }, papéis da ficha (A_GENTE_NO_LUGAR)`);
+    }
     if (e.ancora !== undefined && !(obj(e.ancora) && TIPOS_DE_QUEST[e.ancora.tipo] && Number.isInteger(e.ancora.concluidas) && e.ancora.concluidas >= 1)) err(`${onde}: a âncora é { tipo, concluidas ≥ 1 }`);
     if (e.ramos !== undefined) {
       const ok = Array.isArray(e.conclui) && e.conclui[0] === "algum" && Array.isArray(e.ramos) && e.ramos.length === e.conclui.length - 1
@@ -2912,6 +2972,12 @@ function garantirRegisto(r, F) {
        (condicoes-da-quest.js, `acontece`). Campo novo e aditivo: só viaja quando existe, e a versão antiga
        ignora-o; a quest de antes dele julga como sempre julgou. */
     ...(inteiro(R.marco) > 0 ? { marco: inteiro(R.marco) } : {}),
+    /* 05/12 (Pacote AC): A GENTE NO LUGAR JÁ POSTA — o ponto da quest (estado, etapas feitas, reviravoltas,
+       escolhas) em que o motor pôs a gente dela no lugar pela última vez (quests-do-turno.js, 4b). Muda o ponto,
+       e a gente vai para onde a quest a quer; o mesmo ponto, e quem o herói deixou noutro sítio fica. Campo novo
+       e aditivo: só viaja quando existe, e a versão antiga ignora-o; a quest de antes dele é posta no primeiro
+       turno. */
+    ...(typeof R.lugarDaGente === "string" ? { lugarDaGente: R.lugarDaGente.slice(0, 80) } : {}),
   };
 }
 const diaDe = (E) => Math.max(0, inteiro(obj(E) && E.dia) || 0);
@@ -3001,7 +3067,8 @@ export function aGenteDoPapel(papel, estado, mundo) {
       const cid = arr(obj(E.mapa) && E.mapa.cidades).find((x) => obj(x) && x.nome === cidade) || arr(obj(W.mapa) && W.mapa.cidades).find((x) => obj(x) && x.nome === cidade);
       const gente = cid ? arr(genteDaCidade(MG.semente, cid, MG)) : [];
       const mesmos = gente.filter((x) => obj(x) && palavrasDoNomeQ(x.nome) === ps);
-      const casa = semAcento(p.local);
+      /* Pacote AC: a casa de verdade, quando a quest pôs a pessoa noutro lugar (`casa`) */
+      const casa = semAcento(obj(p.casa) && typeof p.casa.local === "string" ? p.casa.local : p.local);
       const b = (mesmos.length > 1 && casa ? mesmos.find((x) => semAcento(x.local) === casa) : null) || mesmos[0] || null;
       if (b) { g0 = g0 || dito([b.genero_pessoa, b.genero]); raca = raca || dito([b.raca]); }
     }
@@ -3285,6 +3352,127 @@ export function avancarQuest(ficha, registo, contexto) {
     if (dia - desde >= F.abandono.semAvancar) desfechar(ds.find((x) => x.id === F.abandono.desfecho), "abandono");
   }
   return R;
+}
+
+/* ============================================================
+   A GENTE NO LUGAR (05/12, Pacote AC — o cabeçalho diz o porquê)
+
+   ondeAQuestPoe(ficha, registo) → { [papel de pessoa]: { lugar, de } }
+     Onde a história põe cada pessoa da quest AGORA: o `onde` do papel (desde
+     que nasce), o `onde` de cada etapa já aberta, pela ordem (a mais recente
+     manda), e por cima a estrutura da etapa aberta (o lugar e o encontro do
+     mesmo `todos`, osLugaresDaEstrutura). `de`: "papel" | "etapa" |
+     "estrutura". A quest fechada não põe ninguém em lado nenhum ({}).
+   aGenteNoLugar(ficha, registo, { estado, mundo, comigo }) →
+     { registo, movidos: [{ papel, nome, id, local, cidade, pelaQuest }] }
+     Aplica-o ao registo: o `local` (e a `cidade`) do papel passa a ser o do
+     lugar, e a casa fica em `casa` ({ local?, cidade? }); quem a quest já não
+     põe em lado nenhum volta para a casa. Fica como está: quem anda com o
+     herói (`comigo`, os nomes do grupo e de quem acompanha), o morto, e — com a
+     quest fechada — quem ela deixou numa situação que prende
+     (A_GENTE_NO_LUGAR.fixa). `movidos`: o que mudou, para o motor levar ao
+     registo da gente. O registo recebido nunca é mutado.
+   ============================================================ */
+const lugarDaGente = (papeis, l) => typeof l === "string" && !!obj(obj(papeis) && papeis[l]) && A_GENTE_NO_LUGAR.lugar.includes(papeis[l].de);
+const daGente = (decl, k) => { const d = obj(decl[k]); return !!d && !!PAPEIS_DA_QUEST[d.de] && PAPEIS_DA_QUEST[d.de].tipo === "pessoa" && d.de !== "grupo"; };
+const papelDoArg = (a, prefixo) => (typeof a === "string" && a.startsWith(prefixo + ":") ? a.slice(prefixo.length + 1) : null);
+/* os encontros (`diante`) de uma lista de condições, pelos combinadores adentro (o veto fica de fora) */
+function osEncontros(conds, decl, out = []) {
+  for (const c of arr(conds)) {
+    if (!Array.isArray(c)) continue;
+    if (c[0] === "nenhum") continue;
+    if (COMBINADORES[c[0]]) { osEncontros(c.slice(c[0] === "pelo_menos" ? 2 : 1), decl, out); continue; }
+    const p = CONDICOES[c[0]] && CONDICOES[c[0]].diante ? papelDoArg(c[1], "papel") : null;
+    if (p && daGente(decl, p) && !out.includes(p)) out.push(p);
+  }
+  return out;
+}
+/* a estrutura de uma condição: { pessoa: lugar } — o `todos` com UM só lugar (`pisa`) entre os filhos diretos põe
+   lá cada pessoa de um encontro dele; a pessoa posta em dois lugares pela mesma etapa não fica em nenhum */
+export function osLugaresDaEstrutura(cond, decl0) {
+  const decl = obj(decl0) || {};
+  const out = {}, dois = new Set();
+  const andar = (c) => {
+    if (!Array.isArray(c) || c[0] === "nenhum") return;
+    if (!COMBINADORES[c[0]]) return;
+    const filhos = c.slice(c[0] === "pelo_menos" ? 2 : 1);
+    if (c[0] === "todos") {
+      const ls = [...new Set(filhos.filter((x) => Array.isArray(x) && CONDICOES[x[0]] && CONDICOES[x[0]].pisa).map((x) => papelDoArg(x[1], "lugar")).filter((l) => lugarDaGente(decl, l)))];
+      if (ls.length === 1) for (const p of osEncontros(filhos, decl)) { if (out[p] && out[p] !== ls[0]) dois.add(p); else out[p] = ls[0]; }
+    }
+    filhos.forEach(andar);
+  };
+  andar(cond);
+  for (const p of dois) delete out[p];
+  return out;
+}
+export function ondeAQuestPoe(ficha, registo) {
+  try {
+    const F = fichaDe(ficha);
+    const R = F ? garantirRegisto(registo, F) : null;
+    if (!R || R.estado !== "aberta") return {};
+    const decl = obj(F.papeis) || {};
+    const C = A_GENTE_NO_LUGAR.campo;
+    const out = {};
+    for (const k of Object.keys(decl)) if (daGente(decl, k) && lugarDaGente(decl, decl[k][C])) out[k] = { lugar: decl[k][C], de: "papel" };
+    const lista = etapasDe(F, R);
+    const atual = etapaAtual(lista, R);
+    for (const e of lista) {
+      for (const [k, l] of Object.entries(obj(e[C]) || {})) if (daGente(decl, k) && lugarDaGente(decl, l)) out[k] = { lugar: l, de: "etapa" };
+      if (e === atual) break;
+    }
+    if (atual) for (const [k, l] of Object.entries(osLugaresDaEstrutura(atual.conclui, decl))) out[k] = { lugar: l, de: "estrutura" };
+    return out;
+  } catch { return {}; }
+}
+export function aGenteNoLugar(ficha, registo, opcoes) {
+  const R = obj(registo);
+  try {
+    const F = fichaDe(ficha);
+    if (!F || !R || R.id !== F.id || !obj(R.papeis)) return { registo: R, movidos: [] };
+    const o = obj(opcoes) || {};
+    const E = obj(o.estado) || {};
+    const comigo = new Set(arr(o.comigo).map((n) => semAcento(n)).filter(Boolean));
+    const morto = (p) => { try { return !!avaliarCondicao(["morto", "papel:x"], { estado: E, papeis: { x: { ...p, tipo: "pessoa" } }, mundo: obj(o.mundo) }); } catch { return false; } };
+    const aberta = (ESTADOS_DA_QUEST[R.estado] ? R.estado : "aberta") === "aberta";
+    const quer = aberta ? ondeAQuestPoe(F, R) : {};
+    /* a situação que a quest deixou em cada papel (a última consequência que a diz) */
+    const situacao = {};
+    for (const c of arr(R.consequencias)) for (const ef of arr(obj(c) && c.efeitos)) if (obj(ef) && ef.tipo === "situacao" && typeof ef.papel === "string") situacao[ef.papel] = ef.situacao;
+    const decl = obj(F.papeis) || {};
+    let papeis = R.papeis;
+    const movidos = [];
+    for (const k of Object.keys(decl)) {
+      if (!daGente(decl, k)) continue;
+      const p = obj(papeis[k]);
+      if (!p || typeof p.nome !== "string" || !p.nome.trim()) continue;
+      if (comigo.has(semAcento(p.nome)) || morto(p)) continue;
+      const alvo = quer[k] ? obj(papeis[quer[k].lugar]) : null;
+      if (alvo && typeof alvo.nome === "string" && alvo.nome.trim()) {
+        const cidade = typeof alvo.cidade === "string" ? alvo.cidade : "";
+        if (p.local === alvo.nome && (!cidade || p.cidade === cidade)) continue;
+        const casa = obj(p.casa) ? p.casa : { ...(typeof p.local === "string" ? { local: p.local } : {}), ...(typeof p.cidade === "string" ? { cidade: p.cidade } : {}) };
+        papeis = { ...papeis, [k]: { ...p, local: alvo.nome, ...(cidade ? { cidade } : {}), casa } };
+        movidos.push({ papel: k, nome: p.nome, id: typeof p.id === "string" ? p.id : "", local: alvo.nome, cidade: cidade || (typeof p.cidade === "string" ? p.cidade : ""), pelaQuest: true });
+        continue;
+      }
+      if (!obj(p.casa)) continue;
+      const { casa, ...resto } = p;
+      if (!aberta && A_GENTE_NO_LUGAR.fixa.includes(situacao[k])) {
+        /* a quest fechou e deixou-a presa: fica onde a história a deixou, e a casa deixa de ser para onde volta */
+        papeis = { ...papeis, [k]: resto };
+        movidos.push({ papel: k, nome: p.nome, id: typeof p.id === "string" ? p.id : "", local: typeof p.local === "string" ? p.local : "", cidade: typeof p.cidade === "string" ? p.cidade : "", pelaQuest: true });
+        continue;
+      }
+      const volta = { ...resto };
+      delete volta.local; delete volta.cidade;
+      if (typeof casa.local === "string") volta.local = casa.local;
+      if (typeof casa.cidade === "string") volta.cidade = casa.cidade;
+      papeis = { ...papeis, [k]: volta };
+      movidos.push({ papel: k, nome: p.nome, id: typeof p.id === "string" ? p.id : "", local: volta.local || "", cidade: volta.cidade || "", pelaQuest: false });
+    }
+    return { registo: papeis === R.papeis ? R : { ...R, papeis }, movidos };
+  } catch { return { registo: R, movidos: [] }; }
 }
 
 /* as escolhas que se podem fazer agora: a da etapa atual, acesa, com o

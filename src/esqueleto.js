@@ -1292,6 +1292,8 @@ export function reservaDoCoracao(esqueleto, id) {
    ============================================================ */
 export const O_SUCESSOR_DO_FIO = Object.freeze({
   tentativas: 24,
+  /* a natureza do servo que nenhum chefe do mundo conhece (não é nenhuma das NATUREZAS_DO_FIO: não entra) */
+  desconhecido: "",
   pessoa: Object.freeze(["elenco", "fio", "grupo"]),
 });
 export function papeisDePe(ficha, papeis, estado, opcoes) {
@@ -1333,25 +1335,49 @@ function quemFicouNoLugar(Fq, nome, d, papeis, E, mundo, ato, morto) {
   const rnd = dadoDo(semente, "sucessor", Fq.id, nome);
   const ocupados = new Set(Object.values(papeis).filter(obj).map((p) => norm(p.nome)).filter(Boolean));
   const primeiros = new Set(Object.values(papeis).filter(obj).map((p) => primeiroNome(p.nome)).filter(Boolean));
+  /* 05/12 (Pacote AC, a 27.ª sessão: o Dragão Ancião no lugar do servo de uma quest de chama). Os chefes do mundo
+     são os do mapa que conhece os servos do vilão — o do estado ou o do mundo, pela semente de cada um —; o servo
+     que nenhum deles conhece não tem natureza nem tamanho que se prove (O_SUCESSOR_DO_FIO.desconhecido) */
+  const nomesDosServos = arr(reg.tenentes).filter(obj).map((x) => norm(x.nome));
   let chefes = [];
-  try { chefes = arr(chefesDoMundo(semente, obj(E.mapa) || obj(mundo.mapa) || {}, mundo.genero || undefined, mundo.lex || null)); } catch { chefes = []; }
+  for (const mapa of [obj(E.mapa), obj(mundo.mapa)].filter(Boolean)) {
+    for (const sem of [...new Set([semente, String(esp.semente == null ? "" : esp.semente)])]) {
+      let cs = [];
+      try { cs = arr(chefesDoMundo(sem, mapa, mundo.genero || undefined, mundo.lex || null)).filter(obj); } catch { cs = []; }
+      const conta = (l) => l.filter((c) => nomesDosServos.includes(norm(c.nome))).length;
+      if (conta(cs) > conta(chefes) || (!chefes.length && cs.length)) chefes = cs;
+    }
+  }
   const natureza = new Map(chefes.filter(obj).map((c) => [norm(c.nome), naturezaDe(c)]));
   const ameaca = new Map(chefes.filter(obj).map((c) => [norm(c.nome), typeof c.ameaca === "string" ? c.ameaca : ""]));
+  /* a natureza do servo: a do chefe; sem chefe, o nome com título («Nome, Título») é de gente, e o resto não se
+     sabe (""), e não entra */
+  const naturezaDoServo = (n) => natureza.get(norm(n)) || (String(n || "").includes(", ") ? "gente" : O_SUCESSOR_DO_FIO.desconhecido);
   const tituloDoVilao = norm(texto(fio.titulo, ESQUELETO.nome) || tituloDe({ nome: fio.antagonista }));
   const mesmoTitulo = new Set(chefes.filter((c) => obj(c) && c.linha !== "principal" && tituloDoVilao && norm(tituloDe(c)) === tituloDoVilao).map((c) => norm(c.nome)));
   const nAtos = arr(esp.atos).length;
   const atoDoRosto = nAtos ? formaPara(nAtos).comp.findIndex((c) => arr(c).includes("rosto")) : -1;
   const antesDoRosto = atoDoRosto >= 0 && ato != null && ato < atoDoRosto;
   const aceita = arr(d.aceita).length ? d.aceita : PAPEIS_DA_QUEST.fio.aceita;
-  const escala = arr(d.aceita).length && !arr(d.aceita).includes("gente") ? arr(ESCALA_DA_FERA[Fq.temperatura]) : [];
+  /* A ESCALA DE QUEM ENTRA NO LUGAR. No nascimento, só o papel escrito para um bicho mede a fera (umTenente); quem
+     entra no lugar de um servo que caiu entra numa quest já contada, com o tamanho dela (a temperatura): a fera
+     que entra tem de caber em ESCALA_DA_FERA, e a que não diz o tamanho não se prova, e não entra */
+  const escala = arr(ESCALA_DA_FERA[Fq.temperatura]);
+  const cabe = (x) => naturezaDoServo(x.nome) !== "fera" || !escala.length || escala.includes(ameaca.get(norm(x.nome)) || "");
   /* 1. outro servo vivo do vilão, pelas réguas de umTenente */
   const servos = arr(reg.tenentes).filter((x) => obj(x) && texto(x.nome, ESQUELETO.nome))
     .filter((x) => !ocupados.has(norm(x.nome)) && !primeiros.has(primeiroNome(x.nome)))
-    .filter((x) => aceita.includes(natureza.get(norm(x.nome)) || "gente"))
+    .filter((x) => aceita.includes(naturezaDoServo(x.nome)))
     .filter((x) => !(antesDoRosto && mesmoTitulo.has(norm(x.nome))))
-    .filter((x) => !escala.length || (natureza.get(norm(x.nome)) || "gente") !== "fera" || !ameaca.get(norm(x.nome)) || escala.includes(ameaca.get(norm(x.nome))))
+    .filter(cabe)
     .filter((x) => !morto({ nome: x.nome }));
-  if (servos.length) return { nome: servos[Math.floor(rnd() * servos.length)].nome };
+  /* o servo do passo deste ato primeiro (formaPara, as réguas de umTenente); depois o da natureza de quem caiu */
+  const passoDoAto = nAtos && ato != null ? formaPara(nAtos).passo[ato] : undefined;
+  const caido = obj(papeis[nome]);
+  const doPasso = servos.filter((x) => passoDoAto != null && x.passo === passoDoAto);
+  const daNatureza = servos.filter((x) => caido && naturezaDoServo(x.nome) === naturezaDoServo(caido.nome));
+  const escolha = doPasso.length ? doPasso : daNatureza.length ? daNatureza : servos;
+  if (escolha.length) return { nome: escolha[Math.floor(rnd() * escolha.length)].nome };
   /* 2. um sucessor nascido pela semente: gente, com um nome que ninguém da campanha usa */
   if (!aceita.includes("gente")) return null;
   const usados = new Set([

@@ -1,0 +1,16 @@
+{
+ "nota": "05/12 (o lote da 21.ª, Pacote AC — a gente da quest no lugar; biblioteca-de-quests.js#aGenteNoLugar, motor/quests-do-turno.js 4b, quem-esta-aqui.js `daQuest`/`noLugar`): frases NOVAS, escritas para estes estados e não copiadas de sessão nenhuma. A classe: a pessoa de quem a quest diz o lugar está lá — na cena, a qualquer hora, conheça-a o herói ou não —, e não na casa de onde a quest a tirou; a gente do vilão que o herói ainda não viu não entra na cena por isto. Estados: «decisao2» e «pao-confronto» (o herói no Trapiche de Ferro, o covil da quest do pão: a criança foi seguida até lá, e o registo dela dizia O Posto Perdido), «confronto» (o herói na Ala Estéril, onde o servo do vilão, que ele ainda não viu, guarda o livro), «balanca» e «lampada» (a caseira da herança na herdade, e não no adro de onde vinha).",
+ "frases": [
+  { "id": "GL01", "estado": "decisao2", "frase": "Olho em volta", "tipo": ["nada", "dado", "pergunta", "nega", "cartao", "viagem", "luta"], "ficha": null, "cena": ["Hilda"] },
+  { "id": "GL02", "estado": "decisao2", "frase": "Hilda, por que você traz o pão até aqui toda noite?", "tipo": ["nada", "nega", "pergunta"], "ficha": null, "cena": ["Hilda"], "semPauta": ["Hilda não está aqui"] },
+  { "id": "GL03", "estado": "decisao2", "frase": "Onde está a Hilda agora?", "tipo": ["nada", "nega", "pergunta"], "ficha": null, "semPauta": ["Hilda não está aqui", "O Posto Perdido"] },
+  { "id": "GL04", "estado": "decisao2", "frase": "Pergunto à Hilda se o bicho já a machucou alguma vez", "tipo": ["nada", "nega", "pergunta", "dado"], "ficha": null, "cena": ["Hilda"], "semPauta": ["Hilda não está aqui"] },
+  { "id": "GL05", "estado": "pao-confronto", "frase": "Olho em volta", "tipo": ["nada", "dado", "pergunta", "nega", "cartao", "viagem", "luta"], "ficha": null, "cena": ["Hilda"] },
+  { "id": "GL06", "estado": "pao-confronto", "frase": "Chamo a Hilda baixinho para ela não acordar o bicho", "tipo": ["nada", "nega", "pergunta", "dado", "cartao", "luta"], "ficha": null, "semPauta": ["Hilda não está aqui"] },
+  { "id": "GL07", "estado": "confronto", "frase": "Olho em volta", "tipo": ["nada", "dado", "pergunta", "nega", "cartao", "viagem", "luta"], "ficha": null, "semCena": ["Doran Barba-Ruiva"] },
+  { "id": "GL08", "estado": "confronto", "frase": "Quem mais está aqui dentro comigo?", "tipo": ["nada", "dado", "pergunta", "nega", "cartao", "luta"], "ficha": null, "semCena": ["Doran Barba-Ruiva"] },
+  { "id": "GL09", "estado": "balanca", "frase": "Onde anda o Zadok Vane?", "tipo": ["nada", "nega", "pergunta"], "ficha": null, "semPauta": ["Adro sem Nome"] },
+  { "id": "GL10", "estado": "lampada", "frase": "Alguém aqui conhece o Zadok Vane? Onde ele mora?", "tipo": ["nada", "nega", "pergunta"], "ficha": null, "semPauta": ["Adro sem Nome"] },
+  { "id": "GL11", "estado": "decisao2", "frase": "Quem está aqui no trapiche comigo?", "tipo": ["nada", "dado", "pergunta", "nega", "cartao", "luta"], "ficha": null, "cena": ["Hilda"] }
+ ]
+}

@@ -241,8 +241,16 @@ export function quemEstaAqui(estado) {
   /* 22/11 (a décima segunda sessão, «Quorin» em todo lugar): quem a base põe
      num posto tem a casa da base, diga o registo o que disser (aCasaNaBase);
      o companheiro do registo anda com o herói e fica fora desta regra */
+  /* 05/12 (Pacote AC, a 27.ª sessão): QUEM A QUEST PÔS NUM LUGAR (o registo diz «daQuest», quests-do-turno.js
+     4b) está lá: o lugar da quest vence a casa da base e a hora do ofício — o acusado está na cela de madrugada */
+  /* …e quem o herói ainda não conhece vem no elenco do passo da quest (a-quest-manda.js, «noLugar»); a gente do
+     vilão que ele ainda não viu («escondido») não entra por aqui */
+  const postas = [];
+  for (const p of arr(e.passos)) for (const c of arr(ehObj(p) ? p.elenco : [])) if (ehObj(c) && c.noLugar === true && !c.escondido && nomeDe(c) && str(c.onde).trim()) postas.push(c);
+  const pelaQuest = new Set([...Object.values(ehObj(e.npcs) ? e.npcs : {}).filter((n) => ehObj(n) && typeof n.daQuest === "string" && n.daQuest && nomeDe(n)), ...postas].flatMap((n) => { let c = null; try { c = aCasaNaBase(nomeDe(n), e.gente); } catch { c = null; } return [sem(nomeDe(n)), ...(c && nomeDe(c) ? [sem(nomeDe(c))] : [])]; }));
   const casaDe = (n) => {
     if (/companheir/i.test(str(n.relacao))) return null;
+    if (typeof n.daQuest === "string" && n.daQuest) return null;
     try { return aCasaNaBase(nomeDe(n), e.gente); } catch { return null; }
   };
   const localDe = (n) => { const c = casaDe(n); return c ? c.local : str(n.local || ""); };
@@ -306,7 +314,7 @@ export function quemEstaAqui(estado) {
     const ausentes = arr(e.ausentes).map(nomeDe);
     const R = ehObj(e.relogio) ? e.relogio : null;
     const deTurno = (nome, rotulo, local) => {
-      if (!R) return true;
+      if (!R || pelaQuest.has(sem(nome))) return true;
       let rot = null;
       try { rot = fichaDaPessoa(R.semente, { nome, papel: str(rotulo), local: str(local) }, { ...R, grupo: grupo }).rotina; } catch { rot = null; }
       if (!rot || !str(rot.agora)) return true;
@@ -322,7 +330,8 @@ export function quemEstaAqui(estado) {
       doSitio.push({ nome, rotulo: oficioNoGenero(str(rotulo).trim(), str(genero).trim()), genero: str(genero).trim(), aqui: true, deOnde: QUEM_ESTA_AQUI_TABELA.doSitio.deOnde, ...(id ? { id } : {}) });
     };
     for (const n of aqui) if (ehObj(n) && ali(localDe(n))) { const c = casaDe(n); por(c ? c.nome : nomeDe(n), n.papel, n.genero, localDe(n), (c && c.id && idNaGente(c.id)) || idDoRegisto(n)); }
-    for (const p of arr(e.gente)) if (ehObj(p) && ali(p.local) && !/morto/i.test(str(p.status))) por(nomeDe(p), p.papel || p.oficio, p.genero_pessoa || p.genero, p.local, idDaGenteEm(p));
+    for (const p of arr(e.gente)) if (ehObj(p) && ali(p.local) && !/morto/i.test(str(p.status)) && !pelaQuest.has(sem(nomeDe(p)))) por(nomeDe(p), p.papel || p.oficio, p.genero_pessoa || p.genero, p.local, idDaGenteEm(p));
+    for (const c of postas) if (ali(c.onde)) por(nomeDe(c), c.rotulo, "", c.onde, c.id ? idCanonico(c) : "");
     /* S4e: o posto vazio num lugar com função, à hora do expediente — o
        sistema escala quem o atende (elenco-do-lugar.js). Antes a estalagem
        antes das 11h e no dia da folga de todos ficava sem ninguém, e a prosa
@@ -340,7 +349,7 @@ export function quemEstaAqui(estado) {
   /* 22/11 (a décima segunda sessão): a gente da base com posto NOUTRO sítio (com o
      herói num sítio ou fora dos muros) — o nome dela que a prosa trouxer não
      fica «em cena» (em-cena.js, ehLonge) */
-  const postosLonge = (noSitio || fora) ? arr(e.gente).filter((p) => ehObj(p) && nomeDe(p) && str(p.local).trim() && !/morto/i.test(str(p.status))
+  const postosLonge = (noSitio || fora) ? arr(e.gente).filter((p) => ehObj(p) && nomeDe(p) && str(p.local).trim() && !/morto/i.test(str(p.status)) && !pelaQuest.has(sem(nomeDe(p)))
     && !(L && nomeiaSitio(p.local, L.nome)) && !noGrupo.has(sem(p.nome)) && !doPasso.some((x) => mesmo(x.nome, p.nome)) && !doSitio.some((x) => mesmo(x.nome, p.nome)))
     .map((p) => ({ nome: nomeDe(p), onde: str(p.local).trim() })) : [];
   /* o id de quem ainda não o tem (o registo, o passo, a carta, o figurante): pelo
@@ -399,8 +408,9 @@ export function quemEstaNoutroSitio(q, ctx) {
       for (const n of arr(x.aqui)) {
         if (!ehObj(n) || /companheir/i.test(str(n.relacao)) || /morto/i.test(str(n.status))) continue;
         /* a casa: pelo id da base, com a chave (o homônimo tem a dele); senão pelo nome */
-        let casa = porId ? naBase(str(n.id)) : null;
-        if (!casa) { try { casa = aCasaNaBase(nomeDe(n), c.gente); } catch { casa = null; } }
+        const daQuest = typeof n.daQuest === "string" && !!n.daQuest;
+        let casa = porId && !daQuest ? naBase(str(n.id)) : null;
+        if (!casa && !daQuest) { try { casa = aCasaNaBase(nomeDe(n), c.gente); } catch { casa = null; } }
         const posto = casa && str(casa.local).trim() ? casa.local : (sitios.find((l) => nomeiaSitio(n.local, l.nome)) || {}).nome;
         if (posto) por(nomeDe(n), posto, str(n.id));
       }

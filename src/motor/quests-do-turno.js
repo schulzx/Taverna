@@ -154,7 +154,7 @@
        tinha dado; a tela mostra-a por revelacaoDoEspolio, TE10)
    ============================================================ */
 import { garantirEsqueleto, questsDoAto, reservaDoCoracao, papeisDePe } from "../esqueleto.js";
-import { questPorId, abrirQuest, avancarQuest, estadoDaQuest, vereditoDaEscolha, escolherNaQuest, osMortosDaLuta, missaoDaQuest, EFEITOS_DA_QUEST, PRESSUPOSTOS, PAPEIS_DA_QUEST } from "../biblioteca-de-quests.js";
+import { questPorId, abrirQuest, avancarQuest, estadoDaQuest, vereditoDaEscolha, escolherNaQuest, osMortosDaLuta, missaoDaQuest, EFEITOS_DA_QUEST, PRESSUPOSTOS, PAPEIS_DA_QUEST, aGenteNoLugar } from "../biblioteca-de-quests.js";
 import { fichaDoVilao, relogioDoPlano, camadaDoVilao, reagirAoHeroi, desfechoDoVilao, oVilaoNaPauta, oVilaoNoDiario, garantirRegistroDoVilao } from "../plano-do-vilao.js";
 import { garantirHistoria, marcoDaQuest, virarEtapa, envelopeDeVirada, PESO_DA_QUEST } from "../historia.js";
 import { chegouAteEle } from "../antagonista.js";
@@ -866,6 +866,62 @@ function correr(E0, opcoes, antes) {
     }
   }
   if (h.etapa !== h0.etapa) { abrir(); avancar(); }
+
+  /* 4b. A GENTE DA QUEST NO LUGAR (05/12, Pacote AC; a 27.ª sessão). O Enforcado de Amanhã punha o acusado numa
+     cela que ninguém lhe dera: o registo dizia a casa da gente, e o texto da etapa, a cela. Agora o lugar sai da
+     própria quest (biblioteca-de-quests.js#aGenteNoLugar: o «onde» do papel, o da etapa aberta, e a estrutura
+     da condição) e aplica-se quando a quest nasce e quando a etapa muda — não a cada turno, para não arrancar
+     de onde ficou quem o herói deixou noutro sítio. O ponto em que se aplicou fica no registo («lugarDaGente»,
+     campo novo e aditivo): a quest de um save de antes é posta no primeiro turno. Quem anda com o herói (o grupo e quem acompanha) não é
+     puxado; o morto fica onde caiu. O registo da gente acompanha o da quest: o «local» passa a ser o lugar,
+     «daQuest» diz que quest a pôs ali (quem-esta-aqui.js: o lugar da quest vence o posto da base e a hora do
+     ofício) e «antesDaQuest» guarda o de antes, para a volta. Campos novos e aditivos. */
+  try {
+    const grupoAgora = arr(obj(personagem) && personagem.grupo).map((g) => obj(g) && g.nome).filter(Boolean);
+    const comigo = [...grupoAgora, ...osQueAcompanham(personagem)];
+    const passo = (r) => [r.estado, Object.keys(obj(r.feitas) || {}).length, arr(r.reviravoltas).length, Object.keys(obj(r.escolhas) || {}).length].join("|");
+    const cidadeDoLocal = (l) => { const m = /,\s*em\s+(.+)$/.exec(String(l || "")); return m ? m[1].trim() : ""; };
+    const espelhar = (Rid, m) => {
+      const k = chaveNoRegisto(npcs, m.nome);
+      if (!k) return;
+      const n0 = npcs[k];
+      let n1 = n0;
+      if (m.pelaQuest && m.local) {
+        const cidade = m.cidade || (typeof n0.cidade === "string" ? n0.cidade : "") || cidadeDoLocal(n0.local) || (typeof E0.cidadeAtual === "string" ? E0.cidadeAtual : "");
+        let comLugar = comOLugarDeQuemFica(n0, { cidade, lugar: m.local });
+        if (comLugar === n0 && !cidade) comLugar = { ...n0, local: m.local };
+        const antesDaQuest = obj(n0.antesDaQuest) ? n0.antesDaQuest : { ...(typeof n0.local === "string" ? { local: n0.local } : {}), ...(typeof n0.cidade === "string" ? { cidade: n0.cidade } : {}) };
+        if (comLugar === n0 && n0.daQuest === Rid) return;
+        n1 = { ...comLugar, daQuest: Rid, antesDaQuest };
+      } else if (!m.pelaQuest) {
+        if (n0.daQuest !== Rid) return;
+        /* a volta é ao que o registo dizia antes — e quem não tinha paradeiro volta a não ter */
+        const { daQuest: _q, antesDaQuest: a0, local: _l, cidade: _c, ...resto } = n0;
+        const a = obj(a0) || {};
+        n1 = { ...resto, ...(typeof a.local === "string" ? { local: a.local } : {}), ...(typeof a.cidade === "string" ? { cidade: a.cidade } : {}) };
+      }
+      if (n1 !== n0) npcs = { ...npcs, [k]: n1 };
+    };
+    registos = registos.map((R) => {
+      let R1 = R;
+      const ponto = passo(R);
+      /* e a quest fechada que ainda guarda a casa de alguém (fechou fora desta corrida): a volta não espera */
+      const fechadaComCasa = R.estado !== "aberta" && Object.values(obj(R.papeis) || {}).some((p) => obj(p) && obj(p.casa));
+      if (R.lugarDaGente !== ponto || fechadaComCasa) {
+        const v = aGenteNoLugar(R.id, R, { estado: agora(), mundo, comigo });
+        if (v && obj(v.registo)) R1 = v.registo;
+        if (R1.lugarDaGente !== ponto) R1 = { ...R1, lugarDaGente: ponto };
+        for (const m of arr(v && v.movidos)) { try { espelhar(R.id, m); } catch { /* um registo torto não leva o turno */ } }
+      }
+      /* quem o herói só conheceu depois de a quest o pôr no lugar: o registo da gente passa a dizê-lo */
+      for (const p of Object.values(obj(R1.papeis) || {})) {
+        if (!obj(p) || !obj(p.casa) || typeof p.nome !== "string" || typeof p.local !== "string") continue;
+        const k = chaveNoRegisto(npcs, p.nome);
+        if (k && !npcs[k].daQuest && !comigo.includes(p.nome)) { try { espelhar(R.id, { nome: p.nome, local: p.local, cidade: typeof p.cidade === "string" ? p.cidade : "", pelaQuest: true }); } catch { /* idem */ } }
+      }
+      return R1;
+    });
+  } catch { /* a gente no lugar nunca custa o turno */ }
 
   /* 5. O VILÃO: o relógio, a camada, as reações, o fim — e os feitos da
      lenda que daqui saem (7f): o servo que cai, a camada que sobe, o fim */

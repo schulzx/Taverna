@@ -56,7 +56,7 @@ const OS_DADOS_DELE = quest({
   quando: ["meio", "fim"],
   afim: ["misterio", "reinado"],
   papeis: {
-    vilao: { de: "fio", papel: "vilao", aceita: ["gente"], alcunha: "quem ganha todas as noites em {taberna}", rotulo: "quem ganha todas as noites em {taberna}" },
+    vilao: { de: "fio", onde: "taberna", papel: "vilao", aceita: ["gente"], alcunha: "quem ganha todas as noites em {taberna}", rotulo: "quem ganha todas as noites em {taberna}" },
     taberna: { de: "lugar", e: "um lugar da cidade do ato", tipos: ["taverna", "arena", "mercado"] },
     perdedor: { de: "elenco", do: "taberna", rotulo: "quem perdeu tudo à mesa" },
     aposta: { de: "elenco", proximo: "perdedor", rotulo: "{aposta:o filho que foi a jogo|a filha que foi a jogo}" },
@@ -144,7 +144,7 @@ const A_MESMA_TEMPESTADE = quest({
   quando: ["fim"],
   afim: ["jornada", "arquipelago"],
   papeis: {
-    vilao: { de: "fio", papel: "vilao", aceita: ["gente", "fera"], alcunha: "o que entrou com a tempestade", rotulo: "o que entrou com a tempestade" },
+    vilao: { de: "fio", onde: "abrigo", papel: "vilao", aceita: ["gente", "fera"], alcunha: "o que entrou com a tempestade", rotulo: "o que entrou com a tempestade" },
     abrigo: { de: "lugar", e: "um lugar da cidade do ato", tipos: ["taverna", "templo", "cemitério"] },
     estalajadeira: { de: "elenco", do: "abrigo", rotulo: "quem guarda o abrigo" },
     menino: { de: "elenco", proximo: "estalajadeira", rotulo: "{menino:o que arde em febre ao pé do fogo|a que arde em febre ao pé do fogo}" },
@@ -232,7 +232,7 @@ const A_NONA_NOITE = quest({
   quando: ["fim"],
   afim: ["jornada", "reinado"],
   papeis: {
-    vilao: { de: "fio", papel: "vilao", aceita: ["fera"], alcunha: "o que cerca {muralha}", rotulo: "o que cerca {muralha}" },
+    vilao: { de: "fio", onde: "campo", papel: "vilao", aceita: ["fera"], alcunha: "o que cerca {muralha}", rotulo: "o que cerca {muralha}" },
     muralha: { de: "lugar", e: "um lugar da cidade do ato", tipos: ["quartel", "templo", "mercado"] },
     campo: { de: "lugar", vizinho: "muralha", tipos: ["cemitério", "arena", "mercado"] },
     ronda: { de: "fio", papel: "tenente", aceita: ["gente", "fera"], alcunha: "o que ronda as portas de {muralha}", rotulo: "o que ronda as portas de {muralha}" },
@@ -392,11 +392,11 @@ const O_ULTIMO_BARCO = quest({
   quando: ["fim"],
   afim: ["arquipelago", "misterio"],
   papeis: {
-    vilao: { de: "fio", papel: "vilao", aceita: ["gente"], alcunha: "quem fretou o último barco", rotulo: "quem fretou o último barco" },
+    vilao: { de: "fio", onde: "cais", papel: "vilao", aceita: ["gente"], alcunha: "quem fretou o último barco", rotulo: "quem fretou o último barco" },
     cais: { de: "lugar", e: "o covil dele", tipos: ["docas", "mercado", "taverna"] },
-    capanga: { de: "fio", papel: "tenente", aceita: ["gente"], alcunha: "quem guarda o portaló", rotulo: "quem guarda o portaló" },
+    capanga: { de: "fio", onde: "cais", papel: "tenente", aceita: ["gente"], alcunha: "quem guarda o portaló", rotulo: "quem guarda o portaló" },
     timoneiro: { de: "elenco", do: "cais", rotulo: "quem leva o leme" },
-    levado: { de: "elenco", exige: ["vivo", "querido_do_heroi"], rotulo: "{levado:quem vai acorrentado no porão|quem vai acorrentada no porão}" },
+    levado: { de: "elenco", onde: "cais", exige: ["vivo", "querido_do_heroi"], rotulo: "{levado:quem vai acorrentado no porão|quem vai acorrentada no porão}" },
     fraqueza_quem: { de: "elenco", fraqueza: "pessoa", rotulo: "{vilao:a voz que ele ainda ouve|a voz que ela ainda ouve}" },
     fraqueza_coisa: { de: "item", fraqueza: "coisa" },
     fraqueza_verdade: { de: "lugar", fraqueza: "verdade" },
@@ -644,7 +644,7 @@ const O_POSTO_DO_CAPITAO_MORTO = quest({
     quartel: { de: "lugar", e: "um lugar da cidade do ato", tipos: ["quartel", "cadeia"] },
     viuva: { de: "elenco", do: "quartel", rotulo: "quem enterrou o capitão" },
     recruta: { de: "elenco", proximo: "viuva", rotulo: "{recruta:o mais novo da guarda|a mais nova da guarda}" },
-    servo: { de: "fio", papel: "tenente", aceita: ["gente"], alcunha: "quem manda de fato na guarda", rotulo: "quem manda de fato na guarda" },
+    servo: { de: "fio", onde: "quartel", papel: "tenente", aceita: ["gente"], alcunha: "quem manda de fato na guarda", rotulo: "quem manda de fato na guarda" },
   },
   mao: { tipo: "tenente", contra: [3], papel: "servo", tambem: ["consequencia"] },
   temperatura: "chama",
@@ -743,7 +743,7 @@ const AS_ARMAS_DO_POCO = quest({
     { id: "chaves", texto: "Ouvir {ferreira}", conclui: ["conversou", "papel:ferreira"] },
     { id: "arsenal", texto: "Entrar no arsenal antes das carroças",
       conclui: ["algum", ["esteve", "lugar:arsenal"], ["descobriu", "lugar:arsenal"]] },
-    { id: "carrocas", texto: "Fazer frente a {servo} e às carroças",
+    { id: "carrocas", onde: { servo: "arsenal" }, texto: "Fazer frente a {servo} e às carroças",
       conclui: ["algum", ["derrotou", "papel:servo"], ["todos", ["conversou", "papel:vizinha", 2], ["esta_em", "lugar:arsenal"]]],
       ramos: ["lamina", "rua"] },
     { id: "destino", texto: "Decidir o que fica das armas",
@@ -838,7 +838,7 @@ const O_RECADO_VERDADEIRO = quest({
     { id: "noite", texto: "Escolher onde você está na noite marcada",
       conclui: ["algum", ["escolheu", "noite", "alvo"], ["escolheu", "noite", "outro"], ["escolheu", "noite", "dividir"]],
       ramos: ["alvo", "outro", "dividir"] },
-    { id: "golpe", texto: "Pôr a mão em quem mandou o recado",
+    { id: "golpe", onde: { servo: "outro" }, texto: "Pôr a mão em quem mandou o recado",
       conclui: ["algum", ["derrotou", "papel:servo"], ["todos", ["esteve", "lugar:outro"], ["descobriu", "lugar:outro"]]],
       ramos: ["lamina", "rasto"] },
   ],
@@ -919,7 +919,7 @@ const O_QUE_A_AMA_ESQUECEU = quest({
   afim: ["misterio", "reinado"],
   papeis: {
     /* 03/12 (Pacote Q, MARCAS_DE_GENERO): o título diz «a Ama», e os textos dizem dela — o papel é de uma mulher, e o esqueleto escolhe por isso */
-    ama: { de: "elenco", sexo: "f", exige: ["vivo"], rotulo: "quem já não se lembra de nada" },
+    ama: { de: "elenco", onde: "asilo", sexo: "f", exige: ["vivo"], rotulo: "quem já não se lembra de nada" },
     asilo: { de: "lugar", e: "um lugar da cidade do ato", tipos: ["templo", "casa de banhos", "taverna"] },
     neta: { de: "elenco", proximo: "ama", rotulo: "quem cuida de {ama}" },
     servo: { de: "fio", papel: "tenente", aceita: ["gente"], alcunha: "quem leva o chá a {ama} todas as noites", rotulo: "quem leva o chá a {ama} todas as noites" },
@@ -933,7 +933,7 @@ const O_QUE_A_AMA_ESQUECEU = quest({
   etapas: [
     { id: "neta", texto: "Ouvir {neta}", conclui: ["conversou", "papel:neta"] },
     { id: "cha", texto: "Saber o que há no chá", conclui: ["algum", ["tem", "item:cha"], ["descobriu", "lugar:asilo"]] },
-    { id: "cabeceira", texto: "Afastar {servo} da cabeceira de {ama}",
+    { id: "cabeceira", onde: { servo: "asilo" }, texto: "Afastar {servo} da cabeceira de {ama}",
       conclui: ["algum", ["derrotou", "papel:servo"], ["todos", ["esteve", "lugar:asilo"], ["conversou", "papel:neta", 2]]],
       ramos: ["lamina", "porta"] },
     { id: "memoria", texto: "Decidir o que se faz com a memória de {ama}",
@@ -1033,7 +1033,7 @@ const A_CABECA_QUE_NAO_SE_BAIXA = quest({
     { id: "sinal", texto: "Perguntar a {quem} quem é {rival}",
       espera: 2, acende: ["todos", ["acompanha", "papel:quem"], ["afeicao", "papel:quem", 1]],
       conclui: ["todos", ["acompanha", "papel:quem"], ["afeicao", "papel:quem", 2], ["conversou", "papel:quem", 2]] },
-    { id: "arena", texto: "Ir com {quem} até {arena}",
+    { id: "arena", onde: { rival: "arena" }, texto: "Ir com {quem} até {arena}",
       ancora: { tipo: 1, concluidas: 1 },
       conclui: ["todos", ["esteve", "lugar:arena"], ["acompanha", "papel:quem"], ["conversou", "papel:rival"]] },
     { id: "conselho", texto: "Dizer a {quem} o que vale uma revanche",
@@ -1149,7 +1149,7 @@ const O_QUE_O_TIO_DEIXOU = quest({
   afim: [],
   papeis: {
     quem: { de: "grupo", ou: "elo", rotulo: "quem anda com você" },
-    caseira: { de: "elenco", cidade: "uma cidade dos atos 2 ou 3", rotulo: "quem trabalha a terra de {herdade}" },
+    caseira: { de: "elenco", onde: "herdade", cidade: "uma cidade dos atos 2 ou 3", rotulo: "quem trabalha a terra de {herdade}" },
     primo: { de: "elenco", proximo: "caseira", rotulo: "{primo:o primo que esperava a herança|a prima que esperava a herança}" },
     herdade: { de: "lugar", vizinho: "caseira", tipos: ["taverna", "forja", "mercado", "guilda"] },
     testamento: { de: "item", nome: "o testamento selado", nasce: "quem" },
@@ -1280,7 +1280,7 @@ const O_JURAMENTO_A_CABECEIRA = quest({
   afim: [],
   papeis: {
     quem: { de: "grupo", ou: "elo", rotulo: "quem anda com você" },
-    alvo: { de: "elenco", cidade: "uma cidade dos atos 2 ou 3", rotulo: "quem matou o pai de {quem}" },
+    alvo: { de: "elenco", onde: "casa", cidade: "uma cidade dos atos 2 ou 3", rotulo: "quem matou o pai de {quem}" },
     neta: { de: "elenco", proximo: "alvo", rotulo: "{neta:o neto de quem quase já não vê|a neta de quem quase já não vê}" },
     casa: { de: "lugar", vizinho: "alvo", tipos: ["templo", "forja", "mercado", "taverna"] },
   },
@@ -1410,7 +1410,7 @@ const O_MORTO_QUE_VOLTOU_A_CASA = quest({
   afim: [],
   papeis: {
     quem: { de: "grupo", ou: "elo", rotulo: "quem anda com você" },
-    esposo: { de: "elenco", cidade: "uma cidade dos atos 2 ou 3", rotulo: "quem {quem} deixou em casa" },
+    esposo: { de: "elenco", onde: "aldeia", cidade: "uma cidade dos atos 2 ou 3", rotulo: "quem {quem} deixou em casa" },
     novo: { de: "elenco", proximo: "esposo", rotulo: "quem ocupa agora o lugar de {quem}" },
     filho: { de: "elenco", proximo: "esposo", rotulo: "{filho:o rapaz que tinha três anos|a moça que tinha três anos}" }, /* 03/12 (a 21.ª, Pacote C): «menina» dizia criança, e quem tinha três anos quando o pai partiu é hoje adulto da base (IDADES_DO_PAPEL) */
     aldeia: { de: "lugar", vizinho: "esposo", tipos: ["taverna", "mercado", "templo", "forja"] },

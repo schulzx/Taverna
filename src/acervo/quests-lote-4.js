@@ -53,7 +53,7 @@ const A_LUZ_DO_DIA = quest({
   quando: ["meio", "fim"],
   afim: ["jornada", "arquipelago"],
   papeis: {
-    vilao: { de: "fio", papel: "vilao", aceita: ["fera"], alcunha: "o que veio à luz do dia", rotulo: "o que veio à luz do dia" },
+    vilao: { de: "fio", onde: "campo", papel: "vilao", aceita: ["fera"], alcunha: "o que veio à luz do dia", rotulo: "o que veio à luz do dia" },
     campo: { de: "lugar", e: "um lugar da cidade do ato", tipos: ["mercado", "arena", "cemitério"] },
     vigia: { de: "elenco", do: "campo", rotulo: "quem viu tudo da torre" },
     pequeno: { de: "elenco", proximo: "vigia", rotulo: "{pequeno:o que ficou do lado de lá|a que ficou do lado de lá}" },
@@ -142,10 +142,10 @@ const O_FUNDO_DA_TOCA = quest({
   quando: ["fim"],
   afim: ["jornada", "arquipelago"],
   papeis: {
-    vilao: { de: "fio", papel: "vilao", aceita: ["fera"], alcunha: "o que dorme no fundo de {toca}", rotulo: "o que dorme no fundo de {toca}" },
+    vilao: { de: "fio", onde: "toca", papel: "vilao", aceita: ["fera"], alcunha: "o que dorme no fundo de {toca}", rotulo: "o que dorme no fundo de {toca}" },
     toca: { de: "lugar", e: "o covil dele", tipos: ["cemitério", "docas", "arena", "quartel"] },
-    guarda: { de: "fio", papel: "tenente", aceita: ["gente", "fera"], alcunha: "o que vigia a boca de {toca}", rotulo: "o que vigia a boca de {toca}" },
-    levado: { de: "elenco", exige: ["vivo", "querido_do_heroi"], rotulo: "{levado:quem foi levado para o fundo|quem foi levada para o fundo}" },
+    guarda: { de: "fio", onde: "toca", papel: "tenente", aceita: ["gente", "fera"], alcunha: "o que vigia a boca de {toca}", rotulo: "o que vigia a boca de {toca}" },
+    levado: { de: "elenco", onde: "toca", exige: ["vivo", "querido_do_heroi"], rotulo: "{levado:quem foi levado para o fundo|quem foi levada para o fundo}" },
     guia: { de: "elenco", do: "toca", rotulo: "quem conhece o caminho de baixo" },
     fraqueza_quem: { de: "elenco", fraqueza: "pessoa", rotulo: "a voz a que {vilao} ainda obedece" },
     fraqueza_coisa: { de: "item", fraqueza: "coisa" },
@@ -297,7 +297,7 @@ const O_FUNDO_DA_PEDREIRA = quest({
     pedreira: { de: "lugar", e: "um lugar da cidade do ato", tipos: ["forja", "guilda", "mercado"] },
     cavadora: { de: "elenco", do: "pedreira", rotulo: "quem cava sem parar" },
     capataz: { de: "elenco", proximo: "cavadora", rotulo: "quem mandou fechar a boca da pedreira" },
-    guarda: { de: "fio", papel: "tenente", aceita: ["gente", "fera"], alcunha: "o que não deixa cavar", rotulo: "o que não deixa cavar" },
+    guarda: { de: "fio", onde: "pedreira", papel: "tenente", aceita: ["gente", "fera"], alcunha: "o que não deixa cavar", rotulo: "o que não deixa cavar" },
   },
   mao: { tipo: "consequencia", contra: [3], papel: "guarda", tambem: ["tenente"] },
   temperatura: "fogueira",
@@ -386,7 +386,7 @@ const O_ENFORCADO_DE_AMANHA = quest({
   quando: ["meio"],
   afim: ["misterio", "arquipelago"],
   papeis: {
-    acusado: { de: "elenco", exige: ["vivo"], rotulo: "quem vai à forca amanhã" },
+    acusado: { de: "elenco", onde: "cela", exige: ["vivo"], rotulo: "quem vai à forca amanhã" },
     cela: { de: "lugar", e: "um lugar da cidade do ato", tipos: ["cadeia", "quartel"] },
     juiz: { de: "elenco", do: "cela", rotulo: "quem assinou a sentença" },
     ruina: { de: "lugar", vizinho: "cela", tipos: ["mercado", "taverna", "forja", "templo"] },
@@ -483,7 +483,7 @@ const O_LIVRO_DOS_NOMES = quest({
   papeis: {
     escrivao: { de: "elenco", rotulo: "quem guardava o livro" },
     casa: { de: "lugar", e: "um lugar da cidade do ato", tipos: ["biblioteca", "templo", "guilda", "taverna"] },
-    servo: { de: "fio", papel: "tenente", alcunha: "quem lê o livro à noite", rotulo: "quem lê o livro à noite" },
+    servo: { de: "fio", onde: "casa", papel: "tenente", alcunha: "quem lê o livro à noite", rotulo: "quem lê o livro à noite" },
     copista: { de: "elenco", proximo: "escrivao", rotulo: "quem sabe imitar qualquer letra" },
     livro: { de: "item", nome: "o livro dos nomes", nasce: "casa" },
   },
@@ -689,7 +689,7 @@ const DO_OUTRO_LADO_DO_VAU = quest({
   estabelece: [["camada", "rosto"]],
   gancho: "O rio subiu de noite e levou a ponte. De manhã, do outro lado, na margem que dá para {aldeia}, havia fogueiras — e entre as fogueiras, à vista de quem quisesse ver, {vilao}. Não atravessa. Não precisa. A gente de {aldeia} está toda do lado de lá, com a água pelo meio, e o que se fizer lá se faz diante dos seus olhos. {barqueira} diz que há um lugar onde o vau ainda dá pé. Um só.",
   etapas: [
-    { id: "rio", texto: "Chegar à margem, e ver", conclui: ["todos", ["esteve", "lugar:margem"], ["conheceu", "papel:vilao"]] },
+    { id: "rio", onde: { vilao: "margem" }, texto: "Chegar à margem, e ver", conclui: ["todos", ["esteve", "lugar:margem"], ["conheceu", "papel:vilao"]] },
     { id: "vau", texto: "Saber de {barqueira} onde o rio ainda dá pé", conclui: ["consultou", "papel:barqueira"] },
     { id: "resposta", texto: "Responder ao que {vilao} faz do outro lado",
       conclui: ["algum", ["escolheu", "rosto", "atravessar"], ["escolheu", "rosto", "chamar"], ["escolheu", "rosto", "assistir"]],
@@ -762,7 +762,7 @@ const A_PALAVRA_DADA_A_UM_ENFORCADO = quest({
   afim: [],
   papeis: {
     quem: { de: "grupo", ou: "elo", rotulo: "quem anda com você" },
-    mae: { de: "elenco", cidade: "uma cidade dos atos 2 ou 3", rotulo: "quem espera um filho que não volta" },
+    mae: { de: "elenco", onde: "casa", cidade: "uma cidade dos atos 2 ou 3", rotulo: "quem espera um filho que não volta" },
     irmao: { de: "elenco", proximo: "mae", rotulo: "{irmao:o irmão que ficou|a irmã que ficou}" },
     casa: { de: "lugar", vizinho: "mae", tipos: ["taverna", "mercado", "forja"] },
   },
@@ -1011,7 +1011,7 @@ const A_FARDA_DEBAIXO_DO_COLCHAO = quest({
   afim: [],
   papeis: {
     quem: { de: "grupo", ou: "elo", rotulo: "quem anda com você" },
-    filho: { de: "elenco", cidade: "uma cidade dos atos 2 ou 3", rotulo: "{filho:o rapaz do moinho|a moça do moinho}" },
+    filho: { de: "elenco", onde: "moinho", cidade: "uma cidade dos atos 2 ou 3", rotulo: "{filho:o rapaz do moinho|a moça do moinho}" },
     avo: { de: "elenco", proximo: "filho", rotulo: "quem {filho:o criou|a criou}" },
     moinho: { de: "lugar", vizinho: "filho", tipos: ["forja", "mercado", "taverna"] },
   },

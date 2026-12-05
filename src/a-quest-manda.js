@@ -294,7 +294,10 @@ export function oPassoDaQuest(ficha, registo, contexto) {
       elenco.push(Object.freeze({ nome, papel, ...(pp.id ? { id: String(pp.id) } : {}), ...(rot ? { rotulo: rot } : {}), ...(fig ? { figura: fig } : {}),
         sabido: !escondido && (viuOPapel(papel) || (prim.length >= 3 && lidas.has(prim))), escondido,
         ...(typeof pp.local === "string" && pp.local.trim() ? { onde: pp.local.trim() } : {}),
-        ...(typeof pp.cidade === "string" && pp.cidade.trim() ? { cidade: pp.cidade.trim() } : {}) }));
+        ...(typeof pp.cidade === "string" && pp.cidade.trim() ? { cidade: pp.cidade.trim() } : {}),
+        /* 05/12 (Pacote AC): a quest pô-la neste «onde» (biblioteca-de-quests.js#aGenteNoLugar guarda a casa) —
+           quem-esta-aqui.js põe-na lá a qualquer hora, conheça-a o herói ou não */
+        ...(obj(pp.casa) ? { noLugar: true } : {}) }));
     }
     return Object.freeze({
       quest: F.id, etapa: v.etapa, texto: v.etapaTexto, especie,

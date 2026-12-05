@@ -178,6 +178,28 @@ export const COMBINADORES = Object.freeze({
               (a quest de antes desta versão, a que nasceu com o livro
               vazio, a pergunta que não é de quest nenhuma), conta como
               sempre contou.
+     diante — (05/12, Pacote AC do lote da 21.ª, a 27.ª sessão) o facto só
+              nasce de uma cena em que o herói e a pessoa (o primeiro
+              argumento) estão no MESMO sítio, e é a cena que o escreve no
+              livro: vê-la, falar com ela, vencê-la, poupá-la, dar de cara com
+              ela — os acontecimentos («acontece») de uma pessoa, e só eles.
+              A afeição, a morte, a situação, a relação, ter ao lado e chegar
+              onde ela está dizem da pessoa, não do encontro. Arrancar o que
+              alguém sabe («consultou») também fica de fora, e por decisão
+              jogada: na 12.ª sessão do Mestre vivo (T25, T26) o receptador
+              consultado aparecia na toca da fera, a falar — consultar é ir
+              ter com a pessoa, onde ela vive (a-pessoa-do-passo.js,
+              A_PESSOA_DO_PASSO.noLugarDoPasso);
+     pisa   — (idem) o predicado pede o herói NUM lugar (o primeiro
+              argumento): ir a ele, estar nele.
+              O CRITÉRIO DA GENTE NO LUGAR, e é ele que decide (a suíte
+              teste-a-gente-da-quest-no-lugar.mjs confere-o predicado a
+              predicado): um «todos» de uma etapa que junta UM só lugar
+              («pisa») e um encontro («diante») com uma pessoa põe essa
+              pessoa naquele lugar enquanto a etapa está aberta — «ouvir X
+              pela grade da cela» tem X na cela. Quem o aplica é a biblioteca
+              (biblioteca-de-quests.js, ondeAQuestPoe), quando a quest nasce
+              e quando a etapa muda (motor/quests-do-turno.js).
    A afeição vai de 1 a MARCOS_VINCULO.length (a régua do livro, §3). */
 const P = (modulo, funcao, oque) => Object.freeze({ modulo, funcao, oque });
 const A = Object.freeze({
@@ -206,11 +228,11 @@ const A_CAMADA = Object.freeze({
 });
 export const CONDICOES = Object.freeze({
   conheceu: Object.freeze({
-    args: [A.pessoa], le: ["livro"], facto: "visto", volta: false, acontece: true,
+    args: [A.pessoa], le: ["livro"], facto: "visto", volta: false, acontece: true, diante: true,
     portas: [PORTA_DA_CENA, PORTA_DO_CRONISTA, PORTA_DA_LUTA],
     texto: "encontrar {0} frente a frente", nao: "nunca se cruzar com {0}" }),
   conversou: Object.freeze({
-    args: [A.pessoa, A.vezes], le: ["livro"], facto: "falou", volta: false, acontece: true,
+    args: [A.pessoa, A.vezes], le: ["livro"], facto: "falou", volta: false, acontece: true, diante: true,
     portas: [PORTA_DO_CRONISTA],
     texto: "falar com {0}", nao: "nunca falar com {0}" }),
   afeicao: Object.freeze({
@@ -219,18 +241,18 @@ export const CONDICOES = Object.freeze({
     portas: [PORTA_DA_CENA, P("src/npcs.js", "firmarLaco", "o laço com quem não anda no grupo")],
     texto: "ganhar a confiança de {0}", nao: "perder a confiança de {0}" }),
   derrotou: Object.freeze({
-    args: [A.pessoa], le: ["livro"], facto: "derrotado", volta: false, acontece: true,
+    args: [A.pessoa], le: ["livro"], facto: "derrotado", volta: false, acontece: true, diante: true,
     portas: [PORTA_DA_LUTA],
     texto: "vencer {0}", nao: "não lutar com {0}" }),
   poupou: Object.freeze({
-    args: [A.pessoa], le: ["livro"], facto: "derrotado", volta: true, acontece: true,
+    args: [A.pessoa], le: ["livro"], facto: "derrotado", volta: true, acontece: true, diante: true,
     portas: [PORTA_DA_LUTA],
     texto: "vencer {0} e deixar com vida", nao: "não poupar {0}" }),
   /* S7 (17/11, o clímax da quest): o encontro de verdade — a besta EM CENA,
      pelo cartão do encontro (a luta, a palavra, a espreita, a captura). É o
      que a etapa de confronto exige (O_CLIMAX_DA_QUEST, biblioteca-de-quests) */
   encontrou: Object.freeze({
-    args: [A.pessoa], le: ["livro"], facto: "encontrado", volta: false, acontece: true,
+    args: [A.pessoa], le: ["livro"], facto: "encontrado", volta: false, acontece: true, diante: true,
     portas: [P("src/o-confronto-da-quest.js", "oLivroDoEncontro", "o cartão do encontro com quem a quest põe à frente: o sistema escreve «encontrado» no livro")],
     texto: "dar de cara com {0}", nao: "nunca dar de cara com {0}" }),
   morto: Object.freeze({
@@ -272,11 +294,11 @@ export const CONDICOES = Object.freeze({
     portas: [P("src/motor/meio-do-turno.js", "registrarOLugar", "onde o herói está agora, contra o lugar onde a pessoa está")],
     texto: "chegar onde {0} está", nao: "ficar longe de {0}" }),
   esteve: Object.freeze({
-    args: [A.lugar], le: ["livro"], facto: "esteve", volta: false, acontece: true,
+    args: [A.lugar], le: ["livro"], facto: "esteve", volta: false, acontece: true, pisa: true,
     portas: [PORTA_DA_CENA],
     texto: "ir a {0}", nao: "nunca pôr os pés em {0}" }),
   esta_em: Object.freeze({
-    args: [A.lugar], le: ["ficha"], volta: true,
+    args: [A.lugar], le: ["ficha"], volta: true, pisa: true,
     portas: [P("src/motor/meio-do-turno.js", "registrarOLugar", "onde o herói está agora")],
     texto: "estar em {0}", nao: "sair de {0}" }),
   /* MC5 (11/11): a segunda porta é a do SISTEMA — a busca que acha o
