@@ -2765,8 +2765,8 @@
   },
   {
    "saida": "12ab2c6a8d9eb65a",
-   "refs": "c75248d84efad271",
-   "portas": "b29a8350d156cde3",
+   "refs": "878b7e5819308dd8",
+   "portas": "ed3125a02f5674c0",
    "nPortas": 13,
    "erro": null,
    "faltas": []
@@ -2781,8 +2781,8 @@
   },
   {
    "saida": "39063993b2fa27ed",
-   "refs": "3f2dccb9c5174fad",
-   "portas": "750e481bd568dedc",
+   "refs": "c91c97472191aeb5",
+   "portas": "17f9fd91b08ea8b9",
    "nPortas": 8,
    "erro": null,
    "faltas": []
@@ -2941,8 +2941,8 @@
   },
   {
    "saida": "36d73bf90a16de03",
-   "refs": "1504f68a809485bd",
-   "portas": "e199eb314a998c86",
+   "refs": "3dfd315310063c30",
+   "portas": "19a6d3196723dc71",
    "nPortas": 13,
    "erro": null,
    "faltas": []
@@ -4549,8 +4549,8 @@
   },
   {
    "saida": "d45c22ea5f4d6a44",
-   "refs": "4b6cc18c9db0d7b1",
-   "portas": "b046b2550026adcf",
+   "refs": "a45163fbada46b7e",
+   "portas": "4bf0c1c3625ccb3c",
    "nPortas": 13,
    "erro": null,
    "faltas": []
@@ -4957,8 +4957,8 @@
   },
   {
    "saida": "243fcfbeced3ff23",
-   "refs": "c5e7770e7216390d",
-   "portas": "beedaffa85db5ed5",
+   "refs": "2f533b73b667eb5b",
+   "portas": "40a67696c5321200",
    "nPortas": 14,
    "erro": null,
    "faltas": []
@@ -4973,9 +4973,9 @@
   },
   {
    "saida": "243fcfbeced3ff23",
-   "refs": "92779bf19cb17298",
-   "portas": "b72d7cb6688fa384",
-   "nPortas": 14,
+   "refs": "e9ea02d43e55ba71",
+   "portas": "74520bf7652d2abb",
+   "nPortas": 16,
    "erro": null,
    "faltas": []
   },
@@ -4989,8 +4989,8 @@
   },
   {
    "saida": "243fcfbeced3ff23",
-   "refs": "f5d1940e67202060",
-   "portas": "09104aec3582e3d3",
+   "refs": "fcc1f0c6efa17bd2",
+   "portas": "c74570bdc9136163",
    "nPortas": 15,
    "erro": null,
    "faltas": []
@@ -5005,9 +5005,9 @@
   },
   {
    "saida": "243fcfbeced3ff23",
-   "refs": "90b0610cf47ff8bc",
-   "portas": "3a791b6b9e7f27bf",
-   "nPortas": 15,
+   "refs": "ad63608dd932e01c",
+   "portas": "394a41736207b00a",
+   "nPortas": 17,
    "erro": null,
    "faltas": []
   },
@@ -5085,8 +5085,8 @@
   },
   {
    "saida": "243fcfbeced3ff23",
-   "refs": "e367c77b5c9bff20",
-   "portas": "7faee627b431bd11",
+   "refs": "0fe1ebf318968f81",
+   "portas": "c6ec998a814eac0b",
    "nPortas": 8,
    "erro": null,
    "faltas": []

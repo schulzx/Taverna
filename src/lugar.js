@@ -211,13 +211,42 @@ const pedacos = (s) => norm(s).split(/[^a-z0-9]+/).filter((p) => p.length > 2 &&
 const singular = (p) => (/(os|as)$/.test(p) && p.length > 4 ? p.slice(0, -1) : p);
 const RX_PEDACO = (p) => new RegExp(`\\b${singular(p)}(s|es)?\\b`);
 
-function casaNome(texto, nome) {
+/* `onde`: o nome é o do lugar onde o herói JÁ está (sair dele, ou falar dele) — ali o núcleo basta («as Celas» é
+   o sítio de agora); o núcleo genérico só não escolhe um destino */
+function casaNome(texto, nome, onde) {
   const t = norm(texto);
   const ps = pedacos(nome);
   if (!ps.length) return false;
   if (t.includes(norm(nome))) return true;
+  if (!onde && soONucleoGenerico(t, nome)) return false;
   const achados = ps.filter((p) => RX_PEDACO(p).test(t)).length;
   return ps.length === 1 ? achados === 1 : achados >= Math.min(2, ps.length - 0) || achados / ps.length >= 0.5;
+}
+
+/* O NÚCLEO GENÉRICO NÃO CASA SOZINHO (05/12, Pacote AD do lote da 21.ª, a 27.ª sessão, T8). «Orla, venha
+   comigo: vou levar você para casa» abriu o cartão «Ir até a casa de muda · fora dos muros, 58 min»: o nome
+   de duas palavras casava com uma delas (a regra do «javali» → «O Javali Cambaleante»), e a que casou era o
+   núcleo genérico do nome, a palavra que diz o que o lugar É («casa», «forja», «ringue»), e não a que o
+   distingue («de muda», «Velha», «do Monge»). A estrutura do nome decide, para todo sítio de toda cidade
+   gerada: os núcleos são a primeira palavra de cada termo de PALAVRAS_DO_TIPO (o vocabulário do que um lugar
+   é, que o gerador e o pedido pelo tipo já usam); quando tudo o que a frase diz do nome é núcleo e o nome
+   tem um qualificador que a frase não diz, o nome não casa. A outra leitura fica de pé: o pedido pelo tipo
+   («vou ao ringue» acha a arena da cidade), e a frase que não diz lugar nenhum («para casa») não vira um.
+     soONucleoGenerico(texto, nome) → true quando o texto só diz o núcleo de um nome que tem qualificador */
+const NUCLEOS_DO_LUGAR = () => {
+  if (!NUCLEOS_DO_LUGAR.feito) NUCLEOS_DO_LUGAR.feito = new Set(Object.values(PALAVRAS_DO_TIPO).flat().map((p) => norm(p).split(/[^a-z0-9]+/).filter(Boolean)[0]).filter(Boolean));
+  return NUCLEOS_DO_LUGAR.feito;
+};
+export function soONucleoGenerico(texto, nome) {
+  try {
+    const t = norm(texto);
+    const ps = pedacos(nome);
+    if (ps.length < 2 || t.includes(norm(nome))) return false;
+    const N = NUCLEOS_DO_LUGAR();
+    const ditos = ps.filter((p) => RX_PEDACO(p).test(t));
+    if (!ditos.length || !ditos.every((p) => N.has(singular(p)) || N.has(p))) return false;
+    return ps.some((p) => !N.has(p) && !N.has(singular(p)) && !ditos.includes(p));
+  } catch { return false; }
 }
 
 /* Devolve o lugar que o jogador pediu, ou null. `lugares` é a lista de
@@ -1211,7 +1240,7 @@ function pedidoDeixa(pedido, nome) {
      partilham meia palavra, e a meia palavra não diz de qual se sai */
   const n = semArtigoL(nome);
   if (n && t.includes(n)) return !alvo.includes(n);
-  return casaNome(t, nome) && !casaNome(alvo, nome);
+  return casaNome(t, nome, true) && !casaNome(alvo, nome, true);
 }
 
 /* O que fazer com um lugar DITO — pelo Cronista (`fonte: "cronista"`) ou
@@ -1246,7 +1275,7 @@ function parteDoLugarDita(pedido, dito, lugar) {
   const resto = doDito.filter((p) => !PARTE_DO_LUGAR.palavras.includes(p) && !doPedido.has(p) && !doLugar.has(p));
   if (partes.length && resto.length) return PARTE_DO_LUGAR.porque;
   /* o pedido fala do lugar onde está, não sai dele e não diz o sítio dito */
-  if (!casaNome(t, dito) && casaNome(semAOrigem(t), lugar.nome) && !pedidoDeixa(pedido, lugar.nome)) return PARTE_DO_LUGAR.fica;
+  if (!casaNome(t, dito) && casaNome(semAOrigem(t), lugar.nome, true) && !pedidoDeixa(pedido, lugar.nome)) return PARTE_DO_LUGAR.fica;
   return "";
 }
 

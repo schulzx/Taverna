@@ -295,7 +295,11 @@ sec("10. OS MIÚDOS");
   t("o chip do avistamento em PT-BR: «ainda não viu você»", chipDoAvistamento({ quemViu: "heroi" }).texto === "ainda não viu você");
   t("«ficou no …» na linha de quem não está (comEm), na tabela de sempre", QUEM_ESTA_AQUI_TABELA.naoEstao.linha(["A"], "O Posto Perdido", []).includes("(ficou no Posto Perdido)"));
   const pr = ler("motor", "a-proposta-da-frase.js");
-  t("o cartão da estrada diz os dias pela mesma régua", /tpl\(LN\.dias, \{ X: osDias\(d\) \}\)/.test(pr));
+  /* 05/12 (Pacote AD, a 27.ª T13): a asserção lia «osDias(d)» na linha do cartão. O cartão passou a dizer a estrada
+     na conta da jornada (aEstradaDoCartao: horas quando a marcha cabe num dia, os dias de osDias quando não cabe),
+     para o cartão, a tela e o relógio dizerem o mesmo número. A intenção que fica: uma régua só — e a de mais de um
+     dia continua a ser osDias, lida aqui dentro da função. */
+  t("o cartão da estrada diz os dias pela mesma régua", /tpl\(LN\.dias, \{ X: aEstradaDoCartao\(d\) \}\)/.test(pr) && /return osDias\(d\)/.test(pr));
 }
 
 console.log(`\na pauta cabe o que importa: ${ok} passaram, ${mal} falharam`);

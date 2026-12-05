@@ -67,6 +67,10 @@ export const O_ACOMPANHANTE = Object.freeze({
   /* 03/12 (Pacote L): o aviso do cartão de partir quando o passo aberto pede
      alguém ao lado e a pessoa não vem — o veredito antes do clique */
   falta: "⚑ «{passo}»: {nome} não vem com você.",
+  /* 05/12 (Pacote AD): o cartão de levar alguém que não é da quest diz, antes do clique, o veredito do convite de
+     sempre (pesarConvite): ela vem, ou não vem e por quê (o porquê da ficha dela), ou quer alguma coisa */
+  naoVem: "⚑ {nome} não vem com você{porque}.",
+  quer: "⚑ {nome} quer {o}.",
   /* o formato do `local` que o registo grava (npcs.js): «Sítio, em Cidade» */
   localComCidade: "{lugar}, em {cidade}",
   /* 03/12 (Pacote L, S13): O CHAMADO DENTRO DE OUTRO PEDIDO. «Levo a Hilda e partimos», «Hilda, vem com a
@@ -74,10 +78,43 @@ export const O_ACOMPANHANTE = Object.freeze({
      raízes do levar (as da porta do lugar, sem o «gui» e o «acompanh», que também são seguir alguém), o
      «vir com / vir junto» do chamado, o que NÃO é levar («levanto»), e a negação que desfaz a oração. */
   leva: Object.freeze({
-    raizes: Object.freeze(["lev", "conduz", "escolt", "trag", "trouxe", "busc"]),
+    raizes: Object.freeze(["lev", "conduz", "escolt", "trag", "traz", "trouxe", "busc"]),
     naoE: Object.freeze(["levant", "leve", "leva-se", "levad", "levei", "levou", "busca-se"]),
     vir: /\b(?:vem|venha|venham|vir|vindo)\s+(?:com|junto)\b/,
     negacao: Object.freeze(["nao", "nunca", "nem", "jamais", "sem"]),
+    /* as raízes do levar que são TRAZER («busco a Orla», «trago a Orla»): a pessoa longe é ir até ela, e não recusa */
+    traz: Object.freeze(["busc", "trag", "traz", "trouxe"]),
+  }),
+  /* 05/12 (Pacote AD do lote da 21.ª, a 27.ª sessão, T7/T8/T10): LEVAR ALGUÉM POR FRASE. A estrutura da oração que
+     leva uma pessoa (oLevarDaFrase), lida sem lista de frases: o verbo é o de `leva` (as raízes do levar, ou o «vir
+     com» do chamado); quem vai é o objeto — o nome de gente entre o verbo e o destino, ou o pronome que o retoma; o
+     destino é o que vem depois da preposição de rumo.
+       · `destino`: as preposições que abrem o destino da oração (as da porta do lugar, sem o «a» e o «ao», que
+         também são artigo e objeto: «levo a Orla a Nolan» lê-se pelo segundo nome);
+       · `antes` / `depois`: o clítico antes do verbo («a levo», «te levo») e o colado a ele («levá-la», «levo-a»)
+         — podem ser uma coisa («pego a espada e a levo»), e só valem para a pessoa nomeada antes na frase;
+       · `pessoal`: o pronome que só pode ser gente («levar você», «quero que ela venha comigo») — este chega
+         também à pessoa da frase anterior, à que o passo aberto pede ao lado, ou à única em cena;
+       · `naoObjeto`: a palavra que, logo antes de um nome, o faz destino ou dono, e não quem vai;
+       · `aqui`: o destino que é onde o herói já está;
+       · `relacao`: o destino dito por relação, pela estrutura — o possessivo («o pai DELA», «a SUA casa»), a
+         volta («DE VOLTA para…»), o relativo («para QUEM a espera») ou o nome sem artigo depois da preposição
+         («para casa»): resolve pela ficha (aEntregaDoPasso), nunca por um lugar de nome parecido. */
+  levarPessoa: Object.freeze({
+    destino: /\b(?:de volta (?:a|ao|para|pra|pro)|para|pra|pro|ate|rumo a|rumo ao|junto (?:a|ao|de|do|da|dos|das))\b/,
+    /* o chamado dito com o «comigo» (o `vir` de cima pede «com»/«junto» como palavra, e «comigo» não casava) */
+    chamado: /\b(?:vem|venha|venham|vens|vir|vindo)\s+(?:comigo|conosco|connosco|com a gente|com nos|junto)\b/,
+    antes: Object.freeze(["a", "o", "as", "os", "te"]),
+    depois: /-(?:la|lo|las|los|a|o)$/,
+    pessoal: Object.freeze(["voce", "voces", "ela", "ele", "elas", "eles"]),
+    naoObjeto: Object.freeze(["de", "da", "do", "das", "dos", "para", "pra", "pro", "ate", "com", "junto", "rumo", "sem"]),
+    aqui: Object.freeze(["aqui", "ca", "comigo", "junto"]),
+    relacao: Object.freeze({
+      possessivo: Object.freeze(["dela", "dele", "delas", "deles", "sua", "seu", "suas", "seus"]),
+      volta: /^de volta\b/,
+      relativo: Object.freeze(["quem"]),
+      artigos: Object.freeze(["o", "a", "os", "as", "um", "uma", "uns", "umas", "esse", "essa", "este", "esta", "aquele", "aquela"]),
+    }),
   }),
 });
 
@@ -258,4 +295,174 @@ export function comOLugarDeQuemFica(npc, onde) {
   const local = lugar && chave(lugar) !== chave(cidade) ? O_ACOMPANHANTE.localComCidade.replace("{lugar}", lugar).replace("{cidade}", cidade) : cidade;
   if (n.local === local && (!("cidade" in n) || n.cidade === cidade)) return npc;
   return { ...n, local, ...("cidade" in n ? { cidade } : {}) };
+}
+
+/* ---------------- LEVAR ALGUÉM POR FRASE (05/12, Pacote AD do lote da 21.ª) ----------------
+   A 27.ª sessão: «Pego Orla pela mão e a levo de volta para o pai dela», «Orla, venha comigo: vou levar você para
+   casa», «Quero que ela venha comigo» — três formas de levar uma pessoa, e nenhuma executada: a prosa narrou a
+   entrega e o passo seguiu a dizer «falta ter Orla ao seu lado». O chip «Levar Orla junto» fazia tudo num clique:
+   a escolta só tinha a porta do botão. O ouvido lia «agir», porque levar também é carregar uma coisa.
+
+   oLevarDaFrase(frase, ctx) → null | { quem, presente, jaVem, traz, chamado, destino, pessoaDestino, relacao }
+     ctx: { presentes[], conhecidos[], companhia[], anteriores[], passos[] }   (nomes, ou { nome })
+     A ORAÇÃO QUE LEVA UMA PESSOA (O_ACOMPANHANTE.levarPessoa), oração a oração (a pergunta e a negada não levam):
+       · o verbo do levar (`leva.raizes`) com uma pessoa por objeto — o nome entre o verbo e o destino, que não
+         seja destino nem dono («a casa DE Nolan»), ou o pronome que a retoma; ou o chamado (`leva.vir`) dito a
+         alguém (o nome na oração, ou o sujeito pessoal: «quero que ela venha comigo»);
+       · levar uma COISA («levo a carta para Morgane») não é levar ninguém: null;
+       · o destino é o texto depois da preposição de rumo, da oração do levar ou de outra oração da frase que
+         retome a mesma pessoa («Orla, venha comigo: vou levar você para casa»); «aqui», «comigo», vazio;
+       · `pessoaDestino`: a gente conhecida que o destino nomeia («até Nolan», «para a casa de Nolan»);
+       · `relacao`: o destino dito por relação (o possessivo, a volta, o relativo, o nome sem artigo).
+     O pronome chega a: (1) a pessoa nomeada antes na frase; e, só o pessoal, (2) a única da frase anterior,
+     (3) a única que um passo aberto pede ao lado, (4) a única em cena fora da companhia.
+
+   aEntregaDoPasso(passos, quem) → null | { pessoa } | { lugar }
+     O DESTINO POR RELAÇÃO RESOLVE PELA FICHA: o passo aberto que pede `quem` ao lado (`acompanha`) diz também
+     onde a entrega se faz — a outra pessoa do mesmo passo («Levar {crianca} de volta a {mae}»: esta_com mae), ou
+     o lugar dele. Sem passo que a ligue: null (quem chama pergunta, e não chuta um lugar). */
+const P_LEVAR = () => O_ACOMPANHANTE.levarPessoa;
+const nomeDeX = (x) => limpo(obj(x) ? x.nome : x, O_ACOMPANHANTE.nome);
+const palavrasDe = (s) => chave(s).split(/[^a-z0-9-]+/).filter(Boolean);
+/* onde o nome (inteiro, ou o primeiro de 3 letras ou mais) está na lista de palavras, a partir de `de` → índice | -1 */
+function ondeONome(ws, nome, de = 0, ate = ws.length) {
+  const nm = palavrasDe(nome).filter((w) => w.length >= 1);
+  if (!nm.length) return -1;
+  for (let i = Math.max(0, de); i < Math.min(ate, ws.length); i++) {
+    if (nm.every((w, k) => ws[i + k] === w)) return i;
+    if (nm[0].length >= 3 && ws[i] === nm[0]) return i;
+  }
+  return -1;
+}
+const mesmaGente = (a, b) => { const x = palavrasDe(a), y = palavrasDe(b); return !!x.length && !!y.length && (x.join(" ") === y.join(" ") || x[0] === y[0]); };
+
+/* a linha do cartão sobre quem a frase leva e não é da quest, pelo veredito do convite de sempre (pesarConvite:
+   { resposta, porques, exigencia }) → "" (vem: a linha de quem vai é a de sempre) | a linha de quem não vem */
+export function aLinhaDeQuemNaoVem(nome, veredito) {
+  const n = limpo(nome, O_ACOMPANHANTE.nome);
+  const v = obj(veredito);
+  if (!n || !v || v.resposta === "aceita") return "";
+  if (v.resposta === "exige" && obj(v.exigencia) && limpo(v.exigencia.o, 120)) return O_ACOMPANHANTE.quer.replace("{nome}", n).replace("{o}", limpo(v.exigencia.o, 120));
+  const pq = limpo(arr(v.porques)[0], 120);
+  return O_ACOMPANHANTE.naoVem.replace("{nome}", n).replace("{porque}", pq ? `: ${pq}` : "");
+}
+
+export function aEntregaDoPasso(passos, quem) {
+  try {
+    if (!limpo(quem, 80)) return null;
+    for (const p0 of arr(passos)) {
+      const p = obj(p0);
+      if (!p) continue;
+      const gente = arr(obj(p.candidatos) && p.candidatos.pessoa).map(obj).filter(Boolean);
+      const leva = gente.find((c) => c.predicado === O_ACOMPANHANTE.predicado && mesmaGente(c.nome, quem));
+      if (!leva) continue;
+      const outra = gente.find((c) => c !== leva && limpo(c.nome, 80) && !mesmaGente(c.nome, quem));
+      if (outra) return { pessoa: limpo(outra.nome, O_ACOMPANHANTE.nome) };
+      const lugar = arr(p.lugares).map(obj).find((l) => l && limpo(l.nome, 80)) || arr(obj(p.candidatos) && p.candidatos.lugar).map(obj).find((l) => l && limpo(l.nome, 80));
+      if (lugar) return { lugar: limpo(lugar.nome, 80) };
+    }
+    return null;
+  } catch { return null; }
+}
+
+export function oLevarDaFrase(frase, ctx) {
+  try {
+    const T = P_LEVAR(), L = O_ACOMPANHANTE.leva;
+    const c = obj(ctx) || {};
+    const companhia = arr(c.companhia).map(nomeDeX).filter(Boolean);
+    const presentes = arr(c.presentes).map(nomeDeX).filter(Boolean);
+    const gente = [...new Map([...presentes, ...arr(c.conhecidos).map(nomeDeX), ...companhia].filter((n) => n.length >= 3).map((n) => [chave(n), n])).values()];
+    if (!gente.length) return null;
+    const cru = String(frase || "");
+    if (!cru.trim() || cru.trimStart().startsWith("/") || cru.trimStart().startsWith("[")) return null;
+    /* as orações, com a pergunta marcada (a pergunta é uma oração: «Onde está ela? Quero que ela venha comigo») */
+    const oracoes = cru.split(/(?<=[:;.!?])/).map((s) => ({ texto: s.trim(), pergunta: /\?\s*$/.test(s) })).filter((o) => o.texto);
+    const todas = palavrasDe(cru);
+    /* a gente nomeada nas palavras da frase toda, com a posição (para o pronome chegar à mais perto antes dele) */
+    const ditosAntes = (ate) => gente.map((n) => {
+      let ult = -1;
+      for (let i = ondeONome(todas, n); i >= 0 && i < ate; i = ondeONome(todas, n, i + 1)) ult = i;
+      return { n, i: ult };
+    }).filter((x) => x.i >= 0).sort((a, b) => b.i - a.i);
+    const pessoal = (genero) => {
+      const ant = arr(c.anteriores).map((x) => String(x || "")).filter((x) => x.trim() && chave(x) !== chave(cru));
+      if (ant.length) {
+        const wa = palavrasDe(ant[ant.length - 1]);
+        const u = gente.filter((n) => ondeONome(wa, n) >= 0);
+        if (u.length === 1) return u[0];
+      }
+      const pede = quemOPassoPedeAoLado(c.passos, { grupo: companhia.map((nome) => ({ nome })) }).map((x) => x.nome);
+      if (pede.length === 1) return gente.find((n) => mesmaGente(n, pede[0])) || pede[0];
+      const soltos = presentes.filter((n) => !companhia.some((g) => mesmaGente(g, n)));
+      const unicos = [...new Map(soltos.map((n) => [palavrasDe(n)[0], n])).values()];
+      return unicos.length === 1 ? unicos[0] : "";
+    };
+    let achado = null;
+    let base = 0;
+    for (const o of oracoes) {
+      const ws = palavrasDe(o.texto);
+      const ini = base;
+      base += ws.length;
+      if (o.pergunta || !ws.length) continue;
+      const n = ws.join(" ");
+      let iv = ws.findIndex((w) => L.raizes.some((r) => w.startsWith(r)) && !L.naoE.some((r) => w.startsWith(r)));
+      const mv = n.match(T.chamado) || n.match(L.vir);
+      const ivir = mv ? n.slice(0, mv.index).split(" ").filter(Boolean).length : -1;
+      const chamado = iv < 0 && ivir >= 0;
+      if (iv < 0) iv = ivir;
+      if (iv < 0) continue;
+      if (ws.slice(0, iv).some((w) => L.negacao.includes(w))) continue;
+      const traz = !chamado && L.traz.some((r) => ws[iv].startsWith(r));
+      /* o destino: depois do verbo, a primeira preposição de rumo */
+      const resto = ws.slice(iv + 1).join(" ");
+      const md = resto.match(T.destino);
+      const idest = md ? iv + 1 + resto.slice(0, md.index).split(" ").filter(Boolean).length : ws.length;
+      const destino = md ? resto.slice(md.index).trim() : "";
+      const destinoSemPrep = md ? resto.slice(md.index + md[0].length).trim() : "";
+      /* quem vai */
+      let quem = "", porPronome = false;
+      if (chamado) {
+        /* o chamado: o nome dito na oração (o vocativo, antes ou depois) ou o sujeito pessoal antes do verbo */
+        const nomes = gente.map((g) => ({ g, i: ondeONome(ws, g) })).filter((x) => x.i >= 0 && !T.naoObjeto.includes(ws[x.i - 1] || "")).sort((a, b) => a.i - b.i);
+        if (nomes.length) quem = nomes[0].g;
+        else if (ws.slice(Math.max(0, iv - 2), iv).some((w) => T.pessoal.includes(w))) { quem = pessoal(); porPronome = true; }
+      } else {
+        const objeto = gente.map((g) => ({ g, i: ondeONome(ws, g, iv + 1, idest) })).filter((x) => x.i >= 0 && !T.naoObjeto.includes(ws[x.i - 1] || "")).sort((a, b) => a.i - b.i);
+        const depois = T.depois.test(ws[iv]);
+        const antes = iv > 0 && T.antes.includes(ws[iv - 1]);
+        const pes = T.pessoal.includes(ws[iv + 1] || "") || (iv > 0 && ws[iv - 1] === "te");
+        if (objeto.length) quem = objeto[0].g;
+        else if (pes) { const d = ditosAntes(ini + iv)[0]; quem = d ? d.n : pessoal(); porPronome = true; }
+        else if (depois || antes) {
+          /* o clítico retoma o mais perto antes dele: se entre a pessoa e o verbo há uma coisa com artigo («Iselda deixou
+             o cesto aqui; vou levá-lo»), é a coisa — e levar coisa não é levar ninguém */
+          const d = ditosAntes(ini + iv)[0];
+          const fim = antes ? ini + iv - 1 : ini + iv;
+          const meio = d ? todas.slice(d.i + palavrasDe(d.n).length, fim) : [];
+          const coisaNoMeio = meio.some((w, k) => T.relacao.artigos.includes(w) && meio[k + 1] && !gente.some((g) => palavrasDe(g).includes(meio[k + 1])));
+          quem = d && !coisaNoMeio ? d.n : ""; porPronome = true;
+        }
+        /* levar uma coisa: o objeto não é gente */
+        if (!quem) continue;
+      }
+      if (!quem) { if (!achado) achado = { quem: "", chamado, porPronome: true }; continue; }
+      const daqui = (x) => !x || T.aqui.includes(palavrasDe(x)[0] || "");
+      const dest = daqui(destinoSemPrep) ? "" : destinoSemPrep;
+      const wd = palavrasDe(dest);
+      const pessoaDestino = dest ? (gente.map((g) => ({ g, i: ondeONome(wd, g) })).filter((x) => x.i >= 0 && !mesmaGente(x.g, quem)).sort((a, b) => a.i - b.i)[0] || {}).g || "" : "";
+      const R = T.relacao;
+      /* o nome sem artigo é relação só quando é UMA palavra comum («para casa»): a maiúscula é nome próprio («para Torre Alta») */
+      const comum = wd.length === 1 && !R.artigos.includes(wd[0]) && cru.split(/[^\p{L}-]+/u).some((w) => chave(w) === wd[0] && w.charAt(0) === w.charAt(0).toLowerCase());
+      const relacao = !!dest && !pessoaDestino && (R.volta.test(chave(destino)) || wd.some((w) => R.possessivo.includes(w) || R.relativo.includes(w)) || comum);
+      const este = { quem, chamado, traz, destino: dest, pessoaDestino, relacao, porPronome };
+      if (!achado || !achado.quem) achado = este;
+      else if (mesmaGente(achado.quem, quem) && !achado.destino && dest) achado = { ...achado, destino: dest, pessoaDestino, relacao, traz: achado.traz || traz };
+    }
+    if (!achado) return null;
+    if (!achado.quem) return { quem: "", presente: false, jaVem: false, traz: false, chamado: !!achado.chamado, destino: "", pessoaDestino: "", relacao: false };
+    const q = achado.quem;
+    const jaVem = companhia.some((g) => mesmaGente(g, q));
+    const presente = jaVem || presentes.some((p) => mesmaGente(p, q));
+    return { quem: q, presente, jaVem, traz: !!achado.traz, chamado: !!achado.chamado, destino: achado.destino, pessoaDestino: achado.pessoaDestino, relacao: !!achado.relacao };
+  } catch { return null; }
 }

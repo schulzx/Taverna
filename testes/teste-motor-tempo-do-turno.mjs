@@ -75,7 +75,7 @@ sec("2 · a prova morde");
   t(`a Exaustão escrita fora da ficha do turno: ${soNoRef} fotos divergem`, soNoRef > 10);
   const calada = divergem("caminhada", fotosDeHoje("caminhada", trocado("caminhada", "if (passo.caminhadaNaTela && t)", "if (false && t)")));
   t(`a caminhada calada na tela: ${calada} fotos divergem`, calada > 20);
-  const semMapa = divergem("caminhada", fotosDeHoje("caminhada", trocado("caminhada", "mapa: mapaRef.current }, alvo)", "mapa: null }, alvo)")));
+  const semMapa = divergem("caminhada", fotosDeHoje("caminhada", trocado("caminhada", "mapa: mapaRef.current, daqui: osMinutosDaqui() }, alvo)", "mapa: null, daqui: osMinutosDaqui() }, alvo)")));
   t(`o lugar sem o mapa (sem âncora): ${semMapa} fotos divergem`, semMapa > 40);
   const semTempo = divergem("caminhada", fotosDeHoje("caminhada", trocado("caminhada", "avancarMinutos(passo.minutos)", "avancarMinutos(0)")));
   t(`o passo que não cobra o tempo: ${semTempo} fotos divergem`, semTempo > 100);
@@ -117,7 +117,14 @@ sec("4 · a sessão que o jogo gravou: o tempo do motor dá o minuto que o App g
     let E = oTempoDoTurno(antes, en);
     const alvo = typeof en.frase === "string" && Array.isArray(en.lugaresDaqui) ? lugarPedido(en.frase, en.lugaresDaqui) : null;
     if (alvo) E = oPassoDoReplay(E, alvo);
-    if (E.minuto === depois.minuto && E.dia === depois.dia) batem++; else falhas.push(`turno ${n}: ${E.dia}/${E.minuto} · gravado ${depois.dia}/${depois.minuto}`);
+    /* 05/12 (Pacote AD, AD2): o turno 2 («Caminho pelas ruas da vila, devagar, olhando as casas.») foi gravado com o
+       defeito do núcleo genérico — «casas» casou «a casa de muda», e o App andou 74 min até lá. A asserção exigia o
+       minuto gravado; agora exige o gravado SEM o passo que não devia ter havido (lugar.js#soONucleoGenerico). A
+       intenção que fica: o motor dá o minuto do App em todo turno que o App gravou certo. */
+    const GRAVADO_COM_O_DEFEITO = { 2: 74 };
+    const esperado = depois.minuto - (GRAVADO_COM_O_DEFEITO[n] || 0);
+    if (GRAVADO_COM_O_DEFEITO[n] && alvo) falhas.push(`turno ${n}: o núcleo genérico ainda casa «${alvo.nome}»`);
+    else if (E.minuto === esperado && E.dia === depois.dia) batem++; else falhas.push(`turno ${n}: ${E.dia}/${E.minuto} · esperado ${depois.dia}/${esperado}`);
   }
   t(`o minuto e o dia nos ${A.turnos.length} turnos gravados: ${batem}/${A.turnos.length} iguais ao que o App gravou`, batem === A.turnos.length, falhas.join(" | "));
 }

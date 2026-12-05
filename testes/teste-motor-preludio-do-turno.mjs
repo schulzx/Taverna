@@ -51,6 +51,13 @@ t(`o dourado tem as ${N_PRELUDIO} fotos (${N_CASOS} do pedido e ${N_PRELUDIO - N
    onde, não o para onde (lugar.js#O_NOME_NAO_E_PEDACO, a 25.ª: «…e sigo pela praça» abria cartão para a
    Balança da Ponte Torta). As fotos dos três foram refeitas com o MESMO recorte guardado; a `saida` (o que vai
    ao pedido) é a mesma byte a byte nos três — muda só o passo que já não acontece. Os outros 344, iguais. */
+/* 05/12 (Pacote AD do lote da 21.ª), E O MOTIVO: nove fotos refeitas com o MESMO recorte guardado, duas causas
+   provadas uma a uma (com o módulo de HEAD no lugar, só as da outra causa divergiam):
+   · 55, 75, 327, 329, 331, 333, 343 — o herói começa num arredor («o moinho velho»), e o passo para dentro dos
+     muros passou a somar a volta a eles (motor/tempo-do-turno.js#oPassoNaCidade, AD3: o cartão, o relógio e a
+     linha numa conta só; antes custava 5 min, como se ele estivesse na praça);
+   · 53, 276 — «…e você me conta o que as Celas guardam» punha o herói n'«As Celas Alegres» (a cadeia): o núcleo
+     genérico dito como assunto não casa o sítio (lugar.js#soONucleoGenerico, AD2). Os outros 338, iguais. */
 t("o recorte corre de novo e dá as mesmas fotos (o dourado não é de outra árvore)", conta(R) === N_PRELUDIO, `${conta(R)}/${N_PRELUDIO}`);
 t("o escopo do recorte não achou nome sem dublê (faltas: 0)", R.every((f) => f.faltas.length === 0), R.flatMap((f) => f.faltas).slice(0, 5).join());
 t("o trecho lê só a frase de `enviar`, e entrega ao pedido as oito que escreve", JSON.stringify(D.entrada) === JSON.stringify(["conteudo"]) && D.saida.length === 8 && D.saida.every((n) => ENTRADA_DO_PEDIDO.includes(n)), D.saida.join());

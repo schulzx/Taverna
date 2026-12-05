@@ -157,7 +157,7 @@ export function aCidadeSobOsPes(ler) {
 const semNome = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
 
 /* ---------------- O PASSO NA CIDADE (v9.58, v9.118) ----------------
-   ler: { cidadeAtual, lugar, dia, mapa }; alvo: o sítio pedido (o da
+   ler: { cidadeAtual, lugar, dia, mapa, daqui? }; alvo: o sítio pedido (o da
    frase ou o do mapa: as duas portas são o mesmo código).
 
    v9.118: TODO LUGAR NASCE COM PONTO. O arredor já sabe onde fica — ele
@@ -180,13 +180,20 @@ export function oPassoNaCidade(ler, alvo) {
   const lugar = definirLugar(alvo.nome, { cidade: nomeCidade, dia: e.dia, distancia, dentroDe: alvo.dentroDe || "", ancora, coord: alvo.coord || null });
   if (!lugar) return null;
   const T = TEMPO_DA_CAMINHADA;
-  const minutos = alvo.onde === "arredores" ? (Number(alvo.minutos) || T.arredores) : alvo.onde === "comodo" ? T.comodo : T.dentro;
+  /* 05/12 (Pacote AD do lote da 21.ª, a 27.ª T9): DE ONDE O HERÓI ESTÁ. Da casa de muda (58 min fora dos muros) o
+     cartão disse «Ir até o Ringue do Monge · a 5 min a pé», e o relógio andou 5: o passo media como se o herói
+     estivesse na praça. Fora dos muros, o caminho começa por voltar a eles: os minutos de onde ele está até os
+     muros (`ler.daqui`, os do arredor de agora; sem eles, a caminhada de fora da tabela) somam-se ao passo de
+     dentro, ou à ida ao outro arredor. Uma conta só: o cartão, o relógio e a linha leem esta. */
+  const fora = !!(e.lugar && e.lugar.distancia === "arredores");
+  const daqui = fora ? (Number(e.daqui) > 0 ? Number(e.daqui) : T.arredores) : 0;
+  const minutos = daqui + (alvo.onde === "arredores" ? (Number(alvo.minutos) || T.arredores) : alvo.onde === "comodo" && !fora ? T.comodo : T.dentro);
   const ondeDiz = alvo.onde === "comodo" ? ` — ${alvo.dentroDe}` : alvo.onde === "arredores" ? ` — ${Math.round(Number(alvo.minutos) || T.arredores)} min de caminhada desde ${nomeCidade}` : "";
   const lugarDito = alvo.onde === "comodo" ? `${comEm(alvo.nome)}, dentro ${comDe(alvo.dentroDe)}` : comEm(alvo.nome);
   return {
     lugar, minutos,
     /* só a caminhada de verdade diz o relógio na tela */
-    caminhadaNaTela: alvo.onde === "arredores",
+    caminhadaNaTela: alvo.onde === "arredores" || fora,
     linha: `📍 Você está ${comEm(alvo.nome)}${ondeDiz}.`,
     nota: `[MOVIMENTO — REGISTRADO PELO SISTEMA] Eu me desloquei${alvo.onde === "dentro" ? ` dentro de ${nomeCidade}` : ""} e AGORA estou ${lugarDito}${alvo.onde === "arredores" ? `, nos arredores de ${nomeCidade}` : ""}. O sistema já registrou o lugar e o tempo. Narre a chegada e a cena AQUI — não me descreva a caminho, não me deixe na praça e não me devolva ao ponto de partida. Só eu decido sair daqui.`,
   };

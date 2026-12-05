@@ -84,7 +84,9 @@ sec("§4 a fiação no App (o inventário)");
   t("o gesto da carta não vira outra carta com a frase decidida", /if \(fichaDoTurnoRef\.current && aFichaNaVez\(fichaDoTurnoRef\.current, acao\) && oQueAFichaFecha\(fichaDoTurnoRef\.current\)\.leitura\) return false;/.test(app));
   const ouv = trecho("const ouvirAFrase = (acao) => {", 6000);
   t("o ouvido: a frase do sistema sem troca sai fechada, sem troca (antes de qualquer veredito)", /if \(r && r\.troca && fS && aFichaNaVez\(fS, acao\) && oQueAFichaFecha\(fS\)\.troca\) \{/.test(ouv) && ouv.indexOf("oQueAFichaFecha(fS).troca") < ouv.indexOf("aplicarOVereditoDaTroca"));
-  t("a proposta da frase: a frase do sistema sem troca não parte como troca", /if \(rU && rU\.troca && !semTrocaDoSistema\) \{/.test(app));
+  /* 05/12 (Pacote AD): a condição ganhou `&& !levaGente` (a frase que leva uma pessoa não é troca: a porta do levar
+     lê a oração). A intenção que fica: a frase do sistema sem troca continua a não partir como troca. */
+  t("a proposta da frase: a frase do sistema sem troca não parte como troca", /if \(rU && rU\.troca && !semTrocaDoSistema(?: && !levaGente)?\) \{/.test(app));
   t("já cobertas antes: a oferta do quadro (a ficha da jogada) e o cartão da porta única (a releitura com a chave)", /const rj = aJogadaOferecidaAgora\(acao\);/.test(ag) && /confirmado: p\.porta/.test(app));
   t("tudo em calou", ["a frase do sistema · a ficha do turno", "a frase do sistema · a leitura fechada", "a frase do sistema · sem troca", "BQ7 · a ficha da escolha", "S5 · a ficha da porta", "S7c · a ficha do rumo", "a ficha da planta"].every((n) => app.includes(`calou("${n}"`)));
 }

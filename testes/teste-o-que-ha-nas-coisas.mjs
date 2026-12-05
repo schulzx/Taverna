@@ -239,7 +239,9 @@ sec("9. a fiação no App, atrás da chave");
     && /tipoDoLocal: loc\.tipo/.test(corpo("lugarComOTipoDaBase")) && /calou\("Mestre vivo · o tipo do local"/.test(corpo("lugarComOTipoDaBase")));
   t("só o verbo de ir manda andar, e só com a chave", /if \(mestreVivoLigado\(\) && !aFraseMandaIr\(cru\)\) return null;/.test(app));
   t("quem não está não vira cartão com a chave; o grito por alguém não é pergunta ao mundo com a chave",
-    /if \(!s\.ehProcuraDeGente && cidadeAtualRef\.current && !mestreVivoLigado\(\)\) \{/.test(app)
+    /* 05/12 (Pacote AD): a condição ganhou `&& !(L.ausente && L.ausente.leva)` — o «Ir até» de levar alguém já é o
+       cartão da porta; a intenção fica: quem não está não vira cartão com a chave */
+    /if \(!s\.ehProcuraDeGente && cidadeAtualRef\.current && !mestreVivoLigado\(\)(?: && !\(L\.ausente && L\.ausente\.leva\))?\) \{/.test(app)
     && /ehPerguntaAoMundo\(acao, \{ fichas: \(\) => fichasDoOraculo\(acao\) \}\) && !\(mestreVivoLigado\(\) && !!oNomeChamado\(acao\)\)/.test(app));
   t("a dívida dita vai à pauta do turno (na ficha da cena, que só corre com a chave), em calou",
     /const dv = aDividaDita\(acao, [^;]+\); if \(dv\) porNaPautaDoTurno\(dv\); \} catch \(e\) \{ calou\("Mestre vivo · a dívida dita"/.test(app));

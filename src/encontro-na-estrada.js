@@ -470,7 +470,7 @@ export function resolverEscolha(estado, id, o) {
    vetos do NÃO PODE (a forma de `crime.js`). Curtas: a pauta tem teto. */
 export const PAUTA_DO_ENCONTRO = {
   sinal: { acabou: "na estrada, um sinal: {sinal}. Ainda não se sabe o que é.", naoPode: "dizer o que deixou o sinal, abrir luta ou fazer alguma coisa atacar: o sistema pede o dado e decide" },
-  escolha: { acabou: "{quem} na estrada, à frente ({ameaca}); {viu}. A escolha é minha.", naoPode: "abrir luta, fazer {criatura} atacar ou escolher por mim: a escolha é do jogador" },
+  escolha: { acabou: "{quem} na estrada, à frente ({ameaca}); {viu}{teste}. A escolha é minha.", naoPode: "abrir luta, fazer {criatura} atacar ou escolher por mim: a escolha é do jogador" },
   /* S7: o confronto da quest — no covil, não na estrada */
   confronto: { acabou: "{quem}, aqui, à minha frente ({ameaca}); {viu}. A escolha é minha.", naoPode: "abrir luta, fazer {criatura} atacar ou fugir, ou escolher por mim: a escolha é do jogador" },
   luta: { acabou: "{quem}: {frase}{teste}. Narre esse instante em uma ou duas frases; a luta abre depois.", naoPode: "resolver golpes, dano ou quem cai: o dado decide na mesa" },
@@ -546,7 +546,9 @@ export function pautaDoEncontro(estado) {
     ameaca: estado.aEvitar ? P.ameaca.aEvitar : estado.lendario ? P.ameaca.lendario : P.ameaca.outra,
     viu: P.viu[estado.quemViu] || P.viu.eles,
     frase: estado.desfecho ? encher(estado.desfecho.frase, { maneira: sj ? `«${sj.frase}»` : "" }) : "",
-    teste: estado.fase === "resolvido" ? oTesteNaPauta(estado) : "",
+    /* 05/12 (Pacote AD, a 27.ª T13): o dado do sinal passou e a prosa narrou «duas horas perdidos» — na escolha, o
+       fato leva o resultado da Percepção (a conta da bandeja): passou é ter visto primeiro, sem sair do caminho */
+    teste: estado.fase === "resolvido" ? oTesteNaPauta(estado) : estado.fase === "escolha" ? oTesteNaPauta({ teste: estado.percepcao }) : "",
   };
   const luta = !!(estado.desfecho && estado.desfecho.luta);
   const D = desfechoDaTabela(estado);

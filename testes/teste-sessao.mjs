@@ -483,22 +483,28 @@ const RN = reproduzirASessao(SN);
   for (const d of RN.divida.campos) console.log(`  ..    ${d.campo.padEnd(14)} turnos ${d.turnos.join(",") || "—"} · ${d.orgao.slice(0, 70)}`);
   /* e, com a dívida à parte, o motor reproduz o jogo: zero defeitos */
   t(`a sessão do jogo: ${RN.reproduzidos} de ${RN.turnos.length} reproduzem em tudo, e o motor não tem defeito em nenhum (a dívida à parte)`, RN.valido && RN.turnos.length === 3 && RN.defeitos.length === 0 && RN.turnos.every((x) => !x.diferencas.length && x.divida.length), J(RN.turnos.map((x) => x.diferencas.slice(0, 2))));
-  t("e cada dívida diz o órgão, no porquê do turno", RN.turnos.every((x) => x.divida.every((d) => d.de === "a tabela" && x.porque.some((p) => p.startsWith(d.campo + ": ainda do App — ")))));
+  /* 05/12 (Pacote AD, AD2): o turno 2 do arquivo foi gravado com o defeito do núcleo genérico («olhando as casas»
+     casou «a casa de muda», e o App andou 74 min até lá). O motor de hoje não anda; a linha do turno declara o que o
+     App de então fez (`app`, «a linha», como as da 9.ª e da 10.ª). A asserção exigia toda dívida «da tabela»; a
+     intenção que fica: toda dívida diz o órgão — a da tabela no porquê do turno, e a da linha só onde o arquivo a
+     declara (o turno 2). */
+  t("e cada dívida diz o órgão, no porquê do turno", RN.turnos.every((x) => x.divida.every((d) => (d.de === "a tabela" && x.porque.some((p) => p.startsWith(d.campo + ": ainda do App — "))) || (d.de === "a linha" && x.n === 2 && /núcleo genérico/.test(d.orgao)))));
   /* MOVIDA (28/10, o tempo do turno no motor): o título dizia «a dívida tem
      a parte, não o campo inteiro: lugar.coord deixa o resto do lugar na
      régua» — a lugar.coord foi paga, e o lugar inteiro está agora na régua
      do motor. A intenção fica: o nome errado do lugar é defeito. */
+  /* 05/12 (Pacote AD): plantava o nome errado no turno 2, e o turno 2 passou a ter o lugar declarado pela linha (o
+     passo do núcleo genérico do App de então, acima) — a planta ficaria coberta pela declaração. Planta-se no 3, que
+     parte do lugar gravado no 2 e o reproduz; a intenção fica: o nome errado do lugar é defeito, e o turno seguinte
+     só diverge no que lê o lugar. */
   t("o lugar está na régua do motor: o nome errado é defeito, não dívida", () => {
-    const x = copia(SN); const L = x.turnos[1];
-    L.estado.troca = { ...L.estado.troca, lugar: { ...L.estado.troca.lugar, nome: "a casa errada" } };
+    const x = copia(SN); const L = x.turnos[2];
+    L.estado.troca = { ...L.estado.troca, lugar: { ...x.turnos[1].estado.troca.lugar, nome: "a casa errada" } };
     const r = reproduzirASessao(x);
-    /* MOVIDA (28/10, o mundo, o chão e a escuta no replay): era «defeito no
-       2, e só nele». O 3 parte do estado gravado do 2 — o plantado —, e o
-       passo novo LÊ o lugar: o chão assina a cena com ele e o sino marca-o
-       como visitado. Logo o 3 diverge também, e só nessas duas coisas. A
-       intenção fica: a dívida «lugar.coord» não esconde o nome do lugar. */
-    return J(r.defeitos) === J([2, 3]) && r.turnos[1].diferencas.some((d) => d.caminho === "lugar.nome")
-      && r.turnos[2].diferencas.every((d) => /^(chao\.cena|abertura\.visitados)/.test(d.caminho));
+    /* MOVIDA (28/10, o mundo, o chão e a escuta no replay): era «defeito no 2, e só nele»; depois «no 2 e no 3»
+       (o 3 lia o lugar plantado no 2). Plantado no 3 (o último), o defeito é só dele. A intenção fica: a dívida
+       «lugar.coord» não esconde o nome do lugar. */
+    return J(r.defeitos) === J([3]) && r.turnos[2].diferencas.some((d) => d.caminho === "lugar.nome");
   });
   /* a divergência plantada num campo do motor, no arquivo do jogo, é defeito */
   const x = copia(SN); x.turnos[1].estado.chaves = { ...x.turnos[1].estado.chaves, personagem: { poe: { moedas: 999 } } };
@@ -523,7 +529,8 @@ sec("9. O RESUMO — para uma pessoa ler (replay.mjs --resumo)");
   const { CLASSES_DO_JUIZ } = await import("../src/motor/juiz-do-turno.js");
   const rn = resumoDaSessao(SN, RN);
   t("as contas são as do relatório: reproduzidos, sozinho, e nenhum defeito", rn.valido && rn.turnos === 3 && rn.reproduzidos === RN.reproduzidos && rn.soOMotor === RN.soOMotor && rn.defeitos.length === 0);
-  t("a dívida da sessão do jogo: os campos da tabela (oito, desde o tempo do turno), cada um com os turnos e o órgão", rn.divida.campos.length === AINDA_DO_APP.length && rn.divida.campos.every((d) => d.turnos.length && d.orgao) && rn.divida.doTurno.length === 0);
+  t("a dívida da sessão do jogo: os campos da tabela (oito, desde o tempo do turno), cada um com os turnos e o órgão", rn.divida.campos.length === AINDA_DO_APP.length && rn.divida.campos.every((d) => d.turnos.length && d.orgao) && rn.divida.doTurno.length === 1 && rn.divida.doTurno[0].n === 2 && rn.divida.doTurno[0].divergiu);
+  /* 05/12 (Pacote AD): «doTurno» era vazio — agora é só a linha do turno 2 (o passo do núcleo genérico do App de então) */
   t("sem o relatório, corre o replay e dá o mesmo", J(resumoDaSessao(SN)) === J(rn));
   /* o Juiz somado: a conta do jogo (somarAFidelidade), por classe */
   const r8 = resumoDaSessao(S8, R8);

@@ -261,7 +261,9 @@ sec("§4 a fiação, lida no App.jsx");
   /* alargada (01/12, a 20.ª sessão): a frase que o SISTEMA escreveu sem oferecer troca (a porta da abertura, o rumo,
      a planta — a-frase-do-sistema.js) não parte como troca; a intenção fica: a frase de troca do jogador parte sem
      abrir a mão da frase nem o cartão */
-  t("…e a frase de troca parte sem abrir a mão da frase nem o cartão", /if \(rU && rU\.troca && !semTrocaDoSistema\) \{/.test(pp));
+  /* alargada (05/12, Pacote AD): `&& !levaGente` — a frase que leva uma PESSOA não é troca (a porta do levar lê a
+     oração: «escolto a Hilda até o Posto» não é dar «posto»); a intenção fica a mesma para a frase de troca */
+  t("…e a frase de troca parte sem abrir a mão da frase nem o cartão", /if \(rU && rU\.troca && !semTrocaDoSistema(?: && !levaGente)?\) \{/.test(pp));
   t("…a mão da frase só sem a chave (a régua: as listas não somam troca ao ouvido)", /if \(!mestreVivoLigado\(\)\) \{\n\s*try \{\n\s*const nomeDe = /.test(pp));
   t("…o cartão das listas não cobra nem vende com a chave (só o da porta única)", /mestreVivoLigado\(\) \? \{ \.\.\.lf, pagar: null, venda: null, compras: null \} : lf/.test(pp));
   /* 23/11 (o veredito antes do clique): o preço do sistema vira o cartão de sempre, e o clique relê com a chave */

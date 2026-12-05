@@ -20,7 +20,7 @@
    (o PM; a falta impede), §9 quem não está aqui (só com o verbo de ter com
    alguém; o «ir» só para o sítio desta cidade), §10 esperar, §11 pagar (o
    quarto e a noite), §12 vender. */
-import { aPropostaDaFrase, oQueSeSabeDoSitio, oQueSeSabeDaPessoa, aPessoaChamada, A_PROPOSTA_DA_FRASE } from "../src/motor/a-proposta-da-frase.js";
+import { aPropostaDaFrase, oQueSeSabeDoSitio, oQueSeSabeDaPessoa, aPessoaChamada, A_PROPOSTA_DA_FRASE, aEstradaDoCartao } from "../src/motor/a-proposta-da-frase.js";
 import { aPessoaDoPasso } from "../src/motor/a-pessoa-do-passo.js";
 import { verificarAFicha } from "../src/motor/ficha-de-ator.js";
 import { garantirAbertura } from "../src/abertura.js";
@@ -101,7 +101,10 @@ t("…a frase vai inteira, e o id é o da frase", pP.frase === "Vou ao Descanso 
 const sA = aPropostaDaFrase({ frase: "Saio para a quinta do moleiro", passo: { nome: "A Quinta do Moleiro", onde: "arredores", minutos: 40 } }, BASE);
 t("fora dos muros: «fora dos muros, a 40 min a pé»", sA && sA.linhas[0] === "fora dos muros, a 40 min a pé");
 const pV = aPropostaDaFrase({ frase: "Parto para Vale Verde", viagem: { destino: "Vale Verde", dias: 1, falta: { diz: "A bolsa não tem comida para a estrada." } } }, BASE);
-t("a estrada: «Partir para Vale Verde», «Partir», «1 dia de estrada» e a falta de comida", !!pV && pV.verbo === "Partir para Vale Verde" && pV.confirmar === "Partir" && J(pV.linhas) === J(["1 dia de estrada", "A bolsa não tem comida para a estrada."]), J(pV));
+/* 05/12 (Pacote AD, a 27.ª T13): dizia «1 dia de estrada». A rota de um dia é a marcha de um dia (viagem.js#
+   minutosDaRota), e a tela e o relógio a dizem em horas; o cartão disse «1 dia» e a tela «faltam 4 h» do mesmo
+   movimento. A intenção que fica: o cartão diz a estrada antes do clique, e no número que a tela vai mostrar. */
+t("a estrada: «Partir para Vale Verde», «Partir», a estrada em horas da marcha e a falta de comida", !!pV && pV.verbo === "Partir para Vale Verde" && pV.confirmar === "Partir" && J(pV.linhas) === J([`${aEstradaDoCartao(1)} de estrada`, "A bolsa não tem comida para a estrada."]) && /^\d+ h$/.test(aEstradaDoCartao(1)), J(pV));
 const pS = aPropostaDaFrase({ frase: "Sigo pela estrada", seguir: { para: "Vale Verde", minutos: 240, faltam: 1 } }, BASE);
 /* 03/12 (Pacote L): a asserção dizia «faltam 1 avanço na estrada» — o texto que a 23.ª sessão apontou como
    erro de concordância. A contagem passa a ser a da tela (falta, plural.js): «falta 1 avanço na estrada». */

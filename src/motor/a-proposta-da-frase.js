@@ -75,6 +75,20 @@ import { oSitioDoRegisto, aHoraDita } from "./a-pessoa-do-passo.js";
 import { contrair } from "../lugar.js";
 import { falta, osDias } from "../plural.js";
 import { vereditoDaMasmorra } from "../boca.js";
+import { minutosDaRota, HORAS_MARCHA_POR_DIA } from "../viagem.js";
+
+/* UM MOVIMENTO, UMA CONTA (05/12, Pacote AD do lote da 21.ª, a 27.ª T13). O cartão disse «Partir · 1 dia de
+   estrada», a tela «faltam 4 h» e a prosa «quatro horas»: o cartão lia os dias da rota, a tela e o relógio os
+   minutos de marcha da jornada (viagem.js#minutosDaRota, a conta que abrirViagem grava). O cartão passa a dizer a
+   estrada na mesma conta: a marcha que cabe num dia é dita em horas (as da tela); a de mais de um dia, em dias.
+     aEstradaDoCartao(dias) → «8 h» | «2 dias» | "" */
+export function aEstradaDoCartao(dias) {
+  const d = Number(dias);
+  if (!Number.isFinite(d) || d <= 0) return "";
+  const min = minutosDaRota(d);
+  if (min > HORAS_MARCHA_POR_DIA * 60) return osDias(d);
+  return `${Math.max(1, Math.round(min / 60))} h`;
+}
 
 const ehObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -398,7 +412,7 @@ function osEfeitos(l, e) {
   if (ehObj(l.viagem) && limpo(l.viagem.destino)) {
     const d = Number(l.viagem.dias);
     const linhas = [];
-    if (Number.isFinite(d) && d > 0) linhas.push(tpl(LN.dias, { X: osDias(d) }));
+    if (Number.isFinite(d) && d > 0) linhas.push(tpl(LN.dias, { X: aEstradaDoCartao(d) }));
     for (const x of quemVai(l.viagem)) if (!linhas.includes(x)) linhas.push(x);
     for (const x of arr(l.viagem.linhas)) if (limpo(x) && !linhas.includes(limpo(x))) linhas.push(limpo(x));
     if (ehObj(l.viagem.falta) && limpo(l.viagem.falta.diz)) linhas.push(limpo(l.viagem.falta.diz));
@@ -440,6 +454,12 @@ function osEfeitos(l, e) {
     else if (custo > 0) linhas.push(tpl(LN.pm, { A: pm, B: pm - custo }));
     if (limpo(h.efeito)) linhas.push(limpo(h.efeito));
     ef.habilidade = { verbo: tpl(V.habilidade, { N: limpo(h.nome) }), confirmar: C.habilidade, preco: custo > 0 ? `${custo} PM` : "", minutos: null, linhas, impedido: limpo(h.falta) };
+  }
+  /* 05/12 (Pacote AD): levar alguém a um SÍTIO daqui (a porta do levar dá o lugar, e não uma pessoa): o mesmo
+     cartão «Ir até», com quem vem — as linhas de `quem` que quem chama pôs */
+  if (ehObj(l.ausente) && !limpo(l.ausente.nome) && limpo(l.ausente.lugar)) {
+    const alvo = arr(l.ausente.sitios).filter((x) => ehObj(x) && limpo(x.nome)).find((q) => mesmoNome(q.nome, l.ausente.lugar));
+    if (alvo) ef.ausente = { verbo: tpl(V.ausente, { L: artigoMinusculo(alvo.nome) }), confirmar: C.ausente, preco: "", minutos: minutosDe(alvo.minutos), linhas: quemVai(l.ausente), alvo };
   }
   if (ehObj(l.ausente) && limpo(l.ausente.nome)) {
     const N = limpo(l.ausente.nome);
@@ -548,7 +568,8 @@ export function aPropostaDaFrase(leitura, estado) {
   /* o que o App precisa para executar: o que a leitura trouxe de cada efeito */
   const dados = {};
   for (const k of tipos) if (["agressao", "habilidade", "pagar", "venda", "espera", "pechincha"].includes(k)) dados[k] = l[k];
-  if (ef.ausente && ef.ausente.alvo) dados.ausente = { nome: limpo(l.ausente.nome), alvo: ef.ausente.alvo };
+  /* 05/12 (Pacote AD): `leva` — quem a frase leva (a porta do levar): o clique o junta antes de andar */
+  if (ef.ausente && ef.ausente.alvo) dados.ausente = { nome: limpo(l.ausente.nome), alvo: ef.ausente.alvo, ...(limpo(l.ausente.leva) ? { leva: limpo(l.ausente.leva) } : {}) };
   return {
     id: aChave(frase), frase, tipo: t0, glifo: P.glifo[t0],
     verbo: cabeca.verbo, confirmar: cabeca.confirmar, preco: cabeca.preco, minutos: cabeca.minutos, linhas, efeitos: tipos,

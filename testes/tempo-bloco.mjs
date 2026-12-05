@@ -178,6 +178,9 @@ export function dublesDoTempo(k, { novo }) {
     checarConquistas: () => log.conquistas.push(copia(S.personagemRef.current)),
     /* a caminhada: os minutos que o passo pede (o relógio prova-se à parte) */
     avancarMinutos: (n) => { log.minutosPedidos.push(n); return k.textoDosMinutos; },
+    /* 05/12 (Pacote AD): os minutos de onde o herói está (o App os lê do arredor de agora; dentro dos muros, 0).
+       Nenhum caso deste bloco começa num arredor, logo 0 — o dourado de antes vale inteiro */
+    osMinutosDaqui: () => (S.lugarRef.current && S.lugarRef.current.distancia === "arredores" ? 40 : 0),
   };
   const escopo = new Proxy(S, {
     has: (t, nome) => {

@@ -155,7 +155,9 @@ sec("§2 S13 — a frase de dois pedidos faz os dois, ou diz o que não fez");
   const noutra = oRetratoDoMundo({ cidade: "Porto Sereno", grupo: aCompanhiaDe(HEROI()), presentes: [] });
   t("… mas tendo mudado de cidade, cobra (o lugar mudou)", /Odete Mão-Firme não veio comigo/.test(tudo(oBalancoDoTurno({ frase: "", antes: naCidade, depois: noutra, aoLado, saber: { npcs: NPCS }, turno: 3 }))));
   /* a fiação: quem a frase chama é juntado antes da estrada, sem turno próprio */
-  t("App: o executor da porta junta quem a frase chama antes da estrada", /const executarAPortaDoLugar = [\s\S]{0,400}juntarQuemAFraseChama\(acao\)/.test(APP));
+  /* 05/12 (Pacote AD): a chamada ganhou o segundo argumento (`r && r.leva`, quem a porta do levar já leu); a
+     intenção fica: o executor junta quem a frase chama antes da estrada */
+  t("App: o executor da porta junta quem a frase chama antes da estrada", /const executarAPortaDoLugar = [\s\S]{0,400}juntarQuemAFraseChama\(acao(?:, r && r\.leva)?\)/.test(APP));
   t("App: seguir pela frase também junta", /juntarQuemAFraseChama\(acao\); \} catch \(e\) \{ calou\("a porta do lugar: quem vem junto no seguir"/.test(APP));
   t("App: o convite com partida na mesma frase não come a partida", /if \(cv && partidaJunto\) \{ juntarQuemAFraseChama\(acao\); \}/.test(APP));
   t("App: o acompanhante dentro de outro pedido não faz turno próprio (o fato vai na nota)", /if \(semTurno\) notaRef\.current = /.test(APP) && /levarOAcompanhante\(nome, true, true\)/.test(APP));

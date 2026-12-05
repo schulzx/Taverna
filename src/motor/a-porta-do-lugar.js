@@ -45,6 +45,9 @@
         agora dito pelo nome (sem linha). A frase segue para o turno, e o outro
         pedido dela vale sozinho (oPedidoQueValeAqui). A recusa pode trazer
         `veto` (o NÃO PODE do turno), quando não há fato do caminho que a diga.
+     2d. «faz» — (05/12, Pacote AD) levar alguém que está à vista, sem caminho
+        a fazer (sem destino, ou a entrega é aqui): `leva` é quem vem, e o App
+        o executa pelo convite de sempre (aPortaDoLevar, abaixo).
      3. null — não é movimento («volto ao assunto», «vou pensar», «sigo o
         conselho dela», virar-se para alguém): a cascata segue como se esta
         porta não existisse.
@@ -86,7 +89,8 @@ import { DESCANSO_DA_FRASE, descansoDaFrase } from "../descanso.js";
 import { oQueSeSabeDaPessoa } from "./a-proposta-da-frase.js";
 import { aCenaDoOuvido } from "./a-cena-do-ouvido.js";
 import { falaDaTrava, proximoAndar } from "../lei-da-forma.js";
-import { oSitioPeloNome, PALAVRAS_DO_TIPO } from "../lugar.js";
+import { oSitioPeloNome, PALAVRAS_DO_TIPO, lugarPedido, contrair } from "../lugar.js";
+import { oLevarDaFrase, aEntregaDoPasso } from "../o-acompanhante.js";
 import { osNomesEscondidos } from "./a-resolucao-a-vista.js";
 
 const ehObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
@@ -260,6 +264,18 @@ export const A_PORTA_DO_LUGAR = Object.freeze({
      com Dagon»): o que vem antes do nome da pessoa conhecida. O sítio ou a cidade nomeados na mesma oração mandam. */
   paraPessoa: Object.freeze(["atras de", "atras do", "atras da", "em busca de", "a procura de", "ao encontro de", "ao encontro do", "ao encontro da",
     "falar com", "falar com o", "falar com a", "conversar com", "conversar com o", "conversar com a", "ter com", "ter com o", "ter com a"]),
+  /* 05/12 (Pacote AD do lote da 21.ª, a 27.ª T7/T8/T10): LEVAR ALGUÉM É UMA PORTA. A oração que leva uma pessoa
+     (o-acompanhante.js#oLevarDaFrase) acaba em uma de quatro: «faz» (ela vem — o convite de sempre, que aceita quem
+     o passo pede ao lado —, quando não há destino ou o destino é onde o herói já está); «cartao» (o «Ir até» ou o
+     «Partir» de sempre, com quem vem); «pergunta» (o destino que nada liga: o sistema pergunta, não chuta um lugar);
+     «recusa» (ela não está aqui, e onde anda, com o «isto não aconteceu» na tela e o veto na prosa). */
+  levarAlguem: Object.freeze({
+    ausente: "🤝 {N} não está aqui{O}. Isto não aconteceu.",
+    onde: " (pelo que você sabe, anda {L})",
+    veto: "narrar que {N} veio comigo ou foi entregue: {N} não está aqui",
+    paraOnde: "🧭 Para onde você quer levar {N}? Diga o lugar ou a pessoa.",
+    naoSabe: "🧭 Você não sabe onde {P} anda: diga para onde levar {N}.",
+  }),
 });
 
 /* ---------------- leituras ---------------- */
@@ -691,6 +707,96 @@ function aPessoaProcurada(oracao, conhecidos) {
   return achou ? achou.nome : null;
 }
 
+/* ---------------- 05/12 (Pacote AD): A PORTA DO LEVAR ----------------
+   aPortaDoLevar(frase, lugar, acoes?, com?) → null | a saída da porta (tipo "levar" ou o cartão de sempre, com `leva`)
+   A oração que leva uma pessoa (oLevarDaFrase) e o estado decidem, sem lista de frases:
+     · quem vai não está à vista: a recusa dita, com onde o herói sabe que ela anda — salvo o trazer/buscar,
+       que é ir até ela (a procura de gente, abaixo);
+     · sem destino (ou «aqui», «comigo»): ela vem — `faz`, pelo convite de sempre (quem chama o executa);
+       quem já anda com o herói não é chamado de novo;
+     · o destino é uma pessoa (pelo nome, pela casa dela, ou pela relação que a ficha liga: aEntregaDoPasso):
+       à vista, `faz` (a entrega é aqui); num sítio daqui, o cartão «Ir até»; noutra cidade, o «Partir»; onde
+       ninguém sabe, a pergunta;
+     · o destino é um sítio daqui (pelo nome, ou pelo tipo — nunca pelo núcleo genérico só: lugar.js#soONucleoGenerico):
+       o de agora, `faz`; outro, o cartão «Ir até» esse sítio; uma cidade ou um sítio de lá, o «Partir»;
+     · o destino que nada liga: a pergunta, nunca um lugar chutado. */
+const artigoMin = (nome) => limpo(nome).replace(/^(O|A|Os|As)\s/, (m) => m.toLowerCase());
+export function aPortaDoLevar(frase, lugar, acoes0, com0) {
+  try {
+    const L = ehObj(lugar) ? lugar : {};
+    const T = P.levarAlguem;
+    const passos = arr(ehObj(L.estado) ? L.estado.passos : []);
+    const { todos } = aGenteDaFrase(L);
+    const lv = oLevarDaFrase(frase, { presentes: L.presentes, conhecidos: todos, companhia: L.companhia, anteriores: L.anteriores, passos });
+    if (!lv || !lv.quem) return null;
+    const N = lv.quem;
+    if (osNomesEscondidos(passos).some((x) => primeiroNome(x.nome) === primeiroNome(N))) return null;
+    const acoes = arr(acoes0);
+    const a = acoes.find((x) => primeiroNome(x.trecho) && sem(x.trecho).includes(primeiroNome(N))) || acoes[0] || null;
+    const com = typeof com0 === "function" ? com0 : (_x, r) => r;
+    /* quem já anda com o herói e não tem caminho a fazer: nada a fazer aqui (a frase segue pelas outras portas) */
+    const faz = (porque) => (lv.jaVem ? null : com(a, { caminho: "faz", tipo: "levar", leitura: null, linha: "", fato: null, leva: N, porque }));
+    const doisNomes = (x, y) => mesmoNome(x, y) || (!!primeiroNome(x) && primeiroNome(x) === primeiroNome(y));
+    if (!lv.presente) {
+      if (lv.traz) return null;
+      let sabe = [];
+      try { sabe = oQueSeSabeDaPessoa(L.estado, N).map((x) => aMoradaComCidade(x, L.mapa)); } catch { sabe = []; }
+      const s = sabe.find((x) => limpo(x.lugar));
+      const O = s ? tpl(T.onde, { L: contrair(`em ${artigoMin(s.lugar)}`) + (limpo(s.cidade) && L.cidade && !mesmoNome(s.cidade, L.cidade) ? `, em ${limpo(s.cidade)}` : "") }) : "";
+      return com(a, { caminho: "recusa", tipo: "levar", leitura: null, linha: tpl(T.ausente, { N, O }), fato: null, veto: tpl(T.veto, { N }), leva: N, porque: "quem não está à vista não vem: o sistema diz onde ela anda, e nada aconteceu" });
+    }
+    /* a frase de dois pedidos («Greta, venha comigo: vamos sair pela estrada de…»): o andar da outra oração é o cartão,
+       e ela vai nele (comQuemVai lê o chamado) — o levar sem destino não toma a frase */
+    if (!lv.destino && acoes.some((x) => x !== a && x.familia === P.familiaQueMove)) return null;
+    if (!lv.destino) return faz("chamar quem está à vista é o convite de sempre, e quem o passo pede ao lado vem");
+    const cidades = asCidades(L);
+    const sitios = arr(L.sitios);
+    const longe = arr(L.longe).filter((q) => ehObj(q) && limpo(q.cidade) && !mesmoNome(q.cidade, L.cidade));
+    const partir = (C, linhas) => {
+      if (asFechadas(L).has(sem(C))) return com(a, { ...fechado(C, aTravaDe(L, C), L), leva: N });
+      return com(a, { caminho: "cartao", tipo: "viagem", leitura: { frase, viagem: { destino: C, linhas: arr(linhas).filter(Boolean), pelaPorta: true } }, linha: "", fato: null, leva: N, porque: "levar alguém a outra cidade é a estrada, e só o clique parte" });
+    };
+    const irAte = (ausente) => com(a, { caminho: "cartao", tipo: "ausente", leitura: { frase, ausente: { ...ausente, sitios, pelaPorta: true, leva: N } }, linha: "", fato: null, leva: N, porque: "levar alguém a outro lugar é ir até lá com ela" });
+    let pessoa = lv.pessoaDestino || "";
+    let sitio = null;
+    if (!pessoa) {
+      try { sitio = lugarPedido(`vou para ${lv.destino}`, sitios, { cidades, outros: longe }); } catch { sitio = null; }
+      if (sitio && (sitio.saida || !sitios.some((q) => ehObj(q) && mesmoNome(q.nome, sitio.nome)))) sitio = null;
+      if (!sitio) {
+        const cid = cidadeNomeada(`para ${lv.destino}`, L.mapa);
+        if (cid) return mesmoNome(cid, L.cidade) ? faz("levar alguém à cidade onde já se está é tê-la ao lado") : partir(cid, []);
+        let la = null;
+        try { la = oSitioPeloNome(lv.destino, longe, { cidades }); } catch { la = null; }
+        if (la && la.inteiro) return partir(limpo(la.cidade), [tpl(P.longe.linha, { L: limpo(la.nome), C: limpo(la.cidade) })]);
+      }
+    }
+    if (!pessoa && !sitio && lv.relacao) {
+      const e = aEntregaDoPasso(passos, N);
+      if (e && e.pessoa) pessoa = e.pessoa;
+      else if (e && e.lugar) sitio = sitios.find((q) => ehObj(q) && mesmoNome(q.nome, e.lugar)) || null;
+    }
+    if (!pessoa && !sitio) return com(a, aPergunta(tpl(T.paraOnde, { N }), null, frase, "o destino que nada liga: o sistema pergunta, e não chuta um lugar"));
+    if (sitio) {
+      if (ehObj(L.lugar) && mesmoNome(L.lugar.nome, sitio.nome)) return faz("o destino é onde o herói já está: ela vem, e a entrega é aqui");
+      return irAte({ nome: "", lugar: limpo(sitio.nome) });
+    }
+    if (arr(L.presentes).some((x) => doisNomes(x, pessoa))) return faz("quem recebe está à vista: ela vem, e a entrega é aqui");
+    let sabe = [];
+    try { sabe = oQueSeSabeDaPessoa(L.estado, pessoa).map((x) => aMoradaComCidade(x, L.mapa)); } catch { sabe = []; }
+    sabe = sabe.map((x) => {
+      if (limpo(x.cidade) || sitios.some((q) => ehObj(q) && mesmoNome(q.nome, x.lugar))) return x;
+      const la = longe.find((q) => mesmoNome(q.nome, x.lugar));
+      return la ? { ...x, cidade: limpo(la.cidade), linha: tpl(P.procura.linhaLonge, { N: pessoa, L: x.lugar, C: limpo(la.cidade) }) } : x;
+    });
+    const daqui = sabe.find((x) => !x.cidade || !L.cidade || mesmoNome(x.cidade, L.cidade));
+    if (daqui && ehObj(L.lugar) && mesmoNome(L.lugar.nome, daqui.lugar)) return faz("quem recebe mora onde o herói já está: a entrega é aqui");
+    if (daqui && sitios.some((q) => ehObj(q) && mesmoNome(q.nome, daqui.lugar))) return irAte({ nome: pessoa });
+    const fora = sabe.find((x) => limpo(x.cidade) && L.cidade && !mesmoNome(x.cidade, L.cidade));
+    if (fora) return partir(limpo(fora.cidade), [fora.linha]);
+    return com(a, aPergunta(tpl(T.naoSabe, { P: pessoa, N }), null, frase, "quem recebe e ninguém sabe onde anda: o sistema pergunta"));
+  } catch { return null; }
+}
+
 /* ---------------- a porta ---------------- */
 export function aPortaDoLugar(entrada) {
   try {
@@ -705,6 +811,13 @@ export function aPortaDoLugar(entrada) {
     let cena = ehObj(L.cena) ? L.cena : null;
     if (!cena && ehObj(L.retratoDoOuvido)) { try { cena = aCenaDoOuvido(L.retratoDoOuvido); } catch { cena = null; } }
     const acoes = asAcoes(frase, cena);
+    /* 05/12 (Pacote AD): levar alguém lê a oração pela estrutura (o ouvido dá «agir», ou cala o chamado como fala):
+       antes do «nenhuma ação», e só fora da estrada */
+    if (!ehObj(L.jornada)) {
+      const comL = (a, r) => (ehObj(r) ? { ...r, trecho: a ? a.trecho : "", outros: acoes.filter((x) => x !== a).map((x) => ({ trecho: x.trecho, familia: x.familia, quem: x.quem })) } : r);
+      const lv = aPortaDoLevar(frase, L, acoes, comL);
+      if (lv) return lv;
+    }
     if (!acoes.length) return null;
     const j = ehObj(L.jornada) ? L.jornada : null;
     const move = acoes.filter((a) => a.familia === P.familiaQueMove);

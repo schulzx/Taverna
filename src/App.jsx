@@ -26,7 +26,7 @@ import { RARIDADES_FORJAVEIS, RARIDADE_ROTULO, CUSTO_FORJA, gerarEspolioItem, ge
 import { gerarMasmorra, aSaidaDaMasmorra, chefeDesgastado, desgasteDoChefe, acenderTochas, ROTULO_SALA, ICONE_SALA, saidasDe, saidasDeRecuo, entrarNaSala, marcarResolvida, progressoMasmorra, noEscuro, RITMOS, ritmoPorId, percepcaoPassiva, checarPassiva, resultadoBusca, armadilhaDispara, custoBusca, enigmaDaSala, dificuldadeDoEnigma, tentarEnigma, falaDoEnigma, envelopeDoEnigma, MINUTOS_POR_TENTATIVA, viradaAoCruzar, aplicarVirada, falaDaViradaDoChefe, envelopeDaViradaDoChefe, fasesDoChefe, voltarASalaLimpa, abreLuta, linhaDaLuta as linhaDaLutaDaSala, envelopeDaLuta, desfechoDaLuta, notarArmadilha, opcoesDaArmadilha, fecharArmadilha, armadilhaNoCaminho, ARMADILHA_DA_SALA, grupoNaArmadilha } from "./masmorras.js";
 import { ofertasDaqui, propostaDaOferta, envelopeDoCartaz, ICONE_OFERTA, genteDaHistoria, cartazVencido, objetoDoCartaz, aOfertaEstaAqui } from "./ofertas.js";
 import { UMA_FICHA_POR_TURNO, aVistaComPassado, aFichaDaEntrada, aContaDoTurno, oConsertoDaConta, aLinhaDaConta } from "./uma-ficha-por-turno.js";
-import { O_ACOMPANHANTE, comOAcompanhante, quemOPassoMandaLevar, osQueAcompanham, aLinhaDoAcompanhante, aCompanhiaDe, quemOPassoPedeAoLado, aLinhaDeQuemFalta, quemAFraseLeva } from "./o-acompanhante.js";
+import { O_ACOMPANHANTE, comOAcompanhante, quemOPassoMandaLevar, osQueAcompanham, aLinhaDoAcompanhante, aCompanhiaDe, quemOPassoPedeAoLado, aLinhaDeQuemFalta, quemAFraseLeva, oLevarDaFrase, aLinhaDeQuemNaoVem } from "./o-acompanhante.js";
 import { vereditoDoCartaz, etapaDoDador } from "./veredito-do-cartaz.js";
 import { TIPOS_DECRETO, tipoDecreto, recompensaJusta, criarDecreto, tentarAceite, resolverDecreto, ROTULO_DESFECHO, ditosDoBando } from "./decretos.js";
 import { fatorMedioReino, fatorFelicidade, processarDiaReino } from "./reino.js";
@@ -7201,6 +7201,17 @@ export default function Taverna() {
   /* O lugar que a frase pede, ou null. É a MESMA pergunta que o interceptador
      faz antes de abrir estrada — e precisa ser a mesma função, ou as duas
      respondem coisas diferentes sobre a mesma frase. */
+  /* 05/12 (Pacote AD, a 27.ª T9): OS MINUTOS DE ONDE O HERÓI ESTÁ. Fora dos muros, o passo começa por voltar a eles:
+     os minutos do arredor de agora (os do cinturão, arredoresDaCidade) vão a oPassoNaCidade, que os soma — o cartão,
+     o relógio e a linha leem a mesma conta. Dentro dos muros, 0. */
+  const osMinutosDaqui = () => {
+    try {
+      const aqui = lugarRef.current;
+      if (!aqui || aqui.distancia !== "arredores") return 0;
+      const a = arredoresDaCidade(sementeMundo(), cidadeSobOsPes()).find((x) => x && semNome(x.nome) === semNome(aqui.nome));
+      return a ? Number(a.minutos) || 0 : 0;
+    } catch (e) { calou("os minutos daqui", e); return 0; }
+  };
   const alvoLocalPedido = (texto) => {
     const cru = String(texto || "");
     if (!cru.trim() || cru.trimStart().startsWith("[")) return null;
@@ -7238,7 +7249,7 @@ export default function Taverna() {
        lado da praça, não; a escada da taverna é um minuto), a linha e a
        nota. O replay faz a mesma conta. Aqui fica a escrita. */
     let passo = null;
-    try { passo = oPassoNaCidade({ cidadeAtual: cidadeAtualRef.current, lugar: lugarRef.current, dia: diaRef.current, mapa: mapaRef.current }, alvo); } catch (e) { calou("o passo na cidade", e); passo = null; }
+    try { passo = oPassoNaCidade({ cidadeAtual: cidadeAtualRef.current, lugar: lugarRef.current, dia: diaRef.current, mapa: mapaRef.current, daqui: osMinutosDaqui() }, alvo); } catch (e) { calou("o passo na cidade", e); passo = null; }
     if (!passo) return false;
     lugarRef.current = passo.lugar; setLugar(passo.lugar);
     const t = avancarMinutos(passo.minutos);
@@ -15788,6 +15799,15 @@ export default function Taverna() {
           try { if (rP.escolha && Array.isArray(rP.escolha.candidatos) && rP.escolha.candidatos.length) escolhaPendenteRef.current = rP.escolha; } catch (e) { calou("a porta do lugar: a escolha pendente", e); }
           /* o turno que é a pergunta não passa pelo Narrador, e é a resposta dele que grava: sem isto a pergunta vivia só na tela, e a recarga a apagava */
           try { salvar({}); } catch (e) { calou("a porta do lugar: gravar a pergunta", e); }
+          return;
+        }
+        /* 05/12 (Pacote AD, a 27.ª T7/T8/T10): LEVAR ALGUÉM QUE ESTÁ À VISTA, sem caminho a fazer (sem destino, ou a entrega
+           é aqui): ela vem pelo convite de sempre (convidarNpc: quem o passo pede ao lado acompanha; os outros, o veredito
+           da ficha dela, com a recusa e a exigência ditas). A mesma porta do chip «Levar … junto», agora pela frase. */
+        if (rP && rP.caminho === "faz" && rP.tipo === "levar" && rP.leva) {
+          pushMsgs([{ autor: "jogador", texto: acao }]);
+          notaRef.current = [notaRef.current, oEnvelopeDoJogador("oQueEuEscrevi", { acao })].filter(Boolean).join("\n");
+          convidarNpc(rP.leva, { daFrase: true });
           return;
         }
         if (rP && rP.caminho === "recusa") {
@@ -26194,13 +26214,20 @@ export default function Taverna() {
       const aquiC = [...(elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: comigo }).aqui || [])];
       try { const qC = quemAgora() || {}; for (const x of [...(qC.doPasso || []), ...(qC.doSitio || [])]) if (x && x.nome) aquiC.push(x); } catch (e) { calou("quem a frase chama: quem está em cena", e); }
       const cv = conviteNaFrase(acao, { presentes: aquiC, grupo: comigo });
-      return (cv && cv.nome) || quemAFraseLeva(acao, aquiC, comigo) || "";
+      if (cv && cv.nome) return cv.nome;
+      const lv0 = quemAFraseLeva(acao, aquiC, comigo);
+      if (lv0) return lv0;
+      /* 05/12 (Pacote AD): o pronome que retoma quem vai («a levo», «quero que ela venha comigo») — a mesma leitura da porta */
+      try { const lv = oLevarDaFrase(acao, { presentes: aquiC, companhia: comigo, passos: passosDasQuestsAgora() }); if (lv && lv.quem && lv.presente && !lv.jaVem) return lv.quem; } catch (e) { calou("quem a frase chama: o levar", e); }
+      return "";
     } catch (e) { calou("quem a frase chama", e); return ""; }
   };
-  const juntarQuemAFraseChama = (acao) => {
-    const nome = quemAFraseChama(acao);
+  const juntarQuemAFraseChama = (acao, dado) => {
+    const nome = dado || quemAFraseChama(acao);
     if (!nome) return "";
     try {
+      /* 05/12 (Pacote AD): quem já anda com o herói não é chamado de novo (o convite o poria no grupo) */
+      try { const um = (x) => String(x || "").toLowerCase().split(/[\s,]+/)[0]; if (aCompanhiaDe(personagemRef.current || personagem || {}).some((g) => g && um(g.nome) === um(nome))) return nome; } catch (e) { calou("juntar: quem já vem", e); }
       if (levarOAcompanhante(nome, true, true)) return nome;
       const v = vereditoDoConvite(nome);
       if (v.resposta === "aceita") {
@@ -29381,7 +29408,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
     try {
       sitios = lugaresDaqui().filter((l) => l && l.nome && l.onde !== "comodo").map((l) => {
         let minutos = null;
-        try { const ps = oPassoNaCidade({ cidadeAtual: cidadeAtualRef.current, lugar: lugarRef.current, dia: diaRef.current, mapa: mapaRef.current }, l); minutos = ps ? ps.minutos : null; } catch (e) { minutos = null; }
+        try { const ps = oPassoNaCidade({ cidadeAtual: cidadeAtualRef.current, lugar: lugarRef.current, dia: diaRef.current, mapa: mapaRef.current, daqui: osMinutosDaqui() }, l); minutos = ps ? ps.minutos : null; } catch (e) { minutos = null; }
         return { ...l, minutos };
       });
     } catch (e) { calou("a porta do lugar: os sítios", e); sitios = []; }
@@ -29402,6 +29429,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       acampado: !!acampadoRef.current,
       foraDosMuros: !jornadaRef.current && (!cidadeAtualRef.current || !!(lg && lg.distancia && lg.distancia !== "dentro")),
       retratoDoOuvido: retrato, sitios, conhecidos: [...gente], presentes, estado, fechadas, travas,
+      /* 05/12 (Pacote AD): quem já anda com o herói (o grupo e quem acompanha) — a porta do levar não o chama de novo */
+      companhia: (() => { try { return aCompanhiaDe(p).map((g) => g && g.nome).filter(Boolean); } catch (e) { calou("a porta do lugar: a companhia", e); return []; } })(),
       /* 05/12 (Pacote Z, Y2/Y3): as bancas que o painel do Mercado mostra (as abertas daqui: a mesma conta, asBancasAbertas),
          as da cidade, e as últimas frases do jogador (o pronome que retoma a pessoa da frase anterior) */
       bancas: (() => { try { return bancasDaCena().map((b) => b && b.nome).filter(Boolean); } catch (e) { calou("a porta do lugar: as bancas", e); return []; } })(),
@@ -29444,21 +29473,34 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
     try {
       if (!leitura) return leitura;
       /* 05/12 (Pacote Z, Y4): o cartão «Ir até» onde a pessoa está diz o outro pedido da frase (e só ele) */
-      if (leitura.ausente) { const so = asLinhasDoOutroPedido(saida); return so.length ? { ...leitura, ausente: { ...leitura.ausente, quem: so }, outros: (saida && saida.outros) || [] } : leitura; }
+      /* 05/12 (Pacote AD): e quem a frase leva até lá (a porta do levar), com o veredito antes do clique */
+      if (leitura.ausente) { const so = [...(leitura.ausente.leva ? [aLinhaDeQuemVem(leitura.ausente.leva)] : []), ...asLinhasDoOutroPedido(saida)].filter(Boolean); return so.length ? { ...leitura, ausente: { ...leitura.ausente, quem: so }, outros: (saida && saida.outros) || [] } : leitura; }
       const k = leitura.viagem ? "viagem" : leitura.volta ? "volta" : leitura.seguir ? "seguir" : "";
       if (!k) return leitura;
       const p = personagemRef.current || personagem || {};
-      const chamado = leitura.frase ? quemAFraseChama(leitura.frase) : "";
+      const chamado = (saida && saida.leva) || (leitura.frase ? quemAFraseChama(leitura.frase) : "");
       const um = (x) => String(x || "").toLowerCase().split(/[\s,]+/)[0];
       let falta = [];
       try { falta = quemOPassoPedeAoLado(passosDasQuestsAgora(), p); } catch (e) { calou("o cartão: quem falta ao lado", e); falta = []; }
       const quem = [
-        ...(chamado ? [A_PORTA_DO_LUGAR.linhas.leva.replace("{N}", chamado)] : []),
+        ...(chamado ? [aLinhaDeQuemVem(chamado)] : []),
         ...falta.filter((x) => !(chamado && um(x.nome) === um(chamado))).map(aLinhaDeQuemFalta).filter(Boolean),
         ...asLinhasDoOutroPedido(saida),
       ];
       return quem.length ? { ...leitura, [k]: { ...leitura[k], quem } } : leitura;
     } catch (e) { calou("o cartão: quem vai junto", e); return leitura; }
+  };
+  /* 05/12 (Pacote AD): A LINHA DE QUEM VEM, antes do clique — quem o passo manda levar e quem já anda com o herói vêm;
+     os outros pelo veredito do convite de sempre (pesarConvite): vem, não vem e por quê, ou quer alguma coisa */
+  const aLinhaDeQuemVem = (nome) => {
+    const vem = A_PORTA_DO_LUGAR.linhas.leva.replace("{N}", nome);
+    try {
+      const p = personagemRef.current || personagem || {};
+      const um = (x) => String(x || "").toLowerCase().split(/[\s,]+/)[0];
+      if (aCompanhiaDe(p).some((g) => g && um(g.nome) === um(nome))) return vem;
+      if (quemOPassoMandaLevar(passosDasQuestsAgora(), nome, (q, pp) => { const Fq = questPorId(q); return Fq && Fq.papeis ? Fq.papeis[pp] : null; })) return vem;
+      return aLinhaDeQuemNaoVem(nome, vereditoDoConvite(nome)) || vem;
+    } catch (e) { calou("o cartão: quem vem", e); return vem; }
   };
   const comOPrecoDaPorta = (leitura0, saida) => {
     const leitura = comQuemVai(comOAvanco(leitura0), saida);
@@ -29495,7 +29537,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
   const executarAPortaDoLugar = (r, acao) => {
     pushMsgs([{ autor: "jogador", texto: acao }]);
     /* 03/12 (Pacote L, S13): quem a frase chama vem junto ANTES da estrada; o outro pedido que o cartão não faz é dito e vetado */
-    try { juntarQuemAFraseChama(acao); } catch (e) { calou("a porta do lugar: quem vem junto", e); }
+    try { juntarQuemAFraseChama(acao, r && r.leva); } catch (e) { calou("a porta do lugar: quem vem junto", e); }
     try {
       /* sem o Mestre vivo a compra da frase foi paga pelo cartão (ladoDaPropostaRef): essa não fica por fazer */
       const rO = mestreVivoLigado() ? r : { ...r, outros: (r.outros || []).filter((x) => x && x.familia !== "trocar") };
@@ -29576,7 +29618,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
         /* S20 · T13: também cede ao «já tentaste» e ao «já revistaste» — todo veredito com chave é a resposta do sistema, e a proposta do passo escondia-a. */
         try { const vT = veredictoDaAcao(acao); oPassoCede = !!(vT && (vT.tipo === "teste" || (vT.chave && (vT.tipo === "jaTentou" || vT.tipo === "vasculhado")))); } catch (e) { calou("a proposta: o passo cede ao teste", e); }
       }
-      const passo = alvo && !oPassoCede ? oPassoNaCidade({ cidadeAtual: cidadeAtualRef.current, lugar: lugarRef.current, dia: diaRef.current, mapa: mapaRef.current }, alvo) : null;
+      const passo = alvo && !oPassoCede ? oPassoNaCidade({ cidadeAtual: cidadeAtualRef.current, lugar: lugarRef.current, dia: diaRef.current, mapa: mapaRef.current, daqui: osMinutosDaqui() }, alvo) : null;
       if (passo) L.passo = { nome: alvo.nome, onde: alvo.onde, minutos: passo.minutos, cidade: cidadeAtualRef.current };
       /* 05/12 (Pacote Z, Y4): ir e trocar na mesma frase — o cartão do passo diz que o outro pedido fica para depois (sem
          o Mestre vivo a compra da frase vai no próprio cartão: aí não fica) */
@@ -29602,6 +29644,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       const rP = aPortaDoLugar({ frase: acao, lugar: retratoDaPortaDoLugar() });
       /* 03/12 (Pacote L): a compra da frase vai no próprio cartão sem o Mestre vivo — aí não fica por fazer */
       if (rP && rP.caminho === "cartao" && rP.leitura) Object.assign(L, comOPrecoDaPorta(rP.leitura, mestreVivoLigado() ? rP : { ...rP, outros: (rP.outros || []).filter((x) => x && x.familia !== "trocar") }));
+      /* 05/12 (Pacote AD): o «Ir até» de levar alguém é o cartão (com quem vem); o passo a pé ao mesmo sítio não anda junto dele */
+      if (rP && rP.caminho === "cartao" && rP.leva && rP.leitura && rP.leitura.ausente) delete L.passo;
       L.portaDoLugar = rP ? { caminho: rP.caminho, tipo: rP.tipo } : null;
       /* 03/12 (Pacote N): o destino que a lei do mundo fecha daqui não vira cartão com um «Partir» calado — é a recusa
          dita no turno (a linha da trava e o fato; a partida pelo nome já recusa pela recusarPartida de sempre) */
@@ -29663,7 +29707,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       /* 21/11 (o-mestre-vivo.md §25): com o Mestre vivo, chamar quem não está
          não vira cartão de ir até lá — a frase parte, e a ficha da cena diz
          «X não está aqui — está na…» (quemNaoEstaNaCena), como um mestre diria */
-      if (!s.ehProcuraDeGente && cidadeAtualRef.current && !mestreVivoLigado()) {
+      if (!s.ehProcuraDeGente && cidadeAtualRef.current && !mestreVivoLigado() && !(L.ausente && L.ausente.leva)) {
         const est = estadoDoPedido();
         const conhecidos = new Set();
         for (const n of Object.values(npcsRef.current || {})) if (n && n.nome && !n.morto) conhecidos.add(n.nome);
@@ -29693,7 +29737,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
         if (chamada) {
           const sitios = lugaresDaqui().filter((l) => l && l.nome && l.onde !== "comodo").map((l) => {
             let minutos = null;
-            try { const ps = oPassoNaCidade({ cidadeAtual: cidadeAtualRef.current, lugar: lugarRef.current, dia: diaRef.current, mapa: mapaRef.current }, l); minutos = ps ? ps.minutos : null; } catch (e) { minutos = null; }
+            try { const ps = oPassoNaCidade({ cidadeAtual: cidadeAtualRef.current, lugar: lugarRef.current, dia: diaRef.current, mapa: mapaRef.current, daqui: osMinutosDaqui() }, l); minutos = ps ? ps.minutos : null; } catch (e) { minutos = null; }
             return { ...l, minutos };
           });
           L.ausente = { nome: chamada.nome, sitios, ...(chamada.desconhecido ? { desconhecido: true } : {}), ...(postos.get(chamada.nome) ? { posto: postos.get(chamada.nome) } : {}) };
@@ -29820,12 +29864,16 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
           /* 23/11 (o veredito antes do clique): o preço que o jogador não disse é o cartão de sempre, e só o clique aplica */
           if (rU && rU.caminho === "cartao" && rU.cartao) return mostrarOCartaoDaPorta(rU);
           const semTrocaDoSistema = (() => { try { const fS = fraseDoSistemaRef.current; return !!fS && aFichaNaVez(fS, acao0) && oQueAFichaFecha(fS).troca; } catch (e) { calou("a frase do sistema · a proposta", e); return false; } })();
-          if (rU && rU.troca && !semTrocaDoSistema) {
+          /* 05/12 (Pacote AD): a frase que LEVA uma pessoa (a porta do levar: o objeto é gente, não coisa) não é troca —
+             «escolto a Hilda até o Posto Perdido» não é dar «posto» à Hilda. O ouvido lê a palavra; a porta lê a oração,
+             e a leitura da frase (logo abaixo) dá o cartão, o fato, a pergunta ou a recusa dita */
+          const levaGente = (() => { try { if (!rU || !rU.troca) return false; const rL = aPortaDoLugar({ frase: acao0, lugar: retratoDaPortaDoLugar() }); return !!(rL && rL.leva); } catch (e) { calou("Mestre vivo · a porta do levar", e); return false; } })();
+          if (rU && rU.troca && !semTrocaDoSistema && !levaGente) {
             setPropostaDaFrase(null); setPropostaAberta(false);
             if (rU.frase !== acao0) { partirOTurno(rU.frase); return true; }
             return false;
           }
-          if (rU && rU.frase !== acao0) { partirOTurno(rU.frase); return true; }
+          if (rU && rU.frase !== acao0 && !levaGente) { partirOTurno(rU.frase); return true; }
         }
       } catch (e) { calou("Mestre vivo · a porta única", e); }
     }
@@ -29858,7 +29906,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       /* com o Mestre vivo, o cartão não cobra, não vende e não compra por lista: só o ouvido aplica a troca */
       const lf = leituraDaFrase(acao);
       /* 02/12 (a porta do lugar): a recusa dita é o turno (a linha e o fato), não um cartão */
-      if (lf && lf.portaDoLugar && lf.portaDoLugar.caminho === "recusa") { setPropostaDaFrase(null); setPropostaAberta(false); return false; }
+      /* 05/12 (Pacote AD): e levar quem está à vista (o «faz») é o turno, pelo convite de sempre */
+      if (lf && lf.portaDoLugar && (lf.portaDoLugar.caminho === "recusa" || lf.portaDoLugar.caminho === "faz")) { setPropostaDaFrase(null); setPropostaAberta(false); return false; }
       const p0 = aPropostaDaFrase(mestreVivoLigado() ? { ...lf, pagar: null, venda: null, compras: null } : lf, { ...estadoDoPedido(), passos: (() => { try { return passosDasQuestsAgora(); } catch (e) { calou("a proposta: os passos", e); return []; } })() });
       const pdl = lf && lf.portaDoLugar;
       const p = p0 && pdl && pdl.caminho === "cartao" && p0.tipo === pdl.tipo ? { ...p0, portaDoLugar: { tipo: pdl.tipo } } : p0;
@@ -29922,6 +29971,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
           const so = asLinhasDoOutroPedido(oc);
           if (so.length) { pushMsgs(so.map((texto) => ({ autor: "sistema", texto }))); naoPodeDoTurnoRef.current = [...(naoPodeDoTurnoRef.current || []), ...asLinhasDoOutroPedido(oc, "veto")]; }
         } catch (e) { calou("cartão de ir: o outro pedido", e); }
+        /* 05/12 (Pacote AD): quem a frase leva vem junto antes de andar (o fato vai na nota do turno da chegada) */
+        try { if (d.ausente.leva) juntarQuemAFraseChama(p.frase, d.ausente.leva); } catch (e) { calou("cartão de ir: quem vem junto", e); }
         irAoLugarPeloMapa(d.ausente.alvo); return;
       }
       if (p.faz === "atacar") crimeVistoNaPropostaRef.current = p.frase;

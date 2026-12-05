@@ -645,7 +645,11 @@ export async function oPreludioDoTurno(estado, entrada, portas) {
        lado da praça, não; a escada da taverna é um minuto), a linha e a
        nota. O replay faz a mesma conta. Aqui fica a escrita. */
     let passo = null;
-    try { passo = oPassoNaCidade({ cidadeAtual: $ref.cidadeAtual, lugar: $ref.lugar, dia: $ref.dia, mapa: $ref.mapa }, alvo); } catch (e) { calou("o passo na cidade", e); passo = null; }
+    /* 05/12 (Pacote AD, a 27.ª T9): fora dos muros, o passo começa por voltar a eles — os minutos do arredor de agora
+       (os mesmos que o App dá ao cartão, osMinutosDaqui); sem eles, oPassoNaCidade usa a caminhada da tabela */
+    let daqui = 0;
+    try { const aqui = $ref.lugar; if (aqui && aqui.distancia === "arredores") { const a = lugaresDaqui().find((l) => l && l.onde === "arredores" && semNome(l.nome) === semNome(aqui.nome)); daqui = a ? Number(a.minutos) || 0 : 0; } } catch (e) { calou("os minutos daqui", e); daqui = 0; }
+    try { passo = oPassoNaCidade({ cidadeAtual: $ref.cidadeAtual, lugar: $ref.lugar, dia: $ref.dia, mapa: $ref.mapa, daqui }, alvo); } catch (e) { calou("o passo na cidade", e); passo = null; }
     if (!passo) return false;
     $ref.lugar = passo.lugar; setLugar(passo.lugar);
     const t = avancarMinutos(passo.minutos);

@@ -171,8 +171,15 @@ sec("§7 levar alguém até quem está noutro sítio");
   t("…e o cartão vai à Bica Quebrada, pelo «ir» da planta", p && p.faz === "ir" && p.dados.ausente && p.dados.ausente.alvo.nome === "A Bica Quebrada", J(p && { faz: p.faz, verbo: p.verbo, dados: p.dados }));
   const r2 = porta("acompanho o Nico até a Irmã Dalva", L);
   t("quem está noutra cidade: cartão «Partir para» a cidade dela, com o que se sabe", r2 && r2.tipo === "viagem" && r2.leitura.viagem.destino === "Feira Larga" && r2.leitura.viagem.linhas.length === 1, tipo(r2) + " " + J(r2 && r2.leitura));
-  t("quem está aqui não pede movimento («levo o Tobias até o Nico», o Nico em cena)", porta("levo o Tobias até o Nico", L) === null);
-  t("de quem não se sabe onde anda, a porta não inventa um sítio", porta("levo o Nico até a Rosalba", { ...L, conhecidos: [...L.conhecidos, "Rosalba"] }) === null);
+  /* 05/12 (Pacote AD, a 27.ª T7/T8/T10): as duas asserções abaixo diziam `=== null` — a porta calava, o Narrador
+     contava a entrega, e nada acontecia na ficha. Levar alguém agora acaba em fato, cartão, pergunta ou recusa dita.
+     A intenção que fica: o destino que está em cena não pede movimento (nenhum cartão de andar), e o paradeiro que
+     ninguém sabe nunca vira sítio inventado. O que muda é que a porta DIZ: o Tobias não está à vista (recusa, com
+     onde anda), e de quem não se sabe onde anda o sistema pergunta para onde levar. */
+  { const r3 = porta("levo o Tobias até o Nico", L);
+    t("quem está aqui não pede movimento («levo o Tobias até o Nico», o Nico em cena): sem cartão de andar; e o Tobias, longe, é recusa dita", r3 && r3.caminho === "recusa" && !r3.leitura && /Tobias Remendão não está aqui/.test(r3.linha) && /Bica Quebrada/.test(r3.linha), J(r3)); }
+  { const r4 = porta("levo o Nico até a Rosalba", { ...L, conhecidos: [...L.conhecidos, "Rosalba"] });
+    t("de quem não se sabe onde anda, a porta não inventa um sítio: pergunta", r4 && r4.caminho === "pergunta" && !r4.leitura && /Rosalba/.test(r4.linha), J(r4)); }
 }
 
 sec("§8 os pares que NÃO são movimento");
