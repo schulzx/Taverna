@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from "react";
-import { nomeCidade, nomePessoa, nomeTaverna, sortear, epitetoNoGenero, classeNoGenero, ligarOEpitetoNoGenero, EPITETO_NO_GENERO } from "./nomes.js";
+import { nomeCidade, nomePessoa, nomeTaverna, sortear, epitetoNoGenero, classeNoGenero, aClasseDe, ligarOEpitetoNoGenero, EPITETO_NO_GENERO } from "./nomes.js";
 import { elencoDoMundo, garantirElencoDoSave, promoverNoDia, agirForaDeCena, boatoDoForaDeCena } from "./elenco.js";
 import { falaDoLexico, envelopeDaAdaptacao, cidadesDo, tavernasDo, racaNaFicha, profissaoNaFicha, generoProprio, nomeDaMoeda, soOVocabulario } from "./lexico.js";
 import { CLASSES, PROFISSOES, racasDoGenero, classePorNome, racaPorNome, habilidadesDisponiveis, habilidadesIniciais, podePegarHabilidade, ranksDoPersonagem, pontosDisponiveis, custoRespec, classeDaHabilidade, custoJaGasto, custoEmPontos, pontosNoNivel, pontosTotais, podeEscolherSubclasse, subclasseEscolhida, habilidadesDaSubclasse, fichaDaHabilidade, podeEscolherEspecializacao, especializacaoEscolhida, DEGRAUS_ESPECIALIZACAO } from "./classes.js";
@@ -187,7 +187,7 @@ import { criarTorneio, garantirTorneio, correrForaDeTela, minhaLuta, meuRival } 
 /* O DUELO (v9.219 — D2): jogador contra jogador com o determinismo por
    juiz. Codigo de ficha, selo, serie seca. Conta em duelo.js. */
 import { codigoDaFicha, fichaDoCodigo, resumoParaAviso, tipoDoDuelo, duelar, rivalDaCasa, heroiDoSave, cartaDaFicha, cartaDoSelo, lerCarta, souLadoA, sementeDaSala, versoesBatem } from "./duelo.js";
-import { garantirMesa, temperaturaDaMesa, pilarDoTexto, seguraOTeste, falaDaConcessao, envelopeDaConcessao, pilarFaminto, pilarRepetido, fioDaMemoria, oHeroiConheceu, marcarFio, envelopeDoFio, linhaDoFio, brilhoDoSucesso, falaDoBrilho, envelopeDoBrilho, avisarAntesDeMorder, marcarAvisado, envelopeDoAviso, linhaDoAviso } from "./mestria.js";
+import { garantirMesa, temperaturaDaMesa, pilarDoTexto, seguraOTeste, falaDaConcessao, envelopeDaConcessao, pilarFaminto, pilarRepetido, fioDaMemoria, oHeroiConheceu, aCorCabeAgora, marcarFio, envelopeDoFio, linhaDoFio, brilhoDoSucesso, falaDoBrilho, envelopeDoBrilho, avisarAntesDeMorder, marcarAvisado, envelopeDoAviso, linhaDoAviso } from "./mestria.js";
 import { moverRelacao, envelopeSocial, falaDosBlefes, consultouInformante, oQueAContaAindaCobra, comOQueAQuestConta } from "./social.js";
 import { custoDeVoltar, formasDeVoltar, aplicarVolta, heranca, nivelDoHerdeiro, envelopeDoHerdeiro, resumoLegadoPrompt, LEGADO_PROMPT } from "./legado.js";
 import { distanciaDoPasso as distanciaDoPassoNoMapa, alvoNoMapa, garantirMissoes, criarMissao, semearMissoes, encerrarLegado, ativas as missoesAtivas, ofertas as missoesOferecidas, etapaAtual, progresso as progressoMissao, textoDaEtapa, tipoDef as tipoMissao, aceitarProposta as ofertaDoMestre, responderOferta, recompensaDe, textoDaPaga, envelopeDeAceite, envelopeDeRecusa, envelopeDeFalhaPorTempo, relogioDaMissao, falharPorRelogio, temPrazo, textoDoPrazo, resumoMissoesPrompt, chegadaConfirmada } from "./missoes.js";
@@ -255,6 +255,8 @@ import { escolherCorpo, corpoPorId, garantirSaber, chegouAteEle, envelopeDoCorpo
 import { garantirAliados, andarVontade } from "./aliado.js";
 import { garantirRegistro, anotar, podar, resumoDoRegistro } from "./registro.js";
 import { criarChao, garantirChao, porNoChao, tirarDoChao, pertoDaqui, achadoDeEquipamento, achadoDeConsumivel, achadoDeComponente, resumoDoChao, envelopeDoRecolhimento, distanciaAte, RAIO_EXAME, CHAO_PROMPT } from "./chao.js";
+/* 05/12 (Pacote AA, a 26.ª, Y6): o fato no turno em que aconteceu (o-fato-no-seu-turno.js) */
+import { aBolsaDoFimDoTurno, oRecolhimentoVaiANota, oChaoDaVitoria } from "./o-fato-no-seu-turno.js";
 import { CUSTO_ZERO, somarChamada, linhasDoCusto } from "./custo.js";
 import { custoRef, ultimoProvedorRef } from "./bastidor.js";
 import { textoDoArquivo, nomeDoArquivo, abrir as abrirArquivo, linhaDoResumo, nomeDaCampanha, salvoSemNome } from "./arquivo.js";
@@ -1986,7 +1988,7 @@ function PainelPessoas({ npcs, grupo, onConvidar, onBancar, vereditoConvite, gru
           {todas.length - idos} {todas.length - idos === 1 ? "vivo" : "vivos"}{idos ? ` · ${idos} ${idos === 1 ? "ido" : "idos"}` : ""}
         </span>
       </div>
-      {(grupo || []).map((g) => { const f = fichaDe(g.nome) || {}; return cartao({ nome: g.nome, papel: [g.classe, g.subclasse].filter(Boolean).join(" · ") || g.conceito, notas: g.descricao, semente: g.semente, relacao: f.relacao, conhecidoEm: f.conhecidoEm != null ? f.conhecidoEm : 0 }, true); })}
+      {(grupo || []).map((g) => { const f = fichaDe(g.nome) || {}; return cartao({ nome: g.nome, papel: aClasseDe(g) || g.conceito, notas: g.descricao, semente: g.semente, relacao: f.relacao, conhecidoEm: f.conhecidoEm != null ? f.conhecidoEm : 0 }, true); })}
       {deFora.map((n) => cartao(n, false))}
     </div>
   );
@@ -11046,7 +11048,9 @@ export default function Taverna() {
       envelopes: op.envelopes || "", pedido: op.pedido, moeda: op.moeda, sorte: sorteDoTurno("salvaguarda"),
       ...(op.porChave === true ? { porChave: true, jaAplicadas: Array.isArray(op.jaAplicadas) ? op.jaAplicadas : [] } : {}),
       mundo: mundoDaBase, baseDoNome, motorDoArco, sorteDoTurno, modoDoNarrador: MODO_DA_MESA,
-      doSistema: { teste: testeDoTurnoRef.current, factos: factosRef.current }, /* o feito é do sistema (13/11) */
+      doSistema: { teste: testeDoTurnoRef.current, factos: factosRef.current, /* o feito é do sistema (13/11) */
+        /* 05/12 (Pacote AA, a 26.ª, miúdo 2): a conversa só paga num turno em que alguém falou com o herói */
+        houveFala: (() => { try { return Array.isArray(falasDoTurnoRef.current) && falasDoTurnoRef.current.length > 0; } catch (e) { calou("o feito · a fala do turno", e); return true; } })() },
     });
     aplicarOsEfeitos(saida);
     /* TE9: o feito que este aplicar pagou, com o nível de ANTES dele (pers
@@ -11817,7 +11821,7 @@ export default function Taverna() {
        lista (o ponto da sorte conta as falas logo a seguir); o que o trecho
        empurrava com setTimeout vai pela porta adiar, à mesma hora. Fora de
        try, como o trecho era: estoura onde estourava. */
-    const { entradaDoPedido: { oficina, doCompasso, formaDaCena, daFrente, daVirada, daTrama, pedidoEsc, fioEsc } } = await oPreludioDoTurno({ ...estadoDoPreludio(), /* identidade · etapa 3: com o Mestre vivo, o homônimo fica e é dito pelo rótulo */ porId: mestreVivoLigado() === true }, { frase: conteudo, persAtual, histBase }, {
+    const { entradaDoPedido: { oficina, doCompasso, formaDaCena, daFrente, daVirada, daTrama, pedidoEsc, fioEsc } } = await oPreludioDoTurno({ ...estadoDoPreludio(), /* identidade · etapa 3: com o Mestre vivo, o homônimo fica e é dito pelo rótulo */ porId: mestreVivoLigado() === true }, { frase: conteudo, persAtual, histBase, encontroAberto: !!encontroPendenteRef.current /* 05/12 (Pacote AA, miúdo 6) */ }, {
       aplicar: aplicarDoPreludio, calou, salvar, chamarModelo,
       pushMsgs: (novas) => { pushMsgs(novas); return mensagensRef.current; },
       adiar: (g) => setTimeout(g, 0), agora: () => Date.now(),
@@ -12419,6 +12423,15 @@ export default function Taverna() {
               .then(() => { if (juntado) { try { gravarOTurnoDaSessao(juntado); } catch (e) { calou("a sessão (o turno)", e); } } });
           }
         } catch (e) { calou("a sessão (a fila)", e); }
+        /* 05/12 (Pacote AA, a 26.ª, Y6): o retrato da mão que o próximo envio compara é o do FIM deste turno — depois do
+           Cronista e das quests da fila (o achado de uma etapa cai aqui) e do que se recolheu com a prosa no ar. Era o do
+           envio, e o «+7» do achado voltava no turno seguinte como «FATO DESTE TURNO». Outro envio no meio guarda o dele. */
+        try {
+          const marcaY6 = bolsaDoUltimoEnvioRef.current;
+          if (marcaY6) filaDaSessaoRef.current = filaDaSessaoRef.current.then(() => Promise.resolve(doCronista).catch(() => null)).then(() => {
+            try { bolsaDoUltimoEnvioRef.current = aBolsaDoFimDoTurno(bolsaDoUltimoEnvioRef.current, marcaY6, () => oRetratoDaMao(aBolsaAgora(fichaViva() || personagem), (aPosseAgora() || {}).posses)); } catch (e) { calou("Y6 · a mão do fim do turno", e); }
+          });
+        } catch (e) { calou("Y6 · a mão do fim do turno (a fila)", e); }
       } catch {
         if (fimDoCronista) fimDoCronista(null);
         /* BQ7: o Cronista não correu — as quests andam na mesma */
@@ -16562,7 +16575,10 @@ export default function Taverna() {
       if (abatido) abrirRitoAscensao(abatido, (personagemRef.current || personagem || {}).nivel || 1);
     } catch { /* o rito nunca derruba o fim de um combate */ }
     {
-      const caiu = espolioNoChaoRef.current || [];
+      /* 05/12 (Pacote AA, Y6): o chão de agora, o mesmo que o veto da mão lê — a vitória dizia só o que caiu na luta, e
+         a pauta do mesmo pedido listava o chão inteiro: as duas linhas não concordavam */
+      let caiu = espolioNoChaoRef.current || [];
+      try { caiu = oChaoDaVitoria(chaoRef.current, caiu); } catch (e) { calou("Y6 · o chão da vitória", e); }
       espolioNoChaoRef.current = [];
       notaRef.current = (notaRef.current ? notaRef.current + "\n" : "") + oEnvelopeDoCorpo("vitoria", { moedas: esp.moedas, xp: esp.xp, caidos: caiu.length, chao: caiu.length ? resumoDoChao(caiu) : "", masmorraConcluida });
     }
@@ -18110,7 +18126,12 @@ export default function Taverna() {
       return np;
     });
     pushMsgs([{ autor: "sistema", texto: `🤲 Você recolhe: ${pegos.map((i) => `${i.icone} ${i.nome}`).join(", ")}` }]);
-    notaRef.current = `${notaRef.current ? notaRef.current + "\n" : ""}${envelopeDoRecolhimento(pegos)}`;
+    /* 05/12 (Pacote AA, a 26.ª, Y6): com a prosa já pedida (o desfecho no ar), o recolhimento fica na linha da tela —
+       a nota já foi levada, e o envelope iria ao turno seguinte como coisa dele; com a nota à espera de um envio (o
+       desfecho na fila), é fato desse envio */
+    let vaiANotaY6 = true;
+    try { vaiANotaY6 = oRecolhimentoVaiANota({ noAr: !!(envioNoArRef.current || turnoDoReciboRef.current), notaPendente: !!String(notaRef.current || "").trim() }); } catch (e) { calou("Y6 · o recolhimento no turno certo", e); vaiANotaY6 = true; }
+    if (vaiANotaY6) notaRef.current = `${notaRef.current ? notaRef.current + "\n" : ""}${envelopeDoRecolhimento(pegos)}`;
     if (!novo.itens.length) setExaminando(false);
     salvar({ personagem: p, chao: novo });
   };
@@ -19941,10 +19962,14 @@ export default function Taverna() {
   const fichaDaCenaNoTurno = (acao, m) => {
     if (!m || !m.cena) return;
     let aus = [], conhecidos = [], protegidos = [];
+    /* 05/12 (Pacote AA, a 26.ª, Y5): quem está — a tela («Em cena»), quem age aqui (a pessoa do passo no sítio, quem
+       o posto põe) e o grupo —, para nenhum veto dar como ausente quem a tela mostra */
+    let presentesY5 = [];
     /* 22/11 (a décima primeira sessão): a lista de quem está noutro lugar serve também à
        pauta da gente da história e ao conferente — lê-se sempre */
     try {
       const qA = quemAgora();
+      try { presentesY5 = [...presentesDaTela(), ...quemAgeAqui(qA).map((n) => n && n.nome), ...((qA && qA.grupo) || [])].filter(Boolean); } catch (e) { calou("Mestre vivo · quem está, para o veto", e); presentesY5 = []; }
       const pA = personagemRef.current || personagem || {};
       const cidA = cidadeAtualRef.current || (jornadaRef.current && jornadaRef.current.de) || "";
       const genteA = cidA ? ((oQueExisteAqui(sementeMundo(), mapaRef.current, cidA, baseMundoRef.current, generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico) || {}).gente || []) : [];
@@ -19967,7 +19992,7 @@ export default function Taverna() {
       const daHistoria = [];
       try { for (const p of passosDasQuestsAgora()) for (const c of ((p && p.candidatos && p.candidatos.pessoa) || [])) if (c && c.nome) daHistoria.push(c.nome); } catch (e) { calou("Mestre vivo · a gente da história", e); }
       try { const ab = aberturaMundoRef.current || {}; if (ab.pista && ab.pista.nome) daHistoria.push(ab.pista.nome); if (ab.alvo && ab.alvo.quem) daHistoria.push(ab.alvo.quem); } catch (e) { calou("Mestre vivo · os nomes da abertura", e); }
-      const pl = pautaDosAusentesDaHistoria(aus, daHistoria, qn ? [qn.nome] : []);
+      const pl = pautaDosAusentesDaHistoria(aus, daHistoria, qn ? [qn.nome] : [], presentesY5);
       if (pl) porNaPautaDoTurno(pl);
     } catch (e) { calou("Mestre vivo · quem da história está longe", e); }
     /* 22/11 (a décima primeira sessão, T2): o preço perguntado chega como fato (a secção EM CENA encolhe) */
@@ -23005,6 +23030,9 @@ export default function Taverna() {
          que ele tem. */
       const temp = temperaturaDaMesa(mesaRef.current);
       if (!temp.mundoPode) return;
+      /* 05/12 (Pacote AA, a 26.ª, miúdo 6): com o cartão do encontro na mesa, ou a luta, a cena é deles — envelope de
+         cor (o fio da memória, o mundo que se mexe) espera a cena seguinte (mestria.js#aCorCabeAgora) */
+      try { if (!aCorCabeAgora({ luta: !!combateRef.current, confronto: !!encontroPendenteRef.current })) return; } catch (e) { calou("a cor espera a hora", e); }
       /* ---------------- O FIO DA MEMÓRIA (v9.71) ----------------
          E quando a mesa esfria — cinco turnos sem dado, sem perigo e sem
          nada ganho — o que entra não é a pressão do mundo, é o passado do
@@ -25220,7 +25248,7 @@ export default function Taverna() {
     if (!n) {
       const comp = (personagem.grupo || []).find((g) => (g.nome || "").toLowerCase() === nome.toLowerCase());
       if (!comp) return;
-      n = criarNPC(comp.nome, { papel: [comp.classe, comp.subclasse].filter(Boolean).join(" · ") || "companheiro", relacao: "aliado", notas: comp.descricao || "", conhecidoEm: 0 });
+      n = criarNPC(comp.nome, { papel: aClasseDe(comp) || "companheiro", relacao: "aliado", notas: comp.descricao || "", conhecidoEm: 0 });
     }
     if ((n.relacao || "") === relacao) return;
     const rotulo = relacaoNPC(relacao).rotulo;
@@ -30975,7 +31003,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
         let retrato = null;
         try { const r = retratoDe(e, mundo); retrato = r && r.arquivo ? r.arquivo : null; } catch (err) { calou("V4 · o retrato da carta de pé", err); }
         const comPM = ehHeroi ? pm : (Number(e.manaMax) || 0) > 0;
-        return { nome: e.nome || "", legenda: [e.classe, e.nivel ? "nível " + e.nivel : ""].filter(Boolean).join(" · "), retrato, vida, vidaMax,
+        return { nome: e.nome || "", legenda: [classeNoGenero(e.classe, e.genero || e.sexo), e.nivel ? "nível " + e.nivel : ""].filter(Boolean).join(" · "), retrato, vida, vidaMax,
           mana: comPM ? Number(e.mana) || 0 : 0, manaMax: comPM ? Number(e.manaMax) || 0 : 0,
           vez: !!ehHeroi && estadoDaCarta({ vida, vidaMax }) === "repouso", aoTocar };
       };

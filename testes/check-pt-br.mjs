@@ -164,7 +164,7 @@ const TETO = {
   "src/prompt.js": 5,
   "src/agressao.js": 4,
   "src/bolsa-da-frase.js": 2,
-  "src/espolios.js": 4,
+  "src/espolios.js": 3, /* 05/12 (Pacote AA): «morreu a dever» e «tónico» saíram */
   "src/grid.js": 4,
   "src/secundaria-planeada.js": 4,
   "src/tramas.js": 4,

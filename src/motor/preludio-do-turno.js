@@ -108,7 +108,7 @@ export const PERGUNTA_DO_CAMINHO = /\b(qual (e|eh) o caminho|que caminho|como (e
 import { temCaderno } from "../magias.js";
 import { cidadesDominadas, resumoDiplomacia, resumoMapaParaPrompt } from "../mapa.js";
 import { cenaNaMasmorra } from "../masmorra-sem-cidade.js";
-import { garantirMesa, pilarFaminto, pilarRepetido, temperaturaDaMesa } from "../mestria.js";
+import { aCorCabeAgora, garantirMesa, pilarFaminto, pilarRepetido, temperaturaDaMesa } from "../mestria.js";
 import { criarMissao, ativas as missoesAtivas, resumoMissoesPrompt, tipoDef as tipoMissao } from "../missoes.js";
 import { MODO_PADRAO } from "../modos.js";
 import { MOLDE_PADRAO, moldePorId, resumoMoldePrompt } from "../moldes.js";
@@ -120,7 +120,7 @@ import { arcoComOMarco, nevoaDaVizinhanca } from "./meio-do-turno.js";
 import { CONTAGEM_VAZIA, pontoDaSorte as pontoDaSorteDe, sorteNoPonto } from "./sorte-do-turno.js";
 import { aCidadeSobOsPes, comAExaustao, oCorpoNoRelogio, oPassoNaCidade, osMinutosAndam } from "./tempo-do-turno.js";
 import { chaveDoLugar, cumprirProposito, garantirBase, locaisDaCidade, masmorrasDoMundo, oQueExisteAqui, propositoCumprido } from "../mundo-base.js";
-import { nomePessoa } from "../nomes.js";
+import { nomePessoa, aClasseDe } from "../nomes.js";
 import { TIPOS_DE_LACO, comLaco, criarNPC, firmarEntre, firmarLaco, garantirLaco, paresEntre, relacaoNPC, resumoNPCsParaPrompt, romperLaco } from "../npcs.js";
 import { bilheteDaOficina, criarOficina } from "../oficina.js";
 import { promessaEmAberto } from "../palavra-dada.js";
@@ -2250,7 +2250,8 @@ export async function oPreludioDoTurno(estado, entrada, portas) {
          Nunca muda a ordem dos movimentos — so quantos turnos cada um dura. */
       const leitura = lerTermometro(snapshotDoTermometro());
       const r = avancarCompasso($ref.compasso, sit, {
-        segurar: segurarExtra || !!$ref.combate || !!$ref.masmorra || !!$ref.jornada || seguraOCompasso((pesoDaCena($ref.fatosDoPeso) || {}).peso),
+        /* 05/12 (Pacote AA, miúdo 6): com o confronto aberto (o cartão do encontro na mesa), a onda espera — mestria.js#aCorCabeAgora */
+        segurar: segurarExtra || !!$ref.combate || !aCorCabeAgora({ confronto: $in.encontroAberto === true }) || !!$ref.masmorra || !!$ref.jornada || seguraOCompasso((pesoDaCena($ref.fatosDoPeso) || {}).peso),
         preferir: sit.pilarFaminto,
         elenco: elencoDaOnda(),
         folego: folegoDaLeitura(leitura.leitura),
@@ -2845,7 +2846,7 @@ export async function oPreludioDoTurno(estado, entrada, portas) {
     if (!n) {
       const comp = ($render.personagem.grupo || []).find((g) => (g.nome || "").toLowerCase() === nome.toLowerCase());
       if (!comp) return;
-      n = criarNPC(comp.nome, { papel: [comp.classe, comp.subclasse].filter(Boolean).join(" · ") || "companheiro", relacao: "aliado", notas: comp.descricao || "", conhecidoEm: 0 });
+      n = criarNPC(comp.nome, { papel: aClasseDe(comp) || "companheiro", /* 05/12 (Pacote AA, miúdo 4): no gênero */ relacao: "aliado", notas: comp.descricao || "", conhecidoEm: 0 });
     }
     if ((n.relacao || "") === relacao) return;
     const rotulo = relacaoNPC(relacao).rotulo;

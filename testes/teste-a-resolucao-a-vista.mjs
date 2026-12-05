@@ -279,7 +279,9 @@ sec("§4 a escolha da quest que a frase não fecha");
   t("sem título, nada", aEscolhaQueContinua("") === null && aEscolhaQueContinua(null) === null);
   t("os textos moram na tabela", typeof A_ESCOLHA_CONTINUA.linha === "string" && typeof A_ESCOLHA_CONTINUA.naoPode === "string");
   const X = ENCRUZILHADA.textos;
-  t("a carta virada e o rodapé deixam de prometer outra maneira: a frase marca uma destas cartas", !/outras maneiras|do seu jeito/i.test(`${X.virada.titulo} ${X.virada.linha} ${X.rodape.mesa} ${X.rodape.telefone}`) && /marca a carta/.test(X.virada.linha));
+  t("a carta virada e o rodapé deixam de prometer outra maneira: a frase marca uma destas cartas", !/outras maneiras|do seu jeito/i.test(`${X.virada.titulo} ${X.virada.linha} ${X.rodape.mesa} ${X.rodape.telefone}`) && /qual destas você escolhe/.test(X.virada.linha));
+  /* MOVIDA (05/12, Pacote AA, a 26.ª, miúdo 3), e o motivo: «a sua frase marca a carta» dizia o mecanismo, e saía duas vezes
+     (carta virada e rodapé). A intenção fica — a linha diz que se escolhe UMA DESTAS cartas, e nada promete outra maneira */
 }
 
 sec("§5 a fiação no App");

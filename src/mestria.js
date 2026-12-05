@@ -430,6 +430,20 @@ export const O_PASSADO_VOLTA = Object.freeze({
   intervalo: Object.freeze({ nome: 3 }),
   porque: "a 25.ª sessão: «O passado volta» três vezes em 23 turnos, e duas com uma passante que o herói nunca viu",
 });
+/* ---------------- A COR ESPERA A HORA (05/12/2026, Pacote AA do lote da 21.ª, a 26.ª sessão, miúdo 6) ----------------
+   «[A UM PASSO] um romance… e é com Loras» entrou com o confronto aberto, e «O passado volta» duas vezes em 23
+   turnos — e a prosa ignorou as três: com o cartão do encontro na mesa, ou a luta, a cena é deles. Envelope de cor (o
+   fio da memória, a onda do compasso) não entra com confronto ou luta abertos; espera a cena seguinte. */
+export const A_COR_ESPERA_A_HORA = Object.freeze({
+  seguramEm: Object.freeze(["luta", "confronto"]),
+  porque: "a 26.ª sessão: «A UM PASSO» com o confronto aberto e «O passado volta» ignorado pela prosa",
+});
+/* { luta, confronto } → o envelope de cor pode entrar neste turno? */
+export function aCorCabeAgora(cena) {
+  const c = cena && typeof cena === "object" ? cena : {};
+  return !A_COR_ESPERA_A_HORA.seguramEm.some((k) => !!c[k]);
+}
+
 export function oHeroiConheceu(npc, opcoes) {
   try {
     const n = npc && typeof npc === "object" ? npc : null;

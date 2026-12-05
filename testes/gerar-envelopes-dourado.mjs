@@ -71,6 +71,9 @@ const CONSERTOS = {
      no código de antes, e só ela. Os dois ficam MAIS CURTOS (o teto de prompt é sagrado). */
   viagemTrecho: [["Se o meio de viagem mudar, registre \"jornada_meio\". Se chegarmos de fato a um destino, registre \"cidade_atual\". ${destino ? `Estou a caminho de ${destino} — aproxime-me desse destino e, se chegarmos, registre \"cidade_atual\".` : \"Se eu estiver a caminho de algum destino, aproxime-me dele.\"}", "${destino ? `Estou a caminho de ${destino} — aproxime-me desse destino, sem me pôr lá dentro.` : \"Esta estrada não tem destino marcado: narre o caminho, sem me pôr em lugar nenhum.\"} A chegada é do sistema, e ele avisa quando for."]],
   genteRelacaoFormal: [["Registre no cânone e trate como verdade absoluta daqui em diante.", "O sistema já a guardou: é verdade absoluta daqui em diante."]],
+  /* O CONSERTO DECLARADO DOS DIAS (05/12/2026, Pacote AA do lote da 21.ª, a 26.ª, miúdo 1): «1 dias de marcha cobriram o
+     trecho» — os dias pela régua da tela (plural.js#osDias) e a frase sem verbo que concorde com o número. Só ela troca */
+  caminhoChegada: [["A estrada acabou: ${dias} dias de marcha cobriram o trecho e eu ESTOU", "A estrada acabou: depois de ${osDias(dias) || dias + \" dias\"} de marcha, eu ESTOU"]],
   caminhoMovResolvido: [["`dentro de ${nomePara}`", "`dentro ${contrair(\"de \" + nomePara)}`"], ["`de ${nomeDe} para", "`${contrair(\"de \" + nomeDe)} para"]],
 };
 const consertado = (bloco, r) => {

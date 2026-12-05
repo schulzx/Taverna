@@ -2207,8 +2207,11 @@ export const ENCRUZILHADA = {
        Uma terceira via exige gravar na escolha da quest uma opção que a ficha não tem — mudar o
        campo de save que já existe (o registo da quest), e isso é da pessoa. Até lá, a carta diz o
        que o sistema cumpre: a frase escolhe UMA destas cartas, e o botão confirma. */
-    virada: { titulo: "Diga com as suas palavras.", linha: "Escreva qual destas você escolhe: a sua frase marca a carta, e o botão confirma." },
-    rodape: { mesa: "Ou escreva qual delas você escolhe — a sua frase marca a carta, e o botão confirma.", telefone: "Ou escreva no campo, aqui embaixo, qual delas você escolhe." },
+    /* 05/12 (Pacote AA do lote da 21.ª, a 26.ª, miúdo 3): a instrução saía DUAS vezes (a carta virada e o rodapé, «Escreva
+       qual destas…» e «Ou escreva qual delas…») e dizia o mecanismo («a sua frase marca a carta, e o botão confirma»). Na
+       tela, só o gesto, e uma vez: a carta virada diz o que fazer; o rodapé da mesa cala, e o do telefone só diz onde fica o campo */
+    virada: { titulo: "Diga com as suas palavras.", linha: "Escreva qual destas você escolhe." },
+    rodape: { mesa: "", telefone: "O campo fica aqui embaixo." },
   },
 };
 export const GRAVIDADE_DA_ESCOLHA = {

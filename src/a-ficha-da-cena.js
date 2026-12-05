@@ -40,7 +40,7 @@ import { CHAVE_FINA_PELO_ALVO } from "./desafios.js";
 import { pechinchar, PECHINCHA_GANHO } from "./comercio.js";
 import { nomeiaACoisa } from "./economia.js";
 import { MANTIMENTO_NA_FRASE } from "./bolsa-da-frase.js";
-import { oNomeDito, quemONomeDiz } from "./quem-esta-aqui.js";
+import { oNomeDito, quemONomeDiz, foraDeQuemEsta } from "./quem-esta-aqui.js";
 import { papelCurto } from "./nomes.js";
 
 const obj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
@@ -322,9 +322,14 @@ export const A_GENTE_DA_HISTORIA_LONGE = Object.freeze({
   letras: 74,
   teto: 2,
 });
-export function pautaDosAusentesDaHistoria(ausentes, daHistoria, fora) {
+/* 05/12 (Pacote AA, a 26.ª, Y5): `presentes` — quem a tela põe em cena (quem-esta-aqui.js#osPresentesDaCena) e a
+   pessoa do passo que está aqui. «Astrid aparecer ou falar aqui: está noutro lugar» ia no turno em que a tela a
+   mostrava e o DE FATO a punha a falar; e o homônimo noutro sítio de quem está à vista (o veto vai pelo primeiro
+   nome) mordia quem está. Quem está nunca é dado como ausente (foraDeQuemEsta). */
+export function pautaDosAusentesDaHistoria(ausentes, daHistoria, fora, presentes) {
   try {
     const G = A_GENTE_DA_HISTORIA_LONGE;
+    if (Array.isArray(presentes) && presentes.length) ausentes = foraDeQuemEsta(arr(ausentes), presentes);
     const nomes = new Set(arr(daHistoria).map((n) => primeiro(obj(n) ? n.nome : n)).filter((w) => w.length >= 3));
     const jaVetado = new Set(arr(fora).map((n) => primeiro(obj(n) ? n.nome : n)).filter(Boolean));
     const longe = [];

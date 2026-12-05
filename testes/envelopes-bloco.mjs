@@ -32,6 +32,7 @@ import * as subtramas from "../src/subtramas.js";
 import * as arquivo from "../src/arquivo.js";
 import * as lugar from "../src/lugar.js";
 import * as divindades from "../src/divindades.js";
+import * as plural from "../src/plural.js";
 
 const NOMES = {
   calendario: ["dataTxt", "horaTxt", "ehNoite", "estacaoDe"],
@@ -45,12 +46,14 @@ const NOMES = {
   /* contrair: o conserto declarado do «nA» (gerar-envelopes-dourado.mjs) chama-o no código de antes */
   lugar: ["comDe", "contrair"],
   divindades: ["tituloDe"],
+  /* osDias: o conserto declarado dos dias (05/12, gerar-envelopes-dourado.mjs) chama-o no código de antes */
+  plural: ["osDias"],
   motorEnvelopes: ["oRodapeDoTurno", "aFormaDaqui", "SO_ISSO", "oEnvelopeDaMasmorra", "oEnvelopeDoCorreio", "oEnvelopeDoAcampamento", "oEnvelopeDaAbertura", "oEnvelopeDaViagem", "oEnvelopeDoFio", "oEnvelopeDaFicha", "oEnvelopeDoMundo", "oEnvelopeDosPoderes", "oEnvelopeDoMercado", "oEnvelopeDoDominio", "oEnvelopeDoTempo", "oEnvelopeDaFe", "oEnvelopeDoCaminho", "oEnvelopeDaGente", "oEnvelopeDoJogador", "oEnvelopeDoCorpo", "oEnvelopeDoDesfecho"],
   /* o gênero do alvo (29/10, trilha A): o App de hoje chama generoDoAlvo; o conserto declarado do
      gênero (gerar-envelopes-dourado.mjs) chama as duas no código de antes — por isso nos dois modos */
   generoDoAlvo: ["generoDoAlvo", "naFlexaoDoAlvo"],
 };
-const MODULOS = { calendario, geografia, semCidade, prompt, chao, decretos, subtramas, arquivo, lugar, divindades, motorEnvelopes, generoDoAlvo: motorEnvelopes };
+const MODULOS = { calendario, geografia, semCidade, prompt, chao, decretos, subtramas, arquivo, lugar, divindades, plural, motorEnvelopes, generoDoAlvo: motorEnvelopes };
 function osModulos({ novo }) {
   const o = {};
   for (const [mod, lista] of Object.entries(NOMES)) {

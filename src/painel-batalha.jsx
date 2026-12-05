@@ -52,6 +52,7 @@
 import React from "react";
 import { T, ALVOS, TELA_DE_BATALHA as G } from "./estilo.js";
 import { TIPOS, FIM_DA_LUTA } from "./estilo.js";
+import { classeNoGenero } from "./nomes.js";
 import { MESA_DE_BATALHA as M, VEU, alfa } from "./estilo.js";
 import { GridDeBatalha } from "./grade-de-batalha.jsx";
 import { Retrato, Glifo, Recibo, Dobra, Economia, PipDoRecurso, PilulaDaIntencao, FacesDoD20 } from "./ui.jsx";
@@ -746,7 +747,8 @@ function TurnoAtual({ personagem, economia, recursos = null, acaoBonus, selos = 
   /* S7c: o herói a 0 PV não tem «Sua vez» — a forma diz que caiu, e o que acontece */
   const caido = oHeroiCaido(personagem, grupo);
   const m = compacto ? M.aperto : M;
-  const linhaDaClasse = [personagem.classe, personagem.nivel ? `nv ${personagem.nivel}` : ""].filter(Boolean).join(" · ");
+  /* 05/12 (Pacote AA, miúdo 4): a classe no gênero de quem a carrega (nomes.js#classeNoGenero) */
+  const linhaDaClasse = [classeNoGenero(personagem.classe, personagem.genero), personagem.nivel ? `nv ${personagem.nivel}` : ""].filter(Boolean).join(" · ");
   return (
     <div key={pulso ? `pulso${pulso}` : undefined} className={`tv-mesa-vez flex flex-col shrink-0 w-full${pulso ? " tv-pulse" : ""}`}
       style={{ animationIterationCount: pulso ? 1 : undefined, padding: m.turnoRespiro, gap: m.turnoEntre, borderRadius: M.raio, background: T.panel, border: `1px solid ${grave ? T.danger : alfa(T.amber, M.alfa.fio)}` }}>

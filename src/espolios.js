@@ -250,7 +250,7 @@ export const ACHADO_DO_SITIO = Object.freeze({
     escondido: { id: "anel_do_copista", diz: "o anel de um copista, cosido na lombada de um livro proibido", equipamento: "anel" } },
   arena: { caminho: [{ id: "aposta_ganha", diz: "uma aposta ganha que ninguém reclamou", moedas: 0.7 }, { id: "frasco_do_campeao", diz: "o frasco que o campeão bebe antes de entrar", consumivel: "frasco_furia" }],
     escondido: { id: "grevas_do_campeao", diz: "as grevas de um campeão que morreu invicto, pregadas debaixo da bancada", equipamento: "botas" } },
-  guilda: { caminho: [{ id: "quota_atrasada", diz: "a quota atrasada de um sócio que morreu a dever", moedas: 0.8 }, { id: "tonico_da_casa", diz: "o tónico que a guilda dá a quem trabalha de noite", consumivel: "revigorante" }],
+  guilda: { caminho: [{ id: "quota_atrasada", diz: "a quota atrasada de um sócio que morreu devendo", moedas: 0.8 }, { id: "tonico_da_casa", diz: "o tônico que a guilda dá a quem trabalha de noite", consumivel: "revigorante" }],
     escondido: { id: "sinete_da_guilda", diz: "um sinete antigo da guilda, que ainda abre portas que a guilda esqueceu", equipamento: "anel" } },
   casa: { caminho: [{ id: "pecas_no_colchao", diz: "as moedas cosidas no colchão por quem não confiava em bancos", moedas: 0.6 }, { id: "remedio_da_avo", diz: "o remédio da avó, num frasco de barro com cera", consumivel: "cura_p" }],
     escondido: { id: "medalhao_de_familia", diz: "um medalhão de família debaixo de uma tábua do soalho, com o retrato raspado", equipamento: "amuleto" } },

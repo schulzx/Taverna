@@ -74,7 +74,8 @@ export const A_RESOLUCAO_A_VISTA = Object.freeze({
   pronomes: Object.freeze(["ele", "ela", "eles", "elas"]),
   encliticos: Object.freeze(["lo", "la", "los", "las"]),
   /* a linha que diz ao jogador que a frase dele é a escolha marcada, com o preço à vista */
-  linha: "✦ Do seu jeito: o cartão do encontro marca a sua maneira — o dado e o preço estão nele, antes do lance.",
+  /* 05/12 (Pacote AA, miúdo 3): sem o nome do mecanismo — o preço já está à vista */
+  linha: "✦ Do seu jeito: você se decide — falta só dar o passo.",
   porque: "a 21.ª sessão: «ou escreva o que você faz» era porta pintada — a frase escrita voltava às escolhas do cartão",
 });
 

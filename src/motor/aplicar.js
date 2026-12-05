@@ -388,7 +388,7 @@ export function aplicar(estado, resposta, ctx = {}) {
     const doSistema = op.doSistema && typeof op.doSistema === "object" ? op.doSistema : null;
     if (doSistema) {
       try {
-        const factosDoSistema = osFactosDoTurno({ teste: doSistema.teste, factos: doSistema.factos, espinha: e0.espinha, lugar: e0.lugar, cidade: e0.cidadeAtual });
+        const factosDoSistema = osFactosDoTurno({ teste: doSistema.teste, factos: doSistema.factos, espinha: e0.espinha, lugar: e0.lugar, cidade: e0.cidadeAtual, ...(typeof doSistema.houveFala === "boolean" ? { houveFala: doSistema.houveFala } : {}) });
         const dia = Number.isFinite(e0.dia) ? e0.dia : null;
         const doSis = oFeitoJaPago(e0.espinha) ? null : oFeitoDoTurno(factosDoSistema, pers.memoriaDosFeitos, { dia });
         const doNarrador = resp.mudancas && grauValido(resp.mudancas.feito) ? String(resp.mudancas.feito) : null;

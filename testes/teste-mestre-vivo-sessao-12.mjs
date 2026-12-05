@@ -251,7 +251,10 @@ sec("13. as sobras: a carta, o balcão");
      prometia um terceiro caminho que a escolha da quest não tem (a frase que não é carta não a fecha: fechá-la por
      outro caminho pede mudar o campo `escolhas` do registo da quest, que já existe no save — é da pessoa). O rodapé
      agora diz a verdade: «Ou escreva qual delas você escolhe». A intenção fica: PT-BR («escreva», «aqui embaixo»). */
-  t("o rodapé da carta: «Ou escreva» e «aqui embaixo» (era «Ou escreve», «aqui em baixo»)", /Ou escreva qual delas você escolhe/.test(est) && !/Ou escreve o que/.test(est) && /aqui embaixo/.test(est));
+  /* MOVIDA (05/12, Pacote AA do lote da 21.ª, a 26.ª, miúdo 3), e o motivo: a instrução saía duas vezes no painel da escolha
+     (a carta virada e o rodapé) e dizia o mecanismo; agora a carta virada a diz uma vez («Escreva qual destas você escolhe»)
+     e o rodapé do telefone só diz onde fica o campo. A intenção fica: PT-BR («escreva», «aqui embaixo»), nunca «escreve». */
+  t("o rodapé da carta: «escreva» e «aqui embaixo» (era «Ou escreve», «aqui em baixo»)", /Escreva qual destas você escolhe/.test(est) && !/Ou escreve o que/.test(est) && /aqui embaixo/.test(est));
   t("a carta da quest: «até a praça» (era «até à»)", /até a praça/.test(questPorId("o_que_desce_ao_anoitecer").escolhas.destino.opcoes.coleira.texto));
   const bb = oBalcaoComoBanca([{ id: "racoes", nome: "Rações de viagem", preco: 5 }, { id: "agua", nome: "Odres de água", preco: 2 }, { id: "tochas", nome: "Tochas", preco: 1 }]);
   const p34 = osPrecosDaPergunta("pergunto à vendedora do balcão de mantimentos quanto custa a ração de viagem e o odre de água", [bb]);

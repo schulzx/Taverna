@@ -518,7 +518,11 @@ export function aPresencaUnica(q, ctx) {
   const aqui = balde(age, true, (n) => ({ papel: str(n.papel), deOnde: str(n.deOnde || "") }));
   for (const p of aqui) aquiIds.push(p.id);
   /* 01/12 (Lote P): o que só a prosa trouxe nunca é presença (quemATelaPoeEmCena), venha a tela de onde vier */
-  const daTela = balde(arr(c.tela).filter((n) => !(ehObj(n) && SO_DA_PROSA.deOnde.includes(str(n.deOnde)))), false, (n) => ({ papel: str(ehObj(n) ? n.papel || n.rotulo : ""), deOnde: "tela" }));
+  /* 05/12 (Pacote AA, Y5): o nome que a tela mostra e que já está no «aqui» é dessa pessoa — sem um id que o
+     catálogo conheça, ele não vira o homônimo de outro sítio (os dois Varek: o do passo à vista, e o «Varek~2» do
+     Templo entrava no «aqui» pela tela, como «tela») */
+  const jaAqui = (n) => !(ehObj(n) && typeof n.id === "string" && conhece(n.id.trim())) && aqui.some((p) => p.nome === nomeDe(n));
+  const daTela = balde(arr(c.tela).filter((n) => !(ehObj(n) && SO_DA_PROSA.deOnde.includes(str(n.deOnde))) && !jaAqui(n)), false, (n) => ({ papel: str(ehObj(n) ? n.papel || n.rotulo : ""), deOnde: "tela" }));
   aqui.push(...daTela);
   for (const p of daTela) aquiIds.push(p.id);
   /* a tela inteira, também com quem já estava (a leitura de presentesDaTela) */
@@ -750,6 +754,55 @@ export function contextoDeQuemEsta(q) {
 export function quemATelaPoeEmCena(lista) {
   return arr(lista).filter((x) => ehObj(x) && x.tipo === "pessoa" && x.aqui && nomeDe(x) && !SO_DA_PROSA.deOnde.includes(str(x.deOnde)))
     .map((x) => ({ nome: nomeDe(x) }));
+}
+
+/* ============================================================
+   UMA LISTA DE PRESENTES (05/12/2026, Pacote AA do lote da 21.ª, a 26.ª sessão, Y5)
+
+   T2 da 26.ª: a tela dizia «Em cena: Astrid Sem-Medo e Loras», o passo aberto era «Ouvir Astrid», e a MESMA
+   pauta do turno trazia «DE FATO Astrid me conta agora…», «NÃO PODE Astrid aparecer ou falar aqui: está
+   noutro lugar» e, no bloco QUEM ESTÁ EM CENA, «PRESENTES em Forte valente: Quilla · Loras — e mais ninguém
+   do registro». Três leitores de presença, três fontes: o bloco lia o registo (cena.js#resumoCenaPrompt: o
+   prédio do `local`, ou o nome citado pela narração), o veto da gente da história lia `osAusentes`
+   (a-ficha-da-cena.js#pautaDosAusentesDaHistoria, sem saber quem a tela mostra), e só o veto da cena lia a
+   conta única. Na bancada (Rio escura, os dois Varek): a pessoa do passo à vista, e o homônimo dela noutro
+   sítio dava «Varek aparecer ou falar aqui: está noutro lugar» — pelo primeiro nome, o veto mordia quem
+   está aqui.
+
+   A FONTE ÚNICA é a lista que a tela usa para «Em cena» (a EM CENA que a pauta monta, em-cena.js#
+   montarEmCena), sem o que só a prosa trouxe: `osPresentesDaCena`. Os leitores:
+     · o bloco PRESENTES (cena.js#resumoCenaPrompt, `presentes`) — quem a tela mostra está nele, e quem o
+       registo punha no prédio mas a tela não mostra, não;
+     · o veto de quem está noutro lugar (`foraDeQuemEsta`): o ausente que tem o id, o nome ou o PRIMEIRO
+       nome de quem está não vira veto — o veto fala pelo primeiro nome, e morderia quem está;
+     · o veto da cena («aqui estão só»), que já lia a conta única.
+   lista: [{ tipo, nome, papel, aqui, deOnde, id? }] → [{ nome, papel, id? }] */
+export const UMA_LISTA_DE_PRESENTES = Object.freeze({
+  /* o papel que vai ao lado do nome, no bloco PRESENTES: o curto (sem o aposto) e com teto de letras */
+  papelLetras: 40,
+});
+export function osPresentesDaCena(lista) {
+  const out = [];
+  for (const x of arr(lista)) {
+    if (!ehObj(x) || x.tipo !== "pessoa" || !x.aqui || !nomeDe(x) || SO_DA_PROSA.deOnde.includes(str(x.deOnde))) continue;
+    if (out.some((p) => (x.id && p.id ? p.id === str(x.id) : sem(p.nome) === sem(nomeDe(x))))) continue;
+    const papel = str(x.papel).trim();
+    out.push(Object.freeze({ nome: nomeDe(x), papel: papel.length > UMA_LISTA_DE_PRESENTES.papelLetras ? "" : papel, ...(x.id ? { id: str(x.id) } : {}) }));
+  }
+  return Object.freeze(out);
+}
+/* ausentes: [{ nome, onde, id? }] (osAusentes); presentes: [nome | { nome, id? }] → os ausentes que podem virar veto */
+export function foraDeQuemEsta(ausentes, presentes) {
+  const ps = arr(presentes).map((p) => ({ nome: nomeDe(p), id: ehObj(p) ? str(p.id) : "" })).filter((p) => p.nome);
+  const primeiro = (n) => sem(str(n).split(",")[0]).replace(/[^a-z0-9]+/g, " ").trim().split(" ")[0] || "";
+  const ids = new Set(ps.map((p) => p.id).filter(Boolean));
+  const nomes = new Set(ps.map((p) => sem(p.nome)));
+  const primeiros = new Set(ps.map((p) => primeiro(p.nome)).filter(Boolean));
+  return arr(ausentes).filter((a) => {
+    if (!ehObj(a) || !nomeDe(a)) return false;
+    if (a.id && ids.has(str(a.id))) return false;
+    return !nomes.has(sem(nomeDe(a))) && !primeiros.has(primeiro(nomeDe(a)));
+  });
 }
 
 /* ============================================================

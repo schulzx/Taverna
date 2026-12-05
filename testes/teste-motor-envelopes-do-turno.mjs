@@ -744,7 +744,10 @@ sec("21 · o caminho: os casos percorrem o que o texto decide, e a prova morde")
      conserto declarado contrai o artigo dos lugares da cena */
   t("o deslocamento dentro do mesmo lugar (" + conta(M, "Eu me desloquei dentro da praça") + ") e de um para outro, e quem tentou me acertar (" + conta(M, "tentou me acertar na saída") + ")", conta(M, "Eu me desloquei dentro da praça") >= 50 && conta(M, "Eu me desloquei do beco para a ponte") >= 50 && conta(M, ", e o Corvo, Greta tentou me acertar na saída.") >= 80 && M.filter((x) => !x.includes("tentou me acertar")).length >= 80);
   const C = N("caminhoChegada");
-  t("a chegada diz os dias e o destino", C.every((x, i) => x.includes("A estrada acabou: " + [0.5, 1, 3.5, 12][(i >> 1) % 4] + " dias de marcha") && x.includes("eu ESTOU em " + ["Vau", "Torre Funda"][i % 2] + ", dentro dela.")));
+  /* MOVIDA (05/12/2026, Pacote AA do lote da 21.ª, miúdo 1), e o motivo: pedia «0.5 dias», «1 dias de marcha» à letra — o
+     defeito; os dias saem pela régua da tela (plural.js#osDias: «meio dia», «1 dia», «3,5 dias», «12 dias»). A intenção
+     que fica: a chegada diz os dias e o destino */
+  t("a chegada diz os dias e o destino", C.every((x, i) => x.includes("A estrada acabou: depois de " + ["meio dia", "1 dia", "3,5 dias", "12 dias"][(i >> 1) % 4] + " de marcha") && x.includes("eu ESTOU em " + ["Vau", "Torre Funda"][i % 2] + ", dentro dela.")));
   const Dn = N("caminhoDestino");
   t("o destino que o mapa não tem: a mesma nota em todos os casos, com a regra na linha de baixo", new Set(Dn.map((x) => x.replace("[NOTA] já havia\n", ""))).size === 1 && Dn.every((x) => x.includes(" continuo exatamente onde estava.\nREGRA DESTE ENVELOPE (obrigatória): ")));
   /* 02/12 (a porta do lugar): eram quatro; a recusa do rumo («rumoQueNaoMuda») e a meia-volta («meiaVolta») entraram

@@ -180,8 +180,11 @@ sec("6. T34, T45, T47: quem o sistema sabe noutro lugar não fala aqui");
   t("a pauta de todo turno: a gente da história longe não aparece nem fala («Klaus e Yolanda aparecerem ou falarem…»)", pl && pl.naoPode.length === 1 && /^Klaus e Yolanda aparecerem ou falarem aqui: estão noutro lugar$/.test(pl.naoPode[0]) && !/Ursula/.test(pl.naoPode[0]), J(pl));
   t("  quem já tem o veto deste turno (o chamado) não repete, e no máximo dois nomes", (pautaDosAusentesDaHistoria([KLAUS, YOLANDA], ["Klaus", "Yolanda Hartley"], ["Klaus"]) || { naoPode: [""] }).naoPode[0] === A_GENTE_DA_HISTORIA_LONGE.naoPode.replace("{lista}", "Yolanda") && A_GENTE_DA_HISTORIA_LONGE.teto === 2);
   t("  sem ninguém da história longe, nada", pautaDosAusentesDaHistoria([{ nome: "Ursula Quill" }], ["Klaus"], []) === null);
+  /* MOVIDA (05/12/2026, Pacote AA do lote da 21.ª, Y5), e o motivo: a pauta dos ausentes passou a receber também quem está
+     (`presentesY5`: a tela, quem age aqui e o grupo), para nenhum veto dar como ausente quem a tela mostra. A intenção
+     fica: a lista de quem está longe vai à pauta e ao conferente, lida sempre */
   t("a fiação: a lista de quem está longe vai à pauta e ao conferente (lida sempre, não só com o chamado)",
-    /const pl = pautaDosAusentesDaHistoria\(aus, daHistoria, qn \? \[qn\.nome\] : \[\]\);/.test(app) && /ausentes: \(aus \|\| \[\]\)\.filter\(\(a\) => a && a\.nome\)/.test(app) && /ausente: cf\.ausente \|\| null, ausentes: cf\.ausentes \|\| \[\],/.test(app) && !/if \(!m\.ausente\) try \{\n\s*const qA = quemAgora\(\);/.test(app));
+    /const pl = pautaDosAusentesDaHistoria\(aus, daHistoria, qn \? \[qn\.nome\] : \[\], presentesY5\);/.test(app) && /ausentes: \(aus \|\| \[\]\)\.filter\(\(a\) => a && a\.nome\)/.test(app) && /ausente: cf\.ausente \|\| null, ausentes: cf\.ausentes \|\| \[\],/.test(app) && !/if \(!m\.ausente\) try \{\n\s*const qA = quemAgora\(\);/.test(app));
 }
 
 sec("7. T9 e T43: o mesmo pedido não rola de novo, e o «não dão de novo» não acontece");

@@ -289,7 +289,8 @@ export const QUESTS_DO_TURNO = Object.freeze({
   passo: Object.freeze({ cabeca: "O PASSO: ", teto: 220, falta: " — falta {falta}", ou: "para o passo fechar, falta ao herói {falta}", coracao: "; e, no coração, {etapa}", algumIr: Object.freeze(["esteve"]) }),
   veto: "que {quem} saia da história fora de cena — por morte, prisão ou fuga — enquanto este caminho estiver aberto",
   /* 22/11 (a décima segunda sessão): a fera abatida na luta voltou «viva» na prosa (o carroceiro, Merek) — o morto da quest aberta vai em NÃO PODE */
-  mortoNaLuta: "{quem} aparecer, agir ou ser tratado como vivo: morreu na luta",
+  /* 05/12 (Pacote AA, a 26.ª, miúdo 4): «ser tratado como vivo» saía para Brigid — o veto não sabe o gênero de quem caiu; sem gênero */
+  mortoNaLuta: "{quem} aparecer, agir ou contar entre os vivos: morreu na luta",
   notas: Object.freeze({
     max: 2, doVilao: 1, teto: 360,
     facto: "[É FACTO, decidido pelo sistema — entra nesta resposta] ",

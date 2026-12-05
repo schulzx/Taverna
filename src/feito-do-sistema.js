@@ -93,7 +93,12 @@ export const FEITO_DO_SISTEMA = Object.freeze({
     /* 19/11 (o-mestre-vivo.md §19): era «o que você tentou, conseguiu» — a
        sessão mv-3 o leu como o sistema contando o próprio resultado */
     lugar: Object.freeze({ grau: "pequeno", de: "livro", porque: "um lugar por onde você nunca tinha passado" }),
-    conversa: Object.freeze({ grau: "pequeno", de: "livro", porque: "uma conversa que ficou" }),
+    /* 05/12 (Pacote AA do lote da 21.ª, a 26.ª, miúdo 2): «+17 XP · uma conversa que ficou» saía em frase de partir e de
+       comprar. A causa: o «falou» do livro é escrito pelo Cronista DEPOIS da prosa, e o feito do turno é pago antes dele —
+       a conversa do turno N era paga no N+1, fosse ele o que fosse. `pede: "fala"`: a conversa só paga num turno em que
+       alguém falou com o herói (as bocas do turno, App#falasDoTurnoRef); noutro, fica no livro, sem entrar na memória, e
+       paga na próxima conversa */
+    conversa: Object.freeze({ grau: "pequeno", de: "livro", porque: "uma conversa que ficou", pede: "fala" }),
   }),
   pequenosPorDia: 4,
   /* O RISCO VENCIDO TEM TETO PRÓPRIO (22/11, a décima sexta sessão do Mestre
@@ -152,7 +157,8 @@ function idDaTerraNatal(e) {
      factos  — o livro de factos (estado.factos);
      espinha — a espinha (os marcos feitos; nos mundos de esqueleto, nada);
      lugar   — onde o herói está (o nome, ou { nome, dentroDe });
-     cidade  — a cidade.
+     cidade  — a cidade;
+     houveFala — alguém falou com o herói neste turno (false: a conversa espera; ausente: como antes).
    A lista diz o que É verdade agora; o que já pagou decide-o a memória. */
 export function osFactosDoTurno(entrada) {
   const e = obj(entrada) || {};
@@ -186,7 +192,7 @@ export function osFactosDoTurno(entrada) {
   const pessoas = obj(lv && lv.pessoas) || {};
   for (const id of Object.keys(pessoas).sort()) {
     const x = obj(pessoas[id]);
-    if (x && obj(x.falou)) por("conversa", `falou|${id}`);
+    if (x && obj(x.falou) && !(F.conversa.pede === "fala" && e.houveFala === false)) por("conversa", `falou|${id}`);
   }
 
   /* os marcos da espinha, só onde a quest não os paga (sem esqueleto) */

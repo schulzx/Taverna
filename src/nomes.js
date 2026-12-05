@@ -104,6 +104,9 @@ export const CLASSE_NO_GENERO = Object.freeze({
   excecao: Object.freeze({ Monge: "Monja", "Ladrão": "Ladra", Sacerdote: "Sacerdotisa", Mestre: "Mestra", Rei: "Rainha", "Barão": "Baronesa", Duque: "Duquesa" }),
   /* o nome da subclasse que é coisa, e não a pessoa («Punho de Ferro», «Pacto Infernal»): não concorda */
   invariante: Object.freeze(["Punho", "Pacto"]),
+  /* 05/12 (Pacote AA, a 26.ª, miúdo 4): as grafias do gênero feminino que circulam nas fichas (a heroína diz «fem», a
+     gente do mundo «mulher», o nome sorteado «ela») — a classe concorda com qualquer uma */
+  feminino: Object.freeze(["mulher", "fem", "ela", "feminino"]),
 });
 
 let oMundoFlexionaOEpiteto = () => false;
@@ -154,12 +157,21 @@ export function povoNoGenero(povo, genero) {
 /* classeNoGenero(classe, genero) → «Guerreira» para a mulher; o homem e o sem gênero ficam como estão */
 export function classeNoGenero(classe, genero) {
   const c = String(classe == null ? "" : classe);
-  const g = genero === "fem" ? "mulher" : String(genero || "");
+  const g = CLASSE_NO_GENERO.feminino.includes(String(genero || "").toLowerCase()) ? "mulher" : String(genero || "");
   if (!c || g !== "mulher") return c;
   const [primeira, ...resto] = c.split(" ");
   const ex = CLASSE_NO_GENERO.excecao[primeira];
   if (!ex && CLASSE_NO_GENERO.invariante.includes(primeira)) return c;
   return [ex || (/(ão|o|or)$/.test(primeira) ? fem1(primeira) : primeira), ...resto].join(" ");
+}
+
+/* aClasseDe(ficha) → «Caçadora · Arqueira»: a classe e a subclasse de quem as carrega, no gênero dele (`genero`, senão
+   `sexo`). 05/12 (Pacote AA, a 26.ª, miúdo 4): o painel lateral dizia «Quilla · Caçador» e a mesa de luta «Caçadora» —
+   cada tela juntava a classe à sua maneira. Uma função só, para toda tela e todo registro que diga a classe de alguém */
+export function aClasseDe(ficha) {
+  const f = ficha && typeof ficha === "object" ? ficha : {};
+  const g = f.genero || f.sexo || "";
+  return [classeNoGenero(f.classe, g), classeNoGenero(f.subclasse, g)].filter(Boolean).join(" · ");
 }
 
 /* utilitário de sorteio determinístico opcional ou aleatório */

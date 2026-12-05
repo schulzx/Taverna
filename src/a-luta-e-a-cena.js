@@ -148,7 +148,8 @@ export const O_ATAQUE_AO_ENCONTRO = Object.freeze({
   /* o id estável de quem não traz id (prefixo + a criatura) */
   prefixo: "encontro|",
   /* a linha que diz ao jogador onde o ataque espera ({N}: quem está do outro lado) */
-  linha: "⚔ Você mira {N} — o cartão do encontro mostra o preço antes do golpe.",
+  /* 05/12 (Pacote AA, miúdo 3): sem o nome do mecanismo — o preço já está à vista */
+  linha: "⚔ Você mira {N} — falta só dar o golpe.",
   porque: "atacar o adversário por frase é a mesma escolha do cartão, com o mesmo dado e o mesmo preço à vista",
 });
 

@@ -414,6 +414,16 @@ export const LUGAR_NAO_E_CENA = {
   /* o prédio com menos letras do que isto casaria com pedaço de qualquer
      `local`; e o prédio que é a própria cidade não é prédio */
   lugarMinimo: 4,
+  /* 05/12 (Pacote AA do lote da 21.ª, a 26.ª, Y5): UMA LISTA DE PRESENTES. Com `presentes` (a lista que a tela usa
+     para «Em cena», quem-esta-aqui.js#osPresentesDaCena), PRESENTES é ela e só ela — o grupo, quem a tela mostra
+     (do registo ou não: a pessoa do passo, quem atende o sítio) —, e não mais o prédio do `local` nem o nome que a
+     narração citou: «PRESENTES em Forte valente: Quilla · Loras — e mais ninguém do registro» saía com Astrid à
+     vista e a falar no DE FATO. E quando a pauta do turno já traz a mesma lista inteira («aqui estão só: …», o
+     veto da cena), o bloco não a repete: aponta para ela (`naPauta`). Dois blocos que dizem o mesmo, um sai. */
+  naPauta: "os de «aqui estão só», na pauta",
+  /* o pedaço da pauta com a lista, e o sinal de que ela foi cortada pelo teto (aí o bloco diz a lista inteira) */
+  listaDaPauta: /aqui estão só: ([^;\n]*)/,
+  cortada: "…",
 };
 const encherCidade = (s, cidade) => s.replace("{cidade}", String(cidade || "").trim() || "esta cidade");
 
@@ -424,20 +434,30 @@ const encherCidade = (s, cidade) => s.replace("{cidade}", String(cidade || "").t
    (as PESSOAS CONHECIDAS com o lugar, o LONGE e o veto), e às vezes com dois
    tempos diferentes ("a 1 dia" aqui, "a 4 h" na pauta). O veto fica, que
    vetos nunca saem; o LONGE fica com quem a pauta não disse. */
-export function resumoCenaPrompt(npcs, cidadeAtual, mapa, { comGrupo = [], confidencias = [], emCena = [], elenco = [], missao = [], vistos = null, masmorra = null, naPauta = [], lugar = null, estrada = null, luta = false } = {}) {
+export function resumoCenaPrompt(npcs, cidadeAtual, mapa, { comGrupo = [], confidencias = [], emCena = [], elenco = [], missao = [], vistos = null, masmorra = null, naPauta = [], lugar = null, estrada = null, luta = false, presentes = null, pauta = "" } = {}) {
   /* MM14 · 9: numa masmorra aberta, PRESENTES é a masmorra, e a gente da
      cidade vai para o LONGE, com o mesmo teto dele (o pior caso não sobe) */
   const mm = masmorraAberta(masmorra);
   const { aqui: aqui0, longe: longe0 } = elencoDaCena(npcs, cidadeAtual, mapa, { comGrupo, masmorra });
-  if (!aqui0.length && !longe0.length) return "";
+  /* Pacote AA (Y5): a lista que a tela usa para «Em cena» — quem está nela está em PRESENTES, do registo ou não */
+  const daTela = Array.isArray(presentes) ? presentes.filter((p) => p && typeof p === "object" && String(p.nome || "").trim()) : null;
+  const naTela = new Set((daTela || []).map((p) => norm(p.nome)));
+  /* quem anda comigo e o registro não tem não abre o bloco sozinho (como antes): o grupo já vai na ficha */
+  const doGrupo0 = new Set((comGrupo || []).map((g) => norm(g && g.nome)));
+  if (!aqui0.length && !longe0.length && !(daTela && daTela.some((p) => !doGrupo0.has(norm(p.nome))))) return "";
   /* a ordem do registo: quem importa primeiro, a recência desempata */
   const ordem = new Map(ordemDaImportancia(npcs, { grupo: comGrupo, elenco }).map((n, i) => [norm(n.nome), i]));
   const rank = (n) => (ordem.has(norm(n.nome)) ? ordem.get(norm(n.nome)) : Infinity);
   const noGrupo = new Set((comGrupo || []).map((g) => norm(g && g.nome)));
   const naCena = new Set((Array.isArray(emCena) ? emCena : []).map((x) => norm(x && typeof x === "object" ? x.nome : x)).filter(Boolean));
-  const protegido = (n) => noGrupo.has(norm(n.nome)) || naCena.has(norm(n.nome));
+  /* e quem o veto da cena da MESMA pauta diz que está («aqui estão só: …», a conta única de quem-esta-aqui.js): na
+     bancada, «Eira a Silenciosa (passante)» estava na lista da pauta e o bloco a mandava para NA CIDADE. A régua é a
+     do veto, pelo nome inteiro do registo (o nome com vírgula, «Ingrid da Foz, o Último Paladino», não se parte) */
+  const listaDoVeto = typeof pauta === "string" ? norm((pauta.match(LUGAR_NAO_E_CENA.listaDaPauta) || [])[1] || "") : "";
+  const noVeto = (nome) => { const k = norm(nome).trim(); if (!listaDoVeto || k.length < LUGAR_NAO_E_CENA.lugarMinimo) return false; const i = listaDoVeto.indexOf(k); const fim = listaDoVeto[i + k.length]; return i >= 0 && (i === 0 || !/[a-z0-9]/.test(listaDoVeto[i - 1])) && (fim === undefined || !/[a-z0-9]/.test(fim)); };
+  const protegido = (n) => noGrupo.has(norm(n.nome)) || (daTela ? naTela.has(norm(n.nome)) : naCena.has(norm(n.nome))) || noVeto(n.nome);
   /* quem anda comigo primeiro, depois quem a cena põe aqui, depois o resto por importância */
-  const peso = (n) => (noGrupo.has(norm(n.nome)) ? 0 : naCena.has(norm(n.nome)) ? 1 : 2);
+  const peso = (n) => (noGrupo.has(norm(n.nome)) ? 0 : protegido(n) ? 1 : 2);
   const aqui = [...aqui0].sort((a, b) => peso(a) - peso(b) || rank(a) - rank(b));
   /* MM8d: quem está longe e é de passagem (sem laço, sem relação, sem
      segredo, fora do elenco, do grupo e das missões) não entra no LONGE —
@@ -454,8 +474,12 @@ export function resumoCenaPrompt(npcs, cidadeAtual, mapa, { comGrupo = [], confi
   const lugares = (Array.isArray(lugar) ? lugar : [lugar]).map((x) => norm(String(x || "")).replace(/^(o|a|os|as) /, "").trim()).filter((x) => x.length >= P.lugarMinimo && x !== norm(String(cidadeAtual || "")).trim());
   const noPredio = (n) => { const l = norm(n.local || ""); return lugares.some((x) => l.includes(x)); };
   const trecho = !mm && typeof estrada === "string" && estrada.trim() ? estrada.trim() : "";
-  const naMesa = (n) => !!mm || protegido(n) || (!trecho && noPredio(n));
+  /* com a lista da tela, o prédio do `local` não põe ninguém à mesa: a tela é que diz quem está (Y5) */
+  const naMesa = (n) => !!mm || protegido(n) || (!daTela && !trecho && noPredio(n));
   const ta = comTeto(aqui.filter(naMesa), { ...TETO_DO_QUEM.aqui, chars: TETO_DO_QUEM.aqui.chars - P.fecho.length }, (n) => `${n.nome} (${n.motivo})`, protegido);
+  /* quem a tela mostra e o registo não tem (a pessoa do passo da base, quem atende o sítio): entra com o papel */
+  const doRegisto = new Set(aqui.filter(naMesa).map((n) => norm(n.nome)));
+  for (const p of daTela || []) if (!doRegisto.has(norm(p.nome)) && !noGrupo.has(norm(p.nome))) ta.linhas.push(`${String(p.nome).trim()}${String(p.papel || "").trim() ? ` (${String(p.papel).trim()})` : ""}`);
   const daCidade = trecho || (luta === true && P.calaNaLuta) ? [] : aqui.filter((n) => !naMesa(n));
   const gastoAqui = ta.linhas.reduce((a, l) => a + l.length + 3, 0);
   const cabeca = encherCidade(P.naCidade, cidadeAtual);
@@ -464,7 +488,11 @@ export function resumoCenaPrompt(npcs, cidadeAtual, mapa, { comGrupo = [], confi
     : { linhas: [], fora: 0 };
   const tl = comTeto(longe, TETO_DO_QUEM.longe, (n) => (n.laFora ? `${n.nome} ficou fora de ${n.laFora}` : `${n.nome} está em ${n.onde}, a ${n.dias} dia${n.dias > 1 ? "s" : ""} daqui`));
   /* a lista fechada: sem +N, quem não está nela não está na cena */
-  const linhaAqui = ta.linhas.length ? `${ta.linhas.join(" · ")}${ta.fora ? ` · +${ta.fora}` : P.fecho}` : "ninguém do registro";
+  /* a pauta já diz a lista inteira (o veto da cena, sem corte): o bloco aponta para ela (Y5: um dos dois sai) */
+  const listaP = daTela && typeof pauta === "string" ? (pauta.match(P.listaDaPauta) || [])[1] || "" : "";
+  const nomesAqui = [...(daTela || []).map((p) => p.nome), ...aqui.filter((n) => noGrupo.has(norm(n.nome))).map((n) => n.nome)];
+  const pautaCobre = !!listaP && !listaP.includes(P.cortada) && !ta.fora && nomesAqui.length > 0 && nomesAqui.every((n) => norm(listaP).includes(norm(n)));
+  const linhaAqui = pautaCobre ? `${P.naPauta}${P.fecho}` : ta.linhas.length ? `${ta.linhas.join(" · ")}${ta.fora ? ` · +${ta.fora}` : P.fecho}` : "ninguém do registro";
   const linhaCidade = tc.linhas.length ? `${cabeca}${tc.linhas.join(" · ")}${daCidade.length > tc.linhas.length ? ` · +${daCidade.length - tc.linhas.length}` : ""}.\n` : "";
   const linhaLonge = tl.linhas.length ? `${tl.linhas.join(" · ")}${tl.fora ? ` · +${tl.fora}` : ""}` : "";
   const segredos = garantirConfidencias(confidencias).filter((c) => c.exclusivo && (c.ouvintes || []).length);

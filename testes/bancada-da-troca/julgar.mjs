@@ -214,6 +214,11 @@ export function comparar(f, r) {
   const sobramNaPauta = (Array.isArray(f.semPauta) ? f.semPauta : []).filter((s) => pautaLida.includes(norm(s)));
   for (const s of faltamNaPauta) motivos.push(`pauta: esperava «${s}» na pauta do Narrador`);
   for (const s of sobramNaPauta) motivos.push(`pauta: «${s}» não podia estar na pauta do Narrador`);
+  /* 05/12 (Pacote AA do lote da 21.ª): `cena` / `semCena` — o mesmo, no bloco «QUEM ESTÁ EM CENA» do pedido (a lista
+     de presentes que fecha com «e mais ninguém» tem de ter quem a pauta e a tela põem aqui). Só o lote que o declara o usa. */
+  const cenaLida = norm(String(r.cena || ""));
+  for (const s of (Array.isArray(f.cena) ? f.cena : []).filter((s) => !cenaLida.includes(norm(s)))) motivos.push(`cena: esperava «${s}» no bloco de quem está em cena`);
+  for (const s of (Array.isArray(f.semCena) ? f.semCena : []).filter((s) => cenaLida.includes(norm(s)))) motivos.push(`cena: «${s}» não podia estar no bloco de quem está em cena`);
   /* 01/12 (Lote P da 19.ª): `naoDiz` — o que NÃO pode aparecer em resposta nenhuma do sistema no turno medido
      (as linhas, a pergunta, os cartões): o figurante da prosa como candidato. `encontro` — a escolha que o cartão
      do encontro tem de ter marcada depois da frase (o ataque por frase vai ao mesmo lugar que o toque). Só o lote

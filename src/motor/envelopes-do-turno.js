@@ -40,6 +40,7 @@ const comArtigo = (nome, artigo = "a") => { const s = String(nome == null ? "" :
 const maiuscula = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 /* o céu do mundo em uso: o despertar divino diz os estágios dele (28/10, trilha B) */
 import { cenarioAtivo } from "../cenario.js";
+import { osDias } from "../plural.js";
 
 /* A CHAVE É DA TABELA (28/10/2026): toda escolha por chave neste módulo passa
    por aqui. `tabela[chave]` sozinho lê o protótipo — "constructor" devolvia a
@@ -549,7 +550,10 @@ export function oEnvelopeDaFe(qual, dados) {
 export const ENVELOPES_DO_CAMINHO = {
   movimentoRegistrado: ({ de, cidade }) => `[MOVIMENTO — REGISTRADO PELO SISTEMA] Eu saí ${de} e AGORA estou de volta às ruas ${comPrep("de", cidade)}. O sistema já registrou. Narre a cena AQUI.`,
   movimentoResolvido: ({ nomeDe, nomePara, colados }) => `[MOVIMENTO — RESOLVIDO PELO SISTEMA] Eu me desloquei ${nomeDe === nomePara ? `dentro ${comPrep("de", nomePara)}` : `${comPrep("de", nomeDe)} para ${nomePara}`}${colados.length ? `, e ${colados.map((c) => c.nome).join(", ")} tentou me acertar na saída` : ""}. Narre o deslocamento usando os nomes dos lugares e nada mais: não cite metros nem quadrados, não mova ninguém junto comigo, não faça inimigo nenhum me alcançar de outro lugar.`,
-  chegada: ({ dias, destino }) => `[CHEGADA — REGISTRADA PELO SISTEMA] A estrada acabou: ${dias} dias de marcha cobriram o trecho e eu ESTOU ${comPrep("em", destino)}, dentro dela. Narre a chegada — o que se vê do portão, o que muda no ar, quem repara em mim — e trate este lugar como o meu lugar a partir de agora. Não me ponha de volta na estrada.`,
+  /* 05/12 (Pacote AA, a 26.ª, miúdo 1): «1 dias de marcha cobriram» — os dias pela régua da tela (plural.js#osDias), e
+     a frase sem verbo que concorde com o número («meio dia … cobriram» também errava). O conserto declarado do dourado
+     (gerar-envelopes-dourado.mjs) faz a mesma troca no código de antes */
+  chegada: ({ dias, destino }) => `[CHEGADA — REGISTRADA PELO SISTEMA] A estrada acabou: depois de ${osDias(dias) || dias + " dias"} de marcha, eu ESTOU ${comPrep("em", destino)}, dentro dela. Narre a chegada — o que se vê do portão, o que muda no ar, quem repara em mim — e trate este lugar como o meu lugar a partir de agora. Não me ponha de volta na estrada.`,
   destinoNaoReconhecido: () => `[DESTINO NÃO RECONHECIDO — AVISO DO SISTEMA] Eu falei em ir a algum lugar e o sistema não reconheceu, no mapa que conhecemos, nenhuma cidade com esse nome. Ele NÃO me moveu, e continuo exatamente onde estava.
 REGRA DESTE ENVELOPE (obrigatória): trate o resto da minha frase normalmente — provavelmente ela não era sobre viajar. NÃO me ponha na estrada, NÃO invente uma cidade para o nome que eu disse e NÃO me faça chegar a lugar nenhum. Se de fato havia um destino ali e ele não existe no mundo, diga isso pela ficção, em uma frase, e siga.`,
   /* 02/12 (a porta do lugar, motor/a-porta-do-lugar.js): no meio da estrada o rumo não se troca — a frase pediu

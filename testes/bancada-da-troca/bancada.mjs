@@ -112,7 +112,14 @@ async function medir(pag, infra, f) {
      (o figurante que o Narrador descreveu), pela ordem; o turno medido volta à narração fixa */
   infra.narrador.fila.length = 0;
   infra.narrador.fila.push(...(Array.isArray(f.narracaoAntes) ? f.narracaoAntes : []));
-  for (const a of f.antes || []) { if (a === "[rolar]") { await M.rolar(pag); await M.esperarFim(pag); continue; } await M.digitar(pag, a); await M.esperarFim(pag); }
+  /* 05/12 (Pacote AA do lote da 21.ª): «[confirmar]» no antes confirma o cartão aberto (ir até a pessoa do passo, e
+     então falar com ela); «[botao:Texto]» toca o botão com esse texto (vencer, «Recolher tudo», «Respirar fundo») */
+  for (const a of f.antes || []) {
+    if (a === "[rolar]") { await M.rolar(pag); await M.esperarFim(pag); continue; }
+    if (a === "[confirmar]") { const ab = await M.abrirProposta(pag); if (ab) await M.confirmarProposta(pag); await M.esperarFim(pag); continue; }
+    if (/^\[botao:.+\]$/.test(a)) { await M.clicarBotao(pag, a.slice(7, -1)); await M.esperarFim(pag); continue; }
+    await M.digitar(pag, a); await M.esperarFim(pag);
+  }
   infra.narrador.fila.length = 0;
   /* 04/12 (Pacote T do lote da 21.ª, a 25.ª): `narracao` — a prosa que o Narrador de mentira devolve ao turno MEDIDO
      (o Narrador que desobedece o fato: narra a compra que o sistema recusou, diz outro preço). É ela que o conferente
@@ -190,6 +197,9 @@ async function medir(pag, infra, f) {
   }
   /* 27/11 (Lote A da 18.ª): a PAUTA que o Narrador de mentira recebeu no turno medido (o último pedido dele) */
   r.pauta =aPautaDoPedido(infra.narrador.chamadas.slice(nPedidos0).filter((x) => x.pedido).map((x) => x.pedido).pop() || "");
+  /* 05/12 (Pacote AA): o bloco «QUEM ESTÁ EM CENA» do mesmo pedido (as duas listas de presentes têm de dizer o mesmo)
+     e o tamanho do pedido inteiro (o teto de ~82 mil) */
+  { const ped = String(infra.narrador.chamadas.slice(nPedidos0).filter((x) => x.pedido).map((x) => x.pedido).pop() || ""); const i = ped.indexOf("QUEM ESTÁ EM CENA"); r.cena = i < 0 ? "" : ped.slice(i, (ped.indexOf("\n\n", i) > 0 ? ped.indexOf("\n\n", i) : i + 1500)); r.tamPedido = ped.length; r.tamPauta = r.pauta.length; }
   /* 01/12 (a 20.ª sessão): quantas chamadas de IA o turno medido fez (o Narrador e a leitora) — o cartão que espera não chama nenhuma */
   r.chamadasIA = infra.narrador.chamadas.length - nPedidos0;
   r.chamadasIAQuais = infra.narrador.chamadas.slice(nPedidos0).map((x) => (x.url || "") + (x.tarefa ? " · " + x.tarefa : ""));

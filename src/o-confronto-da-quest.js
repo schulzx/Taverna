@@ -247,7 +247,9 @@ export const A_FRASE_DIANTE_DO_CARTAO = Object.freeze({
   /* 01/12 (a junção dos lotes Q e P): a frase MARCA a escolha no cartão, como
      o toque marca, e é o botão do cartão que rola — o veredito antes do clique.
      Uma ação, uma forma: o ataque por frase (a-luta-e-a-cena.js) já fazia assim. */
-  marcada: "✦ O cartão do encontro marca o que você escolheu — o dado e o preço estão nele, antes do lance.",
+  /* 05/12 (Pacote AA, a 26.ª, miúdo 3): a linha dizia o mecanismo («o cartão do encontro marca… o dado e o preço estão
+     nele») — o sistema falando de si. Na tela, só o gesto: a escolha marcada e o preço já estão à vista no cartão */
+  marcada: "✦ Você se decide — falta só dar o passo.",
   aFrente: Object.freeze({
     confronto: "{quem} está à sua frente: primeiro, o que você faz?",
     estrada: "Há alguma coisa na estrada à frente: primeiro, o que você faz?",

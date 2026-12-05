@@ -33,7 +33,10 @@ sec("2. O TESTE CONCEDIDO LEVA O DESAFIO");
 t("sucesso concedido grava o id do desafio", /testeDoTurnoRef\.current = \{ pericia: \(v && v\.pericia\) \|\| "", sucesso: true, desafio: \(v && v\.id\) \|\| "" \}/.test(APP));
 
 sec("3. O APLICAR RECEBE O QUE SÓ O APP TEM");
-t("doSistema com o teste do turno e o livro de factos", /doSistema:\s*\{\s*teste:\s*testeDoTurnoRef\.current,\s*factos:\s*factosRef\.current\s*\}/.test(APP));
+/* MOVIDA (05/12/2026, Pacote AA do lote da 21.ª, miúdo 2), e o motivo: o doSistema ganhou `houveFala` (a conversa só paga
+   num turno em que alguém falou com o herói), e a chave deixou de fechar logo depois de `factos`. A intenção fica: o
+   aplicar recebe o teste do turno e o livro de factos */
+t("doSistema com o teste do turno e o livro de factos", /doSistema:\s*\{\s*teste:\s*testeDoTurnoRef\.current,\s*factos:\s*factosRef\.current,/.test(APP));
 
 sec("4. A QUEST ABATE O FEITO QUE O APLICAR PAGOU");
 t("feitoDoTurno do aplicar primeiro, o da IA só como reserva", /const feito = saida && saida\.feitoDoTurno \? saida\.feitoDoTurno\.grau : \(saida && saida\.podado/.test(APP));
