@@ -68,6 +68,17 @@ menores (o nome da banca que o jogo mostra e diz não conhecer, o pronome, ir e 
 listas de presentes, o fato atrasado, a prosa sob recusa). **Os convites continuam esperando a sessão do portão
 (a 27.ª).**
 
+**Onde o portão está (05/12, depois da 27.ª sessão; v9.695 no ar).** A 27.ª (29 jogadas, duas quests) fechou ao
+vivo o defeito da 26.ª: a terceira quest nasceu com outro servo no lugar do morto e não cumpriu passo nenhum
+sozinha. **O portão ainda não passou, por três classes de ficha e de mundo que mentem:** a paga de uma quest
+apareceu na tela e sumiu da ficha (a ficha entregue ao turno por um botão vencia a ficha viva depois que a quest
+pagava); a gente da quest não estava onde a história da própria quest a punha (a condenada «na cela» andava solta);
+e levar alguém por frase era narrado e não acontecia (só o botão fazia). O **sétimo passo** (`lote-da-21a.md`,
+pacotes AB, AC, AD e AE) deixa uma ficha só por turno, com a bancada conferindo a ficha em todos os casos; o lugar
+de cada pessoa da quest saindo da quest, provado na biblioteca inteira; o levar como porta do sistema; e fecha
+quatro classes menores (a mesma pessoa duas vezes em cena, o dado que falha e acha, o que a quest contou e não
+chegou a quem joga, o recolhimento atrasado). **Os convites continuam esperando a sessão do portão (a 28.ª).**
+
 **Saem da porta, por decisão de 01/12** (correm com o beta): a divergência zero entre prosa e bolsa
 (a ficha não mente; a prosa pode enfeitar), o dado «onde um mestre real pediria», os três números da
 chegada (P0-5), a porta de convites (P0-4: o teto global já protege o gasto de um beta por link) e o

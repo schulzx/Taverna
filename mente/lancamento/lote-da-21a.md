@@ -224,6 +224,12 @@ fechar todos os passos e ainda contar uma história que o mundo desmente.
 
 **A pauta está em 1367 de 1400:** nenhum pacote soma linha sem tirar outra.
 
+**O que entrou do sétimo passo (05/12):** os quatro pacotes (bloco «o sétimo passo» de `mente/diario.md`), com 26
+bancadas em 100% na árvore integrada (413 frases, todas conferindo a ficha a cada turno) e a pauta no pior caso em
+1369. Ficaram de fora os cliques a mais para partir e dormir, a escala do servo no nascimento da quest (só a
+substituição mede), e a prova na bancada do dado que falha e do recolhimento da vitória (estão na suíte: a bancada
+não conduz a grade da luta).
+
 **O portão continua sendo a sessão jogada** (a 28.ª): uma quest que fecha por botão e outra por dado, com a ficha
 conferida na tela e no save depois de cada paga; levar uma pessoa por frase; a quest da cadeia até o fim (a
 condenada na cela, o sucessor do servo vencível); uma segunda campanha, de outra espinha.
