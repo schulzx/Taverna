@@ -240,3 +240,22 @@ condenada na cela, o sucessor do servo vencível); uma segunda campanha, de outr
   portão, não neste lote.
 - O teto de prompt (80,1 mil de ~82 mil com 31 turnos): o lote não soma bloco estático; o que entra é
   pauta de um turno, dentro do `TETO_DA_PAUTA`. Medir o maior pedido na sessão do portão.
+
+## O oitavo passo (07/12, depois da 28.ª sessão)
+
+A 28.ª (`mestre-vivo-sessao-28.md`, v9.696) foi a primeira num mundo de outra forma (a Torre). O sétimo passo
+vale no que ela alcançou; três classes seguram o portão.
+
+| pacote | a classe | o sistema que fica |
+|---|---|---|
+| **AF** | o texto de uma carta de escolha foi lido como frase livre (a porta de levar perguntou «para onde?»), e o turno que saiu cedo gravou o save sem a paga | frase que o sistema escreveu e já decidiu tem uma entrada só, com catraca; toda gravação do save leva a ficha viva; a bancada confere save × tela em todo turno |
+| **AG** | na Torre, a luta com o guardião do andar não abre por caminho nenhum (era o Narrador quem abria): sem saída | uma porta do sistema para todo inimigo que a lei do mundo põe à frente do herói; o botão abre o encontro; a recusa de subir é dita |
+| **AH** | a frase de duas ações («volto para X e alugo um quarto») narrada sem fato, cartão nem recusa; textos de alugar quarto e de convite curto; um fato velho na pauta | a ida que a frase traz nunca se perde por causa da segunda ação; os textos dizem o que o sistema faz |
+
+**A lição da 28.ª:** porta nova de frase livre se prova também contra as frases que o próprio sistema escreve
+(cartas, botões); o turno se prova pelas saídas cedo, e não só pelas entradas; e o lote se prova em mais de uma
+forma de mundo.
+
+O portão continua sendo a sessão jogada (a 29.ª): continuar a campanha da Torre do save da 28.ª (vencer o
+guardião, subir, a segunda quest com a criança no covil e o passo de ouvir), uma quest fechada por carta de
+escolha com o save conferido no mesmo turno, e uma frase de duas ações.
