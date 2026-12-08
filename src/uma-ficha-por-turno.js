@@ -117,6 +117,18 @@ export function aFichaDaEntrada({ argumento = null, viva = null, jaFoiViva = nul
   return passado ? v : a;
 }
 
+/* ---------------- 2b. A FICHA DO SAVE (07/12, Pacote AF do lote da 21.ª — a 28.ª, AF2) ----------------
+   Na 28.ª a carta final de uma quest pagou (a tela mostrou ◉ 127), o turno saiu cedo numa pergunta, e o save gravado
+   ali guardava ◉ 75 e 65 XP com a quest já `concluida` e a paga marcada em `aplicadas`: recarregar perdia a paga
+   para sempre. A causa (App.jsx, `salvar`): o save tirava a ficha do retrato do render (`personagem`, o estado do
+   React), e o turno que corre dentro do mesmo clique da paga ainda tem na mão o render de antes dela; a paga já
+   estava na ficha viva. Um escritor do save, uma ficha: a que se grava é a viva, sempre, com a mesma regra da
+   entrada do turno — a ficha que quem grava entrega só vence se é nova (nunca foi a viva); a que já foi a viva e foi
+   substituída é passado. Sem viva nenhuma (antes de haver herói), a do render. Nunca devolve lixo: `null`. */
+export function aFichaDoSave({ dada = null, viva = null, jaFoiViva = null, doRender = null } = {}) {
+  return aFichaDaEntrada({ argumento: dada, viva, jaFoiViva }) || (obj(doRender) ? doRender : null);
+}
+
 /* ---------------- 3. A CONTA DO TURNO ---------------- */
 /* o XP de uma ficha contado desde o nível 1 (o XP volta a zero a cada nível: `aplicarNivel`) */
 export function oXpTotal(p) {

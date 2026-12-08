@@ -20,7 +20,15 @@
       ressuscita. O que se guarda para o reenvio é `fichaDaEntrada`. Os callbacks aninhados que declaram o seu
       próprio `persAtual` não contam.
    3. O detector prova-se a si mesmo antes de julgar: a forma do defeito da 27.ª (escrita à mão aqui, num trecho
-      mínimo) tem de ser achada, e o par certo (com `semearAViva`) não. Se o detector cegar, a catraca falha. */
+      mínimo) tem de ser achada, e o par certo (com `semearAViva`) não. Se o detector cegar, a catraca falha.
+   4. (07/12, Pacote AF — a 28.ª, AF2: o turno que sai cedo grava o save sem a ficha viva.) UM ESCRITOR DO SAVE, UMA
+      FICHA. Na 28.ª o save gravado numa pergunta, no mesmo clique da paga, guardou ◉ 75 com a tela em ◉ 127: `salvar`
+      tirava a ficha do render (`retratoDoJogo()` lê o estado do React), e o render era o de antes da paga. A forma
+      certa: em `salvar`, antes do objeto que se grava, o `extra` de quem chama é refeito com `personagem:
+      aFichaDoSave({ …, viva: personagemRef.current, … })` como a ÚLTIMA propriedade (nada do que quem chama trouxe passa
+      por cima dela), e `dados` fecha com `...extra` (o retrato não passa por cima dele). O literal do retrato,
+      `{ ...retratoDoJogo(), ...extra }`, fica à letra como as suítes do save (MM15, MM8e) o leem. E todo `localStorage.setItem(chaveDoSave(), …)` do App mora em `salvar`, salvo os da lista
+      `GRAVA_FORA` (com o porquê: nenhum deles é um retrato do jogo em curso). Provado em trecho mínimo também. */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -111,6 +119,56 @@ function aEntradaDoTurno(ast) {
   return faltas;
 }
 
+/* REGRA 4: o save leva a ficha viva, e só `salvar` grava o save do jogo em curso */
+const GRAVA_FORA = Object.freeze({
+  confirmarImportacao: "grava o arquivo que o jogador importou, byte a byte; o jogo carrega dele depois",
+  desfazerImportacao: "devolve o save anterior à importação, byte a byte",
+  exportarSave: "o carimbo da cópia de segurança sobre o último save gravado (do menu, com o jogo desmontado)",
+});
+const gravaOSave = (n) => n && n.type === "CallExpression" && n.callee.type === "MemberExpression" && n.callee.object.type === "Identifier" && n.callee.object.name === "localStorage"
+  && n.callee.property.name === "setItem" && n.arguments[0] && n.arguments[0].type === "CallExpression" && n.arguments[0].callee.type === "Identifier" && n.arguments[0].callee.name === "chaveDoSave";
+function oEscritorDoSave(ast) {
+  const faltas = [];
+  const sv = aFuncao(ast, "salvar");
+  if (!sv) return ["salvar: a função não foi achada"];
+  let dados = null;
+  const ir = (n) => { if (dados || !n) return; if (n !== sv && ehFn(n)) return; if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.id.name === "dados") { dados = n.init; return; } for (const c of filhos(n)) ir(c); };
+  ir(sv.body);
+  const poeAViva = (o) => {
+    const ult = o && o.type === "ObjectExpression" ? o.properties[o.properties.length - 1] : null;
+    return !!(ult && ult.type === "ObjectProperty" && !ult.computed && (ult.key.name === "personagem" || ult.key.value === "personagem")
+      && ult.value.type === "CallExpression" && ult.value.callee.type === "Identifier" && ult.value.callee.name === "aFichaDoSave"
+      && ult.value.arguments[0] && ult.value.arguments[0].type === "ObjectExpression"
+      && ult.value.arguments[0].properties.some((p) => p.type === "ObjectProperty" && p.key.name === "viva" && ehViva(p.value)));
+  };
+  if (!dados || dados.type !== "ObjectExpression") faltas.push("salvar: o objeto que se grava (`const dados = { … }`) não foi achado");
+  else {
+    /* a última atribuição a `extra` no corpo de salvar, antes de `dados`, tem de pôr a ficha viva por último */
+    const corpo = sv.body.type === "BlockStatement" ? sv.body.body : [];
+    const iDados = corpo.findIndex((st) => st.type === "VariableDeclaration" && st.declarations.some((d) => d.init === dados));
+    let refeito = null;
+    for (let i = 0; i < iDados; i++) {
+      const st = corpo[i];
+      if (st.type === "ExpressionStatement" && st.expression.type === "AssignmentExpression" && st.expression.operator === "="
+        && st.expression.left.type === "Identifier" && st.expression.left.name === "extra") refeito = st.expression.right;
+    }
+    const ult = dados.properties[dados.properties.length - 1];
+    const fechaComExtra = ult && ult.type === "SpreadElement" && ult.argument.type === "Identifier" && ult.argument.name === "extra";
+    const ok = (poeAViva(dados)) || (fechaComExtra && poeAViva(refeito));
+    if (!ok) faltas.push("salvar: a ficha do save não é a viva — `extra` tem de ser refeito com `personagem: aFichaDoSave({ …, viva: personagemRef.current, … })` por último, e `dados` fechar com `...extra` (ou `dados` fechar com essa mesma propriedade)");
+  }
+  /* quem grava o save: o dono do nome é a função mais externa com nome (as constantes do componente) */
+  const visita = (n, dono) => {
+    if (!n) return;
+    let d = dono;
+    if (n.type === "VariableDeclarator" && n.id.type === "Identifier" && n.init && (ehFn(n.init) || (n.init.type === "CallExpression" && ehFn(n.init.arguments[0])))) d = dono && dono !== "App" ? dono : n.id.name;
+    if (gravaOSave(n) && d !== "salvar" && !Object.prototype.hasOwnProperty.call(GRAVA_FORA, d)) faltas.push(`App.jsx:${n.loc.start.line}: \`${d || "?"}\` grava o save do jogo fora de salvar — o save leva a ficha viva só por lá (ou diga em GRAVA_FORA por que este não é um retrato do jogo)`);
+    for (const c of filhos(n)) visita(c, d);
+  };
+  visita(ast.program, null);
+  return faltas;
+}
+
 /* REGRA 3: o detector prova-se a si mesmo */
 const DEFEITO = `const aplicarResposta = useCallback((resp, persAtual) => { let pers = persAtual || personagemRef.current || personagem; setPersonagem({ ...pers, xp: 1 }); }, []);`;
 const CERTO = `const aplicarResposta = useCallback((resp, persAtual) => { let pers = semearAViva(persAtual) || personagem; setPersonagem({ ...pers, xp: 1 }); }, []);`;
@@ -129,8 +187,29 @@ if (aEntradaDoTurno(parse(ENVIAR_CERTO, { sourceType: "module", plugins: ["jsx"]
 if (!aEntradaDoTurno(parse(ENVIAR_RESSUSCITA, { sourceType: "module", plugins: ["jsx"] })).some((f) => f.includes("volta a ser atribuído"))) erros.push("a regra da entrada não vê o argumento ressuscitado");
 if (!aEntradaDoTurno(parse(DEFEITO, { sourceType: "module", plugins: ["jsx"] })).some((f) => f.startsWith("aplicarResposta"))) erros.push("a regra da entrada não acusa a entrada sem semente");
 
+/* a regra 4 em trechos mínimos: o save do render (a forma da 28.ª), o extra por cima da viva, e quem grava fora */
+const SAVE_DO_RENDER = `function App() { const salvar = useCallback((extra = {}) => { const dados = { ...retratoDoJogo(), ...extra }; localStorage.setItem(chaveDoSave(), JSON.stringify(dados)); }, []); }`;
+const SAVE_EXTRA_POR_CIMA = `function App() { const salvar = useCallback((extra = {}) => { const dados = { ...retratoDoJogo(), personagem: aFichaDoSave({ dada: extra.personagem, viva: personagemRef.current }), ...extra }; localStorage.setItem(chaveDoSave(), JSON.stringify(dados)); }, []); }`;
+const SAVE_VIVO = `function App() { const salvar = useCallback((extra = {}) => { const dados = { ...retratoDoJogo(), ...extra, personagem: aFichaDoSave({ dada: extra.personagem, viva: personagemRef.current }) }; const gravar = (d) => localStorage.setItem(chaveDoSave(), JSON.stringify(d)); gravar(dados); }, []); }`;
+/* a forma do App: o extra refeito com a ficha viva por último, e o literal do retrato à letra */
+const SAVE_VIVO_PELO_EXTRA = `function App() { const salvar = useCallback((extra = {}) => { extra = { ...(extra || {}), personagem: aFichaDoSave({ dada: extra ? extra.personagem : null, viva: personagemRef.current }) }; const dados = { ...retratoDoJogo(), ...extra }; localStorage.setItem(chaveDoSave(), JSON.stringify(dados)); }, []); }`;
+/* o extra refeito com a ficha por baixo do que quem chama trouxe: a ficha dada passa por cima da viva */
+const SAVE_EXTRA_REFEITO_POR_BAIXO = `function App() { const salvar = useCallback((extra = {}) => { extra = { personagem: aFichaDoSave({ viva: personagemRef.current }), ...(extra || {}) }; const dados = { ...retratoDoJogo(), ...extra }; localStorage.setItem(chaveDoSave(), JSON.stringify(dados)); }, []); }`;
+/* o extra refeito e o retrato por cima dele: a ficha do render volta */
+const SAVE_RETRATO_POR_CIMA = `function App() { const salvar = useCallback((extra = {}) => { extra = { ...(extra || {}), personagem: aFichaDoSave({ viva: personagemRef.current }) }; const dados = { ...extra, ...retratoDoJogo() }; localStorage.setItem(chaveDoSave(), JSON.stringify(dados)); }, []); }`;
+const GRAVA_POR_FORA = SAVE_VIVO.replace(/\}$/, ` const perguntar = () => { localStorage.setItem(chaveDoSave(), JSON.stringify({ personagem })); }; }`);
+const r4 = (src) => oEscritorDoSave(parse(src, { sourceType: "module", plugins: ["jsx"] }));
+if (!r4(SAVE_DO_RENDER).some((f) => f.includes("não é a viva"))) erros.push("a regra 4 não acha o save que tira a ficha do render (a forma da 28.ª)");
+if (!r4(SAVE_EXTRA_POR_CIMA).some((f) => f.includes("não é a viva"))) erros.push("a regra 4 não vê o extra de quem chama por cima da ficha viva");
+if (r4(SAVE_VIVO).length) erros.push("a regra 4 acusa o save certo: " + r4(SAVE_VIVO).join(" | "));
+if (r4(SAVE_VIVO_PELO_EXTRA).length) erros.push("a regra 4 acusa o save certo pelo extra: " + r4(SAVE_VIVO_PELO_EXTRA).join(" | "));
+if (!r4(SAVE_EXTRA_REFEITO_POR_BAIXO).some((f) => f.includes("não é a viva"))) erros.push("a regra 4 não vê a ficha viva posta por baixo do extra");
+if (!r4(SAVE_RETRATO_POR_CIMA).some((f) => f.includes("não é a viva"))) erros.push("a regra 4 não vê o retrato por cima do extra refeito");
+if (!r4(GRAVA_POR_FORA).some((f) => f.includes("perguntar"))) erros.push("a regra 4 não vê quem grava o save fora de salvar");
+
 const fonte = fs.readFileSync(path.join(RAIZ, "src", "App.jsx"), "utf8");
 const { ast, achados } = argumentoPorCimaDaViva(fonte);
+for (const f of oEscritorDoSave(ast)) erros.push("App.jsx: " + f);
 for (const a of achados) erros.push(`App.jsx:${a.linha}: \`${a.param} || <ficha viva>\` numa função que escreve a ficha (linha ${a.funcao}) — o argumento passa por cima da viva; use semearAViva(${a.param})`);
 for (const f of aEntradaDoTurno(ast)) erros.push("App.jsx: " + f);
 

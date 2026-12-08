@@ -361,8 +361,12 @@ export const NAO_CONTA_COMO_NUMERO = [
      e tem a guarda `oMundoAndaNoTurno` à frente. O que se guarda nunca foi o
      número: é que o turno fora de combate avança MINUTOS_POR_TURNO faça o
      jogador o que fizer. O histórico dos deslocamentos está no git. */
+  /* MOVIDA (07/12, Pacote AF), e o motivo: o avanço saiu de dentro de agirInterno para oRelogioDoTurno, porque a
+     frase que o sistema já decidiu (seguirAFraseDecidida) paga o mesmo relógio sem passar pelas portas de frase livre
+     — duas cópias do avanço seriam duas fontes do mesmo fato. O dente 8 segue o avanço até a função que o tem; a
+     intenção (o turno fora de combate anda sempre, logo o relógio não conta como número) é a mesma. */
   { o: "o relógio do mundo (45 min)", porque:
-    "src/App.jsx#agirInterno avança MINUTOS_POR_TURNO em todo turno fora de combate, faça o jogador o que fizer. Um número que muda sempre não distingue turno que fez de turno que não fez: incluí-lo daria 0% de esterilidade por construção e a medida perderia o sentido" },
+    "src/App.jsx#oRelogioDoTurno (chamado por src/App.jsx#agirInterno e src/App.jsx#seguirAFraseDecidida) avança MINUTOS_POR_TURNO em todo turno fora de combate, faça o jogador o que fizer. Um número que muda sempre não distingue turno que fez de turno que não fez: incluí-lo daria 0% de esterilidade por construção e a medida perderia o sentido" },
 ];
 
 export const TURNO_ESTERIL = {

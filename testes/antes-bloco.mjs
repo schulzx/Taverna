@@ -101,7 +101,9 @@ export function recorteDeHoje(app) {
   const corte = corteDe(app);
   return {
     mundo: { orgaos: corte(...MUNDO), bloco: CHAMADAS.mundo },
-    porta: { orgaos: "", bloco: corte("    /* (T1-A, 8.ª fatia) a pergunta \"o mundo anda neste turno?\"", FIM_DA_PORTA) },
+    /* 07/12 (Pacote AF): o avanço do relógio saiu de agirInterno para `oRelogioDoTurno`, que a frase decidida também
+       chama; a porta de hoje leva a função como órgão e a chamada no bloco — o mesmo código, à letra, contra o dourado */
+    porta: { orgaos: corte("  const oRelogioDoTurno = (acao, rotulo) => {", "  const seguirAFraseDecidida = (acao) => {"), bloco: corte("    /* (T1-A, 8.ª fatia) a pergunta \"o mundo anda neste turno?\"", FIM_DA_PORTA) },
     chao: { orgaos: comOVarrer(corte(...CHAO)), bloco: CHAMADAS.chao },
     escuta: { orgaos: "", bloco: CHAMADAS.escutaLe + CHAMADAS.escutaAnda },
   };

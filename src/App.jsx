@@ -25,7 +25,7 @@ import { VINCULO_INICIAL, VINCULO_MAX, MARCOS_VINCULO, marcoDe, proximoMarco, ga
 import { RARIDADES_FORJAVEIS, RARIDADE_ROTULO, CUSTO_FORJA, gerarEspolioItem, gerarLoot, essenciaDe, essenciaDeEspolio, valorDe } from "./loot.js";
 import { gerarMasmorra, aSaidaDaMasmorra, chefeDesgastado, desgasteDoChefe, acenderTochas, ROTULO_SALA, ICONE_SALA, saidasDe, saidasDeRecuo, entrarNaSala, marcarResolvida, progressoMasmorra, noEscuro, RITMOS, ritmoPorId, percepcaoPassiva, checarPassiva, resultadoBusca, armadilhaDispara, custoBusca, enigmaDaSala, dificuldadeDoEnigma, tentarEnigma, falaDoEnigma, envelopeDoEnigma, MINUTOS_POR_TENTATIVA, viradaAoCruzar, aplicarVirada, falaDaViradaDoChefe, envelopeDaViradaDoChefe, fasesDoChefe, voltarASalaLimpa, abreLuta, linhaDaLuta as linhaDaLutaDaSala, envelopeDaLuta, desfechoDaLuta, notarArmadilha, opcoesDaArmadilha, fecharArmadilha, armadilhaNoCaminho, ARMADILHA_DA_SALA, grupoNaArmadilha } from "./masmorras.js";
 import { ofertasDaqui, propostaDaOferta, envelopeDoCartaz, ICONE_OFERTA, genteDaHistoria, cartazVencido, objetoDoCartaz, aOfertaEstaAqui } from "./ofertas.js";
-import { UMA_FICHA_POR_TURNO, aVistaComPassado, aFichaDaEntrada, aContaDoTurno, oConsertoDaConta, aLinhaDaConta } from "./uma-ficha-por-turno.js";
+import { UMA_FICHA_POR_TURNO, aVistaComPassado, aFichaDaEntrada, aFichaDoSave, aContaDoTurno, oConsertoDaConta, aLinhaDaConta } from "./uma-ficha-por-turno.js";
 import { O_ACOMPANHANTE, comOAcompanhante, quemOPassoMandaLevar, osQueAcompanham, aLinhaDoAcompanhante, aCompanhiaDe, quemOPassoPedeAoLado, aLinhaDeQuemFalta, quemAFraseLeva, oLevarDaFrase, aLinhaDeQuemNaoVem } from "./o-acompanhante.js";
 import { vereditoDoCartaz, etapaDoDador } from "./veredito-do-cartaz.js";
 import { TIPOS_DECRETO, tipoDecreto, recompensaJusta, criarDecreto, tentarAceite, resolverDecreto, ROTULO_DESFECHO, ditosDoBando } from "./decretos.js";
@@ -510,7 +510,7 @@ import { letreiroDaReacao } from "./batalha-na-tela.js";
 import { CartaoDoEncontro, SinalNaFolha, EntradaNaMesa } from "./painel-encontro.jsx";
 import { oConfrontoAqui, oLivroDoEncontro, aChaveDoConfronto, aFichaDoEncontrado, aDerrotaNoConfronto, garantirAlertas, oCartaoDianteDaFrase, oConfrontoForaDoCovil, aLinhaDoEncontroAFrente } from "./o-confronto-da-quest.js";
 import { oArmamentoDaFicha } from "./o-que-o-heroi-empunha.js";
-import { aFichaDoSistema, aFichaNaVez, oQueAFichaFecha, aPautaDaEscolha } from "./a-frase-do-sistema.js";
+import { aFichaDoSistema, aFichaNaVez, oQueAFichaFecha, aPautaDaEscolha, aFraseDecidida } from "./a-frase-do-sistema.js";
 import { oQueValeArmado, oQueSobraDoFimDaLuta, portaDaHabilidade, bonusDoArmado, custoDoArmado, alcanceDoArmado, HAB_OFENSIVA_RX } from "./a-habilidade-armada.js";
 /* lote Q (01/12): a oferta do quadro leva a própria intenção até ao dado */
 import { aJogadaDoCaminho, aJogadaNaVez, aJogadaNoTurno, aCartaDaJogada, aCartaDaJogadaEmJogo, aConversaComQuemSabe, oQuadroComOnde } from "./a-jogada-oferecida.js";
@@ -5482,6 +5482,11 @@ export default function Taverna() {
      estado mais recente e `mudarFicha` grava nos dois lugares de uma vez, de
      modo que o próximo a ler nunca receba o passado. */
   const fichaViva = () => personagemRef.current || personagem;
+  /* 07/12 (Pacote AF do lote da 21.ª, a 28.ª AF2): A FICHA DA TELA, PARA A BANCADA. A 28.ª viu ◉ 127 na tela e ◉ 75 no
+     save gravado depois de uma pergunta; a bancada lia só o save e não podia ver a diferença. Só no dev-server (a
+     produção nunca escreve isto): a ficha que a tela desenhou neste render, para a bancada conferir save × tela em
+     todo turno (testes/bancada-da-troca/julgar.mjs#oSaveContraATela). Nada lê isto dentro do jogo. */
+  useEffect(() => { try { if (import.meta.env && import.meta.env.DEV && typeof window !== "undefined") window.__TAVERNA_A_TELA__ = personagem; } catch { /* fora do Vite */ } }, [personagem]);
   /* 06/10 (a luz e a sombra): as tochas que há para acender — as da
      masmorra lá dentro, as da mochila cá fora — e o mapa de luz da luta,
      refeito a cada pergunta dos mesmos refs (nunca vai ao save; o que vai é
@@ -9774,6 +9779,12 @@ export default function Taverna() {
     /* MM15 (3): `retratoDoJogo()` é este objeto — extraído sem o
        `...extra`, que é de quem chama, não do jogo. O save sai byte a
        byte igual: a suíte prova. */
+    /* 07/12 (Pacote AF do lote da 21.ª, a 28.ª AF2): UM ESCRITOR DO SAVE, UMA FICHA. O retrato tira `personagem` do
+       render, e o turno que sai cedo dentro do mesmo clique da paga (a pergunta, a recusa, o cartão) ainda tem na mão o
+       render de antes dela: a 28.ª gravou ◉ 75 com a tela em ◉ 127 e a quest já paga. A ficha do save é a viva, sempre
+       (uma-ficha-por-turno.js#aFichaDoSave): a que quem grava entrega só vence se é nova. A catraca é
+       testes/check-uma-ficha-por-turno.mjs (regra 4). */
+    extra = { ...(extra || {}), personagem: aFichaDoSave({ dada: extra ? extra.personagem : null, viva: personagemRef.current, jaFoiViva: personagemRef.jaFoiViva, doRender: personagem }) };
     const dados = { ...retratoDoJogo(), ...extra };
     /* GRAVAÇÃO À PROVA DE QUOTA (v7.0.2): o histórico completo do chat é o que
        incha o save (narrativas longas). O MUNDO, a ficha e o cânone NUNCA são
@@ -12219,6 +12230,8 @@ export default function Taverna() {
          (cobranca.js#oQueFaltaDebitar, o «pedido») pagava outra vez (◉ −2 moedas). Com a frase lida como
          troca pela porta única, ela é a única porta: a cobrança não lê o pedido deste turno. */
       let pedidoDaCobranca = pedidoDaBolsa;
+      /* 07/12 (Pacote AF): a frase que o sistema já decidiu não se cobra outra vez pela prosa (o custo da carta já foi pago) */
+      try { if (aFraseDecidida(fichaDoTurnoRef.current, pedidoDaBolsa)) pedidoDaCobranca = ""; } catch (e) { calou("a frase decidida · a cobrança", e); }
       try { const ovC = ouvidoDoTurnoRef.current; if (mestreVivoLigado() && ovC && ovC.lido && (ovC.troca || ovC.pelaLeitora === "nao")) pedidoDaCobranca = ""; } catch (e) { calou("a porta única · a cobrança da frase", e); }
       /* 24/11 (identidade e posse · etapa 7): com o Mestre vivo, o que a porta única já pagou neste turno tem
          chave (pagasDoTurnoRef), e a cobrança da prosa consulta as chaves, e não a lista de frases dos envelopes */
@@ -14452,7 +14465,10 @@ export default function Taverna() {
           const colh = colheitaDoItem(nome);
           promessasRef.current = pagar(L, sem.id, { dia: diaRef.current, colheita: colh }).livro;
           pushMsgs([{ autor: "sistema", texto: "◆ " + nome + " — enfim decifrado." }]);
-          agirInterno("Termino de decifrar: " + nome + ". " + colh + ".");
+          /* 07/12 (Pacote AF): a colheita já foi paga — a frase é fato, e parte com a ficha (a-frase-do-sistema.js, «decifrar») */
+          const fD = "Termino de decifrar: " + nome + ". " + colh + ".";
+          try { fraseDoSistemaRef.current = aFichaDoSistema("decifrar", fD); } catch (e) { calou("a ficha da decifração", e); fraseDoSistemaRef.current = null; }
+          agirInterno(fD);
         } else {
           const depois = regar(L, sem.id, { dia: diaRef.current, cena: "decifrar" }).livro;
           promessasRef.current = depois;
@@ -15347,6 +15363,78 @@ export default function Taverna() {
     emMasmorra: !!masmorraRef.current, emViagem: !!jornadaRef.current, lugar: lugarRef.current, masmorras: (() => { try { return masmorrasDoMundo(sementeMundo(), mapaRef.current); } catch (e) { return []; } })(),
   });
 
+  /* 07/12 (Pacote AF do lote da 21.ª): o elenco fechado do turno (QC1), numa função — corre no turno de sempre e no
+     da frase decidida (a lista de quem pode ter nome em cena não depende de quem escreveu a frase) */
+  const oElencoFechadoDoTurno = (acao) => {
+    /* QC1 (22/11, a décima quinta sessão do Mestre vivo): O ELENCO FECHADO.
+       Em 56 turnos a prosa pôs um Corvo, uma filha flautista e mais quatro
+       nomes que o sistema nunca soube (motor/o-figurante.js, o porquê à letra).
+       Com a chave ligada, antes do Narrador: sem ninguém com nome em cena, o
+       sistema põe um figurante do sítio (e regista o que o elenco do lugar já
+       escalou), que entra no registo como o do batismo — fica em cena, e o livro
+       de fatos e a procura reconhecem-no —; e o NÃO PODE diz quem pode ter nome.
+       Fora da luta, da masmorra e da estrada: lá a gente é do tabuleiro. */
+    if (mestreVivoLigado()) {
+      try {
+        if (!acao.startsWith("/") && !combateRef.current && !(masmorraRef.current && !masmorraRef.current.encerrada) && !jornadaRef.current) {
+          const pE = fichaViva() || personagem || {};
+          const grupoE = (pE.grupo || []).map((g) => g && g.nome).filter(Boolean);
+          const doGrupoE = new Set(grupoE.map((n) => String(n).toLowerCase()));
+          const qE = quemAgora() || {};
+          const aquiE = quemAgeAqui(qE).map((x) => x && x.nome).filter((n) => n && !doGrupoE.has(String(n).toLowerCase()));
+          const regE = npcsRef.current || {};
+          const atendeE = (qE.doSitio || []).find((x) => x && x.deOnde === "figurante" && x.nome && !regE[x.nome]) || null;
+          const figE = oFiguranteDaCena({
+            lugar: lugarRef.current, cidadeAtual: cidadeAtualRef.current || "", dia: diaRef.current, mapa: mapaRef.current, baseMundo: baseMundoRef.current,
+            mundo: mundoAtual(), nomeCampanha: nomeCampanhaRef.current || "", combate: combateRef.current, masmorra: masmorraRef.current, jornada: jornadaRef.current,
+            acampado: acampadoRef.current, abertura: aberturaMundoRef.current, espinha: espinhaRef.current, npcs: regE, personagem: pE,
+          }, { comNome: aquiE.length, atende: atendeE });
+          if (figE) {
+            npcsRef.current = { ...(npcsRef.current || {}), [figE.nome]: criarNPC(figE.nome, figE.ficha) };
+            setNpcs(npcsRef.current);
+          }
+          const ef = oElencoFechado({ nomes: [...grupoE, ...aquiE, ...(figE ? [figE.nome] : [])], lugar: (lugarRef.current && lugarRef.current.nome) || cidadeAtualRef.current || "" });
+          /* 04/12 (Pacote R): o elenco dá os nomes ao veto da cena (uma linha só, quem-esta-aqui.js#O_VETO_DA_CENA) */
+          if (ef) porNaPautaDoTurno(ef);
+        }
+      } catch (e) { calou("Mestre vivo · o elenco fechado (QC1)", e); }
+    }
+  };
+  /* 07/12 (Pacote AF do lote da 21.ª, a 28.ª AF1): A PORTA DA FRASE DECIDIDA. A frase que o sistema escreveu e JÁ
+     DECIDIU (a carta da escolha da quest, a pechincha rolada, a decifração paga: a-frase-do-sistema.js#aFraseDecidida)
+     tem uma entrada só: o eco dela na mesa, o relógio do turno e a narração, com o fato que a ficha pôs na pauta deste
+     turno. Nenhuma porta de frase livre a lê — na 28.ª a porta de levar alguém leu «Levar … até a praça» da carta e
+     perguntou «Para onde?»: o turno acabou em pergunta e o fecho da quest só foi narrado no turno seguinte. Tudo o
+     que corre aqui está na lista da catraca (testes/check-a-frase-decidida.mjs); porta nova de frase livre não entra. */
+  /* 07/12 (Pacote AF, a 28.ª AF1): O RELÓGIO DO TURNO, NUM LUGAR SÓ. O turno de frase livre (agirInterno) e o da frase
+     decidida (seguirAFraseDecidida) pagam os mesmos minutos pela mesma pergunta do motor; duas cópias do avanço seriam
+     duas fontes do mesmo fato. Devolve o texto do tempo que o turno leva ao Mestre. */
+  const oRelogioDoTurno = (acao, rotulo) => {
+    let extraTempo = "";
+    const doMundo = oMundoAndaNoTurno({ combate: combateRef.current, acampado: acampadoRef.current, masmorra: masmorraRef.current }, acao);
+    if (doMundo.erro) calou(rotulo, doMundo.erro);
+    if (doMundo.anda) {
+      extraTempo = avancarMinutos(MINUTOS_POR_TURNO);
+      marcarTurnoDoMundo();
+    }
+    return extraTempo;
+  };
+  const seguirAFraseDecidida = (acao) => {
+    try { ouvidoDoTurnoRef.current = { frase: acao, lido: true, fechou: true, leitura: null, caminho: "sistema", troca: false }; } catch (e) { calou("a frase decidida · o ouvido", e); }
+    try {
+      surpresaDoTurnoRef.current = null; momentoDoTurnoRef.current = null; momentoAdjudicadoRef.current = null; chamadoDoMomentoRef.current = null;
+      portaConfirmadaRef.current = null; pecaDoTurnoRef.current = null; pecaEscreveuRef.current = false; pecaCalaRef.current = false;
+      ultimoDesfechoRef.current = null; testeDoTurnoRef.current = null; escondidoPerdidoRef.current = [];
+      decisaoRef.current = { id: "cena", descartadas: [] };
+    } catch (e) { calou("a frase decidida · o turno novo", e); }
+    try { oElencoFechadoDoTurno(acao); } catch (e) { calou("a frase decidida · o elenco", e); }
+    try { texturaRef.current = { ...texturaRef.current, pilar: pilarDoTexto(acao) }; } catch (e) { calou("a frase decidida · o pilar", e); }
+    let extraTempo = "";
+    try { extraTempo = oRelogioDoTurno(acao, "a frase decidida · o tempo"); } catch (e) { calou("a frase decidida · o relógio", e); }
+    setEntrada(""); apagarORascunho(); setHabAbertas(false); /* V6a: o turno partiu */
+    pushMsgs([{ autor: "jogador", texto: acao }]);
+    fecharMeuTurno(fichaViva() || personagem, (rv) => { enviar(`${acao}${rv.texto}${extraTempo}`, rv.pers); });
+  };
   const agirInterno = (texto) => {
     const acao = texto.trim();
     if (!acao || carregando || rolagem) return;
@@ -15414,6 +15502,10 @@ export default function Taverna() {
       fichaDoTurnoRef.current = fS && aFichaNaVez(fS, acao) ? fS : null;
       if (fichaDoTurnoRef.current && fichaDoTurnoRef.current.pauta) porNaPautaDoTurno(fichaDoTurnoRef.current.pauta);
     } catch (e) { calou("a frase do sistema · a ficha do turno", e); fichaDoTurnoRef.current = null; }
+    /* 07/12 (Pacote AF, a 28.ª AF1): a pergunta única — a frase já decidida pelo sistema? Daqui até a porta dela (logo
+       depois do turno novo, abaixo), nada que leia a frase corre para ela; depois da porta, o turno é só de frase livre */
+    let decidida = false;
+    try { decidida = aFraseDecidida(fichaDoTurnoRef.current, acao); } catch (e) { calou("a frase decidida · a pergunta", e); decidida = false; }
     /* QQ · Q3: O GESTO SEM DADO (plano-quadro §11, 6). A receita punha-o em
        adjudicarAcao, no «sem teste» — mas o despachante só chama
        adjudicarAcao quando HÁ teste, e o «pago a quem sabe» passa antes pela
@@ -15421,7 +15513,7 @@ export default function Taverna() {
        que a proposta pagou (e com isso conta: não se cobra duas vezes), e só
        quando a frase não é um teste (o teste vira a carta pelo dado). */
     try {
-      if (!acao.startsWith("/") && !combateRef.current && !veredictoDaAcao(acao)) aCartaDoGestoAgora(acao, pagoNaProposta);
+      if (!decidida) { if (!acao.startsWith("/") && !combateRef.current && !veredictoDaAcao(acao)) aCartaDoGestoAgora(acao, pagoNaProposta); }
     } catch (e) { calou("Q3 · o gesto da frase", e); }
     /* F2b: a ficha tocada parte com a frase — o despachante lê-a depois de o
        campo esvaziar (o golpe, a compra, a procura), e o campo fica livre */
@@ -15462,11 +15554,13 @@ export default function Taverna() {
        Só aqui, dentro de combate — fora dela o relógio (acima) já cobre o
        mesmo caso, e sem gastar tempo de mundo nenhum. */
     try {
-      if (combateRef.current && soPergunta(acao).soPergunta) {
-        setEntrada(""); apagarORascunho();
-        pushMsgs([{ autor: "jogador", texto: acao }]);
-        enviar(oEnvelopeDoJogador("perguntaAoMestre", { acao }), fichaViva() || personagem);
-        return;
+      if (!decidida) {
+        if (combateRef.current && soPergunta(acao).soPergunta) {
+          setEntrada(""); apagarORascunho();
+          pushMsgs([{ autor: "jogador", texto: acao }]);
+          enviar(oEnvelopeDoJogador("perguntaAoMestre", { acao }), fichaViva() || personagem);
+          return;
+        }
       }
     } catch (e) { calou("soPergunta na luta", e); }
     /* SESSÃO 18 · defeito 3 (b, c): A FRASE DO EMPURRAR É DO MOTOR. Escrita
@@ -15475,7 +15569,7 @@ export default function Taverna() {
        contra a CA — ou ia ao Narrador como ficção, e ele inventava o
        empurrão. Agora resolve-se aqui, pelo mesmo `empurrarAgora` do toque. */
     try {
-      if (combateRef.current) {
+      if (!decidida && combateRef.current) {
         const vivos = (combateRef.current.inimigos || []).filter((e) => e && !e.derrotado && (e.vida || 0) > 0).map((e) => e.nome);
         const ef = empurraoDaFrase(acao, { nomes: vivos, preferidos: [(alvosGolpeRef.current || []).find(Boolean) || ""], exigeFrase: true });
         if (ef) {
@@ -15499,23 +15593,26 @@ export default function Taverna() {
     /* MM6: o ato que a frase declara pode ter acabado de me revelar — gritar,
        sair do esconderijo, acender uma luz. Antes do despachante, porque o
        que ele decide depois ja deve ver a ficha sem o estado. */
-    try {
-      const rvA = revelarPorAto(fichaViva() || personagem, acao);
-      if (rvA.revelado) {
-        mudarFicha(() => rvA.pers);
-        pushMsgs(rvA.linhas.map((t2) => ({ autor: "sistema", texto: t2 })));
-        notaRef.current = (notaRef.current ? notaRef.current + "\n" : "") + rvA.nota;
-      }
-    } catch (e) { calou("revelarPorAto", e); }
-    /* 06/10: "baixo a tocha atrás das costas" — o gesto não custa ação (é
-       mexer no que se tem na mão), e por isso vem ANTES de tudo: quando a
-       mesma frase esconde, o veredito do esconder já vê a tocha baixada. */
-    try {
-      if (combateRef.current) {
-        const gl = aplicarGestoDaLuz(combateRef.current, acao, { tochas: tochasAgora(), emMasmorra: !!(masmorraRef.current && !masmorraRef.current.encerrada) });
-        if (gl.gesto && gl.combate !== combateRef.current) { combateRef.current = gl.combate; setCombate(gl.combate); }
-      }
-    } catch (e) { calou("o gesto da luz", e); }
+    /* 07/12 (Pacote AF): o ato que revela e o gesto da luz leem a frase — a decidida não passa por eles */
+    if (!decidida) {
+      try {
+        const rvA = revelarPorAto(fichaViva() || personagem, acao);
+        if (rvA.revelado) {
+          mudarFicha(() => rvA.pers);
+          pushMsgs(rvA.linhas.map((t2) => ({ autor: "sistema", texto: t2 })));
+          notaRef.current = (notaRef.current ? notaRef.current + "\n" : "") + rvA.nota;
+        }
+      } catch (e) { calou("revelarPorAto", e); }
+      /* 06/10: "baixo a tocha atrás das costas" — o gesto não custa ação (é
+         mexer no que se tem na mão), e por isso vem ANTES de tudo: quando a
+         mesma frase esconde, o veredito do esconder já vê a tocha baixada. */
+      try {
+        if (combateRef.current) {
+          const gl = aplicarGestoDaLuz(combateRef.current, acao, { tochas: tochasAgora(), emMasmorra: !!(masmorraRef.current && !masmorraRef.current.encerrada) });
+          if (gl.gesto && gl.combate !== combateRef.current) { combateRef.current = gl.combate; setCombate(gl.combate); }
+        }
+      } catch (e) { calou("o gesto da luz", e); }
+    }
     /* ---------------- A BOLSA DA FRASE (11/10, MM11 · 5.ª sessão, M10 e M35) ----------------
        A compra declarada e a dádiva declarada passam pela mochila ANTES de
        o turno ir a quem quer que seja: o oráculo ganhou o M10 ("pago as
@@ -15539,6 +15636,8 @@ export default function Taverna() {
     trocaDoTurnoRef.current = null;
     fraseAnteriorRef.current = "";
     try { fraseAnteriorRef.current = fraseAnteriorDoJogador(mensagensRef.current); } catch (e) { calou("a frase anterior do jogador", e); }
+    /* 07/12 (Pacote AF, a 28.ª AF1): A FRASE DECIDIDA SAI AQUI, pela porta dela (seguirAFraseDecidida). */
+    if (decidida) { seguirAFraseDecidida(acao); return; }
     /* O OUVIDO (22/11): com o Mestre vivo, a frase é lida primeiro pelo ouvido.
        A pergunta para o turno aqui (a resposta reenvia a frase inteira); a
        negativa já foi à tela e à pauta, e as portas de troca de hoje não abrem;
@@ -15657,39 +15756,7 @@ export default function Taverna() {
         }
       }
     } catch (e) { calou("S7b · o batismo", e); }
-    /* QC1 (22/11, a décima quinta sessão do Mestre vivo): O ELENCO FECHADO.
-       Em 56 turnos a prosa pôs um Corvo, uma filha flautista e mais quatro
-       nomes que o sistema nunca soube (motor/o-figurante.js, o porquê à letra).
-       Com a chave ligada, antes do Narrador: sem ninguém com nome em cena, o
-       sistema põe um figurante do sítio (e regista o que o elenco do lugar já
-       escalou), que entra no registo como o do batismo — fica em cena, e o livro
-       de fatos e a procura reconhecem-no —; e o NÃO PODE diz quem pode ter nome.
-       Fora da luta, da masmorra e da estrada: lá a gente é do tabuleiro. */
-    if (mestreVivoLigado()) {
-      try {
-        if (!acao.startsWith("/") && !combateRef.current && !(masmorraRef.current && !masmorraRef.current.encerrada) && !jornadaRef.current) {
-          const pE = fichaViva() || personagem || {};
-          const grupoE = (pE.grupo || []).map((g) => g && g.nome).filter(Boolean);
-          const doGrupoE = new Set(grupoE.map((n) => String(n).toLowerCase()));
-          const qE = quemAgora() || {};
-          const aquiE = quemAgeAqui(qE).map((x) => x && x.nome).filter((n) => n && !doGrupoE.has(String(n).toLowerCase()));
-          const regE = npcsRef.current || {};
-          const atendeE = (qE.doSitio || []).find((x) => x && x.deOnde === "figurante" && x.nome && !regE[x.nome]) || null;
-          const figE = oFiguranteDaCena({
-            lugar: lugarRef.current, cidadeAtual: cidadeAtualRef.current || "", dia: diaRef.current, mapa: mapaRef.current, baseMundo: baseMundoRef.current,
-            mundo: mundoAtual(), nomeCampanha: nomeCampanhaRef.current || "", combate: combateRef.current, masmorra: masmorraRef.current, jornada: jornadaRef.current,
-            acampado: acampadoRef.current, abertura: aberturaMundoRef.current, espinha: espinhaRef.current, npcs: regE, personagem: pE,
-          }, { comNome: aquiE.length, atende: atendeE });
-          if (figE) {
-            npcsRef.current = { ...(npcsRef.current || {}), [figE.nome]: criarNPC(figE.nome, figE.ficha) };
-            setNpcs(npcsRef.current);
-          }
-          const ef = oElencoFechado({ nomes: [...grupoE, ...aquiE, ...(figE ? [figE.nome] : [])], lugar: (lugarRef.current && lugarRef.current.nome) || cidadeAtualRef.current || "" });
-          /* 04/12 (Pacote R): o elenco dá os nomes ao veto da cena (uma linha só, quem-esta-aqui.js#O_VETO_DA_CENA) */
-          if (ef) porNaPautaDoTurno(ef);
-        }
-      } catch (e) { calou("Mestre vivo · o elenco fechado (QC1)", e); }
-    }
+    oElencoFechadoDoTurno(acao);
     /* O MESTRE VIVO (19/11, o-mestre-vivo.md §16): com a chave ligada, o
        momento da frase lê-se antes das portas — o veredito que a régua julgou
        é o de veredictoDaAcao neste turno (a escuta abre a porta do desafio),
@@ -15977,14 +16044,8 @@ export default function Taverna() {
     /* (T1-A, 8.ª fatia) a pergunta "o mundo anda neste turno?" é do motor
        (`oMundoAndaNoTurno`, src/motor/antes-do-mestre.js): o replay faz a
        mesma conta. */
-    {
-      const doMundo = oMundoAndaNoTurno({ combate: combateRef.current, acampado: acampadoRef.current, masmorra: masmorraRef.current }, acao);
-      if (doMundo.erro) calou("soPergunta no tempo", doMundo.erro);
-      if (doMundo.anda) {
-        extraTempo = avancarMinutos(MINUTOS_POR_TURNO);
-        marcarTurnoDoMundo();
-      }
-    }
+    /* 07/12 (Pacote AF): o avanço mora em oRelogioDoTurno, que a frase decidida também chama */
+    extraTempo = oRelogioDoTurno(acao, "soPergunta no tempo");
     setEntrada(""); apagarORascunho(); setHabAbertas(false); /* V6a: o turno partiu */
     /* ---------------- A SEGUNDA FASE (v9.63) ----------------
        Daqui para baixo o turno já pagou os 45 minutos, e é essa a linha que

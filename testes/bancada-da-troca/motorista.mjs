@@ -3,7 +3,7 @@
    A ficha sai do save que o próprio jogo grava; as linhas de sistema, do mesmo
    save (autor «sistema»); os cartões, do DOM (botões). */
 import { MESTRE_VIVO } from "../../src/o-mestre-vivo-no-jogo.js";
-import { LER_FICHA, LER_MENSAGENS, LER_CARTAO, ABRIR_PROPOSTA, CLICAR_CONFIRMAR, CLICAR_BOTAO, ESTA_OCUPADO, CAMPO_PRONTO, ENVIAR_FRASE, LER_PERGUNTA, LER_EM_CENA, LER_ENCONTRO, LER_ESCOLHA, CONFIRMAR_ENCONTRO } from "./pagina.mjs";
+import { LER_FICHA, LER_MENSAGENS, LER_CARTAO, ABRIR_PROPOSTA, CLICAR_CONFIRMAR, CLICAR_BOTAO, ESTA_OCUPADO, CAMPO_PRONTO, ENVIAR_FRASE, LER_PERGUNTA, LER_EM_CENA, LER_ENCONTRO, LER_ESCOLHA, CONFIRMAR_ENCONTRO, LER_A_TELA } from "./pagina.mjs";
 
 const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
 export { dorme };
@@ -36,6 +36,8 @@ export async function restaurar(pag, porta, estado) {
 }
 
 export const ficha = async (pag) => JSON.parse(await pag.avaliar(LER_FICHA));
+/* 07/12 (Pacote AF): a ficha que a tela desenhou (pagina.mjs#LER_A_TELA), para a conferência save × tela */
+export const aTela = async (pag) => JSON.parse(await pag.avaliar(LER_A_TELA));
 export const mensagens = async (pag) => JSON.parse(await pag.avaliar(LER_MENSAGENS));
 export const cartao = async (pag) => JSON.parse(await pag.avaliar(LER_CARTAO));
 export const pergunta = async (pag) => JSON.parse(await pag.avaliar(LER_PERGUNTA));

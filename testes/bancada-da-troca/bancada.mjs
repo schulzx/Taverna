@@ -118,6 +118,13 @@ async function medir(pag, infra, f) {
      com a ficha de antes, a de depois e as linhas do sistema que ele deu: a conta de cada turno (julgar.mjs#aContaDaBancada)
      confere em todos os casos que o que as linhas anunciam que entrou está na ficha, e continua lá no turno seguinte */
   const livro = [];
+  /* 07/12 (Pacote AF do lote da 21.ª, a 28.ª AF2): O SAVE × A TELA, EM TODO TURNO DE TODO CASO. A 28.ª viu ◉ 127 na tela e
+     ◉ 75 no save gravado depois de uma pergunta (o turno que saiu cedo depois de uma paga): recarregar ali perdia a paga.
+     Depois que cada turno assenta (os do «antes», o medido, os do «depois» e a fila do fim), a ficha do save no
+     localStorage tem de ser a ficha que a tela desenhou (julgar.mjs#oSaveContraATela) — inclusive quando o turno acaba
+     em pergunta, recusa ou cartão. Universal: os casos antigos passam a provar isto também. */
+  const telas = [];
+  const conferirATela = async (rotulo, save) => { try { telas.push({ rotulo, save: save || (await M.ficha(pag)), tela: await M.aTela(pag) }); } catch (e) { telas.push({ rotulo, erro: String(e.message || e) }); } };
   const fichaDoEstado = (() => { try { const p = (JSON.parse(estadoDe(f.estado).ls.taverna_save_v1 || "{}").personagem) || {}; return { moedas: p.moedas, xp: p.xp, nivel: p.nivel }; } catch { return null; } })();
   const umPasso = async (a) => {
     const fA = await M.ficha(pag), nA = (await M.mensagens(pag)).length;
@@ -127,7 +134,9 @@ async function medir(pag, infra, f) {
     else if (a === "[tentar]") { await M.clicarBotao(pag, "Tentar de novo"); await M.esperarFim(pag); }
     else { await M.digitar(pag, a); await M.esperarFim(pag); }
     const ms = await M.mensagens(pag);
-    livro.push({ rotulo: "«" + String(a).slice(0, 40) + "»", antes: fA, depois: await M.ficha(pag), linhas: ms.slice(nA).filter((m) => m.autor === "sistema").map((m) => m.texto) });
+    const fD = await M.ficha(pag);
+    livro.push({ rotulo: "«" + String(a).slice(0, 40) + "»", antes: fA, depois: fD, linhas: ms.slice(nA).filter((m) => m.autor === "sistema").map((m) => m.texto) });
+    await conferirATela("«" + String(a).slice(0, 40) + "»", fD);
   };
   for (const a of f.antes || []) await umPasso(a);
   infra.narrador.fila.length = 0;
@@ -143,7 +152,8 @@ async function medir(pag, infra, f) {
   const nPedidos0 = infra.narrador.chamadas.length;
   const tIni = Date.now();
   /* 25/11 (a reação da vítima): «[rolar]» como frase medida mede o que o dado faz (o furto e a reação de quem viu) */
-  if (f.frase === "[rolar]") await M.rolar(pag); else await M.digitar(pag, f.frase);
+  /* 07/12 (Pacote AF): «[botao:Texto]» como frase medida toca o botão (a carta de escolha confirmada é o turno medido) */
+  if (f.frase === "[rolar]") await M.rolar(pag); else if (/^\[botao:.+\]$/.test(f.frase)) await M.clicarBotao(pag, f.frase.slice(7, -1)); else await M.digitar(pag, f.frase);
   const saida = await M.esperarFim(pag);
   const msgs1 = (await M.mensagens(pag)).slice(n0);
   const cartoes = ((await M.cartao(pag)) || []).filter((c) => !cartoesAntes.some((a) => a.texto === c.texto));
@@ -218,10 +228,13 @@ async function medir(pag, infra, f) {
   /* 05/12 (Pacote AB): o turno medido entra no livro; os passos do «depois» (o turno seguinte, o descanso) também;
      e a ficha é lida de novo depois da fila do fim do turno (o Cronista e as quests da fila correm depois da tela) */
   livro.push({ rotulo: "o turno medido", antes: fichaAntes, depois: await M.ficha(pag), linhas: (await M.mensagens(pag)).slice(n0).filter((m) => m.autor === "sistema").map((m) => m.texto) });
+  await conferirATela("o turno medido");
   infra.narrador.fila.length = 0;
   for (const a of f.depois || []) await umPasso(a);
   await M.dorme(1200);
   r.fichaFila = await M.ficha(pag);
+  await conferirATela("depois da fila do fim do turno", r.fichaFila);
+  r.telas = telas;
   r.fichaFinal = r.fichaFila;
   r.fichaDoEstado = fichaDoEstado;
   r.livro = livro;
@@ -249,6 +262,9 @@ function relatorio(rs, prova, ms) {
   console.log(`  sem resposta nenhuma onde se esperava .. ${semResp.length}  ${lista(semResp)}`);
   console.log(`  leitura errada do ouvido ............... ${ouvidoErr.length}  ${lista(ouvidoErr)}` + (semOuvido.length ? `  (+ ${semOuvido.length} sem linha do ouvido: ${lista(semOuvido)})` : ""));
   console.log(`  motivo diferente do esperado (não derruba a nota) ${motivo.length}  ${lista(motivo)}`);
+  /* 07/12 (Pacote AF): os casos em que, em algum turno, o save ficou atrás (ou à frente) da tela */
+  const saveTela = rs.filter((r) => (r.julgamento.motivos || []).some((m) => /^save×tela/.test(m)));
+  console.log(`  o save não bate com a tela em algum turno ${saveTela.length}  ${lista(saveTela)}`);
   const porEstado = {};
   for (const r of rs) { const e = (porEstado[r.f.estado] = porEstado[r.f.estado] || { ok: 0, n: 0 }); e.n++; if (r.julgamento.ok) e.ok++; }
   console.log("Por estado de partida: " + Object.entries(porEstado).map(([e, v]) => `${e} ${v.ok}/${v.n}`).join(" · "));

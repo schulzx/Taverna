@@ -1,0 +1,282 @@
+{
+ "sobre": "07/12/2026, Pacote AF do lote da 21.ª (a 28.ª sessão, AF1 e AF2; a-frase-do-sistema.js#aFraseDecidida, uma-ficha-por-turno.js#aFichaDoSave). A carta da escolha final de uma quest, confirmada pelo botão «Escolher» (a frase medida é o toque, `[botao:Escolher]`), parte para o turno com a frase que a marcou — a do jogador, que o sistema assinou e já decidiu. Na 28.ª uma porta de frase livre (a de levar alguém) leu essa frase e perguntou «Para onde?»: o turno acabou em pergunta, a narração do fecho saiu um turno depois, e o save gravado na pergunta ficou sem a paga. Aqui, nos dois mundos das bancadas da decisão («decisao», O Livro dos Nomes, escolha final: paga; «decisao2», O Pão Que Sai de Noite), com frases que parecem ir, levar, dar, comprar e atacar: a narração do fecho sai NO MESMO TURNO do toque (o fato da escolha na pauta do Narrador), nenhuma porta de frase livre responde (nem pergunta, nem recusa, nem cartão da frase) e o save bate com a tela no fim do turno (a conferência save × tela é universal, bancada.mjs). CF01 é o caso que falhava em HEAD («🧭 Para onde você quer levar Hilda?», save ◉ 15 com a tela em ◉ 26). CF08–CF13: o turno seguinte a uma paga acaba em pergunta ou recusa, e o save continua com a paga. Nenhum caso usa a frase, a quest ou o mundo da sessão.",
+ "frases": [
+  {
+   "id": "CF01",
+   "estado": "decisao2",
+   "antes": [
+    "Levo a Hilda para casa e nunca mais a deixo sair de noite."
+   ],
+   "frase": "[botao:Escolher]",
+   "tipo": [
+    "nada",
+    "aplica"
+   ],
+   "ficha": null,
+   "escolha": null,
+   "pauta": [
+    "já está decidido e feito pelo sistema"
+   ],
+   "naoDiz": [
+    "Para onde você quer levar",
+    "não está aqui"
+   ]
+  },
+  {
+   "id": "CF02",
+   "estado": "decisao2",
+   "antes": [
+    "Tiro a pequena daqui e levo-a comigo para longe."
+   ],
+   "frase": "[botao:Escolher]",
+   "tipo": [
+    "nada",
+    "aplica"
+   ],
+   "ficha": null,
+   "escolha": null,
+   "pauta": [
+    "já está decidido e feito pelo sistema"
+   ],
+   "naoDiz": [
+    "Para onde você quer levar",
+    "não está aqui"
+   ]
+  },
+  {
+   "id": "CF03",
+   "estado": "decisao2",
+   "antes": [
+    "Não seguro a garota: deixo-a levar o pão de novo, com a rede armada."
+   ],
+   "frase": "[botao:Escolher]",
+   "tipo": [
+    "nada",
+    "aplica"
+   ],
+   "ficha": null,
+   "escolha": null,
+   "pauta": [
+    "já está decidido e feito pelo sistema"
+   ],
+   "naoDiz": [
+    "Para onde você quer levar",
+    "Você não tem"
+   ]
+  },
+  {
+   "id": "CF04",
+   "estado": "decisao",
+   "antes": [
+    "Devolvo o livro ao Isen, inteiro."
+   ],
+   "frase": "[botao:Escolher]",
+   "tipo": [
+    "nada",
+    "aplica"
+   ],
+   "ficha": null,
+   "escolha": null,
+   "pauta": [
+    "já está decidido e feito pelo sistema"
+   ],
+   "naoDiz": [
+    "não está aqui",
+    "Você não tem"
+   ],
+   "desdeOEstado": {
+    "moedas": 40,
+    "xp": 100
+   }
+  },
+  {
+   "id": "CF05",
+   "estado": "decisao",
+   "antes": [
+    "Dou o livro de volta ao Isen, sem tirar uma folha."
+   ],
+   "frase": "[botao:Escolher]",
+   "tipo": [
+    "nada",
+    "aplica"
+   ],
+   "ficha": null,
+   "escolha": null,
+   "pauta": [
+    "já está decidido e feito pelo sistema"
+   ],
+   "naoDiz": [
+    "não está aqui",
+    "Você não tem"
+   ],
+   "desdeOEstado": {
+    "moedas": 40,
+    "xp": 100
+   }
+  },
+  {
+   "id": "CF06",
+   "estado": "decisao",
+   "antes": [
+    "Compro à Perrine uma cópia com os nomes trocados e ponho-a no lugar do livro."
+   ],
+   "frase": "[botao:Escolher]",
+   "tipo": [
+    "nada",
+    "aplica",
+    "cartao"
+   ],
+   "ficha": null,
+   "escolha": null,
+   "pauta": [
+    "já está decidido e feito pelo sistema"
+   ],
+   "naoDiz": [
+    "não está aqui",
+    "Você não tem",
+    "não vende"
+   ],
+   "desdeOEstado": {
+    "moedas": 40,
+    "xp": 100
+   }
+  },
+  {
+   "id": "CF07",
+   "estado": "decisao",
+   "antes": [
+    "Ataco o livro com fogo, folha a folha, até não sobrar um nome."
+   ],
+   "frase": "[botao:Escolher]",
+   "tipo": [
+    "nada",
+    "aplica"
+   ],
+   "ficha": null,
+   "escolha": null,
+   "pauta": [
+    "já está decidido e feito pelo sistema"
+   ],
+   "naoDiz": [
+    "não está aqui",
+    "Você não tem"
+   ],
+   "desdeOEstado": {
+    "moedas": 40,
+    "xp": 100
+   }
+  },
+  {
+   "id": "CF08",
+   "estado": "decisao",
+   "antes": [
+    "Devolvo o livro ao Isen, inteiro.",
+    "[botao:Escolher]"
+   ],
+   "frase": "Vou para outra cidade.",
+   "tipo": [
+    "pergunta",
+    "viagem",
+    "cartao",
+    "nada",
+    "nega"
+   ],
+   "ficha": {},
+   "desdeOEstado": {
+    "moedas": 40,
+    "xp": 100
+   }
+  },
+  {
+   "id": "CF09",
+   "estado": "decisao",
+   "antes": [
+    "Queimo o livro folha a folha, aqui mesmo.",
+    "[botao:Escolher]"
+   ],
+   "frase": "pago o que devo",
+   "tipo": [
+    "pergunta",
+    "nega"
+   ],
+   "ficha": {},
+   "desdeOEstado": {
+    "moedas": 40,
+    "xp": 100
+   }
+  },
+  {
+   "id": "CF10",
+   "estado": "decisao",
+   "antes": [
+    "Queimo o livro folha a folha, aqui mesmo.",
+    "[botao:Escolher]"
+   ],
+   "frase": "Pago trezentas moedas ao Isen pelo silêncio dele.",
+   "tipo": [
+    "nega",
+    "pergunta"
+   ],
+   "ficha": {},
+   "desdeOEstado": {
+    "moedas": 40,
+    "xp": 100
+   }
+  },
+  {
+   "id": "CF11",
+   "estado": "decisao2",
+   "antes": [
+    "Levo a Hilda para casa e nunca mais a deixo sair de noite.",
+    "[botao:Escolher]"
+   ],
+   "frase": "Vou para outra cidade.",
+   "tipo": [
+    "pergunta",
+    "viagem",
+    "cartao",
+    "nada"
+   ],
+   "ficha": {},
+   "desdeOEstado": {
+    "moedas": 11
+   }
+  },
+  {
+   "id": "CF12",
+   "estado": "decisao2",
+   "antes": [
+    "Levo a Hilda para casa e nunca mais a deixo sair de noite.",
+    "[botao:Escolher]"
+   ],
+   "frase": "Compro um navio inteiro ao primeiro barqueiro que vejo.",
+   "tipo": [
+    "nega",
+    "pergunta",
+    "nada",
+    "cartao"
+   ],
+   "ficha": {},
+   "desdeOEstado": {
+    "moedas": 11
+   }
+  },
+  {
+   "id": "CF13",
+   "estado": "decisao2",
+   "antes": [
+    "Levo a Hilda para casa e nunca mais a deixo sair de noite.",
+    "[botao:Escolher]"
+   ],
+   "frase": "Entrego a corda.",
+   "tipo": [
+    "pergunta",
+    "nega"
+   ],
+   "ficha": {},
+   "desdeOEstado": {
+    "moedas": 11
+   }
+  }
+ ]
+}

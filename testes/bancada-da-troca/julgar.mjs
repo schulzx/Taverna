@@ -220,6 +220,24 @@ export function aContaDaBancada(livro, fila) {
   return dv;
 }
 
+/* 07/12 (Pacote AF do lote da 21.ª, a 28.ª AF2): O SAVE × A TELA. A 28.ª viu ◉ 127 na tela e ◉ 75 / 65 XP no save
+   gravado depois de uma pergunta, com a quest já paga: recarregar ali perdia a paga para sempre. Em cada turno de cada
+   caso, depois que o turno assenta, a ficha do save tem de ser a ficha que a tela desenhou, nos campos que o jogador
+   vê e perde (`CAMPOS_DO_SAVE_E_DA_TELA`). Universal, ligada para todos os casos; não afrouxa por caso. A tela que o
+   jogo ainda não desenhou (`tela: null`, antes de qualquer ficha) não tem o que conferir. */
+export const CAMPOS_DO_SAVE_E_DA_TELA = Object.freeze(["moedas", "xp", "nivel", "inv", "eq", "rac", "agua", "toc"]);
+export function oSaveContraATela(telas) {
+  const dv = [];
+  for (const T of Array.isArray(telas) ? telas : []) {
+    if (!T) continue;
+    if (T.erro) { dv.push(`${T.rotulo}: a tela não pôde ser lida (${T.erro})`); continue; }
+    if (!T.tela || !T.save) continue;
+    const dif = CAMPOS_DO_SAVE_E_DA_TELA.filter((k) => JSON.stringify(T.save[k] === undefined ? null : T.save[k]) !== JSON.stringify(T.tela[k] === undefined ? null : T.tela[k]));
+    if (dif.length) dv.push(`${T.rotulo}: o save tem ${dif.map((k) => `${k}=${JSON.stringify(T.save[k])}`).join(", ")} e a tela ${dif.map((k) => `${k}=${JSON.stringify(T.tela[k])}`).join(", ")}`);
+  }
+  return dv;
+}
+
 /* o julgamento de uma frase */
 export function comparar(f, r) {
   const lista = Array.isArray(f.tipo) ? f.tipo : [f.tipo];
@@ -309,6 +327,9 @@ export function comparar(f, r) {
   /* 05/12 (Pacote AB): a conta de cada turno do caso (aContaDaBancada) — universal, ligada para todos os casos */
   const contaErrada = aContaDaBancada(r.livro, r.fichaFila);
   for (const s of contaErrada) motivos.push(`conta: ${s}`);
+  /* 07/12 (Pacote AF): o save × a tela em todo turno do caso (oSaveContraATela) — universal */
+  const saveForaDaTela = oSaveContraATela(r.telas);
+  for (const s of saveForaDaTela) motivos.push(`save×tela: ${s}`);
   /* `desdeOEstado` — o mínimo que a ficha tem de ter ganho desde o estado de partida no fim do caso ({ moedas, xp }):
      o ganho de um turno do «antes» que continua lá. Só o lote que o declara o usa. */
   const faltaDesde = [];
@@ -320,7 +341,7 @@ export function comparar(f, r) {
     for (const s of faltaDesde) motivos.push(s);
   }
   return {
-    ok: !contaErrada.length && !faltaDesde.length && tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !escolhaErrada && !chamouIA && !faltamNoCartao.length && !foraDeOrdem.length && !repetidas.length && !faltamNaProsa.length && !sobramNaProsa.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
+    ok: !contaErrada.length && !saveForaDaTela.length && !faltaDesde.length && tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !escolhaErrada && !chamouIA && !faltamNoCartao.length && !foraDeOrdem.length && !repetidas.length && !faltamNaProsa.length && !sobramNaProsa.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
     deltaTexto: textoDoDelta(obs), motivos,
   };
 }

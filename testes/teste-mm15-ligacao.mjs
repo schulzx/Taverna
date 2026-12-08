@@ -417,7 +417,9 @@ bloco(() => {
      `agirInterno`, antes de `enviar`, e dentro de `enviar` antes da
      chamada ao Mestre. O desfeito existe porque isto é verdade. */
   const ag = APP.indexOf("const agirInterno = (texto) => {");
-  const minutosAqui = APP.indexOf("avancarMinutos(MINUTOS_POR_TURNO)", ag);
+  /* MOVIDA (07/12, Pacote AF), e o motivo: o avanço mora em oRelogioDoTurno, que agirInterno chama (e a frase decidida
+     também); a ordem provada é a mesma — o relógio anda em agirInterno antes de o turno partir para o Mestre. */
+  const minutosAqui = APP.indexOf('extraTempo = oRelogioDoTurno(acao, "soPergunta no tempo");', ag);
   const primeiroEnviarDepois = APP.indexOf("fecharMeuTurno(persG, (rvG) => {", ag);
   t("hoje o relógio anda em `agirInterno` ANTES de o turno partir para o Mestre",
     ag > 0 && minutosAqui > ag && primeiroEnviarDepois > minutosAqui);

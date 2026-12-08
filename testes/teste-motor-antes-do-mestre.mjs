@@ -76,7 +76,9 @@ sec("2 · a prova morde");
   t(`os relógios a cada turno, e não a cada dois: ${cadaTurno} fotos divergem`, cadaTurno > 60);
   const semRaid = divergem("mundo", fotosDeHoje("mundo", trocado("mundo", "raid: raidRef.current, ", "raid: null, ", true)));
   t(`o sino sem a pausa da raid: ${semRaid} fotos divergem`, semRaid > 3);
-  const semPergunta = divergem("porta", fotosDeHoje("porta", trocado("porta", "}, acao);", "}, \"ando\");")));
+  /* MOVIDA (07/12, Pacote AF), e o motivo: a pergunta do motor mora agora no órgão da porta (oRelogioDoTurno, que a
+     frase decidida também chama), e não no bloco; a mordida é a mesma, no lugar novo */
+  const semPergunta = divergem("porta", fotosDeHoje("porta", trocado("porta", "}, acao);", "}, \"ando\");", true)));
   t(`a porta do mundo que não vê a pergunta: ${semPergunta} fotos divergem`, semPergunta > 20);
   const semLugar = divergem("chao", fotosDeHoje("chao", trocado("chao", "const c = oChaoDaCena({ chao: chaoRef.current, cidadeAtual: cidadeAtualRef.current, lugar: lugarRef.current,", "const c = oChaoDaCena({ chao: chaoRef.current, cidadeAtual: cidadeAtualRef.current, lugar: null,", true)));
   t(`o chão sem o lugar da cena: ${semLugar} fotos divergem`, semLugar > 60);

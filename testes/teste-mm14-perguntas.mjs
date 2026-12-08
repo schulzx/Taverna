@@ -424,11 +424,16 @@ sec("7. a fiação — App.jsx (perguntar é de graça)");
      src/motor/antes-do-mestre.js — a luta, o acampamento, a masmorra e o soPergunta; o App chama-a e
      só anda o relógio quando ela diz que sim. A regra prova-se jogando a peça) */
   const { oMundoAndaNoTurno } = await import("../src/motor/antes-do-mestre.js");
+  /* MOVIDA (07/12, Pacote AF), e o motivo: o avanço saiu de agirInterno para oRelogioDoTurno, que agirInterno chama
+     com o rótulo de sempre (e a frase decidida também chama — duas cópias seriam duas fontes do mesmo fato). Lê-se o
+     corpo do relógio e a chamada em agirInterno; a intenção é a mesma. */
+  const relogio = corpoApos(app, "const oRelogioDoTurno = (acao, rotulo) => {");
+  const chamaORelogio = agir.includes('extraTempo = oRelogioDoTurno(acao, "soPergunta no tempo");');
   t("o relógio (avancarMinutos + marcarTurnoDoMundo) fica de fora quando soPergunta(acao).soPergunta",
-    /const doMundo = oMundoAndaNoTurno\(\{ combate: combateRef\.current, acampado: acampadoRef\.current, masmorra: masmorraRef\.current \}, acao\);[^]*?if \(doMundo\.anda\) \{\s*extraTempo = avancarMinutos\(MINUTOS_POR_TURNO\);\s*marcarTurnoDoMundo\(\);/.test(agir)
+    chamaORelogio && /const doMundo = oMundoAndaNoTurno\(\{ combate: combateRef\.current, acampado: acampadoRef\.current, masmorra: masmorraRef\.current \}, acao\);[^]*?if \(doMundo\.anda\) \{\s*extraTempo = avancarMinutos\(MINUTOS_POR_TURNO\);\s*marcarTurnoDoMundo\(\);/.test(relogio)
     && oMundoAndaNoTurno({}, "Quem é Doran o Manco?").anda === false && oMundoAndaNoTurno({}, "vou até o poço").anda === true && oMundoAndaNoTurno({ combate: {} }, "vou até o poço").anda === false);
   t("a checagem está guardada por calou (soPergunta que estoura não trava o turno)",
-    /if \(doMundo\.erro\) calou\("soPergunta no tempo", doMundo\.erro\);/.test(agir)
+    chamaORelogio && /if \(doMundo\.erro\) calou\(rotulo, doMundo\.erro\);/.test(relogio)
     && (() => { const r = oMundoAndaNoTurno({}, { toString() { throw new Error("frase torta"); } }); return r.anda === true && !!r.erro; })());
 
   /* ---- 3. a vez na luta: perguntar não é o turno ---- */

@@ -133,7 +133,12 @@ sec("4. a fiação");
   /* MOVIDA em 07/12 (Pacote AG do lote da 21.ª), e o motivo: nove → dez. A frase que luta contra quem a lei do mundo
      põe aqui (o guardião do andar) abre o encontro frente a frente e não vai ao Narrador como turno (aLutaDaLeiAgora):
      gasta a frase do campo como qualquer outro envio. A intenção fica: todo envio apaga o rascunho. */
-  t("apaga-se quando o turno parte (os dez que mandam) e quando se apaga o campo", (APP.match(/setEntrada\(""\); apagarORascunho\(\);/g) || []).length === 10 &&/if \(!e\.target\.value\.trim\(\)\) apagarORascunho\(\);/.test(COMP));
+  /* MOVIDA em 07/12 (Pacote AF, a 28.ª), e o motivo: nove → dez. A frase que o sistema já decidiu (a carta da escolha,
+     a pechincha, a decifração) parte pela porta dela (seguirAFraseDecidida) e gasta a frase do campo como qualquer
+     outro envio. A intenção fica: todo envio apaga o rascunho. */
+  /* JUNTAS em 08/12 (a integração do oitavo passo), e o motivo: os dois pacotes somaram um envio cada um sobre os
+     nove de antes (um contou dez sem ver o outro). Juntos são onze. A intenção fica: todo envio apaga o rascunho. */
+  t("apaga-se quando o turno parte (os onze que mandam) e quando se apaga o campo", (APP.match(/setEntrada\(""\); apagarORascunho\(\);/g) || []).length === 11 &&/if \(!e\.target\.value\.trim\(\)\) apagarORascunho\(\);/.test(COMP));
   t("o campo abre-se com foco ou texto, também na espera", /const campoAberto = campoFocado \|\| !!entrada\.trim\(\);/.test(APP));
   t("a sala a dois: a faixa e a promessa de reescrever ficam", /O turno sai quando os dois escreverem\. Dá para reescrever a sua até lá\./.test(APP));
   t("e nada disto custa o turno", /calou\("guardar o rascunho", e\)/.test(ORG) && /calou\("o toque no dado", e\)/.test(ORG) && /calou\("devolver o rascunho", e\)/.test(ORG));

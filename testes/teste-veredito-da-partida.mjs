@@ -132,7 +132,9 @@ sec("1. as tabelas — lidas de volta, e o ritmo contra o App");
      do turno, logo o turno de viagem não paga MINUTOS_POR_TURNO, e o
      veredito não os soma. */
   const iMov = app.indexOf('if (faz === "movimento") return interceptarMovimento(acao);');
-  const iTurno = app.indexOf("extraTempo = avancarMinutos(MINUTOS_POR_TURNO)");
+  /* MOVIDA (07/12, Pacote AF), e o motivo: o avanço mora em oRelogioDoTurno (que a frase decidida também chama), e
+     agirInterno chama-o; a ordem que se prova é a mesma — a porta de movimento antes do relógio do turno. */
+  const iTurno = app.indexOf('extraTempo = oRelogioDoTurno(acao, "soPergunta no tempo");');
   /* MOVIDA (28/10, T1-B fatia 3): PARTIDA EM DUAS. A metade que prova a regra do módulo deixa de depender do App e sobrevive à T2; a metade do App (fiação/tela) segue texto, na lista de T2 (testes/assercoes-de-texto.json). */
   t("o veredito do turno de viagem não soma os minutos do turno (que existem)", T.minutosDoTurno === 0 && MINUTOS_POR_TURNO > 0);
   t("e no App a porta de movimento sai antes do relógio do turno", iMov > 0 && iTurno > iMov);

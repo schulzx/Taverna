@@ -21,6 +21,16 @@ return JSON.stringify({moedas:p.moedas,inv:lista(p.inventario),eq,rac:sup.racoes
 grupo:(p.grupo||[]).map(c=>({nome:c.nome,inv:lista(c.inventario),moedas:c.moedas})),lugar:(s.lugar&&s.lugar.nome)||"",cidade:s.cidadeAtual||"",pv:p.vida,dia:s.dia,xp:p.xp,nivel:p.nivel})})()`;
 /* 05/12 (Pacote AB do lote da 21.ª): `xp` e `nivel` entram na ficha lida — a conta do turno (julgar.mjs#aContaDaBancada) confere o XP que as linhas anunciam */
 
+/* 07/12 (Pacote AF do lote da 21.ª, a 28.ª AF2): A FICHA DA TELA — a que o jogo desenhou no último render (o App a deixa
+   em window.__TAVERNA_A_TELA__, só no dev-server), na mesma forma da ficha do save nos campos que a conferência compara
+   (moedas, XP, nível, a bolsa, o vestido e os suprimentos). null quando o jogo ainda não desenhou ficha nenhuma. */
+export const LER_A_TELA = R`(()=>{const p=window.__TAVERNA_A_TELA__;if(!p||typeof p!=="object")return JSON.stringify(null);
+const nome=(i)=>typeof i==="string"?i:(i&&i.nome?i.nome+((i.qtd>1)?" x"+i.qtd:""):JSON.stringify(i));
+const lista=(l)=>(Array.isArray(l)?l:[]).filter(Boolean).map(nome).sort();
+const eq=Object.entries(p.equipados||{}).filter(([k,v])=>v).map(([k,v])=>k+"="+(v.nome||v)).sort();
+const sup=p.suprimentos||{};
+return JSON.stringify({moedas:p.moedas,inv:lista(p.inventario),eq,rac:sup.racoes,agua:sup.agua,toc:sup.tochas,xp:p.xp,nivel:p.nivel})})()`;
+
 /* as mensagens do save, na ordem: { autor, texto } */
 export const LER_MENSAGENS = R`(()=>{const s=JSON.parse(localStorage.getItem(${JSON.stringify(CHAVE_DO_SAVE)})||"{}");return JSON.stringify((s.mensagens||[]).map(m=>({autor:m.autor,texto:String(m.texto||"")})))})()`;
 
