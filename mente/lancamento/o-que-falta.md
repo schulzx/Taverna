@@ -90,6 +90,17 @@ todo save; abre a luta do guardião pela porta do sistema, com a passagem libera
 que a frase traz virar sempre cartão, com o resto dito como «fica para depois». **Os convites continuam
 esperando a sessão do portão (a 29.ª).**
 
+**Onde o portão está (08/12, depois da 29.ª sessão; v9.697 no ar).** A 29.ª (18 jogadas, duas campanhas) fechou
+ao vivo o oitavo passo: o guardião tem luta e a queda dele abre a subida, a carta de escolha fecha a quest com a
+ficha e o save iguais no mesmo turno, a ida que a frase traz vira cartão. **O portão passou em terras abertas**
+(oito jogadas sem defeito) **e não passou na Torre, por duas classes:** a troca dava como ausente quem o chip
+«Em cena» mostrava, e uma frase com destino que o sistema não conhece não punha nada na tela, com a prosa
+narrando a compra. O **nono passo** (`lote-da-21a.md`, pacotes AI e AJ) faz o chip e toda porta lerem a mesma
+lista de presença, com catraca; faz todo destino dito acabar em cartão, em «há aqui mesmo» ou em recusa na tela;
+põe a ida na frente da luta que a lei abre; e faz o quadro dizer onde o passo da quest está e a que distância.
+**Os convites continuam esperando a sessão do portão (a 30.ª).** Fica para a pessoa: o ritmo da Torre (as quests
+nascem a vinte andares uma da outra) e o crédito esgotado de um provedor da fila leve.
+
 **Saem da porta, por decisão de 01/12** (correm com o beta): a divergência zero entre prosa e bolsa
 (a ficha não mente; a prosa pode enfeitar), o dado «onde um mestre real pediria», os três números da
 chegada (P0-5), a porta de convites (P0-4: o teto global já protege o gasto de um beta por link) e o

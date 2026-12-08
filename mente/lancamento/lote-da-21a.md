@@ -284,5 +284,11 @@ pacote do nono passo prova a classe em dois estados de formas diferentes (um da 
 **Fica para a pessoa:** o ritmo da Torre (a espinha põe as quests a vinte andares uma da outra, com 8 h de subida
 e um guardião por andar) e o crédito esgotado do primeiro provedor da fila leve.
 
+**O que entrou do nono passo (08/12):** os dois pacotes (bloco «o nono passo» de `mente/diario.md`). Na árvore integrada: build limpo, 36 suítes e catracas do lote verdes, e **39 bancadas sem IA em 100% (623 frases)**, todas conferindo a ficha a cada turno e o save contra a tela. Fecharam na primeira volta, com a máquina livre; desta vez a conferência rodou todas as bancadas da pasta (as oito que ficavam de fora das voltas anteriores entraram, mais as duas novas), menos a de frases inéditas, que ninguém olha. Os dois commits entraram sem conflito. A pauta do pior caso medida na suíte está em 1371 de 1400 (o plano dizia 1366; o número de antes do passo já era 1371).
+Ficaram de fora, relatados e não consertados: o chip que ainda mostra uma personagem derrotada num estado de
+bancada, uma fera entre as opções de «a quem?», o desafio para um duelo que nenhum leitor lê como luta, «parto
+para cima dele» que a porta lê como luta e o leitor da luta não, e a banca que o tipo dito não acha pelo nome
+próprio. A linha do quadro, o reenvio e a guarda da pergunta estão provados só na suíte.
+
 O portão continua sendo a sessão jogada (a 30.ª): na Torre, trocar com quem está em cena, uma frase com destino
 que o sistema não conhece, e o quadro dizendo onde a quest está; em terras abertas, duas quests em sequência.
