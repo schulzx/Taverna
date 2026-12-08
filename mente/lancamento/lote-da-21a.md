@@ -256,6 +256,13 @@ vale no que ela alcançou; três classes seguram o portão.
 (cartas, botões); o turno se prova pelas saídas cedo, e não só pelas entradas; e o lote se prova em mais de uma
 forma de mundo.
 
+**O que entrou do oitavo passo (08/12):** os três pacotes (bloco «o oitavo passo» de `mente/diario.md`), com 29
+bancadas em 100% na árvore integrada (458 frases, todas conferindo a ficha a cada turno e o save contra a tela).
+Ficaram de fora, relatados e não consertados: «Dou uma moeda.» sem dizer a quem (o sistema pergunta e ainda assim
+tira a moeda), o ataque por pronome que mira a fera já caída, o reenvio de uma frase decidida que perde a ficha
+dela, o nome de lugar lido como pessoa pela troca, e a próclise («e o ataco») lida como agir. A linha do convite
+curto e o sono depois do clique estão provados só na suíte.
+
 O portão continua sendo a sessão jogada (a 29.ª): continuar a campanha da Torre do save da 28.ª (vencer o
 guardião, subir, a segunda quest com a criança no covil e o passo de ouvir), uma quest fechada por carta de
 escolha com o save conferido no mesmo turno, e uma frase de duas ações.

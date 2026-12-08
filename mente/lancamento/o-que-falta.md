@@ -79,6 +79,17 @@ de cada pessoa da quest saindo da quest, provado na biblioteca inteira; o levar 
 quatro classes menores (a mesma pessoa duas vezes em cena, o dado que falha e acha, o que a quest contou e não
 chegou a quem joga, o recolhimento atrasado). **Os convites continuam esperando a sessão do portão (a 28.ª).**
 
+**Onde o portão está (08/12, depois da 28.ª sessão; v9.696 no ar).** A 28.ª (20 jogadas, uma quest, em A Torre)
+fechou ao vivo o que a 27.ª abriu: a paga ficou na ficha depois de dormir, levar alguém por frase acabou em cartão,
+o dado que falha não desmentiu o achado. **O portão ainda não passou, por três classes:** a carta que o próprio
+sistema escreve voltava como frase livre e era recusada (e o save ficava um turno atrás da tela quando o turno
+saía cedo); o guardião do andar, que a lei do mundo põe no caminho, não tinha luta que alguém abrisse (beco sem
+saída na Torre); e a frase de duas ações («volto para lá e durmo») perdia a ida. O **oitavo passo**
+(`lote-da-21a.md`, pacotes AF, AG e AH) dá à frase que o sistema já decidiu uma porta só e leva a ficha viva a
+todo save; abre a luta do guardião pela porta do sistema, com a passagem liberada pela queda dele; e faz a ida
+que a frase traz virar sempre cartão, com o resto dito como «fica para depois». **Os convites continuam
+esperando a sessão do portão (a 29.ª).**
+
 **Saem da porta, por decisão de 01/12** (correm com o beta): a divergência zero entre prosa e bolsa
 (a ficha não mente; a prosa pode enfeitar), o dado «onde um mestre real pediria», os três números da
 chegada (P0-5), a porta de convites (P0-4: o teto global já protege o gasto de um beta por link) e o
