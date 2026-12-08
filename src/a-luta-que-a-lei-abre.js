@@ -70,6 +70,16 @@ export const A_LUTA_QUE_A_LEI_ABRE = Object.freeze({
   papeis: Object.freeze(["guardiao", "guardia", "guardioes"]),
   quedas: Object.freeze({ capturou: "capturado" }),
   naoAbre: Object.freeze(["negada", "condicional", "pergunta"]),
+  /* 08/12 (Pacote AJ do lote da 21.ª, a 29.ª A-T4): A IDA PASSA NA FRENTE. «Volto para o Balcão do Degrau e enfrento
+     Kolvar» abriu o frente a frente dentro da estalagem, e a ida se perdeu sem uma palavra. O guardião vale no andar
+     inteiro, mas a frase disse primeiro aonde ir: a ação da família que move (`move`), para um lugar que o sistema
+     resolve (o cartão de ir ou a recusa dita, quem chama o sabe), e que não é o próprio inimigo, passa na frente — a
+     luta fica «para depois», dita no cartão (a-porta-do-lugar.js, outroPedido). Ir ATÉ ele («vou até Kolvar e o
+     enfrento») é ir à luta, e a luta abre. */
+  move: "mover",
+  /* 08/12 (Pacote AJ, AJ5): o pronome sem alvo de pé à frente («ataco ele», com a fera da quest já caída) resolve
+     para quem a lei põe aqui — quem chama diz que a cena não tem outro alvo de pé (`pronomeSemAlvo`) */
+  pronomeAoGuardiao: true,
   porque: "a 28.ª sessão: o botão «Enfrentar Kolvar» e três frases deram prosa e nada — quem abria a luta do guardião era o Narrador, e desde a Fase NE ninguém abria",
 });
 
@@ -144,9 +154,14 @@ export function oInimigoQueAFraseEnfrenta(mundo, onde, turno) {
     const inteira = obj(T.leitura) || lerAcao(frase);
     if (naoAge(inteira)) return null;
     if (dizOutroAndar(frase, obj(mundo).mapa, achado.andar)) return null;
-    if (!nomeia(frase, achado.ficha)) return null;
     const acoes = asAcoesDaFrase(frase);
     const lista = acoes.length ? acoes : [frase];
+    /* 08/12 (Pacote AJ, AJ5): «ataco ele» sem ninguém de pé à frente além de quem a lei põe aqui — é ele */
+    if (!nomeia(frase, achado.ficha)) {
+      if (!(A.pronomeAoGuardiao && T.pronomeSemAlvo === true)) return null;
+      const so = lista.filter((a) => { const l = lerAcao(a); return l && !naoAge(l) && A.familias.includes(limpo(l.familia)); });
+      return so.length && so.every((a) => soPronome(a)) ? achado : null;
+    }
     for (const a of lista) {
       const l = lista.length === 1 && obj(T.leitura) ? T.leitura : lerAcao(a);
       if (!l || naoAge(l)) continue;
@@ -160,6 +175,22 @@ export function oInimigoQueAFraseEnfrenta(mundo, onde, turno) {
       if (lista.length > 1 && soPronome(alvoTexto)) return achado;
     }
     return null;
+  } catch { return null; }
+}
+
+/* A IDA PASSA NA FRENTE (08/12, Pacote AJ): `acoes` — as ações da frase com a família do ouvido ([{ trecho, familia }],
+   a-porta-do-lugar.js#asAcoesDaFraseDeIr); `idaResolvida` — quem chama sabe que a ida dá cartão ou recusa dita. Devolve
+   o trecho da ida que passa na frente da luta, ou null (a luta abre como sempre). */
+export function aIdaPassaNaFrente(achado, acoes, opcoes) {
+  try {
+    const a = obj(achado);
+    if (!a || !obj(a.ficha) || !(obj(opcoes) && opcoes.idaResolvida === true)) return null;
+    const L = arr(acoes).filter((x) => obj(x) && limpo(x.trecho));
+    /* a luta só fica para trás quando é uma ação à parte (a tela a diz «para depois»); a frase que o ouvido não parte
+       em duas — a luta dentro da oração de ir — abre a luta como sempre, para ela nunca sumir calada */
+    if (!L.some((x) => A_LUTA_QUE_A_LEI_ABRE.familias.includes(x.familia))) return null;
+    const ida = L.find((x) => x.familia === A_LUTA_QUE_A_LEI_ABRE.move && !nomeia(x.trecho, a.ficha));
+    return ida ? limpo(ida.trecho) : null;
   } catch { return null; }
 }
 

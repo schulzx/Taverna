@@ -804,6 +804,21 @@ export function pessoaDoLivro(livro, nome0, opcoes) {
    alguém e se já matou alguém. Os poupados (COMO_CAIU.poupado) e os
    mortos que o livro registou, contados por pessoa — a mesma pessoa
    caída duas vezes conta uma, pelo pior (COMO_CAIU.pesos). Lixo: zeros. */
+/* 08/12 (Pacote AJ do lote da 21.ª, AJ5): QUEM CAIU, PELO NOME. Os que caíram numa luta com o herói (morto ou poupado)
+   → [{ id, nome, como }], pela ordem do livro. O pronome de um golpe novo não os acha (agressao.js#QUEM_CAIU_NAO_E_ALVO).
+   O nome é o que a entrada guardou (o do dono do id). Lixo: []. */
+export function osCaidosDoLivro(livro) {
+  const l = obj(livro);
+  const pessoas = (l && obj(l.pessoas)) || {};
+  const out = [];
+  for (const id of Object.keys(pessoas)) {
+    const e = obj(pessoas[id]) || {};
+    const d = obj(e.derrotado);
+    if (!d) continue;
+    out.push({ id, nome: limpo(e.nome) || id.split("|").pop(), como: limpo(d.como) });
+  }
+  return out;
+}
 export function quedasDoLivro(livro) {
   const l = obj(livro);
   const pessoas = (l && obj(l.pessoas)) || {};

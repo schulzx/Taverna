@@ -388,6 +388,23 @@ export const PRONOME_DO_ALVO = {
   porque: "o pronome aponta alguém de quem já se falava — o último citado, ou o único inimigo à vista; nunca o único presente por eliminação",
 };
 
+/* QUEM CAIU NÃO É ALVO DE PRONOME (08/12, Pacote AJ do lote da 21.ª, AJ5). No Andar 1 da Torre, com a fera da quest
+   já caída e entregue viva na praça, «Ataco ele…» abriu o cartão contra ela: o pronome achou o último citado entre os
+   presentes, e quem caiu (o livro de factos o diz: `derrotado`, de qualquer forma) continuava a contar como alguém de
+   pé. Quem chama passa `caidos` (os nomes); o pronome só resolve para quem está de pé. Pelo nome, nada muda: atacar
+   quem se rendeu é escolha do jogador, e o veredito do crime vem antes. Sem alvo de pé, a tela pergunta contra quem
+   (`linhas`), e quem a lei põe à frente do herói (a-luta-que-a-lei-abre.js) é a outra saída. */
+export const QUEM_CAIU_NAO_E_ALVO = Object.freeze({
+  linhas: Object.freeze({
+    ninguem: "⚔ Contra quem? Não há ninguém de pé à sua frente para atacar.",
+    quem: "⚔ Contra quem? Diga o nome de quem você ataca.",
+  }),
+});
+export function aLinhaDoPronomeSemAlvo(a) {
+  if (!a || a.tipo !== "semAlvoConhecido" || !a.porPronome) return "";
+  return (Array.isArray(a.candidatos) && a.candidatos.length ? QUEM_CAIU_NAO_E_ALVO.linhas.quem : QUEM_CAIU_NAO_E_ALVO.linhas.ninguem);
+}
+
 function ultimoCitado(recentes, vivos) {
   const textos = Array.isArray(recentes) ? recentes : [];
   for (let i = textos.length - 1; i >= 0; i--) {
@@ -996,13 +1013,16 @@ export function alvoDaAgressao(texto, opcoes) {
   let porPronome = false;
   try { porPronome = PRONOME_DO_ALVO.rx.test(soODeclarado(texto, NAO_E_AGRESSAO)); } catch { porPronome = false; }
   if (!porPronome) return null;
+  /* 08/12 (Pacote AJ, AJ5): o pronome só resolve para quem está de pé (QUEM_CAIU_NAO_E_ALVO) */
+  const caidos = new Set((Array.isArray(o.caidos) ? o.caidos : []).map((x) => norm(x && typeof x === "object" ? x.nome : x).trim()).filter(Boolean));
+  const dePe = vivos.filter((n) => !caidos.has(norm(n.nome).trim()));
   if (temMostrado) {
     const so = unicaCriaturaDa(o.mostrado, o.conhecidas, pessoas);
-    if (so) return { ...so, doGrupo: false, porPronome: true, deOnde: "prosa" };
+    if (so && !caidos.has(norm(so.nome).trim())) return { ...so, doGrupo: false, porPronome: true, deOnde: "prosa" };
   }
-  const doPapo = ultimoCitado(o.recentes, vivos);
+  const doPapo = ultimoCitado(o.recentes, dePe);
   if (doPapo) return forma(doPapo, { porPronome: true, deOnde: "conversa" });
-  const hostis = vivos.filter((n) => !doGrupo.has(norm(n.nome)) && !ehComigo(n.nome) && PRONOME_DO_ALVO.hostil.test(norm(n.relacao)));
+  const hostis = dePe.filter((n) => !doGrupo.has(norm(n.nome)) && !ehComigo(n.nome) && PRONOME_DO_ALVO.hostil.test(norm(n.relacao)));
   if (hostis.length === 1) return forma(hostis[0], { porPronome: true, deOnde: "hostil" });
   return null;
 }
@@ -1077,7 +1097,7 @@ export function lerAgressao(texto, opcoes) {
   if (!ehDeclaracaoDeAtaque(texto, { nomes })) return null;
   /* a porta `alvoDaProsa` (NE2): fechada, o que o Mestre mostrou não dá alvo */
   const mostrado = portaAberta("alvoDaProsa", o.modoDoNarrador) ? o.mostrado : [];
-  const alvo = alvoDaAgressao(texto, { presentes, grupo, recentes: o.recentes, mostrado, conhecidas: o.conhecidas, comigo: o.comigo, apontado: o.apontado });
+  const alvo = alvoDaAgressao(texto, { presentes, grupo, recentes: o.recentes, mostrado, conhecidas: o.conhecidas, comigo: o.comigo, apontado: o.apontado, caidos: o.caidos });
   if (!alvo) {
     let porPronome = false;
     try { porPronome = PRONOME_DO_ALVO.rx.test(soODeclarado(texto, NAO_E_AGRESSAO)); } catch { porPronome = false; }
@@ -1090,7 +1110,9 @@ export function lerAgressao(texto, opcoes) {
         porque: ALVO_PELO_SISTEMA.porque,
       };
     }
-    const candidatos = quemEstaAqui({ presentes, grupo, comigo: o.comigo, conhecidas: o.conhecidas });
+    /* 08/12 (Pacote AJ, AJ5): pelo pronome, quem caiu não é candidato (QUEM_CAIU_NAO_E_ALVO) */
+    const caidosN = new Set((Array.isArray(o.caidos) ? o.caidos : []).map((x) => norm(x && typeof x === "object" ? x.nome : x).trim()).filter(Boolean));
+    const candidatos = quemEstaAqui({ presentes: porPronome ? presentes.filter((n) => !(n && caidosN.has(norm(n.nome).trim()))) : presentes, grupo, comigo: o.comigo, conhecidas: o.conhecidas });
     return porPronome
       ? { tipo: "semAlvoConhecido", porPronome: true, candidatos,
           porque: "eu declarei um ataque contra alguém que só nomeei por pronome, e o sistema não sabe com certeza quem é" }

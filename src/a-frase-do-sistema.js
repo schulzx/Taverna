@@ -140,6 +140,16 @@ export function aFraseDecidida(ficha, frase) {
   try { return aFichaNaVez(ficha, frase) && oQueAFichaFecha(ficha).leitura; } catch { return false; }
 }
 
+/* 08/12 (Pacote AJ do lote da 21.ª, AJ4): O REENVIO LEVA A FICHA. O turno que caiu antes de o motor rolar devolve a
+   frase à caixa (e ao «Tentar de novo»), e ela voltava como frase livre: a ficha do sistema já tinha sido consumida no
+   começo do turno, e a carta da escolha que o motor já aplicou era relida pelas portas de frase livre (o defeito da
+   28.ª, pela porta dos fundos). Reenviar repete o turno com a mesma decisão do sistema: quem guarda a queda rearma a
+   ficha do turno que caiu, e ela vale só para a MESMA frase (aFichaNaVez) — outra frase escrita no lugar segue livre.
+   aFichaDoReenvio(ficha, frase) → a ficha | null */
+export function aFichaDoReenvio(ficha, frase) {
+  try { return txt(frase) && aFichaNaVez(ficha, frase) ? ficha : null; } catch { return null; }
+}
+
 export function aPautaDaEscolha(opcao) {
   try {
     const o = obj(opcao);

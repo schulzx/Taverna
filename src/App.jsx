@@ -122,10 +122,11 @@ import { decidirTurno, cascataDoTurno, proximaPorta, linhaDaDecisao } from "./tu
 import { lerPoder, lerConsumo, habilidadeDeclarada, falaDoPoder, envelopeDoPoder, entradaNaFicha, faltaRecurso } from "./poderes.js";
 import { RELIQUIAS, reliquiaPorId, itemDaReliquia, ativoDeclarado, podeUsarAtivo, usarAtivo, falaDoAtivoNegado, envelopeDoAtivo, envelopeDaReliquiaAchada } from "./relicas.js";
 import { falaDaListaAparada } from "./emboscada.js";
-import { ehDeclaracaoDeAtaque, lerAgressao, falaDaAgressao, falaDoCompanheiro, envelopeDaAgressao, envelopeSemAlvo, NAO_E_AGRESSAO, vetoDaLutaSemPainel } from "./agressao.js";
+import { ehDeclaracaoDeAtaque, lerAgressao, falaDaAgressao, falaDoCompanheiro, envelopeDaAgressao, envelopeSemAlvo, NAO_E_AGRESSAO, vetoDaLutaSemPainel, aLinhaDoPronomeSemAlvo } from "./agressao.js";
 import { montarEmCena, quemNaFrase, foraDoChipEmCena, semACriaturaCaida } from "./em-cena.js";
 import { fichasDaCena, marcasDaProsa, quemNoEnvio, bancasDoToque, garantirMemoriaDoSave, lembrarFicha, lembrarCompra, paginasDoCodice, procuraNaMemoria } from "./fichas.js";
 import { garantirFactos } from "./livro-de-factos.js";
+import { osCaidosDoLivro } from "./livro-de-factos.js";
 import { garantirPessoas, aSementeDoMundo } from "./quem-e-quem.js";
 import { garantirPosses, posseDe, QUEM_TEM_O_QUE } from "./quem-tem-o-que.js";
 import { oDesafioDaTrocaAoDado, quemTemACoisa, aCoisaNaPosse } from "./o-que-e-de-outro.js";
@@ -201,7 +202,8 @@ import { celulaEm, celulaDaJornada, celulaDaCidade, celulasNaRota, linhaDaCelula
 /* v9.165: a LEI DA FORMA — o porteiro do molde. A trava antes da partida,
    a chave na morte do guardião, a cena criada pelo sistema quando abre. */
 import { garantirForma, travaDaPartida, chaveDaQueda, envelopeDaPassagem, envelopeDaTrava, falaDaTrava } from "./lei-da-forma.js";
-import { oInimigoDaLei, oInimigoQueAFraseEnfrenta, oEncontroDaLei, aEscolhaDaFraseQueAbriu, aQuedaNoEncontroDaLei } from "./a-luta-que-a-lei-abre.js";
+import { oInimigoDaLei, oInimigoQueAFraseEnfrenta, oEncontroDaLei, aEscolhaDaFraseQueAbriu, aQuedaNoEncontroDaLei, aIdaPassaNaFrente } from "./a-luta-que-a-lei-abre.js";
+import { ondeEstaOPasso } from "./onde-esta-o-passo.js";
 import { pontoDoLugar, tiposPedidos, garantirLugar, definirLugar, lugarPedido, ehAPropriaCidade, comEm, comDe, comA, linhaDeLugar, contrair, aFraseMandaIr } from "./lugar.js";
 import { comodosDoLocal, camaDoLocal, COMODOS_PROMPT } from "./comodos.js";
 import { naoPedeDado, lerAcao, falaDoVeredicto, envelopeDeVeredicto, envelopeDeBuscaVazia, envelopeSemOportunidade, envelopeDoBarulho, desfechoDaMargem, falaDoCusto, envelopeDoCusto, rolarQueda, dcDaQueda, garantirTentativas, registrarTentativa, marcarLimpo, chaveDaTentativa, fracassoEsquecido, viasAbertas, DESAFIOS_PROMPT, FAIXAS_DA_MARGEM } from "./desafios.js";
@@ -308,7 +310,7 @@ import { oPedidoDoAtor, aRespostaDoAtor } from "./motor/pedido-do-ator.js";
 import { aFichaDeAtor } from "./motor/ficha-de-ator.js";
 import { asPistasDoPasso, perguntarPelaPista } from "./motor/a-pista-como-cartao.js";
 import { aPropostaDaFrase, aPessoaChamada, propostaAindaVale, A_PROPOSTA_DA_FRASE } from "./motor/a-proposta-da-frase.js";
-import { aPortaDoLugar, aJornadaDeVolta, aLeituraDaVolta, oCartaoDaPartidaInferida, A_PORTA_DO_LUGAR, asLinhasDoOutroPedido, aFalaQueNaoAnda, oPedidoQueValeAqui, osOutrosPedidosDaFrase, oDestinoQueNaoECidade } from "./motor/a-porta-do-lugar.js";
+import { aPortaDoLugar, aJornadaDeVolta, aLeituraDaVolta, oCartaoDaPartidaInferida, A_PORTA_DO_LUGAR, asLinhasDoOutroPedido, aFalaQueNaoAnda, oPedidoQueValeAqui, osOutrosPedidosDaFrase, oDestinoQueNaoECidade, asAcoesDaFraseDeIr, aIdaRecusadaFechaOPedido } from "./motor/a-porta-do-lugar.js";
 import { aTrocaDoOuvido, oRegistroDoOuvido, osPratosDaCasa } from "./motor/a-cena-do-ouvido.js";
 import { aPortaUnica, UMA_PORTA_SO, oPrecoQueODadoDeixou, oFatoDoPreco } from "./motor/uma-porta-so.js";
 import { oPedidoDaLeitora, perguntarALeitora } from "./a-leitora.js";
@@ -510,7 +512,7 @@ import { letreiroDaReacao } from "./batalha-na-tela.js";
 import { CartaoDoEncontro, SinalNaFolha, EntradaNaMesa } from "./painel-encontro.jsx";
 import { oConfrontoAqui, oLivroDoEncontro, aChaveDoConfronto, aFichaDoEncontrado, aDerrotaNoConfronto, garantirAlertas, oCartaoDianteDaFrase, oConfrontoForaDoCovil, aLinhaDoEncontroAFrente } from "./o-confronto-da-quest.js";
 import { oArmamentoDaFicha } from "./o-que-o-heroi-empunha.js";
-import { aFichaDoSistema, aFichaNaVez, oQueAFichaFecha, aPautaDaEscolha, aFraseDecidida } from "./a-frase-do-sistema.js";
+import { aFichaDoSistema, aFichaNaVez, oQueAFichaFecha, aPautaDaEscolha, aFraseDecidida, aFichaDoReenvio } from "./a-frase-do-sistema.js";
 import { oQueValeArmado, oQueSobraDoFimDaLuta, portaDaHabilidade, bonusDoArmado, custoDoArmado, alcanceDoArmado, HAB_OFENSIVA_RX } from "./a-habilidade-armada.js";
 /* lote Q (01/12): a oferta do quadro leva a própria intenção até ao dado */
 import { aJogadaDoCaminho, aJogadaNaVez, aJogadaNoTurno, aCartaDaJogada, aCartaDaJogadaEmJogo, aConversaComQuemSabe, oQuadroComOnde } from "./a-jogada-oferecida.js";
@@ -12602,6 +12604,8 @@ export default function Taverna() {
       /* a tela le a VOZ DE MUNDO e o que aconteceu com o TURNO - o
          tecnico nao sobe daqui */
       setFalha({ conteudo, persAtual: fichaDaEntrada, histBase: base, casa: destino.silencio.casa, linha: destino.linha, podeTentar: destino.podeTentar, frase: destino.frase, reenvio: destino.reenvio });
+      /* 08/12 (Pacote AJ, AJ4): a frase que volta à caixa (e ao «Tentar de novo») volta com a ficha do sistema do turno que caiu */
+      try { const fR = destino.frase ? aFichaDoReenvio(fichaDoTurnoRef.current, destino.frase) : null; if (fR) fraseDoSistemaRef.current = fR; } catch (err) { calou("AJ · a ficha do reenvio", err); }
       if (destino.frase) { try { setEntrada(destino.frase); } catch (err) { calou("devolver a frase a caixa", err); } }
     } finally {
       /* o portão jamais pode engolir um turno: se a tela ficou retida por
@@ -15915,6 +15919,11 @@ export default function Taverna() {
           try { if (rP.fato) notaRef.current = (notaRef.current ? notaRef.current + "\n" : "") + oEnvelopeDoCaminho(rP.fato.qual, rP.fato.dados); } catch (e) { calou("a porta do lugar: o fato da recusa", e); }
           /* 05/12 (Pacote Z, Y2): a recusa sem fato do caminho (a banca da cidade fora dos muros) veta na prosa */
           try { if (rP.veto) naoPodeDoTurnoRef.current = [...(naoPodeDoTurnoRef.current || []), rP.veto]; } catch (e) { calou("a porta do lugar: o veto da recusa", e); }
+          /* 08/12 (Pacote AJ, a 29.ª A-T9): a ida recusada não leva o outro pedido da frase calado — fica para depois, dito e vetado */
+          try {
+            const ditasR = asLinhasDoOutroPedido(rP);
+            if (ditasR.length) { pushMsgs(ditasR.map((texto) => ({ autor: "sistema", texto }))); naoPodeDoTurnoRef.current = [...(naoPodeDoTurnoRef.current || []), ...asLinhasDoOutroPedido(rP, "veto")]; }
+          } catch (e) { calou("a porta do lugar: o outro pedido da recusa", e); }
           try { marcarTurnoDoMundo(); } catch (e) { calou("a porta do lugar: o turno do mundo", e); }
           enviar(acao, fichaViva());
           return;
@@ -20353,6 +20362,10 @@ export default function Taverna() {
     perguntaDoOuvidoRef.current = null;
     let r = null;
     try { r = aPortaUnica(frase, retratoDoOuvido(), { pendente: pend, ofertaDe: (item) => ofertaPor(item), ofertaDoUso: ofertaDoUsoAqui, vaiAoCorpo: VAI_AO_CORPO, aPosse: aPosseAgora(), turno: turnoDeRegistroRef.current + 1, pechincha: pechinchaDaFrase, leitora: (() => { try { const lr = leitoraRef.current; return lr && lr.frase === frase && !lr.emVoo ? lr.resposta : null; } catch (e) { calou("a IA leitora · a resposta na porta", e); return null; } })() }); } catch (e) { calou("o ouvido · a porta única", e); r = null; }
+    /* 08/12 (Pacote AJ, a 29.ª A-T9): a ida recusada (o lugar ou o tipo de lugar que não há aqui) fecha o outro pedido da
+       frase: ele fica para depois, dito e vetado pela recusa da porta do lugar, e a porta da troca não o responde calada
+       (nem a troca, nem a fala que pergunta o preço: o herói não chegou lá) */
+    try { if (r && !pend && aIdaRecusadaFechaOPedido(frase, retratoDaPortaDoLugar())) r = null; } catch (e) { calou("o ouvido · a ida recusada fecha o pedido", e); }
     /* 05/12 (Pacote Z do lote da 21.ª, Y4): IR E TROCAR, COM O LUGAR AQUI. «Vou ao Prego Amargo e digo ao dono: fico com a
        armadura…» — a banca atende onde o herói já está (a porta do lugar: «aqui»), e a frase inteira, lida como «ir», não
        era troca: nem cartão, nem recusa. O outro pedido vale sozinho: cada oração que não é o movimento passa pela porta
@@ -21642,7 +21655,10 @@ export default function Taverna() {
       if (bicho) conhecidas = [{ nome: bicho.nome, ameaca: bicho.ameaca || "" }, ...conhecidas.filter((c) => c.nome !== bicho.nome)];
       if (alvo && alvo.tipo === "pessoa") { const it = lista.find((x) => x.id === alvo.id); if (it) apontado = { ...it, faz: alvo.faz }; }
     } catch (e) { calou("a frase contra a lista (agressão)", e); apontado = null; }
-    const a = lerAgressao(acao, { presentes: elenco.aqui || [], grupo: p.grupo || [], emCombate: !!combateRef.current, recentes, mostrado, comigo, conhecidas, apontado, modoDoNarrador: MODO_DA_MESA });
+    /* 08/12 (Pacote AJ, AJ5): quem caiu numa luta com o herói (o livro de factos) não é o «ele» de um golpe novo */
+    let caidos = [];
+    try { caidos = osCaidosDoLivro(factosRef.current).map((x) => x.nome); } catch (e) { calou("AJ · quem caiu", e); caidos = []; }
+    const a = lerAgressao(acao, { presentes: elenco.aqui || [], grupo: p.grupo || [], emCombate: !!combateRef.current, recentes, mostrado, comigo, conhecidas, apontado, modoDoNarrador: MODO_DA_MESA, caidos });
     return a ? { a, elenco, p } : null;
   };
   /* o veredito do crime, o mesmo que o cartão do crime mostra */
@@ -21671,6 +21687,8 @@ export default function Taverna() {
     }
     if (a.tipo === "semAlvoConhecido") {
       pushMsgs([{ autor: "jogador", texto: acao }]);
+      /* 08/12 (Pacote AJ, AJ5): o pronome sem alvo de pé pergunta na tela contra quem (o envelope segue ao Narrador) */
+      try { const lP = aLinhaDoPronomeSemAlvo(a); if (lP) pushMsgs([{ autor: "sistema", texto: lP }]); } catch (e) { calou("AJ · a linha do pronome sem alvo", e); }
       enviar(envelopeSemAlvo(a, acao), p);
       return true;
     }
@@ -26681,6 +26699,9 @@ export default function Taverna() {
   const registarABolsaDaFrase = (acao) => {
     const txt = String(acao || "");
     if (!txt.trim() || txt.trimStart().startsWith("[") || txt.startsWith("/") || combateRef.current) return;
+    /* 08/12 (Pacote AJ, a 29.ª A-T9): a ida recusada deixa o outro pedido da frase para depois — a bolsa não compra
+       aqui o que a frase ia comprar lá, nem diz «aqui ninguém vende» de um lugar aonde o herói não foi */
+    try { if (aIdaRecusadaFechaOPedido(txt, retratoDaPortaDoLugar())) return; } catch (e) { calou("a bolsa da frase · a ida recusada", e); }
     const nota = (env) => { if (env) notaRef.current = `${notaRef.current ? notaRef.current + "\n" : ""}${env}`; };
     const vetar = (vs) => { if (vs && vs.length) naoPodeDoTurnoRef.current = [...(naoPodeDoTurnoRef.current || []), ...vs]; };
     /* 22/11 (a décima primeira sessão, T52): a compra feita ia só no envelope da nota, e a
@@ -30006,7 +30027,20 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       let armamento = [];
       try { armamento = oArmamentoDaFicha(pv); } catch (e) { calou("AG · o que o herói empunha", e); armamento = []; }
       const peloBotao = !!(opcoes && opcoes.peloBotao);
-      const achado = peloBotao ? oInimigoDaLei(W, onde) : oInimigoQueAFraseEnfrenta(W, onde, { frase, armamento });
+      /* 08/12 (Pacote AJ, AJ5): «ataco ele» sem ninguém de pé à frente (quem caiu não conta) é contra quem a lei põe aqui */
+      let pronomeSemAlvo = false;
+      if (!peloBotao) { try { const lidaA = leituraDaAgressao(frase); pronomeSemAlvo = !!(lidaA && lidaA.a && lidaA.a.tipo === "semAlvoConhecido" && lidaA.a.porPronome); } catch (er) { calou("AJ · o pronome sem alvo de pé", er); pronomeSemAlvo = false; } }
+      const achado = peloBotao ? oInimigoDaLei(W, onde) : oInimigoQueAFraseEnfrenta(W, onde, { frase, armamento, pronomeSemAlvo });
+      /* 08/12 (Pacote AJ, a 29.ª A-T4): A IDA PASSA NA FRENTE. A frase que diz aonde ir (um lugar que dá cartão ou recusa
+         dita) e também enfrenta quem a lei põe aqui não abre a luta: segue para o cartão de ir, que diz a luta «para depois» */
+      if (achado && !peloBotao) {
+        try {
+          const lfIda = leituraDaFrase(frase);
+          const pdl = lfIda && lfIda.portaDoLugar;
+          const idaResolvida = !!(lfIda && (lfIda.passo || lfIda.viagem || (pdl && (pdl.caminho === "cartao" || pdl.caminho === "recusa"))));
+          if (aIdaPassaNaFrente(achado, asAcoesDaFraseDeIr(frase, retratoDaPortaDoLugar()), { idaResolvida })) return false;
+        } catch (er) { calou("AJ · a ida passa na frente da luta", er); }
+      }
       const e = achado ? oEncontroDaLei(achado) : null;
       if (!e) return false;
       setEntrada(""); apagarORascunho();
@@ -31297,7 +31331,10 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
         if (pistasDaTela && !fogueiraNaPagina) {
           const qv = pistasDaTela.quadros.find((q) => q.quest === pistasDaTela.daVez) || pistasDaTela.quadros[0];
           if (qv) {
-            quest = { titulo: qv.titulo || "", atual: qv.pergunta || "", seguinte: qv.falta || "" }; /* K: o que falta para o passo fechar */
+            /* 08/12 (Pacote AJ, AJ3): e, quando o passo aberto está em outra cidade, onde e a que distância */
+            let ondeQ = "";
+            try { const pQ = passosDasQuestsAgora().find((x) => x && x.quest === qv.quest); ondeQ = pQ ? ondeEstaOPasso(pQ, { cidade: jornadaRef.current ? "" : (cidadeAtualRef.current || ""), mapa: mapaRef.current }) : ""; } catch (err) { calou("AJ · onde está o passo", err); ondeQ = ""; }
+            quest = { titulo: qv.titulo || "", atual: qv.pergunta || "", seguinte: [qv.falta || "", ondeQ].filter(Boolean).join(" · ") }; /* K: o que falta para o passo fechar */
             pistas = { sabe: (qv.sinal && qv.sinal.sabe) || 0, de: (qv.sinal && qv.sinal.de) || 0, novo: !!pistasDaTela.novo, cartas: qv.cartas || [] };
           }
         }

@@ -89,7 +89,7 @@ import { DESCANSO_DA_FRASE, descansoDaFrase } from "../descanso.js";
 import { oQueSeSabeDaPessoa } from "./a-proposta-da-frase.js";
 import { aCenaDoOuvido } from "./a-cena-do-ouvido.js";
 import { falaDaTrava, proximoAndar, oAndarDito } from "../lei-da-forma.js";
-import { oSitioPeloNome, PALAVRAS_DO_TIPO, lugarPedido, contrair } from "../lugar.js";
+import { oSitioPeloNome, PALAVRAS_DO_TIPO, lugarPedido, contrair, tiposPedidos } from "../lugar.js";
 import { oLevarDaFrase, aEntregaDoPasso } from "../o-acompanhante.js";
 import { osNomesEscondidos } from "./a-resolucao-a-vista.js";
 
@@ -190,7 +190,9 @@ export const A_PORTA_DO_LUGAR = Object.freeze({
      de movimento não faz (a troca, a espera): ditas junto de uma partida, ficam por fazer — e a tela diz. O
      convite («venha comigo») não está aqui: quem chama o faz antes do cartão. */
   outroPedido: Object.freeze({
-    familias: Object.freeze(["trocar", "esperar"]),
+    /* 08/12 (Pacote AJ, a 29.ª A-T4): e a luta — «volto para o Balcão e enfrento Kolvar»: a ida a outro sítio não leva a
+       luta junto, e a luta não some calada; fica para depois, dita na tela */
+    familias: Object.freeze(["trocar", "esperar", "lutar"]),
     linha: "⚑ «{X}» fica para depois: diga de novo quando quiser.",
     /* o veto do turno (NÃO PODE): a prosa não faz o que o sistema não fez */
     veto: "narrar «{X}» como feito: não aconteceu neste turno",
@@ -275,6 +277,30 @@ export const A_PORTA_DO_LUGAR = Object.freeze({
     veto: "narrar que {N} veio comigo ou foi entregue: {N} não está aqui",
     paraOnde: "🧭 Para onde você quer levar {N}? Diga o lugar ou a pessoa.",
     naoSabe: "🧭 Você não sabe onde {P} anda: diga para onde levar {N}.",
+  }),
+  /* 08/12 (Pacote AJ do lote da 21.ª, a 29.ª A-T9): TODO DESTINO DITO ACABA NA TELA. No Andar 2 da Torre (uma banca
+     aberta, nenhum sítio de mercado) «vou até o mercado e compro um pão» não deu cartão, recusa nem linha: o tipo de
+     lugar dito (PALAVRAS_DO_TIPO) não casava sítio nenhum, e a frase caía no envelope que só o Narrador lê — a prosa
+     narrou a compra que não aconteceu. A oração de ir cujo para-onde é um TIPO de lugar (a palavra do tipo logo depois
+     da preposição de rumo, em minúscula: o nome próprio é das outras portas) acaba em uma de três:
+       · há um sítio desse tipo aqui: o cartão «Ir até» de sempre (o passo) — ou, se é o sítio onde o herói já está,
+         «aqui» (o outro pedido da frase vale sozinho, oPedidoQueValeAqui);
+       · o tipo existe aqui sem sítio próprio (`presenca`: o campo do retrato que o prova — o mercado, pelas bancas
+         abertas que o painel mostra) ou é o tipo do sítio onde o herói está: «aqui», com a linha;
+       · nada disso: a recusa dita («isto não aconteceu»), com o fato de ferro ao Narrador e o outro pedido da frase
+         dito «fica para depois». As bancas da cidade fechadas daqui (fora dos muros) são a recusa de sempre (banca.fora).
+     `aberto`: a palavra do tipo que nomeia o chão aberto do povoado («a praça»): fora de qualquer sítio, é onde o herói
+     já está; dentro de um, não se decide aqui (nunca a recusa). */
+  tipoDito: Object.freeze({
+    rumo: /(?:^|\s)(?:ate(?:\s+(?:a|o|as|os))?|para(?:\s+(?:a|o|as|os))?|pra|pro|pras|pros|ao|aos|a|as|na|no|nas|nos|rumo\s+(?:a|ao|as|aos))\s+(?:(?:a|o|as|os|um|uma|algum|alguma|alguns|algumas|outro|outra|outros|outras|qualquer)\s+)?$/,
+    presenca: Object.freeze({ mercado: Object.freeze({ aqui: "bancas", naCidade: "bancasDaCidade" }) }),
+    aberto: Object.freeze(["praca"]),
+    aquiBancas: "🛒 Há quem venda aqui mesmo ({B}): não é preciso ir a lugar nenhum.",
+    aquiLugar: "🧭 Você já está {E}: não é preciso ir a lugar nenhum.",
+    fora: "🧭 Não há {X} que você conheça em {C}. Isto não aconteceu.",
+    semCidade: "🧭 Não há {X} que você conheça por aqui. Isto não aconteceu.",
+    fato: "lugarDesconhecido",
+    juntaBancas: ", ",
   }),
 });
 
@@ -457,6 +483,17 @@ function asAcoes(frase, cena) {
     }
   }
   return out;
+}
+
+/* 08/12 (Pacote AJ): as ações da frase como a porta as lê ([{ trecho, familia }]) — a luta que a lei abre pergunta se
+   uma delas é ida (a-luta-que-a-lei-abre.js#aIdaPassaNaFrente) */
+export function asAcoesDaFraseDeIr(frase, lugar) {
+  try {
+    const L = ehObj(lugar) ? lugar : {};
+    let cena = ehObj(L.cena) ? L.cena : null;
+    if (!cena && ehObj(L.retratoDoOuvido)) { try { cena = aCenaDoOuvido(L.retratoDoOuvido); } catch { cena = null; } }
+    return asAcoes(limpo(frase), cena).map((a) => ({ trecho: a.trecho, familia: a.familia }));
+  } catch { return []; }
 }
 
 /* ---------------- 04/12 (Pacote V): andar e procurar ---------------- */
@@ -660,6 +697,16 @@ export function oPedidoQueValeAqui(frase, lugar) {
     return arr(r.outros).filter((x) => ehObj(x) && x.familia !== P.familiaQueMove && limpo(x.trecho)).map((x) => limpo(x.trecho));
   } catch { return []; }
 }
+/* A IDA RECUSADA FECHA O OUTRO PEDIDO (08/12, Pacote AJ, a 29.ª A-T9): a frase de ir com outra ação, e a ida recusada
+   (o lugar que você não conhece, o tipo que a cidade não tem, a estrada que não muda) → true: o outro pedido «fica para
+   depois» (asLinhasDoOutroPedido), e a porta da troca não o executa calada como se o herói tivesse chegado. Decide pela
+   saída da porta (caminho e outros), nunca pela palavra */
+export function aIdaRecusadaFechaOPedido(frase, lugar) {
+  try {
+    const r = aPortaDoLugar({ frase, lugar });
+    return !!(r && r.caminho === "recusa" && arr(r.outros).some((x) => ehObj(x) && x.familia !== P.familiaQueMove && limpo(x.trecho)));
+  } catch { return false; }
+}
 /* OS OUTROS PEDIDOS DA FRASE DE IR (05/12, Pacote Z, Y4): a frase que tem um movimento e outras ações → as outras
    ({ trecho, familia }), para o cartão do passo dizer «fica para depois» (asLinhasDoOutroPedido); sem movimento, [] */
 export function osOutrosPedidosDaFrase(frase, lugar) {
@@ -687,9 +734,85 @@ export function oDestinoQueNaoECidade(frase, lugar) {
       if (oPronomeDeDestino(parte) || aPessoaPeloRumo(parte, todos) || aPessoaParaOnde(parte, todos) || aPessoaProcurada(parte, todos)) return "pessoa";
       if (aBancaDaOracao(parte, [...asBancas(L), ...arr(L.bancasDaCidade)])) return "banca";
       try { const s = oSitioPeloNome(parte, [...arr(L.sitios), ...arr(L.longe)], { cidades: asCidades(L) }); if (s && s.inteiro) return "sitio"; } catch { /* segue */ }
+      /* 08/12 (Pacote AJ): o tipo de lugar dito («até o mercado») é da porta do lugar (oDestinoDoTipo), nunca cidade */
+      if (oTipoDito(parte)) return "tipo";
     }
     return "";
   } catch { return ""; }
+}
+
+/* ---------------- 08/12 (Pacote AJ): o destino dito pelo tipo ----------------
+   oTipoDito(oracao) → { palavra, dita, tipos } | null — a palavra de PALAVRAS_DO_TIPO que a oração põe como para-onde
+   (logo depois da preposição de rumo, P.tipoDito.rumo), em minúscula no texto cru (a maiúscula é nome próprio: o sítio
+   de alguém, das outras portas). `dita`: a palavra como o jogador a escreveu; `tipos`: os tipos que ela pede. */
+export function oTipoDito(oracao) {
+  try {
+    const cru = str(oracao).trim();
+    const n = sem(cru);
+    if (!n || n.length !== cru.normalize("NFD").replace(/[̀-ͯ]/g, "").length) return null;
+    const todas = [...new Set(Object.values(PALAVRAS_DO_TIPO).flat())].sort((a, b) => b.length - a.length);
+    for (const p of todas) {
+      const rx = new RegExp(`(?:^|[^a-z0-9-])(${p.replace(/\s+/g, "\\s+")})s?(?![a-z0-9-])`, "g");
+      let m;
+      while ((m = rx.exec(n))) {
+        const ini = m.index + m[0].indexOf(m[1]);
+        if (!P.tipoDito.rumo.test(n.slice(0, ini))) continue;
+        /* o texto cru e o normalizado têm o mesmo tamanho (só caem os acentos combinados): a palavra como foi escrita */
+        const cruN = cru.normalize("NFD");
+        const semMarcas = [];
+        for (let i = 0; i < cruN.length; i++) if (!/[̀-ͯ]/.test(cruN[i])) semMarcas.push(i);
+        const i0 = semMarcas[ini], i1 = semMarcas[ini + m[1].length - 1];
+        const dita = i0 == null || i1 == null ? p : cruN.slice(i0, i1 + 1).normalize("NFC");
+        if (/^\p{Lu}/u.test(dita)) continue;
+        const tipos = tiposPedidos(p);
+        if (tipos.length) return { palavra: p, dita, tipos };
+      }
+    }
+    return null;
+  } catch { return null; }
+}
+/* oDestinoDoTipo(acao, L) → a saída da porta para a oração de ir dita pelo tipo, ou null (não é desta regra, ou o sítio
+   do tipo existe e é do cartão de sempre: o passo) */
+function oDestinoDoTipo(a, L) {
+  const D = P.tipoDito;
+  const td = oTipoDito(a.trecho);
+  if (!td) return null;
+  const sitios = arr(L.sitios);
+  let s = null;
+  try { s = lugarPedido(a.trecho, sitios, { cidades: asCidades(L), outros: arr(L.longe) }); } catch { s = null; }
+  const aquiNoSitio = ehObj(L.lugar) && limpo(L.lugar.nome);
+  if (s && !s.saida) {
+    if (aquiNoSitio && mesmoNome(L.lugar.nome, s.nome)) return { caminho: "aqui", tipo: "sitio", leitura: null, linha: "", fato: null, porque: "o lugar do tipo dito é onde o herói já está" };
+    return null;
+  }
+  const E = aquiNoSitio ? contrair(`em ${limpo(L.lugar.nome).replace(/^(O|A|Os|As)\s/, (m) => m.toLowerCase())}`) : "";
+  /* o tipo do sítio onde o herói está */
+  if (aquiNoSitio && td.tipos.some((t) => sem(L.lugar.tipo) === sem(t))) {
+    return { caminho: "aqui", tipo: "sitio", leitura: null, linha: tpl(D.aquiLugar, { E }), fato: null, porque: "o tipo dito é o do lugar onde o herói já está" };
+  }
+  /* o chão aberto do povoado («a praça»): fora de qualquer sítio, é aqui; dentro de um, não é desta regra */
+  if (D.aberto.includes(td.palavra)) {
+    return !aquiNoSitio && limpo(L.cidade) && !L.foraDosMuros ? { caminho: "aqui", tipo: "aberto", leitura: null, linha: "", fato: null, porque: "o chão aberto do povoado é onde o herói já está" } : null;
+  }
+  /* o tipo que existe aqui sem sítio próprio, pelo campo do retrato que o prova */
+  for (const t of td.tipos) {
+    const pr = D.presenca[t];
+    if (!pr) continue;
+    const aqui = arr(L[pr.aqui]).map(nomeDe).filter(Boolean);
+    if (aqui.length) return { caminho: "aqui", tipo: "presenca", leitura: null, linha: tpl(D.aquiBancas, { B: aqui.join(D.juntaBancas) }), fato: null, porque: "o tipo dito existe aqui sem lugar próprio: o herói já está onde ele está" };
+    const naCidade = arr(L[pr.naCidade]).map(nomeDe).filter(Boolean);
+    if (naCidade.length && limpo(L.cidade)) {
+      return { caminho: "recusa", tipo: "banca", leitura: null, linha: tpl(P.banca.fora, { B: naCidade[0], C: limpo(L.cidade) }), fato: null,
+        veto: tpl(P.outroPedido.veto, { X: limpo(a.trecho) }), porque: "o que a cidade tem dentro dos muros não atende fora deles" };
+    }
+  }
+  const C = limpo(L.cidade);
+  return {
+    caminho: "recusa", tipo: "tipo", leitura: null,
+    linha: tpl(C ? D.fora : D.semCidade, { X: td.dita, C }),
+    fato: { qual: D.fato, dados: { nome: td.dita, de: C } },
+    porque: "o tipo de lugar dito que não existe aqui é a recusa dita, nunca o envelope que só o Narrador lê",
+  };
 }
 
 /* a pessoa conhecida que a oração PROCURA (o primeiro nome depois do verbo de procurar) */
@@ -1019,6 +1142,13 @@ export function aPortaDoLugar(entrada) {
     }
     /* 04/12 (Pacote V, V3): o nome de lugar que ninguém tem — a recusa dita, nunca o silêncio */
     if (semDono) return com(semDono.a, oLugarDesconhecido(semDono.x, L));
+    /* 08/12 (Pacote AJ, a 29.ª A-T9): o destino dito pelo tipo acaba na tela — o cartão de sempre (null: o passo), o
+       «aqui» (o outro pedido vale sozinho) ou a recusa dita */
+    for (const a of move) {
+      if (peloNomeAqui.has(a)) continue;
+      const t = oDestinoDoTipo(a, L);
+      if (t) return com(a, t);
+    }
     return null;
   } catch {
     return null;

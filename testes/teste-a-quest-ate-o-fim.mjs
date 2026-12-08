@@ -562,7 +562,9 @@ sec("§6 A FIAÇÃO NO APP, O LIXO E O DETERMINISMO");
   t("S4 · o fato de ferro da escolha aberta vai pelo canal de um turno, fora da luta", /aEscolhaAbertaNaPauta\(escK\) : null;\s*if \(fa\) porNaPautaDoTurno\(fa\);/.test(APP));
   t("S5 · a carta confirmada leva a verdade (aPautaDaEscolhaComAVerdade, com «aqui» medido pelo lugar do passo)", /pautaK = aPautaDaEscolhaComAVerdade\(op, \{ aqui \}\)/.test(APP) && /noLugarDaRevelacao\(/.test(APP));
   t("S6 · o encontro e a entrada no confronto usam oFatoDoConfronto com quem está à frente", (APP.match(/porNaPautaDoTurno\(oFatoDoConfronto\(e, quemDoConfrontoAgora\(e\)\)\)/g) || []).length === 2);
-  t("S7 · a nota da quest na mesa leva o que falta (seguinte), e o fim do turno diz o gesto que não fecha", /seguinte: qv\.falta \|\| ""/.test(APP) && /oGestoQueNaoFecha\(\{ antes: a/.test(APP));
+  /* MOVIDA (08/12, Pacote AJ, AJ3): a linha do quadro passou a juntar o que falta com onde o passo está (ondeEstaOPasso),
+     «falta X · Y está em Z»; o que falta continua a abrir a linha, e por isso a asserção lê o começo da junção */
+  t("S7 · a nota da quest na mesa leva o que falta (seguinte), e o fim do turno diz o gesto que não fecha", /seguinte: \[qv\.falta \|\| ""/.test(APP) && /oGestoQueNaoFecha\(\{ antes: a/.test(APP));
   t("S11 · o fio «o que você matou» e a fala com os mortos leem osMortosDeVerdade", (APP.match(/osMortosDeVerdade\(derrotadosDaSessaoRef\.current/g) || []).length === 2);
   t("toda fiação nova no App está dentro de calou (os rótulos «K · …»)", (APP.match(/calou\("K · /g) || []).length >= 10);
 
