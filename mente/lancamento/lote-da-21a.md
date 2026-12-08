@@ -266,3 +266,23 @@ curto e o sono depois do clique estão provados só na suíte.
 O portão continua sendo a sessão jogada (a 29.ª): continuar a campanha da Torre do save da 28.ª (vencer o
 guardião, subir, a segunda quest com a criança no covil e o passo de ouvir), uma quest fechada por carta de
 escolha com o save conferido no mesmo turno, e uma frase de duas ações.
+
+## O nono passo (08/12, depois da 29.ª sessão)
+
+A 29.ª (`mestre-vivo-sessao-29.md`, v9.697) fechou ao vivo as três classes do oitavo passo e, em Terras abertas,
+jogou uma quest inteira sem defeito. Na Torre, o portão não passou.
+
+| pacote | a classe | o sistema que fica |
+|---|---|---|
+| **AI** | a troca deu como ausente quem a tela mostra em cena; a fera entregue consta como presente em outro andar; a pergunta «a quem?» tira a moeda antes da resposta; a troca lê nome de lugar como pessoa | uma presença só para todas as portas (quem a tela mostra nunca é ausente para porta nenhuma, com catraca); quem a quest deixou num lugar fica lá; o turno que acaba em pergunta não escreve na ficha |
+| **AJ** | a ida a um destino que o sistema não conhece não vira recusa na tela (a compra foi narrada e não aconteceu); a luta da lei passa na frente da ida; na Torre o quadro não diz onde a quest está; o reenvio de uma frase decidida perde a ficha dela; o ataque por pronome mira quem já caiu | todo destino dito acaba na tela (cartão, «já está aqui» ou recusa), e a outra ação da frase vai à porta dela; a regra da ida vale também contra a luta da lei; o quadro diz o lugar e a distância do passo que está em outra cidade |
+
+**A lição da 29.ª:** as bancadas do lote nascem do estado em que a classe apareceu, e por isso provam bem o mundo
+em que a sessão foi jogada. A Torre entrou no lote só na 28.ª, e quase tudo o que a 29.ª achou é dela. Cada
+pacote do nono passo prova a classe em dois estados de formas diferentes (um da Torre e um de terras abertas).
+
+**Fica para a pessoa:** o ritmo da Torre (a espinha põe as quests a vinte andares uma da outra, com 8 h de subida
+e um guardião por andar) e o crédito esgotado do primeiro provedor da fila leve.
+
+O portão continua sendo a sessão jogada (a 30.ª): na Torre, trocar com quem está em cena, uma frase com destino
+que o sistema não conhece, e o quadro dizendo onde a quest está; em terras abertas, duas quests em sequência.
