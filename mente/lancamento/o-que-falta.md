@@ -101,6 +101,17 @@ põe a ida na frente da luta que a lei abre; e faz o quadro dizer onde o passo d
 **Os convites continuam esperando a sessão do portão (a 30.ª).** Fica para a pessoa: o ritmo da Torre (as quests
 nascem a vinte andares uma da outra) e o crédito esgotado de um provedor da fila leve.
 
+**Onde o portão está (08/12, depois da 30.ª sessão; v9.698 no ar).** A 30.ª (21 jogadas, duas campanhas) fechou
+ao vivo as cinco falhas da 29.ª: quem a tela mostra troca, o destino dito dentro de uma cidade ou de um andar
+acaba na tela, a ida passa na frente da luta, o quadro diz onde a quest está, o pronome não mira quem caiu. **Em
+terras abertas o portão passou pela segunda vez** (a segunda quest seguida, do começo ao fim). **A ficha não
+mentiu em nenhum turno, e não houve beco.** O que ainda segura é menor e de outra natureza: a pauta entregue ao
+Narrador se contradiz em três pontos (gente presente e ausente na partida, o «contra quem?», o preço ao lado da
+recusa) e se cala em dois (o destino dito na estrada, o lugar do guardião), e a prosa segue o lado errado. O
+**décimo passo** (`lote-da-21a.md`, pacotes AK e AL) faz a pauta de um turno não se contradizer, com a bancada
+conferindo a pauta de todo turno, e faz a porta do lugar responder também na estrada. **Os convites esperam a
+sessão do portão (a 31.ª).**
+
 **Saem da porta, por decisão de 01/12** (correm com o beta): a divergência zero entre prosa e bolsa
 (a ficha não mente; a prosa pode enfeitar), o dado «onde um mestre real pediria», os três números da
 chegada (P0-5), a porta de convites (P0-4: o teto global já protege o gasto de um beta por link) e o

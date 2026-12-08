@@ -292,3 +292,23 @@ próprio. A linha do quadro, o reenvio e a guarda da pergunta estão provados s�
 
 O portão continua sendo a sessão jogada (a 30.ª): na Torre, trocar com quem está em cena, uma frase com destino
 que o sistema não conhece, e o quadro dizendo onde a quest está; em terras abertas, duas quests em sequência.
+
+## O décimo passo (08/12, depois da 30.ª sessão)
+
+A 30.ª (`mestre-vivo-sessao-30.md`, v9.698) fechou ao vivo as cinco falhas da 29.ª e cumpriu a segunda quest
+seguida em terras abertas, com a ficha igual ao save em todo turno. O que sobrou não é da ficha: é a pauta que o
+sistema entrega ao Narrador, que se contradiz ou se cala, e a prosa segue a metade errada.
+
+| pacote | a classe | o sistema que fica |
+|---|---|---|
+| **AK** | na partida, a pauta dá as mesmas pessoas como presentes e ausentes; a pergunta «contra quem?» põe à frente quem está em outro lugar; o preço vai à pauta junto com a recusa da venda; o guardião do andar não tem lugar na pauta | a pauta de um turno não se contradiz: a presença acompanha o lugar no mesmo turno em que ele muda (partida, estrada, chegada); toda lista de gente que vai ao Narrador sai da presença única; o que o fato do turno nega não entra por outra secção; quem a lei põe no andar tem onde estar; e a bancada passa a conferir a pauta de todo turno de todo caso contra ela mesma |
+| **AL** | o destino dito no meio da estrada não põe nada na tela; pedir pouso a alguém pelo nome vai para a troca | a porta do lugar responde em todo estado de lugar (cidade, andar, sítio, estrada): em trânsito, a ida é recusada na tela com a saída dita, e a outra ação fica para depois; pedir pouso é pedir pouso, com ou sem o nome de quem hospeda |
+
+**A lição da 30.ª:** a bancada confere a ficha e o save em todo turno, e por isso a ficha parou de mentir. Ninguém
+conferia a pauta. Uma contradição dentro dela (o mesmo nome presente e ausente, o preço ao lado da recusa) só
+aparecia quando a prosa escolhia o lado errado, numa sessão paga. A conferência da pauta entra na bancada como a
+do save entrou no oitavo passo: em todo turno de todo caso.
+
+O portão continua sendo a sessão jogada (a 31.ª): na estrada, uma frase com destino; na partida e na chegada, a
+prosa sem ninguém que ficou para trás; na Torre, o guardião no lugar em que a prosa o põe; e uma compra recusada
+sem preço na prosa.
