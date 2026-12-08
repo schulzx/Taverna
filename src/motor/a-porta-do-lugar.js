@@ -669,7 +669,10 @@ export function osOutrosPedidosDaFrase(frase, lugar) {
     if (!cena && ehObj(L.retratoDoOuvido)) { try { cena = aCenaDoOuvido(L.retratoDoOuvido); } catch { cena = null; } }
     const acoes = asAcoes(limpo(frase), cena);
     if (!acoes.some((a) => a.familia === P.familiaQueMove)) return [];
-    return acoes.filter((a) => a.familia !== P.familiaQueMove).map((a) => ({ trecho: a.trecho, familia: a.familia, quem: a.quem }));
+    /* 08/12 (Pacote AH): o sono da frase de ir a pé não fica para depois — o passo anda no topo do turno e o sono escrito
+       dorme no lugar de chegada (a-proposta-da-frase.js: o cartão leva «e dormir»); dizer «fica para depois» seria mentir */
+    const dorme = (a) => { try { return !!descansoDaFrase(a.trecho, { sitios: arr(L.sitios) }); } catch { return false; } };
+    return acoes.filter((a) => a.familia !== P.familiaQueMove && !dorme(a)).map((a) => ({ trecho: a.trecho, familia: a.familia, quem: a.quem }));
   } catch { return []; }
 }
 /* O DESTINO QUE NÃO É CIDADE (05/12, Pacote Z, Y3): o aviso «destino não reconhecido» é sobre cidades do mapa; ele

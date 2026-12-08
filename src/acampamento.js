@@ -73,6 +73,16 @@ export const ABRIGOS = [
 /* S4d: o lugar nomeado que fica a céu aberto — a boca da masmorra («perto»,
    boca.js) e o nome que o diz — dorme-se nele ao relento, não «dentro» */
 export const LUGAR_A_CEU_ABERTO = Object.freeze({ distancias: Object.freeze(["perto"]), nome: /^(os+)?lado de fora/i, abrigo: 0 });
+/* 08/12 (Pacote AH do lote da 21.ª, a 28.ª T15): O DESCANSO SOB TETO NÃO É ACAMPAMENTO. Dentro dos muros, num sítio
+   com nome (a estalagem, a taverna, o balcão), a linha dizia «⛺ Você monta acampamento dentro da Última Brasa — sob
+   algum teto»: o texto do ermo dentro de uma casa. O que o sistema faz ali é o mesmo descanso (o abrigo do lugar
+   nomeado, «sob algum teto», sem preço e sem quarto alugado), e a linha passa a dizer isso. `distancias`: as do
+   lugar que ficam dentro dos muros (lugar.js: «dentro», o cômodo do prédio); fora deles, o acampamento de sempre. */
+export const O_DESCANSO_SOB_TETO = Object.freeze({
+  distancias: Object.freeze(["dentro", "comodo"]),
+  icone: "🛏",
+  fala: "{I} Você se acomoda para descansar {N} — {R}.",
+});
 export function abrigoPorNivel(n) {
   const i = Math.max(0, Math.min(ABRIGOS.length - 1, Math.round(Number(n) || 0)));
   return ABRIGOS[i];
@@ -216,8 +226,10 @@ export function escolherSitio(ctx = {}, sorte = sorteDaCasa) {
      dentro do lado de fora dos portões — sob algum teto». */
   if (c.lugar && c.lugar.nome) {
     const aCeu = LUGAR_A_CEU_ABERTO.distancias.includes(String(c.lugar.distancia || "")) || LUGAR_A_CEU_ABERTO.nome.test(String(c.lugar.nome));
+    const sobTeto = !aCeu && O_DESCANSO_SOB_TETO.distancias.includes(String(c.lugar.distancia || ""));
     return {
-      id: "no_lugar", icone: "⛺", abrigo: aCeu ? LUGAR_A_CEU_ABERTO.abrigo : 1, chave, tipo: "lugar",
+      id: "no_lugar", icone: sobTeto ? O_DESCANSO_SOB_TETO.icone : "⛺", abrigo: aCeu ? LUGAR_A_CEU_ABERTO.abrigo : 1, chave, tipo: "lugar",
+      ...(sobTeto ? { sobTeto: true } : {}),
       nome: aCeu ? comEm(c.lugar.nome) : `dentro ${comDe(c.lugar.nome)}`,
       dentro: "o próprio lugar serve de abrigo — use o que ele tem, não invente outro sítio",
       texto: `${comEm(c.lugar.nome)}${c.cidade ? ` (nos arredores de ${c.cidade})` : ""}`,
@@ -290,6 +302,7 @@ export function sitioDaVez(anterior, ctx = {}, sorte = sorteDaCasa) {
 export function falaDoSitio(sitio) {
   if (!sitio) return "⛺ Você monta acampamento.";
   const a = abrigoDoSitio(sitio);
+  if (sitio.sobTeto) return O_DESCANSO_SOB_TETO.fala.replace("{I}", sitio.icone || O_DESCANSO_SOB_TETO.icone).replace("{N}", sitio.nome).replace("{R}", a.rotulo);
   return `${sitio.icone || "⛺"} Você monta acampamento ${sitio.nome} — ${a.rotulo}.`;
 }
 

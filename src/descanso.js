@@ -349,6 +349,40 @@ export function semOsSitios(texto, sitios) {
   }
   return s.replace(RX_NOME_COMPOSTO, tira);
 }
+/* PEDIR POUSO SOB TETO \u00c9 PEDIR DESCANSO (08/12, Pacote AH do lote da 21.\u00aa, a 28.\u00aa T15). \u00abAlugo um quarto e durmo
+   at\u00e9 amanh\u00e3\u00bb, dentro de uma estalagem, respondeu \u00ab\ud83e\udd1d Ningu\u00e9m aqui cede isso\u00bb \u2014 o quarto lido como coisa a trocar
+   \u2014 e logo a seguir o descanso. Quem pede um quarto, uma cama ou pouso pede a noite: \u00e9 o mesmo descanso longo do
+   bot\u00e3o (o curto, se a frase diz que \u00e9 breve). A estrutura, sem lista de frases: o verbo de pedir, alugar,
+   arrumar, pegar ou pagar, e o objeto de pouso logo depois (com o artigo, o n\u00famero ou o possessivo no meio). N\u00e3o
+   \u00e9 aluguel nem pre\u00e7o: o sistema n\u00e3o cobra pouso pela frase, e a linha do descanso diz o que ele faz no lugar
+   (acampamento.js#O_DESCANSO_SOB_TETO). A pergunta (\u00abquanto custa um quarto?\u00bb) n\u00e3o \u00e9 pedido (a peneira a tira).
+     oPousoDaFrase(texto) \u2192 { coisa } | null */
+export const O_POUSO_DA_FRASE = Object.freeze({
+  verbos: Object.freeze(["alugo", "alugamos", "peco", "pedimos", "arrumo", "arrumamos", "pego", "pegamos", "pago", "pagamos", "reservo", "reservamos",
+    "consigo", "conseguimos", "quero", "queremos", "aceito", "aceitamos", "fico com", "ficamos com"]),
+  meio: Object.freeze(["um", "uma", "o", "a", "dois", "duas", "uns", "umas", "meu", "nosso", "seu", "mais"]),
+  coisas: Object.freeze(["quarto", "quartos", "cama", "camas", "pouso", "pernoite", "estadia", "hospedagem", "alojamento", "leito", "catre", "aposento", "aposentos"]),
+  porque: "pedir pouso sob teto \u00e9 pedir a noite: o mesmo descanso, sem aluguel e sem pre\u00e7o novo",
+});
+export function oPousoDaFrase(texto) {
+  try {
+    const P = O_POUSO_DA_FRASE;
+    const cru = String(texto == null ? "" : texto);
+    if (!cru.trim() || cru.trimStart().startsWith("[")) return null;
+    let t = "";
+    try { t = soODeclarado(cru); } catch { t = semAcentoD(cru); }
+    const ws = t.split(/[^a-z0-9-]+/).filter(Boolean);
+    for (let i = 0; i < ws.length; i++) {
+      const dois = i + 1 < ws.length ? `${ws[i]} ${ws[i + 1]}` : "";
+      const len = P.verbos.includes(dois) ? 2 : P.verbos.includes(ws[i]) ? 1 : 0;
+      if (!len) continue;
+      let j = i + len;
+      while (j < ws.length && j < i + len + 2 && P.meio.includes(ws[j])) j++;
+      if (j < ws.length && P.coisas.includes(ws[j])) return { coisa: ws[j] };
+    }
+    return null;
+  } catch { return null; }
+}
 const semAcentoD = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const listaRx = (l) => new RegExp(`\\b(?:${l.map((x) => x.replace(/ /g, "\\s+")).join("|")})\\b`);
 const RX_LONGO = listaRx(DESCANSO_DA_FRASE.longo);
@@ -367,7 +401,9 @@ export function descansoDaFrase(texto, ctx = {}) {
   const orac = t.split(/[.!?;\n]+/).filter((o) => o.trim());
   for (const o of orac) {
     if (DESCANSO_DA_FRASE.naoE.test(o)) continue;
-    const longo = RX_LONGO.test(o), curto = RX_CURTO.test(o);
+    /* 08/12 (Pacote AH): o pedido de pouso é a noite (oPousoDaFrase) */
+    const pouso = !!oPousoDaFrase(o);
+    const longo = RX_LONGO.test(o) || pouso, curto = RX_CURTO.test(o);
     if (!longo && !curto) continue;
     const daNoite = RX_DA_NOITE.test(o), breve = RX_BREVE.test(o);
     const tipo = breve ? "curto" : (longo || daNoite) ? "longo" : "curto";

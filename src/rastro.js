@@ -46,7 +46,7 @@ import { progressoDaViagem } from "./viagem.js";
    casa, para que "dizer que vai" não seja ir (lugar.js, peneira.js) */
 import { masmorrasConhecidas, masmorraDaBoca, rotaAteAMasmorra, linhaDaIda, vereditoDaMasmorra } from "./boca.js";
 import { soODeclarado } from "./peneira.js";
-import { NAO_E_IDA, comDe } from "./lugar.js";
+import { NAO_E_IDA, comDe, oDeclaradoDaIda } from "./lugar.js";
 /* MM17 nº 3 (v9.364): na região, a hora da ida é a da conta única */
 import { caminhoNaRegiao, origemDoHeroi, rotaDoCaminho, linhaDoCaminho } from "./marcha.js";
 
@@ -456,7 +456,7 @@ export function detectarEntradaEmMasmorra(acao, ctx = {}) {
        Só o que o herói DECLAROU abre a porta: a peneira (a mesma da ida,
        NAO_E_IDA) tira a negação, a pergunta, o plano e a fala. */
     let n = norm(o);
-    try { n = norm(soODeclarado(o, NAO_E_IDA)); } catch { n = norm(o); }
+    try { n = norm(oDeclaradoDaIda(o)); } catch { n = norm(o); }
     if (SO_INTENCAO.test(n) || !ENTRADA.test(n)) continue;
     /* o covil é a palavra (a cripta, a mina) — OU a masmorra do mundo pelo
        nome dela, ou por ser o lugar onde o herói está: "O que sobrou de
@@ -718,7 +718,7 @@ export function idaAMasmorra(acao, ctx = {}) {
   if (!conhecidas.length) return null;
 
   /* o que o herói declarou, sem acento e do mesmo tamanho do texto */
-  const decl = soODeclarado(cru, NAO_E_IDA);
+  const decl = oDeclaradoDaIda(cru);
   const mesmoTamanho = norm(cru).length === decl.length;
   const maiuscula = (pos, palavra) => {
     if (mesmoTamanho) { const ch = cru[pos] || ""; return ch !== ch.toLowerCase(); }

@@ -53,6 +53,8 @@ import { asDividasDaCena, asTransacoesDoVeredito, aCobrancaDaLeitura, aTransacao
 import { oQualComRotulos, aEscolhaDoQual } from "../quem-esta-aqui.js";
 import { aLeitoraDecide, oDesempate, aRelidaSoPerde } from "../a-leitora.js";
 import { O_VEREDITO_DA_TROCA, deQuem } from "../o-veredito-da-troca.js";
+import { oPousoDaFrase } from "../descanso.js";
+import { O_ACOMPANHANTE } from "../o-acompanhante.js";
 
 export const UMA_PORTA_SO = Object.freeze({
   /* o resultado lido na proposta da frase vale para o turno da mesma frase por este tempo (ms) */
@@ -114,6 +116,12 @@ export const UMA_PORTA_SO = Object.freeze({
   outraPorta: Object.freeze({ familias: Object.freeze(["mover", "esperar"]), primeira: Object.freeze(["cartao", "pergunta"]) }),
   /* quantas ações encadeadas a porta lê numa frase */
   maxAcoes: 3,
+  /* 08/12 (Pacote AH): o pedido de pouso que ninguém aqui vende é descanso — a família que a leitura passa a ter */
+  pouso: Object.freeze({ familia: "esperar" }),
+  /* 08/12 (Pacote AH): o pedido de companhia («Greta, me acompanhe até o Posto Perdido») não é troca — a leitura o dava
+     como «pedir posto» e a tela dizia «Greta não leva posto»; é o chamado de sempre (o-acompanhante.js, levarPessoa.chamado),
+     e a porta do lugar o leva ao cartão de ir com quem vem */
+  chamado: Object.freeze({ familia: "agir" }),
   /* 03/12 (Pacote I): o gesto de tomar que, sem coisa, sem moeda e sem pessoa, não é troca (aPortaDeUmaAcao) */
   semNadaNaoETroca: Object.freeze(["pegar", "furtar"]),
   /* 03/12 (Pacote F do lote da 21.ª, A-T3): O PREÇO É FATO SEMPRE QUE A FRASE NOMEIA O QUE ESTÁ À VENDA
@@ -130,6 +138,13 @@ export const UMA_PORTA_SO = Object.freeze({
     moldura: Object.freeze(["lembro", "lembrei", "lembrar", "recordo", "recordar", "imagino", "sonhei", "sonho", "ontem"]),
     passado: Object.freeze(["comprei", "compramos", "comprado", "comprada", "comprou", "paguei", "pagamos", "pagou", "vendi", "vendeu", "ganhei", "trouxe"]),
     naoBaixa: " A conversa não baixa o preço.",
+    /* 08/12 (Pacote AH do lote da 21.ª, a 28.ª T9): O PREÇO É DO TURNO QUE FALA DA COISA. No turno do botão
+       «Enfrentar Kolvar» («Vou enfrentar Kolvar, que guarda a passagem DESTE andar») o FATO DESTE TURNO foi «Dente
+       grande demais para ser de bicho comum custa ◉ 38»: o ouvido aceita uma letra trocada numa palavra de cinco
+       («deste» ~ «dente»), e a cabeça do nome casou. A tolerância é de quem pede a coisa (a troca); para o fato do
+       preço, a coisa tem de estar DITA — uma palavra do nome inteira (ou o plural dela) —, e o turno de luta não
+       negocia nada (semPreco: as famílias do ouvido em que o preço não é fato). */
+    semPreco: Object.freeze(["lutar"]),
   }),
   /* 03/12 (Pacote I do lote da 21.ª, a 22.ª sessão, T13): O REGATEIO POR FRASE CHEGA AO REGATEIO DO JOGO.
      «Só pago cinco moedas pelo elixir», «faço o machado por dez», «leva pela metade?» iam ao dado da
@@ -221,6 +236,7 @@ export function oPrecoDaFrase(frase, cena) {
     if (!f || !obj(cena)) return null;
     const L = ligarACena(f, cena);
     const toks = arr(L.toks).map((t) => str(t && t.s));
+    const dita = (w, nome) => { const ns = sem(nome).split(/[^a-z0-9]+/).filter(Boolean); const x = sem(w); return ns.some((n) => x === n || x === n + "s" || x + "s" === n || x === n + "es" || n === x + "es"); };
     /* 03/12 (Pacote G): e o verbo de mente da classe do ouvido (lembrar, pensar, imaginar, sonhar), em qualquer forma */
     if (toks.some((w) => P.moldura.includes(w) || P.passado.includes(w) || ehDeMente(w))) return null;
     for (const m of arr(L.marcas)) {
@@ -234,6 +250,8 @@ export function oPrecoDaFrase(frase, cena) {
       const peso = (x) => (x && x.inteira ? 100 : 0) + (Number(x && x.n) || 0);
       const d = ls.filter((x) => x && x.tipo === "dele" && Number(x.preco) > 0 && str(x.dono).trim()).sort((a, b) => peso(b) - peso(a))[0];
       if (!d) continue;
+      /* 08/12 (Pacote AH): a cabeça casada por uma letra trocada não é a coisa dita (precoNaFrase.semPreco, acima) */
+      if (!d.inteira && !dita(toks[m.i], d.nome)) continue;
       const preco = Math.floor(Number(d.preco));
       const oferta = arr(L.marcas).some((x) => x && x.tipo === "N" && Number(x.valor) > 0 && Number(x.valor) !== preco);
       return Object.freeze({ coisa: str(d.nome), preco, dono: semAposto(d.dono), oferta });
@@ -581,6 +599,17 @@ function aPortaDeUmaAcao(frase, retrato, ctx) {
     };
     if (naoPelaLeitora) return sai({ caminho: null, troca: false, leitura: Object.freeze({ ...l, familia: naoPelaLeitora, subtipo: null }) });
 
+    /* 08/12 (Pacote AH do lote da 21.ª, a 28.ª T15): PEDIR POUSO SOB TETO É PEDIR DESCANSO. «Alugo um quarto e durmo
+       até amanhã» respondia «🤝 Ninguém aqui cede isso» antes do descanso: o quarto lido como coisa a trocar. O pedido
+       de pouso (descanso.js#oPousoDaFrase) é a noite, e a porta do sono o executa; a troca não abre — salvo quando
+       alguém aqui VENDE a coisa de pouso (uma banca ou a casa com «quarto» no estoque): aí é a compra de sempre. */
+    if (!pend && l.familia === "trocar") {
+      const pz = oPousoDaFrase(f);
+      const vende = pz && ctxT.bancas.some((b) => arr(obj(b) && b.estoque).some((x) => obj(x) && sem(x.nome).split(/[^a-z0-9]+/).some((w) => w === pz.coisa || w + "s" === pz.coisa || w === pz.coisa + "s")));
+      if (pz && !vende) return sai({ caminho: null, troca: false, leitura: Object.freeze({ ...l, familia: R.pouso.familia, subtipo: null }) });
+      if (O_ACOMPANHANTE.levarPessoa.chamado.test(sem(f))) return sai({ caminho: null, troca: false, leitura: Object.freeze({ ...l, familia: R.chamado.familia, subtipo: null }) });
+    }
+
     /* a bancada da troca (L07): «peço à Tabitha o nome do homem de manto cinza» — o pedido sem coisa nenhuma
        que mude de mão (o nome, a ajuda, a informação) é conversa, e nenhuma porta de troca abre (antes, o
        pedido de graça do caminho de hoje inventava um item: «Tabitha lhe dá: Fita de couro»). A leitura do
@@ -605,7 +634,8 @@ function aPortaDeUmaAcao(frase, retrato, ctx) {
         return sai({ caminho: "falar", fato: tpl(R.fato.preco, { Coisa: maiuscula(l.coisa), Preco: Number(l.preco), Quem: semAposto(l.dono) || A_CENA_DO_OUVIDO.alguem }) });
       }
       /* 03/12 (Pacote F, A-T3): a frase de qualquer família que nomeia o que está à venda aqui leva o preço */
-      const pf = oPrecoDaFrase(f, cena);
+      /* 08/12 (Pacote AH): menos a luta — o turno de luta não negocia nada (precoNaFrase.semPreco) */
+      const pf = R.precoNaFrase.semPreco.includes(l.familia) ? null : oPrecoDaFrase(f, cena);
       if (pf) return sai({ caminho: "falar", fato: oFatoDoPreco(pf) });
       return sai({ caminho: null, troca: false });
     }

@@ -513,6 +513,12 @@ function osEfeitos(l, e) {
       linhas: [O ? tpl(LN.pechinchaOferta, { N, P: P0, O }) : tpl(LN.pechinchaPreco, { N, P: P0 }),
         ...(ch ? [tpl(LN.pechinchaDado, { B: sinal(ch.bonus), D: ch.dificuldade }), tpl(LN.pechinchaChance, { X: ch.baixa, G: ch.ganho, Y: ch.ofende, Z: ch.perda }), LN.pechinchaUmaVez] : [LN.pechinchaSemChance])] };
   }
+  /* 08/12 (Pacote AH do lote da 21.ª, a 28.ª T13): A IDA NÃO SE PERDE PELO SONO. «Volto para a Última Brasa e durmo até
+     amanhã» dava só «Dormir» — e o herói dormia onde estava. O ir que sai do turno (a estrada, a masmorra, o «Ir até» de
+     quem tem sítio: o clique anda pelo mapa e o turno não corre) leva o cartão, e o sono fica para depois, dito na linha
+     do outro pedido (a-porta-do-lugar.js#asLinhasDoOutroPedido: o sono é da família da espera). O passo a pé fica com o
+     sono junto («Ir até… · e dormir»): o clique anda no topo do turno, e o sono escrito dorme lá, no lugar de chegada. */
+  if (ef.sono && (ef.masmorra || ef.seguir || ef.viagem || ef.volta || (ef.ausente && ef.ausente.alvo))) delete ef.sono;
   /* quem não está aqui e a espera só valem sozinhos: juntos de outro ato,
      o turno é desse ato (e a frase vai inteira ao Narrador) */
   for (const so of ["ausente", "espera"]) if (ef[so] && Object.keys(ef).some((k) => k !== so)) delete ef[so];

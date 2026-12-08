@@ -141,8 +141,11 @@ export const A_QUEST_ATE_O_FIM = Object.freeze({
      ganha dela — só a frase que não casa com carta nenhuma segue para a troca */
   encruzilhada: Object.freeze({ trocaQueSalta: Object.freeze(["nao", "pergunta", "cartao"]) }),
   aberta: Object.freeze({
+    /* 08/12 (Pacote AH, miúdo da 28.ª): depois da vitória, a prosa pôs alguém a dizer que não ia matar a fera antes de o
+       jogador escolher a carta. O veto passa a nomear isso — sem somar caracteres: o «nem pôr alguém a decidi-la» toma o
+       lugar de «a escolha continua aberta, e» (48 contra 49), e o fim que a suíte lê («só o botão a fecha») fica. */
     balanco: "«{titulo}» continua por decidir: nada do que as cartas oferecem aconteceu — ninguém foi solto, entregue, pago ou levado, e nenhum nome, lugar ou segredo foi dito",
-    naoPode: "narrar como feito o que uma das cartas de «{titulo}» oferece: a escolha continua aberta, e só o botão a fecha",
+    naoPode: "narrar como feito o que uma das cartas de «{titulo}» oferece, nem pôr alguém a decidi-la: só o botão a fecha",
     teto: 190,
   }),
   revela: Object.freeze({

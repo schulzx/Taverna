@@ -26,7 +26,7 @@ import { RARIDADES_FORJAVEIS, RARIDADE_ROTULO, CUSTO_FORJA, gerarEspolioItem, ge
 import { gerarMasmorra, aSaidaDaMasmorra, chefeDesgastado, desgasteDoChefe, acenderTochas, ROTULO_SALA, ICONE_SALA, saidasDe, saidasDeRecuo, entrarNaSala, marcarResolvida, progressoMasmorra, noEscuro, RITMOS, ritmoPorId, percepcaoPassiva, checarPassiva, resultadoBusca, armadilhaDispara, custoBusca, enigmaDaSala, dificuldadeDoEnigma, tentarEnigma, falaDoEnigma, envelopeDoEnigma, MINUTOS_POR_TENTATIVA, viradaAoCruzar, aplicarVirada, falaDaViradaDoChefe, envelopeDaViradaDoChefe, fasesDoChefe, voltarASalaLimpa, abreLuta, linhaDaLuta as linhaDaLutaDaSala, envelopeDaLuta, desfechoDaLuta, notarArmadilha, opcoesDaArmadilha, fecharArmadilha, armadilhaNoCaminho, ARMADILHA_DA_SALA, grupoNaArmadilha } from "./masmorras.js";
 import { ofertasDaqui, propostaDaOferta, envelopeDoCartaz, ICONE_OFERTA, genteDaHistoria, cartazVencido, objetoDoCartaz, aOfertaEstaAqui } from "./ofertas.js";
 import { UMA_FICHA_POR_TURNO, aVistaComPassado, aFichaDaEntrada, aFichaDoSave, aContaDoTurno, oConsertoDaConta, aLinhaDaConta } from "./uma-ficha-por-turno.js";
-import { O_ACOMPANHANTE, comOAcompanhante, quemOPassoMandaLevar, osQueAcompanham, aLinhaDoAcompanhante, aCompanhiaDe, quemOPassoPedeAoLado, aLinhaDeQuemFalta, quemAFraseLeva, oLevarDaFrase, aLinhaDeQuemNaoVem } from "./o-acompanhante.js";
+import { O_ACOMPANHANTE, comOAcompanhante, quemOPassoMandaLevar, osQueAcompanham, aLinhaDoAcompanhante, aCompanhiaDe, quemOPassoPedeAoLado, aLinhaDeQuemFalta, quemAFraseLeva, oLevarDaFrase, aLinhaDeQuemNaoVem, oConviteCurto } from "./o-acompanhante.js";
 import { vereditoDoCartaz, etapaDoDador } from "./veredito-do-cartaz.js";
 import { TIPOS_DECRETO, tipoDecreto, recompensaJusta, criarDecreto, tentarAceite, resolverDecreto, ROTULO_DESFECHO, ditosDoBando } from "./decretos.js";
 import { fatorMedioReino, fatorFelicidade, processarDiaReino } from "./reino.js";
@@ -26335,7 +26335,7 @@ export default function Taverna() {
       return "";
     } catch (e) { calou("quem a frase chama", e); return ""; }
   };
-  const juntarQuemAFraseChama = (acao, dado) => {
+  const juntarQuemAFraseChama = (acao, dado, curto) => {
     const nome = dado || quemAFraseChama(acao);
     if (!nome) return "";
     try {
@@ -26346,7 +26346,8 @@ export default function Taverna() {
       if (v.resposta === "aceita") {
         const r = porNoGrupo(nome);
         if (!r.ok) pushMsgs([{ autor: "sistema", texto: `⛔ ${r.motivo}.` }]);
-      } else if (v.resposta === "exige") pushMsgs([{ autor: "sistema", texto: `⚑ ${nome} quer ${v.exigencia.o}.` }]);
+      } else if (curto && aLinhaDeQuemNaoVem(nome, v, curto)) pushMsgs([{ autor: "sistema", texto: aLinhaDeQuemNaoVem(nome, v, curto) }]);
+      else if (v.resposta === "exige") pushMsgs([{ autor: "sistema", texto: `⚑ ${nome} quer ${v.exigencia.o}.` }]);
       else pushMsgs([{ autor: "sistema", texto: `⚑ ${nome} recusou.` }]);
       notaRef.current = (notaRef.current ? notaRef.current + "\n" : "") + envelopeDoConvite(nome, v);
       return v.resposta === "aceita" ? nome : "";
@@ -29591,7 +29592,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       if (!leitura) return leitura;
       /* 05/12 (Pacote Z, Y4): o cartão «Ir até» onde a pessoa está diz o outro pedido da frase (e só ele) */
       /* 05/12 (Pacote AD): e quem a frase leva até lá (a porta do levar), com o veredito antes do clique */
-      if (leitura.ausente) { const so = [...(leitura.ausente.leva ? [aLinhaDeQuemVem(leitura.ausente.leva)] : []), ...asLinhasDoOutroPedido(saida)].filter(Boolean); return so.length ? { ...leitura, ausente: { ...leitura.ausente, quem: so }, outros: (saida && saida.outros) || [] } : leitura; }
+      /* 08/12 (Pacote AH): o «Ir até» de um sítio daqui é o convite curto — quem não vem não vai até lá, e fica onde está */
+      if (leitura.ausente) { const so = [...(leitura.ausente.leva ? [aLinhaDeQuemVem(leitura.ausente.leva, (() => { try { return oConviteCurto(leitura.ausente.lugar || leitura.ausente.nome, (lugarRef.current || {}).nome); } catch (e) { calou("o cartão: o convite curto", e); return null; } })())] : []), ...asLinhasDoOutroPedido(saida)].filter(Boolean); return so.length ? { ...leitura, ausente: { ...leitura.ausente, quem: so }, outros: (saida && saida.outros) || [] } : leitura; }
       const k = leitura.viagem ? "viagem" : leitura.volta ? "volta" : leitura.seguir ? "seguir" : "";
       if (!k) return leitura;
       const p = personagemRef.current || personagem || {};
@@ -29609,14 +29611,14 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
   };
   /* 05/12 (Pacote AD): A LINHA DE QUEM VEM, antes do clique — quem o passo manda levar e quem já anda com o herói vêm;
      os outros pelo veredito do convite de sempre (pesarConvite): vem, não vem e por quê, ou quer alguma coisa */
-  const aLinhaDeQuemVem = (nome) => {
+  const aLinhaDeQuemVem = (nome, curto) => {
     const vem = A_PORTA_DO_LUGAR.linhas.leva.replace("{N}", nome);
     try {
       const p = personagemRef.current || personagem || {};
       const um = (x) => String(x || "").toLowerCase().split(/[\s,]+/)[0];
       if (aCompanhiaDe(p).some((g) => g && um(g.nome) === um(nome))) return vem;
       if (quemOPassoMandaLevar(passosDasQuestsAgora(), nome, (q, pp) => { const Fq = questPorId(q); return Fq && Fq.papeis ? Fq.papeis[pp] : null; })) return vem;
-      return aLinhaDeQuemNaoVem(nome, vereditoDoConvite(nome)) || vem;
+      return aLinhaDeQuemNaoVem(nome, vereditoDoConvite(nome), curto) || vem;
     } catch (e) { calou("o cartão: quem vem", e); return vem; }
   };
   const comOPrecoDaPorta = (leitura0, saida) => {
@@ -30120,7 +30122,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
           if (so.length) { pushMsgs(so.map((texto) => ({ autor: "sistema", texto }))); naoPodeDoTurnoRef.current = [...(naoPodeDoTurnoRef.current || []), ...asLinhasDoOutroPedido(oc, "veto")]; }
         } catch (e) { calou("cartão de ir: o outro pedido", e); }
         /* 05/12 (Pacote AD): quem a frase leva vem junto antes de andar (o fato vai na nota do turno da chegada) */
-        try { if (d.ausente.leva) juntarQuemAFraseChama(p.frase, d.ausente.leva); } catch (e) { calou("cartão de ir: quem vem junto", e); }
+        /* 08/12 (Pacote AH): o convite curto (o sítio daqui) diz na tela o mesmo que o cartão disse antes do clique */
+        try { if (d.ausente.leva) juntarQuemAFraseChama(p.frase, d.ausente.leva, oConviteCurto(d.ausente.alvo, (lugarRef.current || {}).nome)); } catch (e) { calou("cartão de ir: quem vem junto", e); }
         irAoLugarPeloMapa(d.ausente.alvo); return;
       }
       if (p.faz === "atacar") crimeVistoNaPropostaRef.current = p.frase;

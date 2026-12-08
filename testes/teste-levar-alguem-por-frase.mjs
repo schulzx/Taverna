@@ -195,9 +195,12 @@ sec("§6 a fiação no App");
 {
   t("o turno: levar quem está à vista é o convite de sempre (convidarNpc), pela frase", /if \(rP && rP\.caminho === "faz" && rP\.tipo === "levar" && rP\.leva\) \{[\s\S]{0,300}convidarNpc\(rP\.leva, \{ daFrase: true \}\);/.test(APP));
   t("a proposta: o «faz» não vira cartão", /lf\.portaDoLugar\.caminho === "recusa" \|\| lf\.portaDoLugar\.caminho === "faz"/.test(APP));
-  t("o clique do «Ir até» junta quem vai antes de andar", /if \(d\.ausente\.leva\) juntarQuemAFraseChama\(p\.frase, d\.ausente\.leva\);[\s\S]{0,120}irAoLugarPeloMapa\(d\.ausente\.alvo\)/.test(APP));
+  /* 08/12 (Pacote AH): a chamada ganhou o terceiro argumento — o convite curto (oConviteCurto: o sítio daqui, e onde
+     quem não vem fica); a intenção é a mesma: juntar quem vai ANTES de andar pelo mapa */
+  t("o clique do «Ir até» junta quem vai antes de andar", /if \(d\.ausente\.leva\) juntarQuemAFraseChama\(p\.frase, d\.ausente\.leva, oConviteCurto\([^;]*\)\);[\s\S]{0,120}irAoLugarPeloMapa\(d\.ausente\.alvo\)/.test(APP));
   t("o clique do «Partir» junta quem a porta diz", /juntarQuemAFraseChama\(acao, r && r\.leva\)/.test(APP));
-  t("o cartão diz quem vem pelo veredito (aLinhaDeQuemVem → aLinhaDeQuemNaoVem)", /return aLinhaDeQuemNaoVem\(nome, vereditoDoConvite\(nome\)\) \|\| vem;/.test(APP));
+  /* 08/12 (Pacote AH): o veredito segue o mesmo; a linha leva o convite curto («curto») quando o ir é até um sítio daqui */
+  t("o cartão diz quem vem pelo veredito (aLinhaDeQuemVem → aLinhaDeQuemNaoVem)", /return aLinhaDeQuemNaoVem\(nome, vereditoDoConvite\(nome\), curto\) \|\| vem;/.test(APP));
   t("o retrato leva a companhia; os passos na cidade levam os minutos de onde o herói está", /companhia: \(\(\) => \{ try \{ return aCompanhiaDe\(p\)/.test(APP) && (APP.match(/daqui: osMinutosDaqui\(\)/g) || []).length === 4);
   t("quem já anda com o herói não é juntado de novo (não vira recruta)", /quem já anda com o herói não é chamado de novo \(o convite o poria no grupo\)/.test(APP));
   t("as linhas moram em tabela", !!A_PORTA_DO_LUGAR.levarAlguem.ausente && !!O_ACOMPANHANTE.naoVem && !!O_ACOMPANHANTE.levarPessoa.relacao);

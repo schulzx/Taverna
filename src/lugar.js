@@ -158,7 +158,10 @@ export const NAO_E_IDA = [
   ...NAO_E_DECLARACAO,
   {
     id: "futuro",
-    rx: /\b(amanha|depois de amanha|mais tarde|logo mais|outro dia|um dia destes|na proxima|semana que vem|daqui a (pouco|nada|uma hora|um dia|dois dias)|a noite (vou|irei)|irei|iremos|irao|hei de ir|havemos de ir|pretendo|planejo|tenciono)\b/,
+    /* 08/12 (Pacote AH do lote da 21.ª, a 28.ª T13): «até amanhã» é quanto dura o que se faz agora («durmo até
+       amanhã»), e não um plano — o «amanhã» depois do «até» não é futuro. E o plano só vale para a AÇÃO em que está
+       (oDeclaradoDaIda, abaixo): o «amanhã» do sono não apaga a ida da mesma frase. */
+    rx: /\b((?<!\bate )amanha|depois de amanha|mais tarde|logo mais|outro dia|um dia destes|na proxima|semana que vem|daqui a (pouco|nada|uma hora|um dia|dois dias)|a noite (vou|irei)|irei|iremos|irao|hei de ir|havemos de ir|pretendo|planejo|tenciono)\b/,
     porque: "o que o herói vai fazer depois é um plano, e um plano não o põe lá",
   },
   {
@@ -191,6 +194,75 @@ export const NAO_E_IDA = [
     porque: "dizer que não sai é ficar",
   },
 ];
+
+/* ============================================================
+   O PLANO É DA AÇÃO EM QUE ESTÁ (08/12, Pacote AH do lote da 21.ª, a 28.ª T13)
+
+   «Volto para a Última Brasa e alugo um quarto para dormir até amanhã.» deu
+   nada: nenhum cartão, nenhum fato, nenhuma recusa — e a prosa narrou a
+   chegada. A trava `futuro` lia a ORAÇÃO inteira (a peneira corta só no ponto),
+   e o «amanhã» da segunda ação apagava a ida da primeira: a frase deixava de
+   ser ida para o cartão, para o passo do envio e para a partida. A mesma ida
+   sozinha dava o cartão de sempre.
+
+   A CLASSE: a ida nunca se perde por causa do que vem junto. A trava do plano
+   vale só para a ação em que o marcador de tempo está; as outras travas (a
+   pergunta, a hipótese, a negação, a fala) continuam a ler a oração inteira,
+   como sempre. A ação começa no «e» / «depois» / «então» que abre outro verbo
+   do herói (a primeira pessoa: «e alugo», «e depois procuro»), contando o
+   marcador de tempo logo depois da conjunção como da ação seguinte («e amanhã
+   cedo procuro Fenna»).
+     oDeclaradoDaIda(texto) → o texto normalizado, com o mesmo tamanho, só com
+       o que o herói declarou como ida à mostra (o resto em espaços)
+   ============================================================ */
+export const O_PLANO_DA_ACAO = Object.freeze({
+  trava: "futuro",
+  /* a conjunção que abre outra ação, e o que pode vir entre ela e o verbo */
+  liga: /(?:,\s*|\s+)(?:e|depois|entao)\s+/g,
+  entre: Object.freeze(["eu", "tambem", "logo", "ai", "depois", "entao", "amanha", "cedo", "de", "manha", "mais", "tarde", "a", "noite", "hoje", "agora"]),
+  /* o verbo do herói que abre a ação: a primeira pessoa do presente («alugo», «durmo», «voltamos»), o futuro
+     («irei», «comprarei») e os irregulares curtos */
+  verbo: /^(?:[a-z]{2,}(?:o|amos|emos|imos)|[a-z]{2,}(?:arei|erei|irei|aremos|eremos|iremos)|irei|iremos|vou|vamos|dou|damos|sou|somos|estou|estamos|faco|fazemos|peco|pecamos)$/,
+  /* o que acaba em «o» e não é verbo */
+  naoVerbo: Object.freeze(["outro", "todo", "tudo", "como", "pelo", "mesmo", "pouco", "muito", "novo", "isso", "isto", "aquilo", "quando", "logo", "cedo", "nao", "nosso", "meu", "seu", "teu", "esse", "este", "aquele", "do", "no", "ao", "pro", "dentro", "fora", "perto", "longo", "lado"]),
+});
+const normSemCorte = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+/* os cortes de ação do texto normalizado: as posições onde começa cada ação depois da primeira */
+function osCortesDeAcao(n) {
+  const P = O_PLANO_DA_ACAO;
+  const cortes = [];
+  const rx = new RegExp(P.liga.source, "g");
+  let m;
+  while ((m = rx.exec(n))) {
+    const resto = n.slice(m.index + m[0].length).split(/[^a-z0-9-]+/).filter(Boolean);
+    let k = 0;
+    while (k < resto.length && P.entre.includes(resto[k])) k++;
+    const w = resto[k] || "";
+    if (w && P.verbo.test(w) && !P.naoVerbo.includes(w)) cortes.push(m.index);
+    if (rx.lastIndex <= m.index) rx.lastIndex = m.index + 1;
+  }
+  return cortes;
+}
+export function oDeclaradoDaIda(texto) {
+  const P = O_PLANO_DA_ACAO;
+  const travas = NAO_E_IDA.filter((t) => t && t.id !== P.trava);
+  const plano = NAO_E_IDA.find((t) => t && t.id === P.trava);
+  const s = soODeclarado(texto, travas);
+  try {
+    if (!plano) return s;
+    const n = normSemCorte(texto);
+    /* o texto normalizado da peneira e o daqui têm o mesmo tamanho (a mesma normalização, sem cortar as pontas) */
+    if (n.length !== s.length) return soODeclarado(texto, NAO_E_IDA);
+    const marcos = [0, ...osCortesDeAcao(n), n.length];
+    let out = s;
+    for (let i = 0; i + 1 < marcos.length; i++) {
+      const pedaco = n.slice(marcos[i], marcos[i + 1]);
+      if (!plano.rx.test(pedaco)) continue;
+      out = out.slice(0, marcos[i]) + out.slice(marcos[i], marcos[i + 1]).replace(/[^\n]/g, " ") + out.slice(marcos[i + 1]);
+    }
+    return out;
+  } catch { return soODeclarado(texto, NAO_E_IDA); }
+}
 
 /* Palavras que não distinguem nada e por isso não podem casar sozinhas. */
 const VAZIAS = new Set(["a", "o", "as", "os", "da", "do", "das", "dos", "de", "e", "em", "na", "no", "um", "uma", "the"]);
@@ -588,7 +660,7 @@ export const UMA_PORTA_PARA_ANDAR = Object.freeze({ aMesmaRegua: true, naChegada
 export function aFraseMandaIr(texto) {
   try {
     const cru = String(texto || "");
-    const t = soODeclarado(cru, NAO_E_IDA);
+    const t = oDeclaradoDaIda(cru);
     if (!t.trim()) return false;
     const n = norm(cru);
     if (A_IDA_DECLARADA.pergunta.test(n) || A_IDA_DECLARADA.interrogacao.test(n)) return false;
@@ -677,7 +749,7 @@ export function oSitioPeloNome(texto, lugares = [], ctx = {}) {
 export function lugarPedido(texto, lugares = [], ctx = {}) {
   const cx = ctx && typeof ctx === "object" ? ctx : {};
   /* MM14: só o que o herói declarou (ver `NAO_E_IDA`, acima) */
-  const t = soODeclarado(texto, NAO_E_IDA);
+  const t = oDeclaradoDaIda(texto);
   if (!t.trim()) return null;
   const sai = SAIDA_DOS_MUROS.rx.test(t);
   /* MM15: a origem sai da disputa (ver `ORIGEM_DO_PASSO`, acima); 20.ª
@@ -1027,7 +1099,7 @@ const RX_SAIO = /\b(saio|saimos|vou embora|vamos embora)\b/;
 export function pediuParaVoltar(textoDoJogador, cidade) {
   const cru = falaDoJogador(textoDoJogador);
   if (!cru) return false;
-  const t = soODeclarado(cru, NAO_E_IDA);
+  const t = oDeclaradoDaIda(cru);
   if (!t.trim()) return false;
   if (PEDIDOS_DE_VOLTA.some((p) => t.includes(norm(p)))) return true;
   if (RX_SAIO.test(t)) return true;
@@ -1225,7 +1297,7 @@ function pedeOSitio(pedido, nome) {
 function pedidoTrazA(pedido, nome) {
   const cru = falaDoJogador(pedido);
   if (!cru || !nome) return false;
-  const t = soODeclarado(cru, NAO_E_IDA);
+  const t = oDeclaradoDaIda(cru);
   const alvo = semAOrigem(t);
   const vai = RX_VOU.test(alvo) || RX_ATE.test(alvo) || /\b(volto|voltamos|regresso|retorno)\b/.test(alvo) || (alvo !== t && rumoA(alvo, [nome]));
   return vai && casaNome(alvo, nome);
@@ -1234,7 +1306,7 @@ function pedidoTrazA(pedido, nome) {
 function pedidoDeixa(pedido, nome) {
   const cru = falaDoJogador(pedido);
   if (!cru || !nome) return false;
-  const t = soODeclarado(cru, NAO_E_IDA);
+  const t = oDeclaradoDaIda(cru);
   const alvo = semAOrigem(t);
   /* o nome inteiro primeiro: "o Largo Faminto" e "o Arquivo Faminto"
      partilham meia palavra, e a meia palavra não diz de qual se sai */
@@ -1262,7 +1334,7 @@ function pedidoDeixa(pedido, nome) {
 function parteDoLugarDita(pedido, dito, lugar) {
   const cru = falaDoJogador(pedido);
   if (!cru) return "";
-  const t = soODeclarado(cru, NAO_E_IDA);
+  const t = oDeclaradoDaIda(cru);
   if (!t.trim()) return "";
   const doPedido = new Set(t.split(/[^a-z0-9]+/).filter(Boolean));
   const doLugar = new Set(palavrasDoSitio(lugar.nome));

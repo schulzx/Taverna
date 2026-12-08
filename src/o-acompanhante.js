@@ -71,6 +71,16 @@ export const O_ACOMPANHANTE = Object.freeze({
      sempre (pesarConvite): ela vem, ou não vem e por quê (o porquê da ficha dela), ou quer alguma coisa */
   naoVem: "⚑ {nome} não vem com você{porque}.",
   quer: "⚑ {nome} quer {o}.",
+  /* 08/12 (Pacote AH do lote da 21.ª, a 28.ª T4): O CONVITE CURTO. «Freya, venha comigo até o Balcão do Degrau» (cinco
+     minutos a pé) dizia, no cartão e na tela, «⚑ Freya quer mais 13 dias de estrada juntos antes de decidir» — a
+     linha de quem ainda não entra para o grupo, para um pedido de atravessar a rua. A regra é a mesma (o convite de
+     sempre decide, e quem não aceita não vem); o texto passa a dizer o que acontece com o pedido que foi feito: a
+     pessoa não vai com você até lá, e fica onde está. `curto`: o «Ir até» de um sítio daqui (sem estrada);
+     {ate}: o lugar pedido, {onde}: onde a pessoa fica (já com a preposição). */
+  curto: Object.freeze({
+    naoVai: "⚑ {nome} não vai com você até {ate}{onde}.",
+    onde: ": fica {onde}",
+  }),
   /* o formato do `local` que o registo grava (npcs.js): «Sítio, em Cidade» */
   localComCidade: "{lugar}, em {cidade}",
   /* 03/12 (Pacote L, S13): O CHAMADO DENTRO DE OUTRO PEDIDO. «Levo a Hilda e partimos», «Hilda, vem com a
@@ -102,8 +112,11 @@ export const O_ACOMPANHANTE = Object.freeze({
          («para casa»): resolve pela ficha (aEntregaDoPasso), nunca por um lugar de nome parecido. */
   levarPessoa: Object.freeze({
     destino: /\b(?:de volta (?:a|ao|para|pra|pro)|para|pra|pro|ate|rumo a|rumo ao|junto (?:a|ao|de|do|da|dos|das))\b/,
-    /* o chamado dito com o «comigo» (o `vir` de cima pede «com»/«junto» como palavra, e «comigo» não casava) */
-    chamado: /\b(?:vem|venha|venham|vens|vir|vindo)\s+(?:comigo|conosco|connosco|com a gente|com nos|junto)\b/,
+    /* o chamado dito com o «comigo» (o `vir` de cima pede «com»/«junto» como palavra, e «comigo» não casava).
+       08/12 (Pacote AH): e o «me acompanhe» — o pedido de companhia com o clítico do herói, ou o imperativo seguido do
+       rumo («acompanhe até…»). «Greta, me acompanhe até o Posto Perdido» caía na troca («Greta não leva posto») e o
+       ir se perdia. O «acompanho a Greta» (seguir alguém) segue fora: só o imperativo, e o «me acompanha» só com o rumo («Greta me acompanha desde ontem» é fato, não pedido). */
+    chamado: /\b(?:(?:vem|venha|venham|vens|vir|vindo)\s+(?:comigo|conosco|connosco|com a gente|com nos|junto)|(?:me|nos)\s+acompanh(?:e|em)|(?:(?:me|nos)\s+acompanha|acompanh(?:e|em))\s+(?=(?:ate|para|pra|pro|rumo)\b))\b/,
     antes: Object.freeze(["a", "o", "as", "os", "te"]),
     depois: /-(?:la|lo|las|los|a|o)$/,
     pessoal: Object.freeze(["voce", "voces", "ela", "ele", "elas", "eles"]),
@@ -117,6 +130,8 @@ export const O_ACOMPANHANTE = Object.freeze({
     }),
   }),
 });
+
+import { comEm } from "./lugar.js";
 
 const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : null);
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -338,13 +353,30 @@ const mesmaGente = (a, b) => { const x = palavrasDe(a), y = palavrasDe(b); retur
 
 /* a linha do cartão sobre quem a frase leva e não é da quest, pelo veredito do convite de sempre (pesarConvite:
    { resposta, porques, exigencia }) → "" (vem: a linha de quem vai é a de sempre) | a linha de quem não vem */
-export function aLinhaDeQuemNaoVem(nome, veredito) {
+export function aLinhaDeQuemNaoVem(nome, veredito, curto) {
   const n = limpo(nome, O_ACOMPANHANTE.nome);
   const v = obj(veredito);
   if (!n || !v || v.resposta === "aceita") return "";
+  /* 08/12 (Pacote AH): o convite curto (curto: { ate, onde }) diz o pedido que foi feito, e não o preço de entrar para o grupo */
+  const c = obj(curto);
+  if (c && limpo(c.ate, 120)) {
+    const C = O_ACOMPANHANTE.curto;
+    const onde = limpo(c.onde, 120) ? C.onde.replace("{onde}", limpo(c.onde, 120)) : "";
+    return C.naoVai.replace("{nome}", n).replace("{ate}", limpo(c.ate, 120)).replace("{onde}", onde);
+  }
   if (v.resposta === "exige" && obj(v.exigencia) && limpo(v.exigencia.o, 120)) return O_ACOMPANHANTE.quer.replace("{nome}", n).replace("{o}", limpo(v.exigencia.o, 120));
   const pq = limpo(arr(v.porques)[0], 120);
   return O_ACOMPANHANTE.naoVem.replace("{nome}", n).replace("{porque}", pq ? `: ${pq}` : "");
+}
+
+/* 08/12 (Pacote AH): o convite curto dito pelo lugar pedido e por onde a pessoa está → { ate, onde } (o artigo do nome em
+   minúscula, «onde» já com a preposição: «na Última Brasa») | null sem lugar pedido */
+export function oConviteCurto(ate, onde) {
+  const a = limpo(typeof ate === "string" ? ate : obj(ate) ? ate.nome : "", 120);
+  if (!a) return null;
+  const minus = (x) => x.replace(/^(O|A|Os|As)\s/, (m) => m.toLowerCase());
+  const o = limpo(typeof onde === "string" ? onde : obj(onde) ? onde.nome : "", 120);
+  return { ate: minus(a), onde: o ? comEm(minus(o)) : "" };
 }
 
 export function aEntregaDoPasso(passos, quem) {
