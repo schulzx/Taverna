@@ -313,7 +313,7 @@ import { aTrocaDoOuvido, oRegistroDoOuvido, osPratosDaCasa } from "./motor/a-cen
 import { aPortaUnica, UMA_PORTA_SO, oPrecoQueODadoDeixou, oFatoDoPreco } from "./motor/uma-porta-so.js";
 import { oPedidoDaLeitora, perguntarALeitora } from "./a-leitora.js";
 import { aPessoaDoPasso } from "./motor/a-pessoa-do-passo.js";
-import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, ondeDaCena, falasDoMestreAqui, aPresencaUnica, comRotuloDoHomonimo, quemATelaPoeEmCena, osSitiosConhecidos } from "./quem-esta-aqui.js";
+import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, ondeDaCena, falasDoMestreAqui, aPresencaUnica, comRotuloDoHomonimo, quemATelaPoeEmCena, osSitiosConhecidos, aListaQueATelaMostra } from "./quem-esta-aqui.js";
 import { osAusentes, podarOAusente, PODA_DO_AUSENTE } from "./motor/poda-do-ausente.js";
 import { oBalancoDoTurno, oRetratoDoMundo, guardarParaDepoisDaFala, comODepoisDaFala } from "./motor/o-balanco-do-turno.js";
 import { aFalaAntesDasLinhas, aFalaEsperada } from "./motor/o-balanco-do-turno.js";
@@ -389,7 +389,7 @@ import { PainelDiario } from "./painel-diario.jsx";
 /* BQ7 (08/11): as quests da biblioteca, o vilão e a encruzilhada — só nos mundos novos */
 import { Encruzilhada, momentoDaEscolha } from "./painel-encruzilhada.jsx";
 import { esqueletoDaCampanha, comOEsqueleto, questsDoAto } from "./esqueleto.js";
-import { oTurnoDasQuests, missoesDasQuests, escolhasDasQuests, escolherNaQuestDoEstado, oVilaoDasQuests, verAsReviravoltas, aEscolhaDaFrase, garantirQuestsDaEspinha, oFatoDaQuestNoTurno } from "./motor/quests-do-turno.js";
+import { oTurnoDasQuests, missoesDasQuests, escolhasDasQuests, escolherNaQuestDoEstado, oVilaoDasQuests, verAsReviravoltas, aEscolhaDaFrase, garantirQuestsDaEspinha, oFatoDaQuestNoTurno, osLugaresDaGenteDasQuests } from "./motor/quests-do-turno.js";
 import { oQueOEfeitoPede, EFEITOS_NA_TELA } from "./motor/efeitos-da-quest.js";
 import { estadoDaQuest, questPorId, MISSAO_DA_QUEST } from "./biblioteca-de-quests.js";
 import { PainelDiplomacia } from "./painel-diplomacia.jsx";
@@ -7190,11 +7190,17 @@ export default function Taverna() {
     try {
       const mapa = mapaRef.current || {};
       const chave = sementeMundo() + "|" + ((mapa.cidades || []).filter((c) => c && (c.descoberta || c.pisada)).map((c) => c.nome).join(",")) + "|" + (cidadeAtualRef.current || "");
-      if (sitiosConhecidosRef.current.chave === chave) return sitiosConhecidosRef.current.lista;
+      if (sitiosConhecidosRef.current.chave === chave) return [...sitiosConhecidosRef.current.lista, ...lugaresDaGenteDasQuestsAgora()];
       const lista = osSitiosConhecidos(mapa, (c) => [...locaisDaCidade(sementeMundo(), c, generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico), ...arredoresDaCidade(sementeMundo(), c)], cidadeAtualRef.current || "");
       sitiosConhecidosRef.current = { chave, lista };
-      return lista;
+      return [...lista, ...lugaresDaGenteDasQuestsAgora()];
     } catch (e) { calou("os lugares das cidades conhecidas", e); return []; }
+  };
+  /* 08/12 (Pacote AI do lote da 21.ª, AI2): quem a quest deixou num lugar fica lá — o sítio da quest com a cidade dele e
+     a gente que ela pôs ali (motor/quests-do-turno.js#osLugaresDaGenteDasQuests), fora da memória de cima: a quest
+     muda sem o mapa mudar */
+  const lugaresDaGenteDasQuestsAgora = () => {
+    try { return osLugaresDaGenteDasQuests(espinhaRef.current); } catch (e) { calou("os lugares da gente das quests", e); return []; }
   };
   /* 04/12 (Pacote V do lote da 21.ª, a 25.ª V3/V5): os sítios das OUTRAS cidades do mapa ({ nome, cidade }) e os
      nomes das cidades — o passo daqui não casa com o nome de uma cidade nem com o sítio de lá dito inteiro
@@ -7671,10 +7677,18 @@ export default function Taverna() {
      As quatro de antes são leituras dela, com a mesma assinatura. `parte` pede só um
      pedaço (a tela, a cidade, quem age, os ausentes), para quem chama a cada render não
      pagar a conta inteira; sem `parte`, a presença inteira. Cada leitura no seu calou. */
+  /* 08/12 (Pacote AI do lote da 21.ª, a 29.ª, AI1): A LISTA QUE A TELA MOSTRA. A presença lia «quem a tela mostra» da
+     cópia que só a pauta do turno escreve (emCenaRef): vazia no primeiro turno depois de carregar — «Freya… não está
+     aqui» com o chip «Em cena: Freya» — e de um turno atrás depois dele. O chip lê a lista das fichas; a regra de qual
+     vale é do motor (quem-esta-aqui.js#aListaQueATelaMostra), e toda porta que pergunta «quem a tela mostra» passa
+     por aqui (a catraca: testes/check-a-presenca-unica.mjs) */
+  const aListaDaTela = () => {
+    try { return aListaQueATelaMostra(listaDasFichasRef.current, emCenaRef.current); } catch (e) { calou("a lista que a tela mostra", e); return []; }
+  };
   const presencaAgora = (parte) => {
     const vale = (rotulo, f, seNao) => { try { return f(); } catch (e) { calou("a presença · " + rotulo, e); return seNao; } };
     /* 01/12 (Lote P): o figurante que só a prosa trouxe não é presença (quem-esta-aqui.js#quemATelaPoeEmCena) */
-    const tela = () => vale("quem a tela põe em cena", () => quemATelaPoeEmCena(emCenaRef.current), []);
+    const tela = () => vale("quem a tela põe em cena", () => quemATelaPoeEmCena(aListaDaTela()), []);
     const naCidade = () => vale("quem está à vista na cidade", () => (elencoDaCena(npcsRef.current, cidadeAtualRef.current, mapaRef.current, { comGrupo: [] }).aqui || []).filter((x) => x && x.nome).map((x) => ({ nome: x.nome })), []);
     if (parte === "tela") return { tela: tela() };
     if (parte === "naCidade") return { naCidade: naCidade() };
@@ -15739,7 +15753,7 @@ export default function Taverna() {
     try {
       if (!acao.startsWith("/") && !combateRef.current) {
         const pB = fichaViva() || personagem || {};
-        const ec = Array.isArray(emCenaRef.current) ? emCenaRef.current : [];
+        const ec = aListaDaTela();
         const daProsa = ec.filter((x) => x && x.tipo === "pessoa" && x.deOnde === "prosa" && x.aqui).pop();
         const jB = jornadaRef.current;
         const bt = oBatismo(acao, {
@@ -19333,7 +19347,7 @@ export default function Taverna() {
              aponta vem antes do «só uma pessoa fora do grupo» */
           const alvoDaFraseL = (() => {
             try {
-              const ae = alvoDoEnvio(r.frase || r.motivo || "", emCenaRef.current);
+              const ae = alvoDoEnvio(r.frase || r.motivo || "", aListaDaTela());
               const a = ae && ae.alvo;
               return a && a.tipo === "pessoa" && a.nome ? (cena.find((x) => semNome(x.nome) === semNome(a.nome) && !x.ehCompanheiro) || null) : null;
             } catch (e3) { calou("a leitura: quem a frase aponta", e3); return null; }
@@ -20306,7 +20320,12 @@ export default function Taverna() {
        (a-luta-e-a-cena.js#osAdversariosDoEncontro) — o alvo de um ataque, nunca a companheira */
     let adversarios = [];
     try { if (!combateRef.current) adversarios = osAdversariosDoEncontro(encontroPendenteRef.current); } catch (e) { calou("o ouvido · o adversário do encontro", e); adversarios = []; }
-    return { lugar: { nome: (lugarRef.current && lugarRef.current.nome) || cidadeAtualRef.current || "", tipo: (lugarRef.current && lugarRef.current.tipo) || "" }, pessoas, grupo: f0.grupo || [], bancas, ausentes, conhecidos, chao, anteriores, casa, ficha: f0, adversarios };
+    /* 08/12 (Pacote AI, AI1): quem a tela mostra vai junto, e a cena do ouvido nunca o dá como ausente (a regra Y5 na
+       porta da troca); AI4: os nomes que o sistema conhece como lugar, que a troca nunca lê como pessoa */
+    let tela = [], lugares = [];
+    try { tela = presentesDaTela(); } catch (e) { calou("o ouvido · quem a tela mostra", e); tela = []; }
+    try { lugares = [...lugaresDaqui().map((l) => l && l.nome), ...(((mapaRef.current && mapaRef.current.cidades) || []).map((c) => c && c.nome)), ...sitiosConhecidosAgora().map((x) => x && x.nome)].filter(Boolean); } catch (e) { calou("o ouvido · os nomes de lugar", e); lugares = []; }
+    return { lugar: { nome: (lugarRef.current && lugarRef.current.nome) || cidadeAtualRef.current || "", tipo: (lugarRef.current && lugarRef.current.tipo) || "" }, pessoas, grupo: f0.grupo || [], bancas, ausentes, conhecidos, chao, anteriores, casa, ficha: f0, adversarios, tela, lugares };
   };
   /* ---------------- UMA PORTA SÓ (23/11, a décima sexta sessão) ----------------
      A sessão mediu a fiação do ouvido: 12 de 40 trocas com linha, ficha e prosa
@@ -26720,7 +26739,7 @@ export default function Taverna() {
         /* F2b: a coisa tocada fecha pela entrada do estoque que a ficha
            mostrou, e por nenhuma outra com o mesmo nome (bancasDoToque) */
         let alvoDaCompra = null, bancasDaCompra = bancas;
-        try { const ae = alvoDoEnvio(txt, emCenaRef.current); alvoDaCompra = ae.alvo; bancasDaCompra = bancasDoToque(alvoDaCompra, ae.lista, bancas); } catch (e) { calou("a banca da ficha tocada", e); alvoDaCompra = null; bancasDaCompra = bancas; }
+        try { const ae = alvoDoEnvio(txt, aListaDaTela()); alvoDaCompra = ae.alvo; bancasDaCompra = bancasDoToque(alvoDaCompra, ae.lista, bancas); } catch (e) { calou("a banca da ficha tocada", e); alvoDaCompra = null; bancasDaCompra = bancas; }
         const c = compraNaBanca(txt, { bancas: bancasDaCompra, bolsa: p.moedas || 0 });
         if (c) {
           houveCompra = true; negar(c);
@@ -29512,6 +29531,9 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       try { for (const ps of passosDasQuestsAgora()) for (const c of ((ps && ps.candidatos && ps.candidatos.pessoa) || [])) if (c && c.nome) gente.add(c.nome); } catch (e) { calou("a porta do lugar: a gente da história", e); }
     } catch (e) { calou("a porta do lugar: quem se conhece", e); }
     try { for (const x of quemAgeAqui(quemAgora())) if (x && x.nome) presentes.push(x.nome); } catch (e) { calou("a porta do lugar: quem está à vista", e); }
+    /* 08/12 (Pacote AI, AI1): e quem a tela mostra — «Freya, venha comigo…» respondia «não está aqui (anda na Última
+       Brasa)» com Freya na Última Brasa e no chip «Em cena»: a porta do lugar contava a presença por fora */
+    try { for (const n of presentesDaTela()) if (n && !presentes.includes(n)) presentes.push(n); } catch (e) { calou("a porta do lugar: quem a tela mostra", e); }
     for (const g of aCompanhiaDe(p)) if (g && g.nome) presentes.push(g.nome);
     /* 03/12 (Pacote L, a 23.ª A-T23): as cidades que a trava da forma fecha daqui («a mais próxima» é a que se alcança) */
     /* 03/12 (Pacote N): e a trava de cada uma, para a recusa dizer o motivo de mundo (o portal fechado, o que o abre) */
@@ -29783,7 +29805,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       const bancas = bancasDaCena();
       if (bancas.length) {
         let bancasDaCompra = bancas;
-        try { const ae = alvoDoEnvio(txt, emCenaRef.current); bancasDaCompra = bancasDoToque(ae.alvo, ae.lista, bancas); } catch (e) { bancasDaCompra = bancas; }
+        try { const ae = alvoDoEnvio(txt, aListaDaTela()); bancasDaCompra = bancasDoToque(ae.alvo, ae.lista, bancas); } catch (e) { bancasDaCompra = bancas; }
         const c = compraNaBanca(txt, { bancas: bancasDaCompra, bolsa: p.moedas || 0 });
         if (c) compras.push({ fecha: !!c.fecha, total: c.total, bolsa: p.moedas || 0, itens: (c.itens || []).map((x) => ({ nome: (x.item && x.item.nome) || x.nome || "", quantos: x.quantos || 1 })) });
       }
@@ -29840,6 +29862,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
            Orla na estalagem, passava ao Narrador como se ela lá estivesse */
         let q0 = null;
         try { q0 = quemAgora(); for (const x of quemAgeAqui(q0)) if (x && x.nome) presentes.push(x.nome); } catch (e) { calou("a proposta: quem está à vista", e); }
+        /* 08/12 (Pacote AI, AI1): quem a tela mostra está à vista, para esta porta também */
+        try { for (const n of presentesDaTela()) if (n && !presentes.includes(n)) presentes.push(n); } catch (e) { calou("a proposta: quem a tela mostra", e); }
         /* a gente do mundo: a base desta cidade (com o posto de cada um), os
            sítios e as cidades — quem a frase nomeia e o mundo não tem é recusado */
         const postos = new Map(); const mundo = [];

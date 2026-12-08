@@ -226,13 +226,24 @@ export const FORA_DE_CENA = Object.freeze(["morto", "nunca existiu"]);
    que isto casaria com pedaço de qualquer local. */
 export const O_SITIO_SABE_A_CIDADE = Object.freeze({ minimo: 4 });
 const semArtigoN = (s) => norm(s).replace(/^(o|a|os|as)\s+/, "");
+/* 08/12 (Pacote AI do lote da 21.ª, a 29.ª, AI2): O LUGAR DA QUEST SABE A CIDADE DE QUEM ELA DEIXOU LÁ. A fera da
+   primeira quest da Torre ficou no registo com «local: Balcão do Degrau» — o nome da feira, que a Torre repete em
+   TODO andar. No Andar 2 havia um Balcão do Degrau também, a régua de cima empatava (o sítio é também daqui), e a
+   fera passava a «paradeiro não registrado»: presente no andar de cima. A quest, porém, sabe onde a deixou: o sítio
+   que ela nomeia é o de uma cidade só. A entrada de «sitios» que traz `quem` ([nome]: a gente que a quest liga a esse
+   sítio, quem-esta-aqui.js#osLugaresDaGenteDaQuest) decide antes do empate, e só para essa gente. */
 export function cidadeDoSitio(npc, sitios, cidadeAtual) {
   const lista = Array.isArray(sitios) ? sitios : [];
   if (!lista.length) return "";
   const local = norm(npc && (npc.local || npc.cidade));
   if (!local) return "";
   const nomeia = (x) => { const n = semArtigoN(x && x.nome); return n.length >= O_SITIO_SABE_A_CIDADE.minimo && local.includes(n); };
-  const achados = lista.filter((x) => x && typeof x === "object" && x.cidade && nomeia(x));
+  const nomeNpc = norm(npc && npc.nome);
+  const daQuest = nomeNpc ? lista.filter((x) => x && typeof x === "object" && x.cidade && Array.isArray(x.quem) && x.quem.some((q) => norm(q) === nomeNpc) && nomeia(x)) : [];
+  const cidadesDaQuest = [...new Set(daQuest.map((x) => String(x.cidade)))];
+  if (cidadesDaQuest.length === 1) return cidadesDaQuest[0];
+  /* a entrada da quest só fala da gente dela: para os outros, a régua de sempre, byte a byte */
+  const achados = lista.filter((x) => x && typeof x === "object" && x.cidade && !Array.isArray(x.quem) && nomeia(x));
   if (!achados.length || achados.some((x) => norm(x.cidade) === norm(cidadeAtual))) return "";
   const cidades = [...new Set(achados.map((x) => String(x.cidade)))];
   return cidades.length === 1 ? cidades[0] : "";

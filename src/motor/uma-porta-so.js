@@ -409,10 +409,18 @@ function aOpcaoEscolhida(pendente, opcoes, texto) {
 function oNomeDeFora(frase, cena) {
   const gente = [...arr(cena.pessoas).map(nomeDe), ...(obj(cena.heroi) && cena.heroi.companheiro ? [cena.heroi.companheiro] : [])];
   const fora = [...arr(cena.bancas).map(nomeDe), str(cena.lugar), ...arr(cena.coisas)].map(sem);
+  /* 08/12 (Pacote AI do lote da 21.ª, AI4): «Vendo a faca ao Balcão do Degrau» respondia «Balcão do Degrau não está
+     aqui». O nome que o sistema conhece como lugar (cena.lugares: os sítios daqui e das cidades conhecidas, as
+     cidades) não é pessoa: casa com o nome inteiro ou sem o artigo, nos dois sentidos */
+  const semArt = (s) => sem(s).replace(/^(o|a|os|as)\s+/, "");
+  const lugares = arr(cena.lugares).map(semArt).filter(Boolean);
+  /* o pedaço do nome («ao Balcão») só é lugar se não for o primeiro nome de alguém que o sistema conhece */
+  const deAlguem = new Set([...arr(cena.ausentes), ...arr(cena.mortos)].map((n) => primeiroNome(nomeDe(n))).filter(Boolean));
+  const ehLugar = (nome) => { const n = semArt(nome); return !!n && lugares.some((l) => l === n || n.startsWith(l + " ") || (l.startsWith(n + " ") && !deAlguem.has(n.split(" ")[0]))); };
   for (const m of str(frase).matchAll(UMA_PORTA_SO.aQuem)) {
     const nome = m[1].trim();
     const p = sem(nome).split(/\s+/)[0];
-    if (p.length < 3 || gente.some((g) => primeiroNome(g) === p) || fora.some((x) => x && x.includes(sem(nome)))) continue;
+    if (p.length < 3 || gente.some((g) => primeiroNome(g) === p) || fora.some((x) => x && x.includes(sem(nome))) || ehLugar(nome)) continue;
     return nome;
   }
   return "";
@@ -432,7 +440,23 @@ function oNomeDeFora(frase, cena) {
      confirmado  — a chave do cartão que o jogador viu e confirmou (o clique)
    }
    ============================================================ */
+/* 08/12 (Pacote AI do lote da 21.ª, AI3): O TURNO QUE ACABA EM PERGUNTA NÃO ESCREVE NA FICHA. «Dou uma moeda.», sem
+   dizer a quem, perguntava «a quem?» e a moeda saía mesmo assim (achado do Pacote AF na bancada). A ficha só muda
+   quando a resposta fecha a troca: o resultado «pergunta» sai daqui sem veredito, sem intenção e sem a segunda ação
+   aplicada agora — venha de que caminho vier, hoje ou numa porta nova (testes/teste-a-presenca-na-troca.mjs). */
 export function aPortaUnica(frase, retrato, ctx) {
+  const r = aPortaUnicaSemGuarda(frase, retrato, ctx);
+  try {
+    if (!r || r.caminho !== "pergunta") return r;
+    const sg = obj(r.seguinte) ? r.seguinte : null;
+    if (!r.veredito && !r.intencao && !(sg && (sg.r || sg.agora))) return r;
+    const R = UMA_PORTA_SO;
+    const depois = sg ? { linha: str(sg.linha) || tpl(R.tela.depois, { frase: str(sg.frase) }), fato: str(sg.fato) || tpl(R.fato.depois, { frase: str(sg.frase) }) } : null;
+    return Object.freeze({ ...r, veredito: null, intencao: null, ...(sg ? { seguinte: Object.freeze({ ...sg, r: null, agora: false, ...depois }) } : {}) });
+  } catch { return r; }
+}
+
+function aPortaUnicaSemGuarda(frase, retrato, ctx) {
   const R = UMA_PORTA_SO;
   const f = str(frase).trim();
   const inteira = aPortaDeUmaAcao(frase, retrato, ctx);

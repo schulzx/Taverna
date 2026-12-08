@@ -212,6 +212,8 @@ const semAposto = (n) => str(n).split(",")[0].trim();
      bancas   — [{ nome, tipo, oficio, estoque: [{ nome, preco }] }] (bancasDaCena, o balcão);
      ausentes — [{ nome, morto, id? }] (osAusentes, ou a presença única);
      conhecidos — [nome | { nome, id }];
+     tela     — [nome | { nome, papel }] (quem a tela põe em cena: nunca ausente; Pacote AI, AI1);
+     lugares  — [nome] (os nomes que o sistema conhece como lugar: nunca pessoa; Pacote AI, AI4);
    23/11 (identidade · etapa 2): quem traz o `id` é uma pessoa — dois homônimos
    são dois (um aqui, outro longe), e é pelo id que se diz quem está, quem não
    está e quem morreu. A cena leva os ids (`pessoas[].id`, `ids.ausentes`,
@@ -237,6 +239,25 @@ export function aCenaDoOuvido(retrato) {
     if (!nome || doGrupo.has(sem(nome)) || (obj(p) && p.ehCompanheiro) || ja.has(id || sem(nome)) || (nomesDeBanca.has(sem(nome)) && !(obj(p) && p.papel))) continue;
     ja.add(id || sem(nome));
     pessoas.push({ nome, ...(id ? { id } : {}), oficio: str(obj(p) ? p.papel || p.oficio : ""), vende: null });
+  }
+  /* 08/12 (Pacote AI do lote da 21.ª, a 29.ª, AI1): QUEM A TELA MOSTRA NUNCA É AUSENTE. «Peço a Freya um quarto…»
+     respondeu «Freya Filho da Névoa não está aqui» com o chip «Em cena: Freya…» na tela: o retrato da troca tinha
+     uma conta de presença que divergia da tela. A regra Y5 (App#fichaDaCenaNoTurno) passa a valer AQUI, onde toda
+     porta de troca lê a cena: `retrato.tela` (os nomes que a tela põe em cena, quem-esta-aqui.js#aListaQueATelaMostra)
+     entra na gente e sai do «longe», venha o ausente de que lista vier. O grupo, o morto e a banca ficam como estão;
+     quem já está na gente (com o id dela) não se duplica. Sem `tela`, a cena de sempre, byte a byte. */
+  const daTela = new Set();
+  {
+    const mortosDoRetrato = new Set(arr(r.ausentes).filter((a) => obj(a) && a.morto).map((a) => sem(nomeDe(a))));
+    for (const t of arr(r.tela)) {
+      const nome = nomeDe(t).trim();
+      const k = sem(nome);
+      if (!nome || doGrupo.has(k) || mortosDoRetrato.has(k) || nomesDeBanca.has(k)) continue;
+      daTela.add(k);
+      if (pessoas.some((p) => sem(p.nome) === k)) continue;
+      ja.add(k);
+      pessoas.push({ nome, oficio: str(obj(t) ? t.papel || "" : ""), vende: null });
+    }
   }
   /* 23/11 (a décima sexta sessão): A BANCA VENDE E NÃO É GENTE. «A Âncora do Sul», «O Sino
      Rachado» e o «Balcão» entravam como pessoas — nas opções de «a quem», e um «dela» virava a
@@ -269,7 +290,7 @@ export function aCenaDoOuvido(retrato) {
   const presentes = new Set([...pessoas.map((p) => sem(p.nome)), ...doGrupo]);
   const idsAqui = new Set(pessoas.map((p) => p.id).filter(Boolean));
   /* com ids, quem está e quem não está decide-se pelo id; sem eles, pelo nome (o de sempre) */
-  const estaAqui = (a) => (idDe(a) && idsAqui.size ? idsAqui.has(idDe(a)) || doGrupo.has(sem(nomeDe(a))) : presentes.has(sem(nomeDe(a))));
+  const estaAqui = (a) => daTela.has(sem(nomeDe(a))) || (idDe(a) && idsAqui.size ? idsAqui.has(idDe(a)) || doGrupo.has(sem(nomeDe(a))) : presentes.has(sem(nomeDe(a))));
   const mesmoQue = (a, b) => (idDe(a) && idDe(b) ? idDe(a) === idDe(b) : sem(nomeDe(a)) === sem(nomeDe(b)));
   /* quem o sistema conhece e não está à vista (o passo da quest, o registo) também é ausente:
      «dou duas moedas pra Constance» é «ela não está aqui», não «a quem?» (frase 40) */
@@ -295,6 +316,10 @@ export function aCenaDoOuvido(retrato) {
     heroi: { moeda: Math.max(0, Number(f.moedas) || 0), carrega, companheiro: grupo[0] || null, companheiroCarrega },
     bancas,
   };
+  /* 08/12 (Pacote AI, AI4): os nomes que o sistema conhece como LUGAR (os sítios daqui, os das cidades conhecidas, as
+     cidades) — nome de lugar não é candidato a pessoa na troca (uma-porta-so.js#oNomeDeFora). Só quando o retrato os
+     traz (o jogo): sem eles, a cena de sempre, byte a byte. */
+  if (Object.prototype.hasOwnProperty.call(r, "lugares")) cena.lugares = arr(r.lugares).map((x) => nomeDe(x).trim()).filter(Boolean);
   /* o foco da conversa só vai quando o retrato o traz (o jogo): sem ele, o pronome segue a regra de antes */
   if (Object.prototype.hasOwnProperty.call(r, "foco")) cena.foco = str(r.foco).trim() || null;
   /* 01/12 (Lote P, 19.ª sessão, T35): quem está do outro lado de um encontro aberto é presença por id

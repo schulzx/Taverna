@@ -98,7 +98,7 @@ import { ativas as missoesAtivas } from "../missoes.js";
 import { MODO_PADRAO } from "../modos.js";
 import { MOLDE_PADRAO, moldePorId } from "../moldes.js";
 import { vetosParaAPauta } from "./correcao-do-juiz.js";
-import { aMesaDasQuests } from "./quests-do-turno.js";
+import { aMesaDasQuests, osLugaresDaGenteDasQuests } from "./quests-do-turno.js";
 import { osPassosDasQuests } from "../a-quest-manda.js";
 import { osNomesEscondidos, semONomeEscondido, oQueAMesaMostra } from "./a-resolucao-a-vista.js";
 import { garantirQuadro, osQuadrosDoEstado, oQuadroNaPauta } from "../quadro-da-quest.js";
@@ -578,6 +578,8 @@ export function aPautaDoTurno(estado, entrada, portas) {
     try {
       sitiosMemo = osSitiosConhecidos($ref.mapa, (c) => [...locaisDaCidade(sementeMundo(), c, generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico), ...arredoresDaCidade(sementeMundo(), c)], $ref.cidadeAtual || "");
     } catch (e) { calou("os lugares das cidades conhecidas", e); sitiosMemo = []; }
+    /* 08/12 (Pacote AI, AI2): e onde as quests deixaram a gente delas — a mesma conta do App (App#sitiosConhecidosAgora) */
+    try { sitiosMemo = [...sitiosMemo, ...osLugaresDaGenteDasQuests($ref.espinha)]; } catch (e) { calou("os lugares da gente das quests", e); }
     return sitiosMemo;
   };
   /* quem lê antes de a conta nascer (o coração, as fichas da mesa) recebe [] em vez de estourar */

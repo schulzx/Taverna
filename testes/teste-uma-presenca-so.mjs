@@ -141,7 +141,11 @@ sec("§6 a fiação no App");
   const APP = fs.readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
   const corpo = (ini, n = 4000) => { const i = APP.indexOf(ini); return i < 0 ? "" : APP.slice(i, i + n); };
   const ret = APP.slice(APP.indexOf("const retratoDoOuvido = () => {"), APP.indexOf("/* ---------------- UMA PORTA SÓ (23/11"));
-  t("o retrato do ouvido leva o adversário do encontro aberto (fora da luta, em calou)", /adversarios = osAdversariosDoEncontro\(encontroPendenteRef\.current\)/.test(ret) && /ficha: f0, adversarios \}/.test(ret) && /calou\("o ouvido · o adversário do encontro"/.test(ret));
+  /* MOVIDA (08/12, Pacote AI): o retrato do ouvido passou a levar também a lista da tela (tela) e os
+     nomes de lugar (lugares), para a cena do ouvido não negar quem a tela mostra em cena (AI1) nem ler
+     um lugar como pessoa (AI4). A intenção fica: o adversário do encontro aberto vai no retrato, em
+     calou — agora com os dois campos novos depois dele. */
+  t("o retrato do ouvido leva o adversário do encontro aberto (fora da luta, em calou)", /adversarios = osAdversariosDoEncontro\(encontroPendenteRef\.current\)/.test(ret) && /ficha: f0, adversarios(, [a-z]+)* \}/.test(ret) && /calou\("o ouvido · o adversário do encontro"/.test(ret));
   /* MOVIDA (01/12, a junção com o lote Q): a janela era de 20 mil caracteres, e a jogada oferecida
      do lote Q entrou antes do ouvido e empurrou as portas de troca para fora dela. Mede-se a mesma
      ordem numa janela maior. */
@@ -160,7 +164,11 @@ sec("§6 a fiação no App");
   /* alargada (01/12, a 20.ª sessão): entre a marca e o fim, o turno sem Narrador grava a frase e a linha */
   t("marca a escolha no cartão e o turno para (o veredito antes do clique)", /if \(d\.marca\) setEscolhaNoEncontro\(d\.marca\);[\s\S]{0,260}?calou\("o cartão espera · gravar", er\); \}\s*return true;/.test(blocoA) && /d\.marca \? d\.linha : d\.espera/.test(blocoA) && /calou\("o cartão espera a escolha"/.test(blocoA));
   t("as escolhas são as mesmas do cartão (escolhasDoEncontro com o bônus e a bolsa)", /escolhasDoEncontro\(ep, \{ bonus: bonusDoEncontro\(pA\), moedas: pA\.moedas \|\| 0 \}\)/.test(blocoA));
-  t("a presença lê a tela sem o figurante da prosa", /const tela = \(\) => vale\("quem a tela põe em cena", \(\) => quemATelaPoeEmCena\(emCenaRef\.current\), \[\]\);/.test(APP));
+  /* MOVIDA (08/12, Pacote AI): a presença lia emCenaRef.current, que é nulo depois de carregar o save e
+     fica um turno atrás do chip «Em cena»; a 29.ª sessão negou a Freya que a tela mostrava. Agora lê a
+     mesma lista que o chip (aListaDaTela → aListaQueATelaMostra(listaDasFichasRef, emCenaRef)). A
+     intenção fica: a presença lê a tela pelo filtro que tira o figurante da prosa. */
+  t("a presença lê a tela sem o figurante da prosa", /const tela = \(\) => vale\("quem a tela põe em cena", \(\) => quemATelaPoeEmCena\(aListaDaTela\(\)\), \[\]\);/.test(APP));
   t("o crime lê as testemunhas da presença (o veredito e o crime em si)", /presentes: testemunhasAgora\(elenco\), grupo: p\.grupo \|\| \[\], hostis: \[\]/.test(corpo("const vereditoDoCrimeDe = (a, elenco, p) => {", 400)) && (APP.match(/presentes: testemunhasAgora\(elenco\)/g) || []).length === 2 && /return quemAgeAqui\(quemAgora\(\)\)/.test(APP));
   t("o cartão das fichas mostra as mesmas testemunhas", /quemAgeAqui\(quem\)/.test(corpo("const contextoDasFichas = () => {", 2500)));
 }

@@ -172,6 +172,7 @@ import { xpDoFeito, grauValido } from "../juiz.js";
 import { cenaDoChao } from "./antes-do-mestre.js";
 import { comOAcompanhante, semOsAcompanhantesDe, osQueAcompanham, comOLugarDeQuemFica, quemJaNaoEPedido, O_ACOMPANHANTE } from "../o-acompanhante.js";
 import { aFraseNega } from "./a-quest-ate-o-fim.js";
+import { osLugaresDaGenteDaQuest } from "../quem-esta-aqui.js";
 
 /* ---------------- OS ESPÓLIOS NO TURNO (09/11/2026, Fase TE · TE9) ----------------
    A TE6 deu a conta (espolios.js: a paga do fecho, os achados da etapa, o
@@ -467,6 +468,17 @@ export function garantirQuestsDaEspinha(x) {
     ...(pagas.length ? { pagas } : {}),
     ...(anuncio ? { anuncio } : {}),
   };
+}
+
+/* O LUGAR DA GENTE DAS QUESTS (08/12, Pacote AI do lote da 21.ª, AI2): os sítios onde as quests desta espinha deixaram a
+   gente delas, com a cidade (quem-esta-aqui.js#osLugaresDaGenteDaQuest), lidos dos registos de toda quest aberta OU
+   fechada e das etapas da biblioteca. É o que a presença soma a «sitios» (App#sitiosConhecidosAgora e
+   pauta-do-turno.js#sitiosConhecidos): uma conta só para as duas. → [{ nome, cidade, quem }] (nunca lança). */
+export function osLugaresDaGenteDasQuests(espinha) {
+  try {
+    const e = obj(espinha) || {};
+    return osLugaresDaGenteDaQuest(garantirQuestsDaEspinha(e.quests).registos, (id) => (questPorId(id) || {}).etapas || []);
+  } catch { return []; }
 }
 
 /* uma paga no histórico: só o que o orçamento (contar, espolios.js) e o

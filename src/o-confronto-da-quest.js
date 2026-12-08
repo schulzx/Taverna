@@ -150,7 +150,11 @@ export function aFichaDoEncontrado(estado, npcs, opcoes) {
     if (!nome || limpo(q.alvo) || e.fase !== "resolvido") return null;
     if (obj(npcs) && obj(npcs[nome])) return null;
     const o = obj(opcoes) || {};
-    return { nome, conhecidoEm: Number.isFinite(Number(o.dia)) ? Number(o.dia) : 0, local: limpo(q.covil), relacao: "inimigo", status: "vivo", consultas: 0 };
+    /* 08/12 (Pacote AI do lote da 21.ª, AI2): o sítio sozinho não diz a cidade — a Torre dá o mesmo nome à feira de
+       todo andar, e a fera do Andar 1 «estava» no Andar 2. A ficha nasce com a cidade do covil (`covilCidade`, que o
+       cartão já guarda), e cena.js#cidadeDe a lê antes do sítio. Campo do registo que já existia para quem tem cidade. */
+    const cidade = limpo(q.covilCidade);
+    return { nome, conhecidoEm: Number.isFinite(Number(o.dia)) ? Number(o.dia) : 0, local: limpo(q.covil), ...(cidade ? { cidade } : {}), relacao: "inimigo", status: "vivo", consultas: 0 };
   } catch { return null; }
 }
 

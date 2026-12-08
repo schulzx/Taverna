@@ -1,0 +1,21 @@
+{
+ "sobre": "08/12/2026, Pacote AI do lote da 21.ª («a presença é uma só, também na troca»; quem-esta-aqui.js#aListaQueATelaMostra, a-cena-do-ouvido.js, quem-esta-aqui.js#osLugaresDaGenteDaQuest, uma-porta-so.js). Dois mundos de formas diferentes: a Torre (o estado «guardiao», o save do fim da 28.ª, no primeiro turno depois de carregar; e «torre-andar-2», o save do fim da 29.ª, feito por fazer-estado-torre-andar-2.mjs) e terras abertas (lampada, balanca, casa-clara). Frases escritas para estes estados, nenhuma da sessão. PT01–PT03: a troca com quem a tela mostra em cena acontece no primeiro turno depois de carregar, e a pauta não diz que ela não está (o que falhava em HEAD: «… não está aqui» com ela no chip). PT04: o par — quem está noutro sítio do andar continua «não está aqui». PT05 e PT13: o nome de um sítio conhecido não é lido como pessoa. PT06–PT07: a fera que a primeira quest deixou no Andar 1 não está no Andar 2 (nem na troca, nem na pauta). PT08–PT12, PT14–PT16: terras abertas — a troca com quem está, a pergunta «a quem?» que não tira moeda, a resposta que a fecha, e quem está longe.",
+ "frases": [
+  { "id": "PT01", "estado": "guardiao", "frase": "Dou três moedas à Freya.", "tipo": "aplica", "ficha": { "moedas": -3 }, "naoDiz": ["não está aqui"], "semPauta": ["Freya Filho da Névoa não está aqui"] },
+  { "id": "PT02", "estado": "guardiao", "frase": "Entrego a Glândula de Veneno à Freya.", "tipo": "aplica", "ficha": { "inv": { "-": ["Glândula de Veneno"] } }, "naoDiz": ["não está aqui"] },
+  { "id": "PT03", "estado": "guardiao", "frase": "Dou uma moeda.", "tipo": ["aplica", "pergunta"], "fichaPorTipo": { "aplica": { "moedas": -1 }, "pergunta": {} }, "ficha": {}, "naoDiz": ["Não há ninguém aqui para isso"] },
+  { "id": "PT04", "estado": "guardiao", "frase": "Dou duas moedas ao Ulric.", "tipo": "nega", "ficha": {}, "linhas": ["não está aqui"] },
+  { "id": "PT05", "estado": "guardiao", "frase": "Vendo a Glândula de Veneno ao Balcão do Degrau.", "tipo": ["nada", "nega", "cartao", "pergunta"], "ficha": null, "naoDiz": ["Balcão do Degrau não está aqui"] },
+  { "id": "PT06", "estado": "torre-andar-2", "frase": "Dou duas moedas ao Troll a Viúva de Ferro.", "tipo": "nega", "ficha": {}, "linhas": ["não está aqui"] },
+  { "id": "PT07", "estado": "torre-andar-2", "frase": "Olho quem está por perto.", "tipo": ["nada", "nega"], "ficha": null, "semPauta": ["Troll a Viúva de Ferro"] },
+  { "id": "PT08", "estado": "lampada", "frase": "Dou duas moedas à Tabitha.", "tipo": "aplica", "ficha": { "moedas": -2 }, "naoDiz": ["não está aqui"] },
+  { "id": "PT09", "estado": "lampada", "frase": "Dou uma moeda.", "tipo": "pergunta", "ficha": {} },
+  { "id": "PT10", "estado": "lampada", "antes": ["Dou uma moeda."], "frase": "3", "tipo": ["aplica", "pergunta"], "ficha": { "moedas": -1 } },
+  { "id": "PT11", "estado": "balanca", "frase": "Dou duas moedas ao Cornelius.", "tipo": "aplica", "ficha": { "moedas": -2 }, "naoDiz": ["não está aqui"] },
+  { "id": "PT12", "estado": "balanca", "frase": "Entrego o Símbolo sagrado riscado à Mercy Quintus.", "tipo": "nega", "ficha": {}, "linhas": ["não está aqui"] },
+  { "id": "PT13", "estado": "lampada", "frase": "Vendo o Símbolo sagrado riscado à Balança dos Que Voltaram.", "tipo": ["nada", "nega", "cartao", "pergunta"], "ficha": null, "naoDiz": ["Balança dos Que Voltaram não está aqui"] },
+  { "id": "PT14", "estado": "casa-clara", "frase": "Dou duas moedas ao Orin.", "tipo": "nega", "ficha": {}, "linhas": ["não está aqui"] },
+  { "id": "PT15", "estado": "balanca", "frase": "Dou uma moeda.", "tipo": "pergunta", "ficha": {} },
+  { "id": "PT16", "estado": "balanca", "antes": ["Dou uma moeda."], "frase": "Olho as bancas em volta.", "tipo": ["nada", "pergunta", "nega", "cartao"], "ficha": {} }
+ ]
+}

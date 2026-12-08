@@ -113,6 +113,60 @@ export function osSitiosConhecidos(mapa, sitiosDe, cidadeAtual) {
   } catch { return []; }
 }
 
+/* O LUGAR DA GENTE DA QUEST (08/12, Pacote AI do lote da 21.ª, a 29.ª, AI2) — quem a quest deixou num lugar fica lá.
+   A fera da primeira quest da Torre entrou no registo pelo encontro (o-confronto-da-quest.js#aFichaDoEncontrado) com
+   «local: Balcão do Degrau», e a Torre dá o mesmo nome à feira de todo andar: no Andar 2 ela «estava aqui». A quest
+   sabe onde deixou cada um — o papel de pessoa com cidade e sítio, a casa dele, e a etapa que a põe num lugar
+   (`onde: { fera: "toca" }`) com a cidade do lugar. → [{ nome (o sítio), cidade, quem: [nome da pessoa] }], a mesma
+   forma de «sitios» (cena.js#cidadeDoSitio lê `quem` antes do empate). Puro: a mesma quest, a mesma lista.
+     registos — os registos das quests (espinha.quests.registos: { id, papeis: { chave: { nome, tipo, cidade, local,
+                casa } } }), abertos e fechados: quem a quest fechada deixou num lugar continua lá;
+     etapasDe  — (id) → as etapas da quest na biblioteca (biblioteca-de-quests.js#questPorId), para o `onde`. */
+export function osLugaresDaGenteDaQuest(registos, etapasDe) {
+  const out = [];
+  const por = (sitio, cidade, quem) => {
+    const n = str(sitio).trim(), c = str(cidade).trim(), q = str(quem).trim();
+    if (!n || !c || !q) return;
+    const ja = out.find((x) => sem(x.nome) === sem(n) && sem(x.cidade) === sem(c));
+    if (ja) { if (!ja.quem.some((y) => sem(y) === sem(q))) ja.quem.push(q); return; }
+    out.push({ nome: n, cidade: c, quem: [q] });
+  };
+  try {
+    const lista = Array.isArray(registos) ? registos : ehObj(registos) ? Object.values(registos) : [];
+    for (const r of lista) {
+      if (!ehObj(r) || !ehObj(r.papeis)) continue;
+      const papeis = r.papeis;
+      const ehLugar = (p) => ehObj(p) && p.tipo === "lugar";
+      let etapas = [];
+      try { etapas = typeof etapasDe === "function" ? arr(etapasDe(str(r.id))) : []; } catch { etapas = []; }
+      for (const [chave, p] of Object.entries(papeis)) {
+        if (!ehObj(p) || ehLugar(p) || !nomeDe(p)) continue;
+        if (str(p.local).trim()) por(p.local, p.cidade, nomeDe(p));
+        if (ehObj(p.casa)) por(p.casa.local, p.casa.cidade, nomeDe(p));
+        for (const e of etapas) {
+          const onde = ehObj(e) && ehObj(e.onde) ? e.onde : null;
+          const L = onde && typeof onde[chave] === "string" ? papeis[onde[chave]] : null;
+          if (ehObj(L) && nomeDe(L)) por(nomeDe(L), L.cidade, nomeDe(p));
+        }
+      }
+    }
+  } catch { /* sem quest legível, sem entrada */ }
+  return out;
+}
+
+/* A LISTA QUE A TELA MOSTRA (08/12, Pacote AI do lote da 21.ª, a 29.ª, AI1) — uma só, para toda porta.
+   T1 da 29.ª, no primeiro turno depois de recarregar o save: «Peço a Freya um quarto…» → «🤝 Freya Filho da Névoa
+   não está aqui.», com o chip «Em cena: Freya Filho da Névoa» na tela. A presença lia «quem a tela mostra» de uma
+   cópia que só a pauta do turno escrevia (App#emCenaRef): vazia até o primeiro turno depois de carregar, e de um
+   turno atrás depois dele. O chip lê a lista das fichas (App#listaDasFichasRef, montada com a última fala do
+   Mestre). Esta função diz qual vale: a das fichas, que é a que o jogador vê; sem ela (antes da primeira fala), a da
+   pauta; sem nenhuma, ninguém. As duas são listas de em-cena.js#montarEmCena. → a lista (nunca null). */
+export function aListaQueATelaMostra(fichas, pauta) {
+  if (Array.isArray(fichas) && fichas.length) return fichas;
+  if (Array.isArray(pauta)) return pauta;
+  return [];
+}
+
 /* O herói está fora dos muros? A estrada (jornada), a boca da masmorra, um
    arredor que o sistema conhece. A masmorra aberta é da cena.js. */
 export function foraDosMuros(estado) {
