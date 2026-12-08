@@ -89,6 +89,46 @@ export function proximoAndar(mapa, nome) {
   return andares(mapa).find((c) => (c.z || 0) > (atual.z || 0)) || null;
 }
 
+/* ---------------- O ANDAR DITO NA FRASE (07/12/2026, Pacote AG do lote da 21.ª) ----------------
+   A 28.ª sessão: «Subo a escada rumo ao Andar 22…» deu prosa («Fechado. O guardião ainda respira») sem linha
+   do sistema — o resolver de lugar só acha o andar pelo nome inteiro («Andar 22 — da Ferrugem»), e quem joga
+   diz o andar como o mapa o numera. A classe: o andar dito pela CABEÇA do nome (o que vem antes do «—», «Andar
+   22»), além do nome inteiro. Nenhuma palavra de tabela: a cabeça sai do próprio mapa. A cabeça só conta escrita
+   com maiúscula ou depois de um artigo ou preposição de rumo (`antes`): «vou andar 5 minutos» não é o Andar 5.
+     oAndarDito(mapa, frase) → a cidade (o andar) | null — o nome mais longo que a frase diz */
+export const O_ANDAR_DITO = Object.freeze({
+  antes: Object.freeze(["o", "ao", "do", "no", "pelo", "num", "um", "ate", "para", "pro", "rumo"]),
+  separador: /\s+[—–-]\s+/,
+});
+const palavrasDe = (s) => semA(s).split(/[^a-z0-9-]+/).filter(Boolean);
+export function oAndarDito(mapa, frase) {
+  try {
+    const f = String(frase || "");
+    const ts = palavrasDe(f);
+    const originais = f.normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^A-Za-z0-9-]+/).filter(Boolean);
+    let melhor = null, tamMelhor = 0;
+    for (const c of andares(mapa)) {
+      const inteiro = palavrasDe(c.nome);
+      const cabeca = palavrasDe(String(c.nome).split(O_ANDAR_DITO.separador)[0]);
+      for (const [ws, ehCabeca] of [[inteiro, false], [cabeca, true]]) {
+        if (!ws.length || ws.length <= tamMelhor) continue;
+        for (let i = 0; i + ws.length <= ts.length; i++) {
+          let ok = true;
+          for (let k = 0; k < ws.length; k++) if (ts[i + k] !== ws[k]) { ok = false; break; }
+          if (!ok) continue;
+          /* o número tem de acabar ali («Andar 2» não é o começo de «Andar 22») — a sequência inteira bate token a token */
+          if (ehCabeca && ws.length < inteiro.length) {
+            const maiuscula = /^[A-Z]/.test(originais[i] || "");
+            if (!maiuscula && !O_ANDAR_DITO.antes.includes(ts[i - 1] || "")) continue;
+          }
+          melhor = c; tamMelhor = ws.length; break;
+        }
+      }
+    }
+    return melhor;
+  } catch { return null; }
+}
+
 /* ---------------- O GUARDIÃO DO ANDAR ----------------
    Determinístico como tudo o que é mundo: a mesma semente e o mesmo
    andar dão sempre o mesmo guardião, sem gravar nada. Nasce da mesma
@@ -140,8 +180,10 @@ export function guardiaoDoAndar(semente, mapa, genero, nomeAndar, lex = null) {
 }
 
 /* A ficha pelo nome, para a reconciliação do combate — o mesmo contrato
-   de `chefePorNome`: quando o Mestre abre a luta contra o guardião, o
-   nível e o GD saem daqui, não do que ele lembrou de escrever. */
+   de `chefePorNome`: quando a luta contra o guardião abre, o nível e o GD
+   saem daqui, não de quem a abriu. 07/12 (Pacote AG): quem abre é o
+   sistema (a-luta-que-a-lei-abre.js, o encontro frente a frente) — o
+   Narrador não abre luta desde a Fase NE. */
 export function guardiaoPorNome(semente, mapa, genero, nome, lex = null, molde = null) {
   const lei = leiDe(molde);
   if (!lei || lei.id !== "guardiao") return null;
@@ -333,6 +375,18 @@ export function chaveDaMorte(ctx, nomeMorto) {
   if (!(alvo.includes(semA(g.nomeCurto)) || semA(g.nome) === alvo)) return null;
   const forma2 = { ...f, vencidos: { ...f.vencidos, [semA(cidadeAtual)]: true } };
   return { forma: forma2, guardiao: g, de: cidadeAtual, para: (proximoAndar(mapa, cidadeAtual) || {}).nome || "" };
+}
+
+/* A QUEDA QUE NÃO É MORTE (07/12/2026, Pacote AG do lote da 21.ª). A chave lia só o registro de mortes, e o
+   guardião rendido na luta, poupado (desacordado) ou capturado no encontro não morre — a passagem ficava fechada
+   para sempre com ele preso ou de joelhos: sem saída. A lei da Torre é «quando o guardião cair», e cair é ficar
+   fora de combate pela mão do herói. `QUEDAS_QUE_ABREM`: os modos de cair que viram a chave; fugir não é cair
+   (quem fugiu segue guardando), e convencer no Falar também não (a conversa não derruba ninguém: a luta continua
+   aberta para depois). Fora da tabela, null. */
+export const QUEDAS_QUE_ABREM = Object.freeze(["morte", "rendido", "desacordado", "capturado"]);
+export function chaveDaQueda(ctx, nome, como) {
+  if (!QUEDAS_QUE_ABREM.includes(String(como || ""))) return null;
+  return chaveDaMorte(ctx, nome);
 }
 
 /* ---------------- A CENA ----------------

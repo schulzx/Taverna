@@ -98,28 +98,44 @@ export function oConfrontoAqui(passos, onde, opcoes) {
       const gente = limpo(c.nome).includes(",");
       const fala = gente || (!!ficha && QUEM_FALA.includes(ficha.especie));
       const nomeNaLuta = limpo(c.nome) || limpo(c.quem);
-      return {
-        versao: 1,
-        tabela: "confronto",
-        fase: "escolha",
-        criatura: limpo(c.quem), ameaca, quantos: 1,
-        inimigos: [{ nome: nomeNaLuta, ameaca, ...(nivel != null ? { nivel } : {}) }],
-        nivelRef: nivel,
-        perigo: null,
-        importante: true, lendario: ameaca === "lendario", aEvitar: false, razao: null,
-        fala, fugaAberta: true, naoInveste: "importante",
-        clima: null, sinal: null, pedido: null,
-        quemViu: alerta ? "eles" : "heroi",
-        ...(alerta ? { alerta: true } : {}),
-        percepcao: null,
-        escolha: null, teste: null, desfecho: null,
+      return oEstadoFrenteAFrente({
+        criatura: limpo(c.quem), nome: nomeNaLuta, ameaca, nivel, fala, alerta,
         /* `covilCidade` (lote Q, 01/12): campo novo e aditivo — é por ele que o
            cartão sabe se o herói ainda está no covil (oConfrontoForaDoCovil) */
         quest: { ...quest, alvo: limpo(c.id), nome: nomeNaLuta, covil: limpo(c.covil.nome), covilCidade: limpo(c.covil.cidade) },
-      };
+      });
     }
     return null;
   } catch { return null; }
+}
+
+/* O ESTADO FRENTE A FRENTE (07/12, Pacote AG do lote da 21.ª): o cartão do confronto é um só, venha quem vier — a
+   besta que a quest põe no covil (oConfrontoAqui) ou o inimigo que a lei do mundo põe à frente do herói
+   (a-luta-que-a-lei-abre.js#oEncontroDaLei: o guardião do andar). Um molde de estado só, para as duas portas não
+   divergirem: `quest` (o papel da quest) ou `lei` ({ id, inimigo, nome, andar }), nunca os dois. */
+export function oEstadoFrenteAFrente(dados) {
+  const d = obj(dados) || {};
+  const ameaca = limpo(d.ameaca) || O_CONFRONTO_DA_QUEST.ameacaSemFicha;
+  const nivel = Number.isFinite(Number(d.nivel)) && d.nivel !== null ? Number(d.nivel) : null;
+  const alerta = !!d.alerta;
+  const nome = limpo(d.nome) || limpo(d.criatura);
+  return {
+    versao: 1,
+    tabela: "confronto",
+    fase: "escolha",
+    criatura: limpo(d.criatura), ameaca, quantos: 1,
+    inimigos: [{ nome, ameaca, ...(nivel != null ? { nivel } : {}) }],
+    nivelRef: nivel,
+    perigo: null,
+    importante: true, lendario: ameaca === "lendario", aEvitar: false, razao: null,
+    fala: !!d.fala, fugaAberta: true, naoInveste: "importante",
+    clima: null, sinal: null, pedido: null,
+    quemViu: alerta ? "eles" : "heroi",
+    ...(alerta ? { alerta: true } : {}),
+    percepcao: null,
+    escolha: null, teste: null, desfecho: null,
+    ...(obj(d.quest) ? { quest: d.quest } : obj(d.lei) ? { lei: d.lei } : {}),
+  };
 }
 
 /* A FICHA DE QUEM SE ENCONTROU: quem a quest pôs à frente entra no registo
@@ -309,6 +325,12 @@ export function aEscolhaDoCartaoPelaFrase(estado, turno) {
 export function oConfrontoForaDoCovil(estado, onde) {
   try {
     const e = obj(estado);
+    /* 07/12 (Pacote AG): o cartão do inimigo da lei (o guardião do andar) fica no andar dele — fora dele, é um recuo */
+    const L = e && obj(e.lei);
+    if (L && e.tabela === "confronto" && e.fase === "escolha" && limpo(L.andar)) {
+      const o = obj(onde);
+      return !!o && !!limpo(o.cidade) && semAcento(o.cidade) !== semAcento(L.andar);
+    }
     const q = e && obj(e.quest);
     if (!q || e.tabela !== "confronto" || e.fase !== "escolha" || !limpo(q.covil)) return false;
     const o = obj(onde);

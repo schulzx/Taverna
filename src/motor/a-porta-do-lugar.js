@@ -88,7 +88,7 @@ import { tempoDoAvanco, progressoDaViagem, ESTADOS, HORAS_MARCHA_POR_DIA } from 
 import { DESCANSO_DA_FRASE, descansoDaFrase } from "../descanso.js";
 import { oQueSeSabeDaPessoa } from "./a-proposta-da-frase.js";
 import { aCenaDoOuvido } from "./a-cena-do-ouvido.js";
-import { falaDaTrava, proximoAndar } from "../lei-da-forma.js";
+import { falaDaTrava, proximoAndar, oAndarDito } from "../lei-da-forma.js";
 import { oSitioPeloNome, PALAVRAS_DO_TIPO, lugarPedido, contrair } from "../lugar.js";
 import { oLevarDaFrase, aEntregaDoPasso } from "../o-acompanhante.js";
 import { osNomesEscondidos } from "./a-resolucao-a-vista.js";
@@ -934,6 +934,19 @@ export function aPortaDoLugar(entrada) {
        pelo mapa (DESTINO_RELATIVO, resolver.js); o empate é a pergunta numerada de sempre; e o destino de
        cidade que o resolver não acha pergunta, com as cidades que o herói conhece e os dias (o turno é a
        pergunta, e nada vai ao Narrador). O sítio daqui, a pessoa e o resto ficam com as outras portas. */
+    /* 07/12 (Pacote AG, a 28.ª T11): O ANDAR DITO PELO NÚMERO. «Subo a escada rumo ao Andar 22…» não chegava à trava:
+       o resolver só acha o andar pelo nome inteiro, e o verbo da subida não é dos de destino (DESTINO_NA_ORACAO). Na
+       Torre, o andar que a ação de andar diz (o nome inteiro ou a cabeça dele, lei-da-forma.js#oAndarDito) é o destino:
+       fechado daqui, a recusa dita com o motivo e o caminho (o guardião); aberto, o cartão de partir */
+    if (oAndarDeCima(L) || asTravas(L).some((t) => t.lei === P.fechado.lei)) {
+      for (const a of move) {
+        let dito = null;
+        try { dito = oAndarDito(L.mapa, a.trecho); } catch { dito = null; }
+        if (!dito || mesmoNome(dito.nome, L.cidade)) continue;
+        if (asFechadas(L).has(sem(dito.nome))) return com(a, fechado(dito.nome, aTravaDe(L, dito.nome), L));
+        return com(a, { caminho: "cartao", tipo: "viagem", leitura: { frase, viagem: { destino: dito.nome, linhas: [], pelaPorta: true } }, linha: "", fato: null, porque: "o andar dito é o destino, e só o clique parte" });
+      }
+    }
     /* 03/12 (Pacote N): o andar de cima dito sem nome é o andar que a lei dá — aberto, o cartão; fechado, a recusa */
     for (const a of move) {
       if (!P.fechado.acima.test(sem(a.trecho))) continue;

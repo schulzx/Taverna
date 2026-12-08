@@ -204,7 +204,11 @@ sec("8. A LIGAÇÃO — QUATRO BOCAS, UMA CHAVE, UM SAVE");
   t("e viajar() é o pega-tudo dos botões", /const tvLei = alvoLei \? travaDaFormaDaqui\(alvoLei\) : null;/.test(APP));
   /* a chave mora no registro de mortes — o único lugar por onde toda
      morte passa */
-  t("a chave vira em registrarMorte", /const abriu = chaveDaMorte\(\{/.test(APP));
+  /* MOVIDA em 07/12 (Pacote AG do lote da 21.ª), e o motivo: a chave saiu do corpo de registrarMorte para uma porta
+     só (abrirAPassagemPelaQueda, lei-da-forma.js#chaveDaQueda), que a morte chama e que o rendido, o poupado e o
+     capturado também chamam — o guardião que cai sem morrer deixava a passagem fechada para sempre. A intenção fica:
+     toda morte passa pela chave. */
+  t("a chave vira em registrarMorte", /abrirAPassagemPelaQueda\(n, "morte"\);/.test(APP) && /const abriu = chaveDaQueda\(\{/.test(APP));
   t("e grava a forma no save na hora", /salvar\(\{ forma: formaRef\.current \}\)/.test(APP));
   t("a forma viaja no save", /chao: chaoRef\.current, forma: formaRef\.current,/.test(APP));
   t("e volta do save", /formaRef\.current = garantirForma\(sv\.forma\);/.test(APP));

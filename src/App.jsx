@@ -200,7 +200,8 @@ import { partidaNaRegiao } from "./marcha.js";
 import { celulaEm, celulaDaJornada, celulaDaCidade, celulasNaRota, linhaDaCelula, aLinhaDaCelulaNova, oErmoAqui } from "./celulas.js";
 /* v9.165: a LEI DA FORMA — o porteiro do molde. A trava antes da partida,
    a chave na morte do guardião, a cena criada pelo sistema quando abre. */
-import { garantirForma, travaDaPartida, chaveDaMorte, envelopeDaPassagem, envelopeDaTrava, falaDaTrava } from "./lei-da-forma.js";
+import { garantirForma, travaDaPartida, chaveDaQueda, envelopeDaPassagem, envelopeDaTrava, falaDaTrava } from "./lei-da-forma.js";
+import { oInimigoDaLei, oInimigoQueAFraseEnfrenta, oEncontroDaLei, aEscolhaDaFraseQueAbriu, aQuedaNoEncontroDaLei } from "./a-luta-que-a-lei-abre.js";
 import { pontoDoLugar, tiposPedidos, garantirLugar, definirLugar, lugarPedido, ehAPropriaCidade, comEm, comDe, comA, linhaDeLugar, contrair, aFraseMandaIr } from "./lugar.js";
 import { comodosDoLocal, camaDoLocal, COMODOS_PROMPT } from "./comodos.js";
 import { naoPedeDado, lerAcao, falaDoVeredicto, envelopeDeVeredicto, envelopeDeBuscaVazia, envelopeSemOportunidade, envelopeDoBarulho, desfechoDaMargem, falaDoCusto, envelopeDoCusto, rolarQueda, dcDaQueda, garantirTentativas, registrarTentativa, marcarLimpo, chaveDaTentativa, fracassoEsquecido, viasAbertas, DESAFIOS_PROMPT, FAIXAS_DA_MARGEM } from "./desafios.js";
@@ -7083,12 +7084,18 @@ export default function Taverna() {
        guardião do andar em que estamos, o SISTEMA abre a passagem e cria a
        cena, aqui, no instante do registro. Nunca um pedido ao Narrador para
        que ele "faça acontecer": foi esse pedido que produziu pegadas eternas. */
+    abrirAPassagemPelaQueda(n, "morte");
+  };
+  /* 07/12 (Pacote AG): A QUEDA QUE ABRE A PASSAGEM. A chave da lei lia só a morte; o guardião rendido, poupado ou
+     capturado deixava a passagem fechada para sempre (lei-da-forma.js#chaveDaQueda diz quais quedas abrem). Uma porta
+     só, chamada pela morte, pelo fim da luta (rendido, desacordado) e pelo encontro (a captura). */
+  const abrirAPassagemPelaQueda = (n, como) => {
     try {
-      const abriu = chaveDaMorte({
+      const abriu = chaveDaQueda({
         molde: moldeMundo(), semente: sementeMundo(), mapa: mapaRef.current,
         forma: formaRef.current, lex: (mundoAtual() || {}).lexico, genero: generoMundo(),
         cidadeAtual: cidadeAtualRef.current,
-      }, n);
+      }, n, como);
       if (abriu) {
         formaRef.current = abriu.forma;
         pushMsgs([{ autor: "sistema", texto: abriu.para
@@ -16519,6 +16526,8 @@ export default function Taverna() {
     /* v9.8: quem cai sai da base do mundo para sempre — o nome fica riscado no
        registro de pessoas e some do que o Mestre recebe no prompt. */
     derrotados.filter((e) => !e.rendido && !e.desacordado).forEach((e) => registrarMorte(e.nome));
+    /* 07/12 (Pacote AG): o guardião rendido ou poupado não morre, e cai — a passagem abre do mesmo jeito */
+    try { derrotados.filter((e) => e.rendido || e.desacordado).forEach((e) => abrirAPassagemPelaQueda(e.nome, e.rendido ? "rendido" : "desacordado")); } catch (e) { calou("AG · a queda que não é morte", e); }
     /* 04/12 (Pacote U, a 25.ª, V2): quem morreu na luta morre também no registo de gente (o «vivo» de lá punha a
        Wren morta entre os moradores de Casa clara); e o fato de quem caiu e de quem está de pé vai ao DESFECHO da
        pauta — a prosa trocou quem caiu pela companheira viva (recibo-da-luta.js#oFimDaLuta) */
@@ -27389,6 +27398,8 @@ export default function Taverna() {
            queda; perder ou fugir cobra, e a etapa fica aberta) */
         try { confrontoEmLutaRef.current = e.desfecho && e.desfecho.luta ? e : null; } catch (er) { calou("S7c · a luta do confronto", er); }
       }
+      /* 07/12 (Pacote AG): o encontro que a lei abriu (o guardião do andar) e acabou com ele preso: a queda abre a passagem */
+      try { const qd = aQuedaNoEncontroDaLei(e); if (qd) abrirAPassagemPelaQueda(qd.nome, qd.como); } catch (er) { calou("AG · a queda no encontro da lei", er); }
       const trechoDe = () => { const j = jornadaRef.current; return e.trecho || (j ? (j.de || "") + ">" + (j.para || "") : ""); };
       /* 03/12 (Pacote D, a resolução à vista): o que o sistema resolveu é dito na tela — a escolha, a
          conta, o número a bater, o grau (as palavras da bandeja) e o que aconteceu (aLinhaDaResolucao) */
@@ -28688,6 +28699,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
             aoClicar: () => {
               try {
                 if (carregando || rolagem) return;
+                /* 07/12 (Pacote AG): «Enfrentar {guardião}» é do sistema — abre o encontro sem depender da leitura da frase */
+                if (rumo.acao === "guardiao" && aLutaDaLeiAgora(rumo.frase, { peloBotao: true })) return;
                 try { fraseDoSistemaRef.current = aFichaDoSistema("rumo", rumo.frase); } catch (e) { calou("S7c · a ficha do rumo", e); fraseDoSistemaRef.current = null; }
                 if (proporAFrase(rumo.frase)) return;
                 partirOTurno(rumo.frase);
@@ -29888,11 +29901,42 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
     } catch (e) { calou("a proposta: a venda", e); }
     return L;
   };
+  /* 07/12 (Pacote AG, a 28.ª): A LUTA QUE A LEI ABRE. O inimigo que a lei do mundo põe à frente do herói (o guardião
+     do andar, na Torre) entrava em luta só pela mão do Narrador, e desde a Fase NE ninguém abria: o botão «Enfrentar»
+     e as frases davam prosa e nada. A porta é do sistema (a-luta-que-a-lei-abre.js): o botão abre o encontro sem
+     depender da leitura da frase; a frase livre que luta contra ele abre pela mesma porta. É o MESMO cartão frente a
+     frente da quest (o veredito de cada saída antes do clique) e, dali, a luta de sempre. Sem chamada de IA nova: o
+     encontro é narrado pela chamada que o confronto da quest já faz. Devolve true quando abriu. */
+  const aLutaDaLeiAgora = (texto, opcoes) => {
+    try {
+      const frase = String(texto || "").trim();
+      if (!frase || frase.startsWith("/") || frase.startsWith("[")) return false;
+      if (carregando || rolagem || salaRef.current || combateRef.current || encontroPendenteRef.current || escolhaPendenteRef.current) return false;
+      const pv = fichaViva() || personagem;
+      if (!pv || pv.morto) return false;
+      const W = { ...mundoDaBase(), forma: formaRef.current };
+      const onde = { cidade: cidadeAtualRef.current || "", naEstrada: !!jornadaRef.current, emLuta: !!combateRef.current, naMasmorra: !!(masmorraRef.current && !masmorraRef.current.encerrada) };
+      let armamento = [];
+      try { armamento = oArmamentoDaFicha(pv); } catch (e) { calou("AG · o que o herói empunha", e); armamento = []; }
+      const peloBotao = !!(opcoes && opcoes.peloBotao);
+      const achado = peloBotao ? oInimigoDaLei(W, onde) : oInimigoQueAFraseEnfrenta(W, onde, { frase, armamento });
+      const e = achado ? oEncontroDaLei(achado) : null;
+      if (!e) return false;
+      setEntrada(""); apagarORascunho();
+      setPropostaDaFrase(null); setPropostaAberta(false);
+      pushMsgs([{ autor: "jogador", texto: frase }]);
+      seguirOEncontro(e, pv);
+      if (!peloBotao) { try { const m = aEscolhaDaFraseQueAbriu(e, frase, armamento); if (m) setEscolhaNoEncontro(m); } catch (er) { calou("AG · a escolha que a frase disse", er); } }
+      return true;
+    } catch (e) { calou("AG · a luta que a lei abre", e); return false; }
+  };
   /* devolve true quando a frase virou proposta (e o turno não parte) */
   const proporAFrase = (texto) => {
     /* 01/12 (a 20.ª sessão): com o cartão do encontro na escolha, a frase não vira proposta (o cartão de
        usar uma habilidade, de comprar…): vai ao turno, e o portão do cartão a lê como escolha ou espera */
     if (oCartaoEsperaAqui(String(texto || "").trim())) return false;
+    /* 07/12 (Pacote AG): a frase que luta contra quem a lei põe aqui abre o encontro, antes de qualquer cartão */
+    if (aLutaDaLeiAgora(texto)) return true;
     try { const d = String(texto || "").trim(); if (d && !d.startsWith("/") && !d.startsWith("[")) frasesDitasRef.current = [...(frasesDitasRef.current || []), d].slice(-3); } catch (e) { calou("as frases ditas", e); }
     /* UMA PORTA SÓ (23/11, a décima sexta sessão): com o Mestre vivo, a frase é lida
        aqui primeiro, pela porta única. A frase de troca parte sem abrir a mão da
