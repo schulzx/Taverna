@@ -54,6 +54,12 @@ import { PainelReacao } from "./painel-reacao.jsx";
 import { PREFERENCIAS_DO_GOLPE_FINAL, PREFERENCIA_PADRAO, haEscolhaNoGolpe, decidirGolpeFinal, aplicarEscolha, envelopeDoGolpeFinal, quedasComEscolhaNaRodada, oFechoPergunta, QUANDO_O_FECHO_PERGUNTA } from "./golpe-final.js";
 import { PainelGolpeFinal } from "./painel-golpe-final.jsx";
 import { PortaDoEscudo } from "./painel-escudo.jsx";
+/* SM3 (12/12) · a Sala do Mestre: a porta, a folha, a cena que espera, e a mesa do que o herói sabe */
+import { BilheteDaPorta, CenaEspera, PortaDaSalaDoMestre, useSalaDoMestre, luzComASala } from "./painel-sala-do-mestre.jsx";
+import { aMesaDaSala, garantirSalaDoMestre } from "./a-sala-do-mestre.js";
+import { osPresentesDaCena } from "./quem-esta-aqui.js";
+import { cenaDoJogo } from "./a-cena-do-jogo.js";
+import { SALA_DO_MESTRE } from "./estilo.js";
 import { pulsoDaCasa } from "./pulso-no-navegador.js";
 /* V10 (16/11): levantar da mesa — o cartão da sessão (composição pura em cartao-da-sessao.js, o canvas em painel-cartao.jsx) */
 import { LevantarDaMesa } from "./painel-cartao.jsx";
@@ -5844,6 +5850,15 @@ export default function Taverna() {
   /* V4b · a gaveta da bandeja no telefone (F2: sobe da borda da mesa) */
   const [gavetaAberta, setGavetaAberta] = useState(false);
   const cantoDoEscudoRef = useRef(null);
+  /* SM3 (12/12) · A SALA DO MESTRE: a conversa com o Mestre fora da cena. A conversa
+     guardada é o campo NOVO e aditivo `salaDoMestre` do save (a versão antiga o
+     ignora); o turno nunca o lê: não entra em REFS_DO_PEDIDO, no histórico da cena
+     nem no relógio. A marca de aberta (ref) é o que agir e lancarODado consultam:
+     com a cena em espera, nenhum turno parte. */
+  const salaDoMestreRef = useRef(garantirSalaDoMestre(null));
+  const [salaDoMestre, setSalaDoMestre] = useState(() => salaDoMestreRef.current);
+  const salaDoMestreAbertaRef = useRef(false);
+  const porASalaDoMestre = (x) => { try { const v = garantirSalaDoMestre(x); salaDoMestreRef.current = v; setSalaDoMestre(v); } catch (e) { calou("SM3 · guardar a conversa com o Mestre", e); } };
   const [tamanhoDoTexto, setTamanhoDoTexto] = useState(() => { try { return tamanhoDoTextoGuardado(localStorage.getItem(TAMANHO_DO_TEXTO.chave)); } catch { return TAMANHO_DO_TEXTO.padrao; } });
   useEffect(() => { try { document.documentElement.style.setProperty(TAMANHO_DO_TEXTO.variavel, String(tamanhoDoTexto)); } catch (e) { calou("V2 · o tamanho do texto na página", e); } }, [tamanhoDoTexto]);
   const escolherTamanhoDoTexto = (m) => { try { const v = multiplicadorValido(m); setTamanhoDoTexto(v); localStorage.setItem(TAMANHO_DO_TEXTO.chave, String(v)); } catch (e) { calou("V2 · guardar o tamanho do texto", e); } };
@@ -9684,6 +9699,7 @@ export default function Taverna() {
       preferenciaDaReacao: preferenciaDaReacaoRef.current,
       sessao: sessaoRef.current,
       registroDaSessao: registroDaSessaoRef.current,
+      salaDoMestre: salaDoMestreRef.current, /* SM3: a conversa com o Mestre fora da cena (campo novo, aditivo) */
       confrontosAlertas: confrontosAlertasRef.current,
       pecas: pecasRef.current,
       /* v9.256 (Fase X - X3): o turno que o motor resolveu e o Mestre nao
@@ -13072,6 +13088,7 @@ export default function Taverna() {
     systemRef.current = montarSystemPrompt(nomeCampanhaRef.current || nomeCampanha, mundoAtual(), pers, {}, bancoNomesRef.current, (resumoMapaParaPrompt(mapaRef.current, faccaoJogadorRef.current) + "\n" + resumoDiplomacia(mapaRef.current, faccaoJogadorRef.current)).trim(), resumoDoArco(), resumoQuests(questsRef.current), resumoNPCsParaPrompt(npcsRef.current), tempoInfoPrompt(), infoDivindade(), infoTitulo(), cenaDoPrompt());
     registroDaSessaoRef.current = null; daUltimaVezRef.current = ""; ultimaFraseDoJogadorRef.current = "";
     confrontoEmLutaRef.current = null; confrontosAlertasRef.current = []; pecasRef.current = null;
+    try { porASalaDoMestre(null); } catch (e) { calou("SM3 · a conversa com o Mestre na campanha nova", e); }
     mensagensRef.current = []; setMensagens([]); setHistorico([]); setRolagem(null); retratoAntesRef.current = null; bandejaRef.current = []; setBandeja([]); setBandejaVista(0); antesDasMarcasRef.current = { morrendo: null, concluidas: null, combate: null };
     try { esquecerORecibo(); } catch (e) { calou("esquecer o recibo (campanha nova)", e); }
     esquecerAsCerimonias();
@@ -13533,6 +13550,7 @@ export default function Taverna() {
       } catch (e) { calou("V10 · o registro na volta", e); registroDaSessaoRef.current = null; daUltimaVezRef.current = ""; }
       try { confrontosAlertasRef.current = garantirAlertas(sv.confrontosAlertas); confrontoEmLutaRef.current = null; } catch (e) { calou("S7c · os confrontos alerta na volta", e); confrontosAlertasRef.current = []; }
       try { pecasRef.current = sv.pecas && typeof sv.pecas === "object" && !Array.isArray(sv.pecas) ? sv.pecas : null; } catch (e) { calou("peças B · a memória na volta", e); pecasRef.current = null; }
+      try { porASalaDoMestre(sv.salaDoMestre); } catch (e) { calou("SM3 · a conversa com o Mestre na volta", e); porASalaDoMestre(null); }
       /* e a CENA só é reaberta a pedido: é a única parte disto que o
          código não sabe fazer, e a única que custa uma chamada. */
       if (comResumo && !sv.rolagem) {
@@ -14779,6 +14797,7 @@ export default function Taverna() {
   };
 
   const agir = (texto) => {
+    if (salaDoMestreAbertaRef.current) return; /* SM3: a cena espera enquanto se fala com o Mestre */
     /* um turno que parte por qualquer porta leva a proposta que esperava */
     try { setPropostaDaFrase(null); setPropostaAberta(false); } catch (e) { calou("a proposta sai com o turno", e); }
     /* a bandeja recolhe: o dado que estava fresco já foi visto */
@@ -30468,6 +30487,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
   /* O ENVIO — pelo Enter ou pelo dado. Na espera e no teste não manda nada: o
      texto fica intacto e o dado dá um pulso (nenhum com reduce). */
   const lancarODado = () => {
+    if (salaDoMestreAbertaRef.current) return; /* SM3: a cena espera enquanto se fala com o Mestre */
     /* QQ · Q3: enviar o turno seguinte salta o momento da carta (§QQ 4) */
     try { if (pistaQueVira) setSaltoDaPista((n) => n + 1); } catch (e) { calou("Q3 · o salto da pista", e); }
     if (enterNoChamado({ doCampo: true })) return; /* MC3: o Mestre chama (enterNoChamado) */
@@ -31417,6 +31437,54 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       };
     } catch (e) { calou("V4 · a mesa cheia", e); return null; }
   })();
+  /* SM3 · A MESA DA SALA: o que o herói sabe agora, montado dos refs na hora de
+     cada pergunta (aMesaDaSala é a lista fechada do que entra). Cada campo no seu
+     try: um que estoure sai da mesa, a Sala continua. Só lê. */
+  const mesaDaSalaAgora = () => {
+    const e = {};
+    const campo = (k, ler) => { try { e[k] = ler(); } catch (er) { calou("SM3 · a mesa da Sala · " + k, er); } };
+    campo("personagem", () => fichaViva());
+    campo("lugar", () => lugarRef.current);
+    campo("cidade", () => cidadeAtualRef.current);
+    campo("jornada", () => jornadaRef.current);
+    campo("minuto", () => minutoRef.current);
+    campo("dia", () => diaRef.current);
+    campo("presentes", () => osPresentesDaCena(aListaDaTela()));
+    campo("saidas", () => (lugaresDaqui() || []).filter((l) => l && l.nome && l.onde !== "comodo").map((l) => ({ nome: l.nome })));
+    campo("bancas", () => bancasDaCena());
+    /* a pedido (na hora da pergunta), não por render: a leitura da página continua uma só, por cima do campo */
+    campo("propostas", () => { const os = ofertasDaSoleira(); return (Array.isArray(os) ? os : []).map((o) => (o && (o.verbo || o.texto)) || "").filter(Boolean); });
+    campo("quadros", () => quadrosAgora());
+    campo("passos", () => passosDasQuestsAgora());
+    campo("vilao", () => (oDiarioDasQuests() || {}).vilao || null);
+    campo("npcs", () => npcsRef.current);
+    campo("abertura", () => aberturaMundoRef.current);
+    campo("missoes", () => missoesRef.current);
+    campo("paginas", () => paginasDoCodiceAgora());
+    campo("registro", () => registroRef.current);
+    campo("registroDaSessao", () => registroDaSessaoRef.current);
+    campo("estadoDaSessao", () => estadoDoRegistro());
+    campo("posses", () => possesRef.current);
+    campo("ctxDasPendencias", () => ({ dia: diaRef.current, turno: turnoDeRegistroRef.current, nomes: {}, lei: leiRef.current, cidade: "" }));
+    campo("jogadaGuardada", () => entrada);
+    /* a cena e o número do dado são os do cartão: o retrato só se lê com a chave do Mestre vivo (sem ela, o cartão
+       também não tem número, e a Sala responde pelo resto) */
+    if (mestreVivoLigado()) {
+      try {
+        campo("cena", () => cenaDoJogo(retratoAgora()));
+        campo("dado", () => { const p = fichaViva(); return { leitura: ctxDesafio(), retrato: retratoAgora(), ctx: { ...ctxDoChamado(), bonusDe: (v) => modDoTeste(p, v.atributo, v.pericia).total } }; });
+      } catch (e) { calou("Mestre vivo · a mesa da Sala do Mestre", e); }
+    }
+    return aMesaDaSala(e);
+  };
+  /* a pergunta livre vai pela fila leve de sempre (a mesma rota, a tarefa "leve" e o
+     teto de gasto do portão): o que o herói sabe como instrução, a pergunta como fala */
+  const chamarLeveDaSala = (p) => chamarModelo(String((p && p.pedido) || ""), [{ role: "user", content: String((p && p.leva && p.leva.pergunta) || "?") }], 800, "texto", "leve");
+  const salaDaMesa = useSalaDoMestre({
+    sala: salaDoMestre, porASala: porASalaDoMestre, abertaRef: salaDoMestreAbertaRef, montarMesa: mesaDaSalaAgora, chamarLeve: chamarLeveDaSala,
+    pode: !!(fase === "jogo" && personagem && !emBatalha && !combate && !escudoAberto && !desfechoMorte), campoRef,
+    aoLevar: (texto) => { try { setEntrada(String(texto || "")); } catch (e) { calou("SM3 · levar a jogada para a cena", e); } },
+  });
   const propsDoEscudo = () => {
     const p = { tamanhoDoTexto, aoTamanhoDoTexto: escolherTamanhoDoTexto, rolagens: !!mostrarRolagens, aoRolagens: (v) => setMostrarRolagens(!!v),
       rolaPorMim: !!rolaPorMim, aoRolaPorMim: (v) => alternarRolaPorMim(!!v), aoGuardar: exportarSave,
@@ -32471,7 +32539,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
               entre o grupo (esquerda) e as peças (direita), em painel-mesa.jsx.
               A coluna do grupo de TL 3 e o trilho de objetos saíram; as portas
               são as mesmas. Abaixo de 1180 a casca devolve só a página. */}
-          <CascaDaMesa tresZonas={!!(mesaLarga && dadosDaMesaCheia)} telefone={!!(!mesaLarga && dadosDaMesaCheia)} composicao={composicaoDaMesa} luz={dadosDaMesaCheia ? dadosDaMesaCheia.luz : null}
+          <CascaDaMesa tresZonas={!!(mesaLarga && dadosDaMesaCheia)} telefone={!!(!mesaLarga && dadosDaMesaCheia)} composicao={composicaoDaMesa} luz={dadosDaMesaCheia ? luzComASala(dadosDaMesaCheia.luz, salaDaMesa.aberta) : null}
             borda={!mesaLarga && dadosDaMesaCheia ? (
               <LimiteDasFichas key="v4b-borda">
                 <BordaDoTelefone objetos={dadosDaMesaCheia.objetos} escudoAberto={escudoAberto} refEscudo={cantoDoEscudoRef} largura={composicaoDaMesa.pagina ? composicaoDaMesa.pagina + 16 : 0}
@@ -33492,9 +33560,13 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
               {!emBatalha && encontroPendente && encontroPendente.fase === "sinal" && encontroPendente.sinal
                 ? <div className="pt-2" data-momento="sinal-na-estrada"><LimiteDasFichas key="sinal-na-folha"><SinalNaFolha sinal={encontroPendente.sinal} /></LimiteDasFichas></div>
                 : null}
+              {/* SM3 · com a Sala aberta as propostas ficam impedidas (inertes, sem chão) */}
+              <div style={{ display: "contents" }} {...(salaDaMesa.aberta ? { "data-cena-espera": "", inert: "" } : {})}>
               {!emBatalha ? momentoPorCimaDoCampo() : null}
               {!emBatalha ? encruzilhadaDaQuest() : null}
-              <div className="pt-2">
+              </div>
+              {salaDaMesa.aberta ? <div className="pt-2"><CenaEspera jogada={entrada} /></div> : null}
+              <div className="pt-2" style={salaDaMesa.aberta ? { display: "none" } : undefined}>
               {linhaDoCampo || !vereditoDaFicha
                 ? (podeDesistirDoTeste && !chamadoDaRolagemAgora
                   ? <div className="flex items-center gap-2 min-w-0">
@@ -33504,6 +33576,11 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
                   : <LinhaDoVeredito texto={linhaDoCampo} armado={!!(rolagem && !carregando)} />)
                 : <LimiteDasFichas key={"v:" + (toque && toque.texto)}><VereditoDaFicha veredito={vereditoDaFicha} /></LimiteDasFichas>}
               <div className="flex items-end md:items-center min-w-0 gap-3 md:gap-4">
+                {!mesaLarga && !emBatalha && !combate ? (
+                  <span style={{ flex: "none", marginRight: SALA_DO_MESTRE.porta.telefone.folga - SALA_DO_MESTRE.porta.vaoDaLinha }}>
+                    <BilheteDaPorta telefone aoAbrir={salaDaMesa.abrir} aberta={salaDaMesa.aberta} comResposta={salaDaMesa.comResposta} />
+                  </span>
+                ) : null}
                 <div className={`tv-pilula-do-campo relative flex-1 min-w-0 flex items-end${campoAberto ? "" : " tv-turno-repouso"}`}
                   style={{ background: T.bg, borderRadius: COMPOSITOR.raio, border: `${COMPOSITOR.borda}px solid ${milagreSel ? T.amber : habsSel.length ? T.violet : T.line}` }}>
                   {/* A GAVETA DAS HABILIDADES (R4b → V6): a forma de W1 — `aria-pressed`,
@@ -33695,6 +33772,15 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
               <CantoDoEscudo aoAbrir={() => { try { setEscudoAberto(true); } catch (e) { calou("V2 · abrir o escudo", e); } }} telefone={!mesaLarga} aberto={escudoAberto} refBotao={cantoDoEscudoRef} />
             </div>
           ) : null}
+          {/* SM3 · a porta do Mestre: a 1440 ao lado do escudo, a 1280 por cima dele (§2) */}
+          {mesaLarga && !emBatalha && !combate ? (
+            <div style={{ position: "fixed", zIndex: 45, ...((composicaoDaMesa && composicaoDaMesa.nome === "larga")
+              ? { right: ESCUDO_DO_MESTRE.canto.mesa.direita + SALA_DO_MESTRE.porta.alvo.largura + SALA_DO_MESTRE.porta.folgaAoLado, bottom: ESCUDO_DO_MESTRE.canto.mesa.baixo }
+              : { right: ESCUDO_DO_MESTRE.canto.mesa.direita, bottom: ESCUDO_DO_MESTRE.canto.mesa.baixo + SALA_DO_MESTRE.porta.alvo.alto + SALA_DO_MESTRE.porta.folgaPorCima }) }}>
+              <BilheteDaPorta aoAbrir={salaDaMesa.abrir} aberta={salaDaMesa.aberta} comResposta={salaDaMesa.comResposta} />
+            </div>
+          ) : null}
+          <PortaDaSalaDoMestre sala={salaDaMesa} montarMesa={mesaDaSalaAgora} />
           <PortaDoEscudo aberto={escudoAberto} aoFechar={() => { try { setEscudoAberto(false); } catch (e) { calou("V2 · fechar o escudo", e); } }} refDevolver={cantoDoEscudoRef} {...(escudoAberto ? propsDoEscudo() : {})} />
         </LimiteErro>
       ) : null}

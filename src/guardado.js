@@ -1029,10 +1029,14 @@ const destinoPorId = (id) => DESTINOS_DA_FALHA.find((d) => d.id === id) || DESTI
    · `registroDaSessao` (V10) — o que a sessão já rolou: a exceção de X3 é
      sempre a mesma, o que os dados já rolaram não desfaz, e o cartão da
      sessão conta o dado que o jogador viu pousar.
+   · `salaDoMestre` (SM3, 13/12) — a conversa com o Mestre fora da cena. Não
+     é mundo (nada do que se diz ali acontece), e desfazer um turno não pode
+     apagar o que o jogador perguntou e leu depois dele.
    ------------------------------------------------------------ */
 export const SOBREVIVEM_AO_DESFEITO = [
   "custo", "provedor", "provedores", "guardado",
   "abasAbertas", "preferenciaDaReacao", "backupEm", "salvoEm", "registroDaSessao",
+  "salaDoMestre",
 ];
 
 /* ------------------------------------------------------------

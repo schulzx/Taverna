@@ -13,6 +13,8 @@ import { T, ALVOS } from "./constantes.js";
    importar direto da folha é o mesmo dado, sem tocar num arquivo que
    não é meu agora. */
 import { TIPOS, SOLEIRA, CINTA, MARCA_DA_PORTA, LADRILHO, RUNA, CABECALHO_DA_PAGINA, FLOREADO, ANEL, PAGINA, ABERTURA, FOLHA_DO_MESTRE, ALFORJE, SETA_DA_LEITURA, DADO, TELA_DE_BATALHA, RECIBO, FIM_DA_LUTA, VERBO_COM_PRECO, SOLEIRA_DO_MOMENTO, alfa } from "./estilo.js";
+/* SM3 (12/12): a folha de couro e as faces em papel da Sala do Mestre */
+import { SALA_DO_MESTRE, SOMBRA_DA_MESA } from "./estilo.js";
 /* V3 · o desenho de cada glifo é número e mora numa tabela (`glifos.js`),
    como a cor mora em `T`. Aqui só se desenha; a geometria não se escreve. */
 import { GLIFOS, tracoNaGrelha, partesDaMoeda, estadoDoAnel, textoDoPV, piorEstado, nomeDoCompanheiro, nomeDoCacho, quemAbrir, repartirACinta, partesDaProsa, primeiraFrase, ESTADOS_DO_DADO, reciboQueCabe, horaNaCinta } from "./glifos.js";
@@ -3344,7 +3346,24 @@ export function Economia({ economia: economiaSolta, recursos: recursosSoltos = n
    que o dado deu, quando já pousou. */
 /* CB 17.8: `tom="salva"` acende em `ok` as faces que salvam quem leva o golpe
    (o d20 deles que te pode derrubar); o de sempre é o âmbar do teu golpe. */
+/* SM3 (12/12): `tom="papel"` — a fita das 20 faces em tinta sobre pergaminho
+   (formas.md §«SM» §6, «Número»): quadrados de SALA_DO_MESTRE.faces, sem
+   número; as que passam cheias de tinta, as outras só com a borda em
+   tintaDim. O nome acessível vem pronto em `rotulo` («passam: de 12 a 20»).
+   Os outros tons ficam byte a byte como eram. */
 export function FacesDoD20({ faces, saiu = null, rotulo = "", tom = "acerta" }) {
+  if (tom === "papel") {
+    if (!Array.isArray(faces) || faces.length !== 20) return null;
+    const Fp = SALA_DO_MESTRE.faces;
+    return (
+      <div role="img" aria-label={rotulo} data-faces="papel" className="flex flex-wrap" style={{ gap: Fp.entre }}>
+        {faces.map((f) => (
+          <span key={f.n} aria-hidden="true" data-passa={f.acerta ? "sim" : "nao"}
+            style={{ display: "inline-block", width: Fp.lado, height: Fp.lado, borderRadius: Fp.raio, background: f.acerta ? T.tintaDoPergaminho : "transparent", border: `1px solid ${f.acerta ? T.tintaDoPergaminho : T.tintaDoPergaminhoDim}`, boxSizing: "border-box" }} />
+        ))}
+      </div>
+    );
+  }
   const acesa = tom === "salva" ? T.ok : T.amber;
   if (!Array.isArray(faces) || faces.length !== 20) return null;
   const F = PREVISAO_DO_GOLPE.faces;
@@ -3364,6 +3383,50 @@ export function FacesDoD20({ faces, saiu = null, rotulo = "", tom = "acerta" }) 
         );
       })}
     </div>
+  );
+}
+
+/* ============================================================
+   A FOLHA DE COURO (SM3 · 12/12/2026) — a peça que era interna ao escudo do
+   Mestre (painel-escudo.jsx) e passa a ser de todos (formas.md §«SM» §15):
+   o couro, a borda, o fio de latão e a costura, numa largura e numa altura.
+   O escudo a usa como sempre (costura lisa, que rola por dentro); a Sala do
+   Mestre a usa com a costura tracejada (`traco`/`vao`), sem rolar por dentro
+   (a conversa é quem rola) e, no celular, sem o lado de baixo (`semBaixo`).
+   Com os valores de sempre, a marcação é a mesma que o escudo desenhava.
+   ============================================================ */
+export function FolhaDeCouro({ largura, alto, children, rola = true, borda = 3, fio = 10, costura = 16, raio = 6, enchimento = 24, gap = 22, maxAlto = "calc(100vh - 32px)", traco = 0, vao = 0, alfaDaCostura = 0.45, semBaixo = false, estilo = null, interior = null }) {
+  const tracejada = traco > 0 && vao > 0;
+  const recuo = costura - fio;
+  return (
+    <div style={{ width: largura, maxWidth: "100%", height: alto, maxHeight: maxAlto, background: T.couro, border: `${borda}px solid ${T.couroBaixo}`, ...(semBaixo ? { borderBottom: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 } : null), borderRadius: semBaixo ? `${raio}px ${raio}px 0 0` : raio, boxShadow: SOMBRA_DA_MESA.erguido, padding: semBaixo ? `${fio}px ${fio}px 0` : fio, flex: "none", display: "flex", position: tracejada ? "relative" : undefined, ...(estilo || null) }}>
+      <div className={rola ? "tv-scroll min-h-0" : "min-h-0"} style={{ flex: 1, overflowY: rola ? "auto" : "visible", outline: `1px solid ${alfa(T.latao, 0.7)}`, outlineOffset: -1, borderRadius: 2, padding: enchimento - fio, position: tracejada ? "relative" : undefined,
+        ...(tracejada ? { display: "flex", flexDirection: "column" } : { boxShadow: `inset 0 0 0 ${costura - fio - 2}px ${T.couro}, inset 0 0 0 ${costura - fio - 1}px ${alfa(T.lataoLume, alfaDaCostura)}` }), ...(interior || null) }}>
+        {tracejada ? (
+          /* a costura tracejada: um retângulo de SVG a `recuo` por dentro do fio (sem o
+             lado de baixo, ele desce para fora da janela, onde a folha do celular acaba) */
+          <svg aria-hidden="true" style={{ position: "absolute", left: recuo, right: recuo, top: recuo, bottom: semBaixo ? -2 * costura : recuo, width: `calc(100% - ${2 * recuo}px)`, height: semBaixo ? `calc(100% + ${costura}px)` : `calc(100% - ${2 * recuo}px)`, pointerEvents: "none", overflow: "visible" }}>
+            <rect x="0" y="0" width="100%" height="100%" rx="2" fill="none" stroke={alfa(T.lataoLume, alfaDaCostura)} strokeWidth="1" strokeDasharray={`${traco} ${vao}`} />
+          </svg>
+        ) : null}
+        {tracejada ? children : <div className="flex flex-col" style={{ gap }}>{children}</div>}
+      </div>
+    </div>
+  );
+}
+
+/* A PENA QUE CORRE (SM3 · 12/12/2026) — o traço que escreve e a frase ao
+   lado. Era o miolo de `PenaQueEscreve`, interna a painel-lance.jsx; a Sala do
+   Mestre a usa para «o Mestre folheia as notas…» (formas.md §«SM» §15). Sem
+   `papel`, a marcação é a do lance (aria-hidden na linha inteira); com
+   `papel="status"`, a frase é lida e o traço não. */
+/* A letra é de quem chama (`estilo`): uma peça de ui.jsx não escreve tamanho de letra à mão. */
+export function PenaQueCorre({ texto = null, cor = T.tintaDoPergaminhoDim, largura = 130, estado = "escreve", papel = null, classe = "tv-lance-pena", estilo = null }) {
+  return (
+    <span className="tv-fade" aria-hidden={papel ? undefined : "true"} role={papel || undefined} data-pena={estado} style={{ display: "inline-flex", alignItems: "center", gap: 10, color: cor, ...(estilo || null) }}>
+      <svg aria-hidden={papel ? "true" : undefined} width={largura} height="10" viewBox={"0 0 " + largura + " 10"}><path className={classe} d="M0 5 Q 8 0 16 5 T 32 5 T 48 5 T 64 5 T 80 5 T 96 5 T 112 5 T 128 5" fill="none" stroke={cor} strokeWidth="1.5" pathLength="1" /></svg>
+      {texto}
+    </span>
   );
 }
 

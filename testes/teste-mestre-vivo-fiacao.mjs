@@ -301,7 +301,10 @@ sec("7. COM A CHAVE DESLIGADA, O CAMINHO DE HOJE");
   /* MOVIDA em 03/12 (Pacote H do lote da 21.ª, R1b), e o motivo: o balanço do turno desceu para depois do prelúdio
      do envio (o retrato de depois tem de vir depois da caminhada que o prelúdio aplica), e ali mora na sua própria
      guarda — era parte da guarda da mão do turno. A intenção fica: guarda contável, em try e calou. */
-  t("há as dezenove guardas (o momento do turno, o destino e a resposta, a adjudicação, o espontâneo que pousa, a chegada calada, o mundo fechado, o elenco fechado, o ouvido, a porta única, as sete dos caminhos da posse, as duas das dívidas na mesa e o balanço depois do prelúdio)", guardas.length === 19, String(guardas.length));
+  /* MOVIDA em 13/12 (SM3, a Sala do Mestre), e o motivo: a mesa da Sala lê a cena e o contexto do dado do retrato
+     de agora — o mesmo do cartão — só com a chave ligada, numa guarda nova (sem a chave, o cartão também não tem
+     número, e a Sala responde pelo resto). A intenção fica: guarda contável, em try e calou. */
+  t("há as vinte guardas (o momento do turno, o destino e a resposta, a adjudicação, o espontâneo que pousa, a chegada calada, o mundo fechado, o elenco fechado, o ouvido, a porta única, as sete dos caminhos da posse, as duas das dívidas na mesa, o balanço depois do prelúdio e a mesa da Sala do Mestre)", guardas.length === 20, String(guardas.length));
   t("toda guarda abre em try e cala em calou", guardas.every((g) => /^if \(mestreVivoLigado\(\)\) \{\s*try \{/.test(g) && /catch \(e\) \{ calou\("Mestre vivo · /.test(g)));
   t("o efeito do espontâneo também", /if \(carregando \|\| !mestreVivoLigado\(\)\) return;\n    try \{[\s\S]*?catch \(e\) \{ calou\("Mestre vivo · o espontâneo", e\); \}/.test(APP));
   t("o retrato cala o que estoura e devolve null", /catch \(e\) \{ calou\("Mestre vivo · o retrato", e\); return null; \}/.test(corpo("retratoAgora")));

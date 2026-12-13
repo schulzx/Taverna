@@ -28,6 +28,7 @@ import { tamanhoNaEscala } from "./mesa-do-mestre.js";
 import { letraDaMesa, Lacre } from "./pecas-da-mesa.jsx";
 import { somLigado, ligarSom } from "./som-da-mesa.js";
 import { pulsoLigado, ligarPulso } from "./pulso-no-navegador.js";
+import { FolhaDeCouro } from "./ui.jsx";
 
 const E = ESCUDO_DO_MESTRE;
 
@@ -117,15 +118,11 @@ function BotaoDoEscudo({ papel = "secundario", rotulo, diz = "", aoTocar, refBot
   );
 }
 
+/* a folha do escudo é a FolhaDeCouro de ui.jsx desde a SM3 (12/12): a mesma
+   marcação, agora de todos (a Sala do Mestre deita a dela ao lado) */
 function Folha({ largura, alto, children, rola = true }) {
   const F = E.folha;
-  return (
-    <div style={{ width: largura, maxWidth: "100%", height: alto, maxHeight: "calc(100vh - 32px)", background: T.couro, border: `${F.borda}px solid ${T.couroBaixo}`, borderRadius: F.raio, boxShadow: SOMBRA_DA_MESA.erguido, padding: F.fio, flex: "none", display: "flex" }}>
-      <div className={rola ? "tv-scroll" : ""} style={{ flex: 1, minHeight: 0, overflowY: rola ? "auto" : "visible", outline: `1px solid ${alfa(T.latao, 0.7)}`, outlineOffset: -1, borderRadius: 2, padding: F.padding - F.fio, boxShadow: `inset 0 0 0 ${F.costura - F.fio - 2}px ${T.couro}, inset 0 0 0 ${F.costura - F.fio - 1}px ${alfa(T.lataoLume, 0.45)}` }}>
-        <div className="flex flex-col" style={{ gap: 22 }}>{children}</div>
-      </div>
-    </div>
-  );
+  return <FolhaDeCouro largura={largura} alto={alto} rola={rola} borda={F.borda} fio={F.fio} costura={F.costura} raio={F.raio} enchimento={F.padding}>{children}</FolhaDeCouro>;
 }
 
 /* ============================================================

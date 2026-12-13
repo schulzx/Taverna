@@ -196,6 +196,9 @@ export const CAMPOS = Object.freeze([
   C("sessao", "bastidor", "objeto"),
   /* V10 (16/11): o registro da sessão (registro-da-sessao.js) — { v, atual, ultima }; aditivo, save antigo = null (abre a sessão 1) */
   C("registroDaSessao", "bastidor", "objeto"),
+  /* SM3 (13/12): a conversa com o Mestre fora da cena (a-sala-do-mestre.js#garantirSalaDoMestre) — { v, trocas };
+     aditivo, save antigo = null (a Sala abre vazia); o turno nunca o lê */
+  C("salaDoMestre", "bastidor", "objeto"),
   /* S7c (17/11): as bestas que me venceram e seguem ALERTA (o-confronto-da-quest.js) — lista de chaves; aditivo, save antigo = [] */
   C("confrontosAlertas", "historia", "lista"),
   /* As peças, fase B (17/11): a memória das peças (src/pecas/calor.js) — o calor por solução, o relógio da etapa, as queimadas, as cobranças do mundo, por «quest|etapa»; aditivo, só existe com o interruptor ligado (PECAS_LIGADAS), save antigo = sem o campo */

@@ -29,7 +29,7 @@
    ============================================================ */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { T, ESCALA_DA_MESA, LANCE, CERIMONIA_DO_DADO, TAMANHO_DO_DADO, alfa } from "./estilo.js";
-import { DadoDeOsso } from "./ui.jsx";
+import { DadoDeOsso, PenaQueCorre } from "./ui.jsx";
 import { vereditoDoLance, facesDoRolar, giroDoRolar, tempoDoLance, passosDaSoma, quadrosDoVoo, fraseDoVeredito, PALAVRAS_DO_LANCE } from "./lance-do-dado.js";
 import { tocarDoLance } from "./som-da-mesa.js";
 import { ESTADOS_DA_PENA, estadoDaPena } from "./fila-de-cerimonias.js";
@@ -181,12 +181,8 @@ function PenaQueEscreve() {
     return <span className="tv-fade" role="status" style={{ display: "block", maxWidth: ESTADOS_DA_PENA.nota, fontFamily: "'Spectral', Georgia, serif", fontStyle: "italic", fontSize: 14, color: cor }}>{ESTADOS_DA_PENA.demora.frase}</span>;
   }
   const largura = estado === "molha" ? ESTADOS_DA_PENA.traco : 130;
-  return (
-    <span className="tv-fade" aria-hidden="true" data-pena={estado} style={{ display: "inline-flex", alignItems: "center", gap: 10, fontFamily: "'Spectral', Georgia, serif", fontStyle: "italic", fontSize: 14, color: cor }}>
-      <svg width={largura} height="10" viewBox={"0 0 " + largura + " 10"}><path className="tv-lance-pena" d="M0 5 Q 8 0 16 5 T 32 5 T 48 5 T 64 5 T 80 5 T 96 5 T 112 5 T 128 5" fill="none" stroke={cor} strokeWidth="1.5" pathLength="1" /></svg>
-      {estado === "escreve" ? W.escreve : null}
-    </span>
-  );
+  /* SM3 (12/12): o traço e a frase são a PenaQueCorre de ui.jsx (a Sala do Mestre folheia com ela) */
+  return <PenaQueCorre texto={estado === "escreve" ? W.escreve : null} cor={cor} largura={largura} estado={estado} estilo={{ fontFamily: "'Spectral', Georgia, serif", fontStyle: "italic", fontSize: 14 }} />;
 }
 
 /* O LANCE. Props:

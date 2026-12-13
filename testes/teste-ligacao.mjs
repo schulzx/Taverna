@@ -524,7 +524,8 @@ sec("1. NENHUM MÓDULO MUDO");
        B): o painel da Sala e a fiação no App. Credor: o `oficial` (com o
        aprendiz no painel), na SM3. A entrada sai quando o painel ou o App o
        importar. `teste-a-sala-do-mestre.mjs` é o primeiro leitor. */
-    "a-sala-do-mestre.js": "SM3: o painel da Sala do Mestre e a fiação no App",
+    /* e paga na SM3 (13/12): painel-sala-do-mestre.jsx e o App.jsx o
+       importam. A entrada SAIU. */
   };
   const mudos = [];
   for (const f of arqs) {

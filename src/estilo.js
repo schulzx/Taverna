@@ -1592,6 +1592,49 @@ export const ESCUDO_DO_MESTRE = {
   canto: { mesa: { direita: 28, baixo: 24 }, telefone: { direita: 8, cima: 8 } },
 };
 
+/* A SALA DO MESTRE (SM1 · 12/12/2026) — formas.md §«SM · a Sala do Mestre»
+   §2, §3, §5, §6, §10 e §11; Figma 357:67. A conversa com o Mestre fora da
+   cena: o bilhete da porta, junto ao escudo, e a folha de couro deitada sobre
+   a coluna da direita. Nenhuma cor nem estilo de letra novo: tudo sai de T,
+   LUZ_DA_MESA, TETO_DO_VEU, SOMBRA_DA_MESA e ESCALA_DA_MESA. Leitores:
+   painel-sala-do-mestre.jsx, ui.jsx (as faces em papel) e
+   teste-painel-sala-do-mestre.mjs.
+   · folha: a 1440 o quadro põe a folha em x 1028 com 392 de largura (sobram
+     20 à direita); a 1280, em x 908 com 360 (sobram 12). A altura é a da
+     página (janela menos 2 × cima). Abaixo de quebra.largura, a do celular:
+     sobe da borda (topo 292 a 812, 520 de altura, a no máximo 520 de
+     largura, centrada); com o teclado aberto vai do pé da estampa
+     (comTeclado.topo) ao teclado — o teclado conta como aberto quando a
+     janela visível encolhe mais do que comTeclado.encolhe. Com menos de
+     quebra.altoUtil de altura útil, os atalhos passam à fila única.
+   · penumbraDaSala: a penumbra da mesa com a Sala aberta (não é a
+     `penumbra` de LUZ_DA_MESA, que é da mesa em cada luz). O véu da página é
+     max(LUZ_DA_MESA[luz].veuDaPagina, TETO_DO_VEU) — nunca soma.
+   · porta.vaoDaLinha: o vão (gap-3) da linha do campo no App, que a folga de
+     4 px do bilhete do celular desconta. */
+export const SALA_DO_MESTRE = {
+  folha: {
+    larga: { x: 1028, largura: 392, enchimento: 26, direita: 20 },
+    media: { x: 908, largura: 360, enchimento: 22, direita: 12 },
+    telefone: { topo: 292, alto: 520, enchimento: { cima: 14, lado: 16 }, larguraMax: 520, comTeclado: { topo: 112, encolhe: 120 } },
+    quebra: { largura: 1180, larga: 1424, altoUtil: 560 },
+    cima: 20, borda: 3, raio: 6,
+    fio: { mesa: 10, telefone: 6 }, costura: { mesa: 16, telefone: 10, traco: 5, vao: 6, alfa: 0.9 },
+    entreBlocos: 12, zIndex: 60,
+  },
+  penumbraDaSala: 0.20,
+  porta: { desenho: 64, alvo: { largura: 72, alto: 84 }, folgaAoLado: 12, folgaPorCima: 24, sobe: 6, gota: 12, aroDaGota: 2, telefone: { desenho: 34, alvo: 44, folga: 4, raio: 6 }, vaoDaLinha: 12 },
+  atalho: { alto: 44, entre: 8, porFila: 3, enchimentoTelefone: 14, raio: 4, aro: 1.5, esbatimento: 40 },
+  mao: { entre: 6 },
+  bilhete: { jogadorAte: 280, recuoDoMestre: 24, enchimento: { cima: 14, lado: 16 }, entreBlocos: 10, raio: 3, fioDaTinta: 2, cruz: 12 },
+  campo: { alto: 56, linhas: 3, entrelinha: 26 },
+  faces: { lado: 11, raio: 2, entre: 3 },
+  conversa: { entreBilhetes: 12, esbatimento: 40, noFim: 24, polegar: 3, alfaDoPolegar: 0.7 },
+  carta: { largura: 40, alto: 52, aro: 2 },
+  espera: { traco: 3, vao: 4, pena: -32 },
+  movimento: { abre: 220, recolhe: 200, desliza: 24, sobeNoTelefone: 32, veu: 200, bilhete: 220, entraBilhete: 4, gota: 180, reduzido: 120, pena: 1400 },
+};
+
 /* OS TRÊS TAMANHOS, UMA FAMÍLIA (formas.md §AAA §1): o aro em px, desde
    quando o anel leva o disco, e a letra do número (Cinzel). Abaixo de
    anel.de o anel fica sem moldura: §1 desenhou-a para 36–44, e a 28–32 os
