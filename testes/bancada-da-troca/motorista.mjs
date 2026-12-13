@@ -8,6 +8,9 @@ import { LER_FICHA, LER_MENSAGENS, LER_CARTAO, ABRIR_PROPOSTA, CLICAR_CONFIRMAR,
 const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
 export { dorme };
 
+/* quanto se espera a mesa abrir depois de restaurar um estado (voltas × passo, em ms): dois minutos */
+const A_ESPERA_DA_MESA = { voltas: 240, passo: 500 };
+
 /* PRNG com semente: o d20 que o jogo rola passa a ser o mesmo em toda rodada.
    (mulberry32; a semente é fixa — a bancada mede a leitura da frase, não a sorte) */
 export const FONTE_DA_SEMENTE = `(()=>{let a=0x7A7E12A;Math.random=function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})();`;
@@ -22,12 +25,18 @@ export async function restaurar(pag, porta, estado) {
   /* 01/12 (B5): sem `?mestre=1` e sem a chave gravada — o Mestre vivo liga por omissão, e a bancada
      mede o jogo que o jogador do beta abre, não o que se liga à mão. */
   await pag.navegar(`http://127.0.0.1:${porta}/`);
-  for (let t = 0; t < 60; t++) {
+  /* 13/12: a espera era de 30 s e, vencida, seguia calada — a frase seguinte caía com «não enviou: sem campo».
+     Cada bancada sobe um servidor novo, e a primeira abertura do jogo nele (arranque frio, o App inteiro por
+     transformar) passa dos 30 s numa máquina ocupada: em 13/12, seis bancadas de 34 perderam a primeira frase
+     assim, e nenhuma perdeu outra. Espera-se o que a tabela diz, e a mesa que não abre é erro com nome. */
+  let abriu = false;
+  for (let t = 0; t < A_ESPERA_DA_MESA.voltas; t++) {
     const pronto = await pag.avaliar(CAMPO_PRONTO);
-    if (pronto === "campo") break;
+    if (pronto === "campo") { abriu = true; break; }
     if (pronto === "menu") { await pag.avaliar(CLICAR_BOTAO("CONTINUAR")); }
-    await dorme(500);
+    await dorme(A_ESPERA_DA_MESA.passo);
   }
+  if (!abriu) throw new Error("a mesa não abriu em " + Math.round(A_ESPERA_DA_MESA.voltas * A_ESPERA_DA_MESA.passo / 1000) + " s (o campo de escrever não apareceu)");
   await dorme(600);
   /* 03/12 (Pacote I): o campo aparece antes de o jogo acabar de montar a cena do save; a frase digitada
      nesse meio se perdia sem linha nenhuma (restauração de 2,0 s e «nada» em série, numa rodada sim e
