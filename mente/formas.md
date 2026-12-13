@@ -21024,3 +21024,413 @@ e um herói novo **no mesmo mundo** encontra o anterior — o túmulo na colina,
 caneca virada, a adaga com nome numa banca. É o que faz a segunda campanha valer mais que a primeira, e é o
 que um jogador mostra a outro («olha a minha estante»). Custa um campo de save novo e aditivo por campanha
 encerrada (a crônica e três ou quatro marcas no mundo) e a leitura dele pelo `legado.js`, que já existe.
+
+---
+
+## SM · a Sala do Mestre (`desenho`, 12/12/2026 — a forma, para SM2 e SM3)
+
+A ordem de 12/12: *«um botão que quando selecionado abre um chat, nesse chat você fala com o mestre,
+daí sim consegue fazer perguntas e conversar com o mestre sem afetar a história, e o que mais der pra
+fazer com o mestre em um rpg de mesa.»* A planta é `mente/lancamento/os-atores-e-a-sala-do-mestre.md`
+(Parte B). Esta é a etapa **SM1**: só Figma e este arquivo, nenhum código tocado. O que não estiver
+escrito aqui, quem programa não decide: pergunta.
+
+**Onde está.** Arquivo único `e5wJUzInAssoebx5npssKc`, página **`11 · Sala do Mestre`** (`357:67`).
+As imagens estão em `mente/figma/` (`SM1-*.png`). Geração de imagem por IA: **0 chamadas**; o único
+desenho novo é o bilhete da porta, em vetor.
+
+| quadro | nó | imagem |
+|---|---|---|
+| 00 · As peças novas (7 componentes) | `357:68` | `SM1-pecas.png` |
+| A · a porta — 1440 × 900 | `359:75` | `SM1-porta-1440.png` |
+| A · a porta — 1280 × 720 | `359:383` | `SM1-porta-1280.png` |
+| A · a porta — 375 × 812 | `359:683` | `SM1-porta-375.png` |
+| B · a Sala aberta — 1440 × 900 · dia (resposta com número) | `360:686` | `SM1-sala-1440-dia.png` |
+| B · a Sala aberta — 1440 × 900 · noite (resposta com a fonte) | `360:1098` | `SM1-sala-1440-noite.png` |
+| B · a Sala aberta — 1280 × 720 («isso você ainda não sabe») | `360:1476` | `SM1-sala-1280.png` |
+| C · os sete estados da folha | `363:1618` | `SM1-estados-da-folha.png` |
+| D · celular — a Sala aberta | `364:1882` | `SM1-sala-375.png` |
+| D · celular — vazio, a primeira vez | `364:2110` | `SM1-sala-375-vazio.png` |
+| D · celular — com o teclado aberto | `364:2321` | `SM1-sala-375-teclado.png` |
+| D · celular — a resposta mais alta que a janela | `364:2553` | `SM1-sala-375-numero.png` |
+| E · a saída (a jogada antes, durante e depois) | `365:2186` | `SM1-saida.png` |
+| MEDIDAS | `365:2216` | `SM1-medidas.png` |
+
+### 1 · As quatro decisões, cada uma com o motivo
+
+1. **A porta é um objeto da mesa: um bilhete com a pergunta, encostado ao escudo.** Numa mesa de
+   verdade, o que se passa ao mestre por fora da cena é um bilhete. Ele fica no canto do Mestre (junto
+   ao escudo), tem rótulo escrito e não mora na página, que é a história. *Motivo:* ícone sem rótulo é
+   adivinhação (Nielsen Norman Group, «Icon Usability», 2014), então na mesa o bilhete leva «O MESTRE»
+   por extenso; e o canto do escudo já é onde o jogador procura o Mestre.
+2. **Para o jogador chama-se «O Mestre»; o lugar chama-se «Fora da cena».** A porta diz com quem se
+   fala; o cabeçalho da conversa diz onde se está, em caixa alta, em todas as telas. «Sala do Mestre» é
+   nome de bastidor (planta, arquivo, componente) e **não aparece na tela**.
+3. **É irmã do escudo, não uma aba dele.** Mesmo canto, mesmo couro, mesmo fio de latão e costura;
+   peça diferente. *Três motivos:* (a) o escudo cobre a mesa com um véu de 66 % e três folhas, e quem
+   pergunta ao Mestre pergunta sobre o que está lendo: a página tem de ficar à vista; (b) dentro do
+   escudo a pergunta custaria dois toques todas as vezes, e pergunta-se muitas vezes por sessão,
+   enquanto preferência se mexe uma vez (o escudo ficou a 1 toque em F1 por essa mesma conta); (c) uma
+   ação, uma forma: Esc e o escudo são as regras da casa, o bilhete é o Mestre.
+4. **A narração continua à vista, e rola.** A folha deita sobre a coluna da direita; a página fica
+   inteira a 1440 e a 1280, e no celular ficam 228 px dela (o lugar e seis linhas) por cima da folha.
+   O que some é o que agiria na história: as propostas perdem o chão e a linha da pena vira «A cena
+   espera». *Motivo, por medida:* 100 % da prosa visível continua visível no computador; no celular a
+   folha ocupa 520 de 812 (64 %) e a página rola por baixo.
+
+**No celular a porta não é a sexta porta da borda.** A borda tem cinco (Livro · Carta · Bolsa ·
+Grimório · Escudo), e cinco é o teto das duas plataformas (Apple, *Human Interface Guidelines*, «Tab
+bars»: de três a cinco no iPhone; Material Design 3, «Navigation bar»: de três a cinco destinos). Com
+seis, a 375, «GRIMÓRIO» (70 px em Cinzel 12) não cabe na casa de 60. Por isso o bilhete mora na
+**ponta esquerda da linha da pena**, no lugar da pena decorativa: ao alcance do polegar, fora do campo
+e longe do «dizer». É o lugar em que os aplicativos de conversa põem a ação secundária do campo
+(convenção observada, não estudo).
+
+### 2 · A porta — `O bilhete (a porta do Mestre)` (`357:139`)
+
+| | mesa (1440 e 1280) | celular (375) |
+|---|---|---|
+| desenho | 64 × 64 | 34 × 34 |
+| alvo | 72 × 84 | 44 × 44 |
+| rótulo | «O MESTRE», Cinzel 12 (`rotulo`), `ink` | sem rótulo (o nome vai em `aria-label`) |
+| lugar a 1440 | x 1256, y 792: 12 px à esquerda do escudo, na mesma linha | — |
+| lugar a 1280 | x 1190, y 514: por cima do escudo, 24 px de folga | — |
+| lugar a 375 | — | ponta esquerda da linha da pena, 4 px antes dela |
+
+- **O desenho:** dois papéis (o de trás em `ossoSombra`, rodado +7°; o da frente em `ossoLume`, rodado
+  −5°, com o canto dobrado em `pergaminhoBorda`), contorno `#140B06` de 2 (o do escudo), o «?» em
+  `tinta` com traço de 3,4, sombra elíptica a 45 %. O SVG está no componente.
+- **Estados:** pousado · erguido (ponteiro, foco, toque: −6 px, rótulo em `amberSoft`, e com foco de
+  teclado o anel `amberSoft` de 2 px) · **resposta à espera** (gota âmbar de 12 com aro de brasa, no
+  canto de cima à direita: a pergunta ficou a pensar, o jogador voltou à cena e a resposta chegou).
+  No celular: pousado · foco (borda de 2 px em `tinta`, raio 6, porque está sobre papel) · resposta à
+  espera.
+- **No celular a linha da pena muda assim:** perde a pena decorativa (24 + 12) e ganha o bilhete
+  (44 + 4). O texto começa 12 px mais à direita; a regra da linha começa depois do bilhete.
+- **Teclado:** «?» abre a Sala **quando a linha da pena está vazia** (ou quando o foco não está em
+  campo nenhum), e o «?» não é escrito. Com texto na linha, «?» é só uma letra. A porta entra na ordem
+  do Tab logo antes do escudo.
+- **Nome acessível:** «Falar com o Mestre, fora da cena»; com resposta à espera, «O Mestre respondeu.
+  Abrir a conversa.» `aria-haspopup="dialog"`, `aria-expanded`.
+- **Quando existe:** sempre que a mesa está à vista, inclusive enquanto a pena escreve o turno. Com um
+  objeto aberto (livro, bolsa, banca, carta) ou o escudo aberto, não abre por cima: pousa-se o objeto
+  antes. **Na luta não foi desenhado** (§13).
+
+### 3 · A Sala aberta — a folha do Mestre
+
+Uma folha de couro igual às do escudo (`T.couro`, borda `couroBaixo` de 3, raio 6, fio de `latao` a
+10, costura tracejada 5-6 em `lataoLume` a 16, sombra `erguido`), deitada sobre a coluna da direita.
+Não é janela: não tem barra de título, não tem «×», não se arrasta.
+
+| | 1440 × 900 | 1280 × 720 | 375 × 812 | 375 com teclado |
+|---|---|---|---|---|
+| lugar | x 1028, y 20 | x 908, y 20 | x 0, y 292 (sobe da borda e cobre as portas) | do pé da estampa (y 112) ao teclado |
+| tamanho | 392 × 860 | 360 × 680 | 375 × 520 | 375 × 364 |
+| enchimento | 26 | 22 | 14 em cima, 16 nos lados e em baixo | igual |
+| coluna útil | 340 | 316 | 343 | 343 |
+| sobre a página | cobre 32 px da margem direita | cobre 32 px | cobre os 372 px de baixo | cobre a prosa toda; fica a estampa |
+| fio e costura | a 10 e a 16 | a 10 e a 16 | a 6 e a 10, sem lado de baixo | igual |
+
+A altura é sempre a da página (janela menos 40). **Abaixo de 1180 de largura vale a forma do celular**,
+com a folha a no máximo 520 de largura, centrada (não desenhado). **Com menos de 560 de altura útil na
+folha, os atalhos passam à fila única do celular.**
+
+De cima para baixo, com 12 entre os blocos:
+
+1. **O cabeçalho.** Linha 1: «FORA DA CENA» (Cinzel 13, `amberSoft`) à esquerda e **«Voltar à cena»**
+   à direita (`O botão da mesa · Secundário`, 44 de altura). Linha 2: «COM O MESTRE» (Título de
+   objeto, Cinzel 22, `amberSoft`). Linha 3: *«A história espera. Nada do que se diz aqui acontece no
+   mundo.»* (nota do Mestre, itálico 14, `inkMeio`). Uma regra de 1 px em `latao`.
+   **No celular** o cabeçalho é uma linha só de 44: «FORA DA CENA» (Cinzel 12, `inkMeio`) sobre «COM O
+   MESTRE» (Cinzel 18, `amberSoft`) à esquerda, «Voltar à cena» à direita; a frase da linha 3 sai (a
+   primeira vez ela vem no bilhete de boas-vindas).
+2. **A conversa.** Ocupa o que sobra e rola. Começa no alto; quando passa da altura fica **ancorada no
+   fim** (a resposta nova fica sempre à vista) e ganha um esbatimento de 40 px no alto, da cor do
+   couro. Se o jogador rolou para cima, a resposta nova não o arrasta.
+3. **Os atalhos** (§5). No celular, uma fila só, que rola de lado; com o teclado aberto, somem.
+4. **O bilhete em branco** (§6), sempre no pé.
+
+Âmbar: com a Sala aberta, a única peça âmbar da tela é o botão de enviar do bilhete em branco (o
+«dizer» da página está recolhido).
+
+### 4 · A cena em espera — o que muda fora da folha
+
+Tem de ser inequívoco que a história parou. São quatro sinais, e nenhum depende só de cor:
+
+| onde | o que muda | medida |
+|---|---|---|
+| a mesa (feltro, grupo, em cena, quest, pistas) | uma penumbra `veuDaNoite` por baixo da página; tudo inerte | **20 %** (`inkMeio` no feltro fica em 5,63:1 de dia e 6,60 à noite) |
+| a página | um véu `veuDaNoite`; **a rolagem continua viva** | **12 %** em toda luz, que é o teto de F1 (`TETO_DO_VEU`): `max(véu da luz, 12 %)`, nunca soma (de dia acrescenta 12; à noite, 4; na masmorra, 0) |
+| as propostas | ficam **impedidas** na forma que já existe: sem chão, sem sombra, tinta cheia | a razão é a linha de baixo |
+| a linha da pena | vira **`A cena espera`** (`357:204`) | 56 de altura, a mesma da linha |
+
+- **`A cena espera`:** a regra de baixo fica tracejada (3-4, `tintaDim`), a pena pousa (rodada −32°),
+  e lê-se, em nota do Mestre (itálico 14, `tintaDim`): *«A cena espera. Sua jogada fica guardada:»* e
+  por baixo a jogada, na letra dela (Fala do jogador, itálico 17, `tintaMeio`), **numa linha, com
+  reticências**. Sem jogada escrita: *«A cena espera por você.»* **Não é controle.**
+- A página **não leva `inert` inteira**: perderia a rolagem. Ficam inertes o pé da página e os nomes
+  tocáveis da prosa.
+- **Só lê.** Nada na folha escreve ficha, mundo, tempo ou histórico; a vela não anda; a conversa não
+  entra na prosa nem vai ao Narrador do turno.
+- No celular a página só leva o véu (o pé está debaixo da folha).
+
+### 5 · Os atalhos — `O atalho` (`357:163`)
+
+As seis famílias, sempre nesta ordem. A forma é a de `A opção da mesa · Livre` (aro de `latao` 1,5,
+raio 4, 44 de altura, Spectral Medium 16, `ink`), com três por fila e 8 entre elas: 108 de largura a
+1440, 100 a 1280. No celular cada atalho tem a largura do texto mais 28, numa fila que rola, com um
+esbatimento de 40 px na ponta direita. Por cima da grade, o rótulo «PERGUNTAS PRONTAS» (Cinzel 12,
+`inkMeio`); no celular, sem rótulo. Estados: repouso · foco (anel `amberSoft` de 2 px a 2 de
+distância) · pressionado (chão `couroBaixo`).
+
+Tocar num atalho troca a grade pela **mão de perguntas** daquela família: o nome da família (Cinzel
+13, `amberSoft`) com o atalho «As seis» à direita (volta à grade), e até **quatro linhas**
+(`Forma=Linha`: largura cheia, 44, texto à esquerda com reticências, seta em `lataoLume`), 6 entre
+elas. Tocar numa linha **envia a pergunta**. A linha que termina em reticências é a entrada livre: não
+envia, deixa o começo da frase no bilhete em branco e põe o foco nele. Quais perguntas prontas existem
+em cada cena é do `SM2`; a forma e os tetos são estes.
+
+| atalho (rótulo) | família da planta | a mão de perguntas (exemplo da cena) | a entrada livre deixa escrito |
+|---|---|---|---|
+| **O dado** | regra e chance | uma linha por proposta com dado da página («Seguir as pegadas na cinza»), até 3 | «Outra coisa…» → «Quanto preciso tirar para » |
+| **O que sei** | o que o personagem sabe | «Sobre este lugar: Monte Profundo» · «Sobre Nolan Olho-de-Corvo» · «Sobre a busca: o que desce ao anoitecer» | «Outro assunto…» → «O que eu sei sobre » |
+| **Recapitular** | recapitular | «O que aconteceu até aqui?» · «O que ficou para depois?» · «O que eu ia fazer?» | (não tem) |
+| **Este lugar** | o que dá para fazer aqui | «Quais são as saídas?» · «Quem está aqui?» · «O que se vende aqui?» | «Quanto custa…» → «Quanto custa » |
+| **A cena** | dúvida da cena | (não abre mão: põe o foco no bilhete em branco, com o convite «A porta está trancada ou só fechada?») | — |
+| **Minha ficha** | a ficha | até 3 do que o herói tem («O que faz Passo Leve?» · «O que faz a Adaga de Osso?») | «Outra coisa da ficha…» → «Na minha ficha, » |
+
+Uma linha tem no máximo 48 caracteres antes das reticências.
+
+### 6 · Os bilhetes — a pergunta e as respostas
+
+**`O bilhete em branco`** (`357:182`) — onde se escreve. Papel `ossoLume`, raio 3, sombra `peca`,
+largura da coluna, 56 de altura mínima, cresce até três linhas e depois rola por dentro. Borda de 1 px
+`tintaDim`; com foco ou com texto, 2 px `tinta`. Convite: *«O que você quer saber?»* (Fala do jogador,
+itálico 17, `tintaDim`); escrito, em `tinta`. À direita, **o mesmo botão «dizer»** da linha da pena
+(44, âmbar, aro de brasa, seta): enviar o que se escreveu é uma ação só, e é o papel que diz para onde
+vai. Nome acessível do botão: «Perguntar ao Mestre». Enter envia; Shift+Enter quebra a linha; vazio,
+o botão não envia.
+
+**`O bilhete do jogador`** (`358:82`) — a pergunta feita. Papel `ossoLume`, raio 3, sombra `peca`,
+**encostado à direita**, largura do texto até 280 no máximo. A letra é a Fala do jogador (itálico 17,
+`tintaMeio`) com o fio de tinta de 2 px à esquerda: a assinatura da frase do jogador na página.
+Estado **não chegou**: por baixo, à direita, uma cruz em `lacreLume` e a palavra «não chegou» (nota
+do Mestre, `inkMeio`). A cruz sozinha não diz nada: a palavra é o canal.
+
+**`O bilhete do Mestre`** (`358:188`) — a resposta. Pergaminho, raio 3, sombra `peca`, **encostado à
+esquerda**, largura da coluna menos 24, enchimento 14 × 16, 10 entre os blocos. O cabeçalho repete a
+gramática de `O chamado do Mestre`: o traço da pena e uma frase em Cinzel 12, `tintaDim`. O corpo é
+Spectral 17/28 (`prosaTelefone`) em `tinta`.
+
+| tipo | quando | cabeçalho | o que leva |
+|---|---|---|---|
+| **Fala** | boas-vindas, e toda resposta que não é fato do mundo nem número (regra, recapitulação) | «O MESTRE» | o corpo; uma nota opcional em itálico 14 |
+| **Fato com fonte** | fato do mundo que o herói sabe | «O MESTRE RESPONDE» | o corpo · uma regra de 1 px `pergaminhoBorda` · **até duas fontes**, cada uma com o rótulo em Cinzel 12 («QUEM CONTOU» · «ONDE SE LÊ» · «VOCÊ VIU») e a frase em nota do Mestre |
+| **Número** | chance, o que se rola, o preço de falhar | «O MESTRE PEDIRIA UM DADO» | *«Para seguir as pegadas na cinza:»* · a perícia (Cinzel 22) · o preço em `brasaNoPergaminho` itálico 14 («Se falhar, …») ao lado de «PRECISA DE» + o número (Cinzel 28) sublinhado a 2 px · **as 20 faces** (quadrados de 11, raio 2, 3 entre eles; as que passam cheias de `tinta`, as outras só com borda `tintaDim`) · *«9 das 20 faces passam: de 12 a 20. Você soma +3 de Sobrevivência.»* · o traço da pena e **«Nada foi rolado.»** (itálico forte) |
+| **Ainda não sabe** | a resposta é segredo da história | «ISSO VOCÊ AINDA NÃO SABE» | **uma carta por virar** (40 × 52, `couro`, aro de `latao` 2, o losango de latão: a mesma das pistas) ao lado do corpo · a regra · «ONDE SE DESCOBRE» + a pista em nota do Mestre |
+| **Folheando** | a pergunta foi buscar resposta | (sem cabeçalho) | a pena, a tinta que corre e *«o Mestre folheia as notas…»* numa linha; largura do conteúdo |
+| **Não ouviu** | sem rede | «O MESTRE NÃO OUVIU», com o traço em `perigoNoPergaminho` | o corpo · a nota · a ação **«Perguntar de novo»** |
+| **É jogada** | o que se escreveu age no mundo | «ISSO É JOGADA» | o corpo · a ação **«Levar para a cena»** · a nota do preço, só quando havia jogada guardada |
+
+- **«Número» é o veredito antes do clique, em seco:** a mesma informação e a mesma ordem de `O chamado
+  do Mestre` (perícia, preço, número), sem o botão «Rolar». Nenhuma face passa: *«Nenhuma das 20 faces
+  passa.»* Todas passam: *«Todas as 20 faces passam: o Mestre não pediria dado.»* As faces têm nome
+  acessível («passam: de 12 a 20»).
+- **As ações dentro de um bilhete são `A proposta · sem dado`**, a peça que já existe (48 de altura,
+  chão `ossoLume`, seta de brasa), na largura do bilhete.
+- **«Perguntar de novo»** reenvia a mesma pergunta; o bilhete «não ouviu» sai e entra «folheando».
+- **«Levar para a cena»** fecha a Sala, põe o texto na linha da pena **sem enviar**, com o foco nela.
+  Se havia jogada guardada, ela é trocada, e o bilhete diz isso antes do toque.
+- **Sem rede só atinge a pergunta livre.** As perguntas de catálogo respondem sem rede; por isso o
+  bilhete «não ouviu» aponta para os atalhos.
+- **O teto de gasto** usa a forma de «Não ouviu» sem a ação, com outro texto (§9, `soAsNotas`).
+- **`A divisória da conversa`** (`357:186`): abre cada bloco de perguntas com o lugar e a hora da cena
+  em que foram feitas («MONTE PROFUNDO · DE MANHÃ», Cinzel 12, `inkMeio`, entre dois fios de `latao` a
+  60 %). Entra uma nova quando o lugar ou a parte do dia mudou desde a última pergunta.
+
+### 7 · A saída
+
+- **Um botão e uma tecla:** «Voltar à cena», no cabeçalho, e **Esc**. Com a Sala aberta, Esc volta à
+  cena e não abre o escudo. Não há «×», e tocar fora da folha não fecha (toca-se na página para rolar).
+- **Ao voltar:** a folha recolhe, a penumbra e o véu saem, as propostas ganham o chão de volta e a
+  linha da pena reaparece **com o texto inteiro que tinha, o cursor no fim e o foco nela**. Com a Sala
+  aberta por «?», o foco volta à linha; aberta pelo bilhete, também (é para lá que se ia).
+- **A conversa fica guardada** e reabre onde parou, com a divisória da cena. Quantas trocas guarda é
+  do `SM2` (campo de save novo e aditivo).
+- **Pergunta a pensar e o jogador volta à cena:** a pergunta continua; quando a resposta chega, o
+  bilhete da porta ganha a gota âmbar. Nada aparece na página.
+
+### 8 · Os estados
+
+| estado | o que se vê | quadro |
+|---|---|---|
+| vazio, a primeira vez | o bilhete de boas-vindas (tipo Fala), a grade de atalhos, o foco no bilhete em branco | `363:1621` · `364:2110` |
+| um atalho aberto | a mão de perguntas no lugar da grade | `363:1663` |
+| conversa longa | rola, ancorada no fim, esbatimento no alto, polegar de 3 px em `latao` a 70 % | `363:1710` · `364:2553` |
+| a pensar | o bilhete «folheando» depois da pergunta | `363:1835` |
+| sem rede | «não chegou» na pergunta e o bilhete «não ouviu» | `363:1885` |
+| isso é jogada | a recusa com «Levar para a cena» | `363:1946` |
+| foco por teclado | anel `amberSoft` de 2 px a 2 de distância em tudo o que está sobre couro; borda de 2 px `tinta` no que está sobre papel | `363:2003` |
+| dia, noite, masmorra | a folha não muda com a luz; muda a mesa por trás e a conta do véu da página (§4) | `360:686` · `360:1098` |
+| celular com teclado | a folha vai do pé da estampa ao teclado; saem os atalhos; ficam o lugar, a última troca e o bilhete | `364:2321` |
+
+### 9 · Os textos de tela (a tabela `PALAVRAS_DA_SALA`)
+
+| chave | texto |
+|---|---|
+| `porta.rotulo` | O Mestre |
+| `porta.nome` | Falar com o Mestre, fora da cena |
+| `porta.comResposta` | O Mestre respondeu. Abrir a conversa. |
+| `cabecalho.sobre` | Fora da cena |
+| `cabecalho.titulo` | Com o Mestre |
+| `cabecalho.aviso` | A história espera. Nada do que se diz aqui acontece no mundo. |
+| `voltar` | Voltar à cena |
+| `atalhos.rotulo` | Perguntas prontas |
+| `atalhos.nomes` | O dado · O que sei · Recapitular · Este lugar · A cena · Minha ficha |
+| `atalhos.asSeis` | As seis |
+| `campo.convite` | O que você quer saber? |
+| `campo.conviteDaCena` | A porta está trancada ou só fechada? |
+| `campo.enviar` | Perguntar ao Mestre |
+| `boasVindas.corpo` | Pergunte o que perguntaria a um mestre. A história espera: nada do que se diz aqui acontece no mundo, e o tempo não passa. |
+| `boasVindas.nota` | As respostas vêm do que o seu personagem sabe. O que ele ainda não sabe, descobre-se jogando. |
+| `fala.cabecalho` | O Mestre |
+| `fato.cabecalho` | O Mestre responde |
+| `fato.fontes` | Quem contou · Onde se lê · Você viu |
+| `numero.cabecalho` | O Mestre pediria um dado |
+| `numero.para` | Para {ação}: |
+| `numero.preco` | Se falhar, {preço}. |
+| `numero.precisa` | Precisa de |
+| `numero.faces` | {n} das 20 faces passam: de {de} a 20. Você soma {bônus} de {perícia}. |
+| `numero.nenhuma` | Nenhuma das 20 faces passa. |
+| `numero.todas` | Todas as 20 faces passam: o Mestre não pediria dado. |
+| `numero.emSeco` | Nada foi rolado. |
+| `naoSabe.cabecalho` | Isso você ainda não sabe |
+| `naoSabe.onde` | Onde se descobre |
+| `folheando` | o Mestre folheia as notas… |
+| `naoOuviu.cabecalho` | O Mestre não ouviu |
+| `naoOuviu.corpo` | A conexão caiu antes de a pergunta chegar. |
+| `naoOuviu.nota` | O que está nas notas dele continua à mão, nos atalhos. |
+| `naoOuviu.acao` | Perguntar de novo |
+| `naoChegou` | não chegou |
+| `soAsNotas.cabecalho` | O Mestre só tem as notas |
+| `soAsNotas.corpo` | Por hoje ele responde pelo que está nas notas: use os atalhos. |
+| `jogada.cabecalho` | Isso é jogada |
+| `jogada.corpo` | Jogada se diz na cena. Aqui nada acontece no mundo. |
+| `jogada.acao` | Levar para a cena |
+| `jogada.preco` | Troca a jogada que você tinha guardada. |
+| `espera.comJogada` | A cena espera. Sua jogada fica guardada: |
+| `espera.semJogada` | A cena espera por você. |
+
+Nenhum texto diz «IA», «modelo», «fila», «sistema» ou «servidor». Os textos das respostas no Figma
+(a Alfândega, a coleira, as pegadas) são exemplos meus, não do sistema.
+
+### 10 · O que se pede à tabela (`SALA_DO_MESTRE`, em `estilo.js`)
+
+Nenhuma cor nova e nenhum estilo de letra novo: tudo sai de `T`, `LUZ_DA_MESA`, `TETO_DO_VEU`,
+`SOMBRA_DA_MESA` e `ESCALA_DA_MESA` (por `letraDaMesa`). Nesta secção, `tinta`, `tintaMeio` e
+`tintaDim` são os nomes das variáveis do Figma; em `T` chamam-se `tintaDoPergaminho`,
+`tintaDoPergaminhoMeio` e `tintaDoPergaminhoDim`. A penumbra da Sala **não** é a `penumbra` que já
+existe em `LUZ_DA_MESA` (essa é da mesa em cada luz): é um número novo, com nome próprio. Os números
+novos:
+
+| chave | valor |
+|---|---|
+| `folha.larga` | x 1028 · largura 392 · enchimento 26 |
+| `folha.media` | x 908 · largura 360 · enchimento 22 |
+| `folha.telefone` | topo 292 · altura 520 · enchimento 14/16 · largura máxima 520 |
+| `folha.quebra` | 1180 de largura (abaixo, a forma do celular) · 560 de altura útil (abaixo, os atalhos em fila) |
+| `penumbraDaSala` | 0,20 |
+| `veuDaPagina` | `max(LUZ_DA_MESA[luz].veuDaPagina, TETO_DO_VEU)`, ou seja, 0,12 em toda luz |
+| `porta` | desenho 64 · alvo 72 × 84 · folga do escudo 12 (ao lado) e 24 (por cima) · no celular desenho 34, alvo 44, folga 4 |
+| `atalho` | altura 44 · entre 8 · por fila 3 · enchimento do celular 14 |
+| `mao` | linhas 4 · entre 6 · caracteres 48 |
+| `bilhete` | jogador até 280 · recuo do Mestre 24 · enchimento 14 × 16 · entre blocos 10 |
+| `campo` | altura 56 · linhas 3 |
+| `faces` | lado 11 · raio 2 · entre 3 |
+| `conversa` | entre bilhetes 12 · esbatimento 40 |
+
+### 11 · O movimento, e a saída de cada um
+
+| o quê | duração e curva | com `prefers-reduced-motion` |
+|---|---|---|
+| a folha abre | 220 ms, desliza 24 px da direita + opacidade, `ease-out` (no celular sobe 32 px) | opacidade em 120 ms |
+| a folha recolhe | 200 ms, o inverso | opacidade em 120 ms |
+| a penumbra e o véu | 200 ms | troca seca |
+| um bilhete entra | 220 ms, opacidade + 4 px (a da nota do Mestre) | aparece |
+| a pena que folheia | o laço da pena que escreve (o do lance) | parada, só o texto |
+| a gota de resposta à espera | entra em 180 ms; não pisca | aparece |
+
+Nada bloqueia: «Voltar à cena» e Esc valem durante qualquer animação.
+
+### 12 · Sem mouse e com leitor de tela
+
+- A folha é `role="dialog"` com `aria-modal="true"` e nome «Com o Mestre, fora da cena». O foco fica
+  preso nela (WAI-ARIA Authoring Practices, «Dialog (Modal)»); a exceção é a rolagem da página, que é
+  de ponteiro e de toque.
+- Ao abrir, o foco pousa no bilhete em branco. Ordem do Tab: «Voltar à cena» → a conversa → os
+  atalhos (ou as linhas da mão) → o bilhete em branco → enviar.
+- A conversa é `role="log"` com `aria-live="polite"` e `tabindex="0"` (as setas e Page Up/Down rolam).
+  Cada bilhete do Mestre é lido com o cabeçalho antes do corpo. «Folheando» é `role="status"` (WCAG
+  2.2, 4.1.3).
+- Um atalho é botão com `aria-expanded`; a mão aberta devolve o foco ao atalho ao fechar.
+- Contraste (WCAG 2.2, 1.4.3 e 1.4.11), medido: no couro, `ink` 12,65 · `inkMeio` 8,73 · `amberSoft`
+  10,24 · aro de `latao` 5,40; no pergaminho, `tinta` 12,15 · `tintaDim` 6,56 · brasa 6,71 · perigo
+  6,60; no bilhete de osso, `tintaMeio` 9,15 · o convite 7,72; a página sob o véu de 12 %, `tinta`
+  9,71 · `tintaDim` 5,75. O mínimo de texto do lote é **5,63** (`inkMeio` no feltro sob a penumbra).
+  A cruz de «não chegou» dá 4,54 e por isso não é o canal.
+- Alvos: nenhum controle com menos de 44 de altura (WCAG 2.2, 2.5.8 pede 24; a casa pede 44).
+
+### 13 · O que não foi feito ou não está provado
+
+- **A experiência jogada.** Ninguém jogou isto: o depois não existe em código. As decisões de §1
+  apoiam-se em medida e em diretriz citada; a frequência de uso («pergunta-se muitas vezes por sessão»)
+  é hipótese, e a sessão de vinte perguntas da planta é quem a prova.
+- **A luta.** A porta e a folha com o tapete de batalha na mesa não foram desenhadas. A regra
+  provisória é a mesma folha sobre a coluna da direita; precisa de quadro antes de ser construída.
+- **Entre 768 e 1179 de largura, e a 800 × 451:** só a regra de §3, sem quadro (a mesma lacuna de F1).
+- **A masmorra e a noite no celular:** sem quadro; vale a conta do véu de §4.
+- **O contraste sob o halo da vela com a penumbra** é estimado (4,71 para `inkMeio`), não medido no
+  ponto mais claro.
+- **O bilhete do teto de gasto** (`soAsNotas`) não tem variante no Figma: é a forma de «Não ouviu»
+  sem a ação, com os textos de §9. **A gota de «resposta à espera»** só existe na peça, não num quadro
+  de mesa inteira.
+- A mão de perguntas de cada família é exemplo: quais perguntas existem por cena é regra, e é do `SM2`.
+- No Figma, os esbatimentos são literais (a API não liga variável a parada de gradiente); o escudo de
+  F1 continua com controles desenhados no quadro, e `O atalho` nasceu como peça própria com a forma de
+  `A opção da mesa`. Code Connect por fazer.
+- O passo 3 do quadro da saída mostra o cursor como uma barra no texto, cortada pelas reticências.
+
+### 14 · A proposta ambiciosa — apontar
+
+Com a Sala aberta, **tudo o que está na mesa vira pergunta**: tocar num nome da prosa («Alfândega
+Cambaleante»), num retrato em cena, na nota da quest, numa pilha de tochas ou numa proposta impedida
+pergunta ao Mestre sobre aquilo («O que eu sei sobre a Alfândega Cambaleante?», «Quanto preciso tirar
+para seguir as pegadas na cinza?»). É o gesto de mesa mais antigo que existe: apontar e dizer «e
+isto?». A penumbra deixa de ser só «parado» e passa a ser «aponte». Custa pouco, porque os nomes já
+são tocáveis (`NomeTocavel`) e cada peça da mesa já sabe quem é; e tira da Sala a única coisa que
+ainda lembra um aplicativo, que é ter de escrever para perguntar.
+
+A segunda, menor: **a frase que é pergunta ao Mestre vai sozinha.** `perguntas.js` já lê a frase; se
+o que se escreveu na linha da pena é pergunta de fora da cena («quanto preciso tirar para…?»), a
+proposta da frase oferece «Perguntar ao Mestre, fora da cena» ao lado de «Dizer na cena», e o jogador
+nunca precisa decidir a porta antes de escrever.
+
+### 15 · O que o código precisa e ainda não existe
+
+Nada disto está em `ui.jsx` nem em `pecas-da-mesa.jsx` hoje. É do `SM3` (fora do `App.jsx`, em
+`painel-sala-do-mestre.jsx`), com a fiação pelo `oficial`.
+
+| peça | o que é | parte de |
+|---|---|---|
+| a porta (`BilheteDoMestre`) | o desenho em SVG, os três estados, a gota | o modelo é `CantoDoEscudo` |
+| o lugar da porta na `LinhaDaPena` | uma entrada nova (a peça que vai na ponta esquerda, no lugar da pena) só no celular | `LinhaDaPena` hoje desenha a pena e não aceita outra coisa |
+| a folha | o couro com fio e costura, nas três geometrias de §3 | a `Folha` do escudo é interna a `painel-escudo.jsx`; ou sobe para `pecas-da-mesa.jsx`, ou nasce outra |
+| `Atalho` e a mão de perguntas | a grade 3 × 2, a fila que rola com esbatimento, a troca grade ↔ mão | a forma de `A opção da mesa` |
+| `BilheteEmBranco` | o campo que cresce até três linhas, com o «dizer» | o botão é o da `LinhaDaPena` |
+| `BilheteDoJogador` · `BilheteDoMestre` | os sete tipos de §6 | o cabeçalho é o de `ChamadoDoMestre` |
+| as 20 faces em papel | a fita de §6 em tinta sobre pergaminho | `FacesDoD20` (`ui.jsx`) é âmbar sobre escuro: precisa de um tom «papel», não de peça nova |
+| a carta por virar pequena | 40 × 52 | `CartaDePista` |
+| `DivisoriaDaConversa` · `CenaEspera` | §6 e §4 | — |
+| a pena que folheia | a pena do lance com outro texto | `PenaQueEscreve` é interna a `painel-lance.jsx` |
+| as tabelas | `PALAVRAS_DA_SALA` (§9) e `SALA_DO_MESTRE` (§10) | `PALAVRAS_DO_ESCUDO` |
+| o comportamento | «?» com a linha vazia; Esc que volta à cena antes de abrir o escudo; o foco preso e devolvido; `role="log"`; o teclado do celular por `visualViewport`; a penumbra e o véu com o teto; o pé da página inerte sem matar a rolagem; a conversa ancorada no fim | o foco preso é o da `PortaDoEscudo` |
