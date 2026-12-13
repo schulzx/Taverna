@@ -41,6 +41,7 @@
    conseguir escrever finais que ela não conseguia.
    ============================================================ */
 import { sorteDaCasa } from "./semente.js";
+import { porPeso } from "./o-ator.js";
 
 /* ---------------- OS CORPOS ----------------
    `ritmo` multiplica os dias por passo do plano: um conselho precisa
@@ -218,10 +219,8 @@ export function lerOHeroi(mente, { sorte = sorteDaCasa } = {}) {
     if (vale) cand.push(l);
   }
   if (!cand.length) return null;
-  const total = cand.reduce((a, l) => a + l.peso, 0);
-  let r = sorte() * total;
-  for (const l of cand) { r -= l.peso; if (r <= 0) return l; }
-  return cand[cand.length - 1];
+  /* 12/12 (AT1): a escolha por peso é a do ator (o-ator.js), a mesma conta */
+  return porPeso(cand, sorte);
 }
 
 /* ---------------- A RESPOSTA ----------------
@@ -280,10 +279,7 @@ export function responder(mente, { sorte = sorteDaCasa } = {}) {
     if (vale) cand.push(r);
   }
   if (!cand.length) return null;
-  const total = cand.reduce((a, r) => a + r.peso, 0);
-  let x = sorte() * total;
-  let escolhida = cand[cand.length - 1];
-  for (const r of cand) { x -= r.peso; if (x <= 0) { escolhida = r; break; } }
+  const escolhida = porPeso(cand, sorte);
   return { leitura, resposta: escolhida, corpo: corpoPorId(v.corpo) };
 }
 
