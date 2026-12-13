@@ -112,6 +112,8 @@ recusa) e se cala em dois (o destino dito na estrada, o lugar do guardião), e a
 conferindo a pauta de todo turno, e faz a porta do lugar responder também na estrada. **Os convites esperam a
 sessão do portão (a 31.ª).**
 
+**13/12:** o décimo passo entrou (AK e AL), com a bancada conferindo a pauta de todo turno: 41 bancadas sem IA em 100% (655 frases). Subiram junto o ator em código, ainda sem ligação com o turno, e a **Sala do Mestre** (perguntar ao Mestre fora da cena, sem que a história ande), as duas da planta `os-atores-e-a-sala-do-mestre.md`. A 31.ª sessão joga o portão do décimo passo e a Sala pela primeira vez. Na fila, com o beta: a confirmação da entrega de moeda ou item por frase (pedido da pessoa em 12/12, pacote AM) e a ligação do ator ao turno (AT2).
+
 **Saem da porta, por decisão de 01/12** (correm com o beta): a divergência zero entre prosa e bolsa
 (a ficha não mente; a prosa pode enfeitar), o dado «onde um mestre real pediria», os três números da
 chegada (P0-5), a porta de convites (P0-4: o teto global já protege o gasto de um beta por link) e o
