@@ -516,6 +516,15 @@ sec("1. NENHUM MÓDULO MUDO");
     /* e paga na etapa 6 (23/11, oficial): `a-troca-por-transacao.js` (a ponte
        que a porta única importa) e o App.jsx o importam, atrás da chave do
        Mestre vivo. A entrada SAIU. `teste-a-troca-por-transacao.mjs` prova. */
+    /* 12/12 (SM2 · a Sala do Mestre, backend): `a-sala-do-mestre.js` nasce —
+       o motor da conversa com o Mestre fora da cena: a mesa do que o herói
+       sabe, a mão de perguntas, as respostas das seis famílias, o pedido
+       leve e a conversa guardada (`salaDoMestre`, campo novo e aditivo).
+       Espera a SM3 (mente/lancamento/os-atores-e-a-sala-do-mestre.md, Parte
+       B): o painel da Sala e a fiação no App. Credor: o `oficial` (com o
+       aprendiz no painel), na SM3. A entrada sai quando o painel ou o App o
+       importar. `teste-a-sala-do-mestre.mjs` é o primeiro leitor. */
+    "a-sala-do-mestre.js": "SM3: o painel da Sala do Mestre e a fiação no App",
   };
   const mudos = [];
   for (const f of arqs) {
