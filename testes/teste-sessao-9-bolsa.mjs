@@ -193,7 +193,7 @@ sec("4. o preço da banca chega à pauta, na moeda do mundo (M42–M43)");
        `alvoDaProsa`); a criatura à vista continua a ir em `conhecidas`. */
     /* MOVIDA (08/12, Pacote AJ, AJ5): depois do modo do Narrador vem quem caiu (`caidos`, do livro de factos), para o
        pronome do golpe não achar quem já está no chão; a criatura à vista continua a ir em `conhecidas`. */
-    /lerAgressao\(acao, \{[^}]*\bconhecidas(?:, apontado)?(?:, modoDoNarrador: MODO_DA_MESA)?(?:, caidos)? \}\)/.test(app) && /* MOVIDA (09/11, CB lote 1, oficial), E O MOTIVO: a criatura à vista já não depende da investida (a estrada não abre a mesa): fica à vista a da fase da escolha do encontro, ou a que o fôlego da fuga deixou passar */
+    /lerAgressao\(acao, \{[^}]*\bconhecidas(?:, apontado)?(?:, modoDoNarrador: MODO_DA_MESA)?(?:, caidos)?(?:, naCena)? \}\)/.test(app) && /* MOVIDA (08/12, Pacote AK, a 30.ª A-T6): depois de quem caiu vem `naCena` (a presença única: quem o «contra quem?» diz à frente); a criatura à vista continua a ir em `conhecidas` */ /* MOVIDA (09/11, CB lote 1, oficial), E O MOTIVO: a criatura à vista já não depende da investida (a estrada não abre a mesa): fica à vista a da fase da escolha do encontro, ou a que o fôlego da fuga deixou passar */
     app.includes("criaturaAVistaRef.current = (inv && jv && (!encontroDaEstrada || encontroDaEstrada.fase === \"escolha\"))"));
   t("fiação · a moeda do mundo vai ao balcão e ao preço comum",
     app.includes("temKit: garantirSuprimentos(p0.suprimentos).kit, moeda: moedaDoMundo() });") && app.includes("precoComumParaPauta(frase, { fator: fatorDoPouso(), moeda: moedaDoMundo() })"));

@@ -15,7 +15,12 @@
       `pautaDosAusentesDaHistoria(…)` passa o quarto (quem está, para nenhum veto morder quem a tela mostra).
    4. O RETRATO DA TROCA SEM A TELA. `retratoDoOuvido` devolve `tela` e `lugares` (a cena do ouvido tira do «longe»
       quem a tela mostra, e nunca lê nome de lugar como pessoa: a-cena-do-ouvido.js#aCenaDoOuvido).
-   5. O detector prova-se a si mesmo antes de julgar: as formas do defeito, escritas à mão aqui em trechos mínimos,
+   6. A LISTA DE GENTE SEM A PRESENÇA (08/12, Pacote AK, a 30.ª: «contra quem?» punha à frente quem estava noutro sítio, e
+      na partida a pauta dizia presentes os do sítio de onde se partiu). Quem escreve uma lista de gente para o Narrador
+      recebe a presença: `lerAgressao(…)` passa `naCena:`; `oPedidoDoTurno(…)` passa `presencaUnica:`; a lista que a tela
+      mostra é de um lugar — `aListaQueATelaMostra(…)` recebe o lugar de agora (o terceiro argumento) e
+      `listaDasFichasRef.current` só se escreve por `aListaDoLugar(…)`.
+   7. O detector prova-se a si mesmo antes de julgar: as formas do defeito, escritas à mão aqui em trechos mínimos,
       têm de ser achadas, e o par certo não. Se o detector cegar, a catraca falha. */
 import fs from "node:fs";
 import path from "node:path";
@@ -65,16 +70,22 @@ function julgar(fonte) {
       const props = ret ? ret.properties.map(nomeDaProp) : [];
       for (const k of ["tela", "lugares"]) if (!props.includes(k)) achados.push(`linha ${n.loc.start.line}: retratoDoOuvido não devolve «${k}»`);
     }
+    /* regra 6 */
+    const temProp = (o, k) => !!o && o.type === "ObjectExpression" && o.properties.some((p) => nomeDaProp(p) === k);
+    if (chamaA(n, "lerAgressao") && !temProp(n.arguments[1], "naCena")) achados.push(`linha ${n.loc.start.line}: lerAgressao sem «naCena:» (quem a presença única põe aqui)`);
+    if (chamaA(n, "oPedidoDoTurno") && !temProp(n.arguments[0], "presencaUnica")) achados.push(`linha ${n.loc.start.line}: oPedidoDoTurno sem «presencaUnica:»`);
+    if (chamaA(n, "aListaQueATelaMostra") && n.arguments.length < 3) achados.push(`linha ${n.loc.start.line}: aListaQueATelaMostra sem o lugar de agora (o terceiro argumento)`);
+    if (n.type === "AssignmentExpression" && ehMembro(n.left, "listaDasFichasRef", "current") && !chamaA(n.right, "aListaDoLugar")) achados.push(`linha ${n.loc.start.line}: listaDasFichasRef.current escrita sem aListaDoLugar(…)`);
     for (const c of filhos(n)) visita(c, [...pais, n]);
   };
   visita(ast.program, []);
   return achados;
 }
 
-/* regra 5: o detector prova-se a si mesmo */
+/* regra 7: o detector prova-se a si mesmo */
 const erros = [];
 const DEFEITO_EMCENA = "const tela = () => quemATelaPoeEmCena(emCenaRef.current);";
-const CERTO_EMCENA = "const aListaDaTela = () => aListaQueATelaMostra(listaDasFichasRef.current, emCenaRef.current); const tela = () => quemATelaPoeEmCena(aListaDaTela()); const c = { antes: emCenaRef.current }; emCenaRef.current = [];";
+const CERTO_EMCENA = "const aListaDaTela = () => aListaQueATelaMostra(listaDasFichasRef.current, emCenaRef.current, onde()); const tela = () => quemATelaPoeEmCena(aListaDaTela()); const c = { antes: emCenaRef.current }; emCenaRef.current = [];";
 const DEFEITO_PORTA = "const porta = () => { const presentes = []; for (const x of quemAgeAqui(quemAgora())) presentes.push(x.nome); return presentes; };";
 const CERTO_PORTA = "const porta = () => { const presentes = []; for (const x of quemAgeAqui(quemAgora())) presentes.push(x.nome); for (const n of presentesDaTela()) presentes.push(n); return presentes; };";
 const DEFEITO_AUSENTE = "quemNaoEstaNaCena(a, c, { ausentes: [] }); pautaDosAusentesDaHistoria(a, b, c);";
@@ -89,6 +100,10 @@ if (julgar(DEFEITO_AUSENTE).length < 2) erros.push("a regra 3 não acha a porta 
 if (julgar(CERTO_AUSENTE).length) erros.push("a regra 3 acusa a porta certa: " + julgar(CERTO_AUSENTE).join(" | "));
 if (julgar(DEFEITO_RETRATO).length < 2) erros.push("a regra 4 não acha o retrato da troca sem a tela e sem os lugares");
 if (julgar(CERTO_RETRATO).length) erros.push("a regra 4 acusa o retrato certo: " + julgar(CERTO_RETRATO).join(" | "));
+const DEFEITO_LISTA = "lerAgressao(a, { presentes }); oPedidoDoTurno({ ...e, porId: true }, x); aListaQueATelaMostra(f, p); listaDasFichasRef.current = r.lista;";
+const CERTO_LISTA = "lerAgressao(a, { presentes, naCena }); oPedidoDoTurno({ ...e, presencaUnica: pu() }, x); aListaQueATelaMostra(f, p, onde()); listaDasFichasRef.current = aListaDoLugar(r.lista, onde());";
+if (julgar(DEFEITO_LISTA).length < 4) erros.push("a regra 6 não acha as listas de gente sem a presença");
+if (julgar(CERTO_LISTA).length) erros.push("a regra 6 acusa a forma certa: " + julgar(CERTO_LISTA).join(" | "));
 
 const fonte = fs.readFileSync(path.join(RAIZ, "src", "App.jsx"), "utf8");
 for (const f of julgar(fonte)) erros.push("App.jsx: " + f);

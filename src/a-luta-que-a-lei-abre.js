@@ -100,6 +100,20 @@ const contem = (ts, ws) => {
   return false;
 };
 
+/* ---------------- O LUGAR DO INIMIGO DA LEI (08/12, Pacote AK do lote da 21.ª, a 30.ª A-T3b) ----------------
+   O botão «Enfrentar Kolvar» estava na tela em qualquer sítio do andar, e a lista de quem está aqui («aqui estão só:
+   Gareth, quem atende A Âncora do Vigia») não o tinha: a prosa concluiu «Não há Kolvar aqui», e no turno seguinte o
+   frente a frente abriu no mesmo lugar. Quem a lei põe à frente do herói (oInimigoDaLei, a MESMA conta do botão) tem
+   onde estar: entra na lista de quem está, com o rótulo do que faz ali. → { nome, rotulo } | null */
+export const O_LUGAR_DO_INIMIGO_DA_LEI = Object.freeze({ rotulo: "guarda este andar" });
+export function oLugarDoInimigoDaLei(mundo, onde) {
+  try {
+    const a = oInimigoDaLei(mundo, onde);
+    const nome = a && a.ficha ? limpo(a.ficha.nome) : "";
+    return nome ? Object.freeze({ nome, rotulo: O_LUGAR_DO_INIMIGO_DA_LEI.rotulo }) : null;
+  } catch { return null; }
+}
+
 /* ---------------- QUEM A LEI PÕE AQUI ---------------- */
 export function oInimigoDaLei(mundo, onde) {
   try {

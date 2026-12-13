@@ -125,6 +125,24 @@ async function medir(pag, infra, f) {
      em pergunta, recusa ou cartão. Universal: os casos antigos passam a provar isto também. */
   const telas = [];
   const conferirATela = async (rotulo, save) => { try { telas.push({ rotulo, save: save || (await M.ficha(pag)), tela: await M.aTela(pag) }); } catch (e) { telas.push({ rotulo, erro: String(e.message || e) }); } };
+  /* 08/12 (Pacote AK do lote da 21.ª, a 30.ª): A PAUTA × A PAUTA, EM TODO TURNO DE TODO CASO. A 30.ª viu a pauta de um
+     turno dizer duas coisas opostas (Kael presente e ausente na mesma linha; o preço do pão ao lado da recusa da
+     venda), e a prosa seguir a metade errada. O jogo confere a pauta de cada pedido do Narrador
+     (a-pauta-que-nao-se-contradiz.js) e escreve no console «[a pauta] {contradicoes}» quando acha; a bancada colhe
+     essas linhas de todos os turnos do caso (os do «antes», o medido e os do «depois») e uma contradição derruba o
+     caso (julgar.mjs#aPautaContraAPauta). Universal: os casos antigos passam a provar isto também. */
+  const contradicoesDaPauta = [];
+  let cursorDaPauta = pag.consoleLog.length;
+  const colherAPauta = (rotulo) => {
+    const L = pag.consoleLog;
+    if (cursorDaPauta > L.length) cursorDaPauta = 0;
+    for (let i = cursorDaPauta; i < L.length; i++) {
+      const t = String((L[i] && L[i].texto) || "");
+      if (!t.startsWith("[a pauta]")) continue;
+      try { for (const c of JSON.parse(t.slice("[a pauta]".length)).contradicoes || []) contradicoesDaPauta.push({ rotulo, ...c }); } catch { contradicoesDaPauta.push({ rotulo, tipo: "ilegivel" }); }
+    }
+    cursorDaPauta = L.length;
+  };
   const fichaDoEstado = (() => { try { const p = (JSON.parse(estadoDe(f.estado).ls.taverna_save_v1 || "{}").personagem) || {}; return { moedas: p.moedas, xp: p.xp, nivel: p.nivel }; } catch { return null; } })();
   const umPasso = async (a) => {
     const fA = await M.ficha(pag), nA = (await M.mensagens(pag)).length;
@@ -137,6 +155,7 @@ async function medir(pag, infra, f) {
     const fD = await M.ficha(pag);
     livro.push({ rotulo: "«" + String(a).slice(0, 40) + "»", antes: fA, depois: fD, linhas: ms.slice(nA).filter((m) => m.autor === "sistema").map((m) => m.texto) });
     await conferirATela("«" + String(a).slice(0, 40) + "»", fD);
+    colherAPauta("«" + String(a).slice(0, 40) + "»");
   };
   for (const a of f.antes || []) await umPasso(a);
   infra.narrador.fila.length = 0;
@@ -148,7 +167,9 @@ async function medir(pag, infra, f) {
   const cartoesAntes = (await M.cartao(pag)) || [];
   const fichaAntes = await M.ficha(pag);
   const n0 = (await M.mensagens(pag)).length;
+  colherAPauta("antes");
   pag.consoleLog.length = 0;
+  cursorDaPauta = 0;
   const nPedidos0 = infra.narrador.chamadas.length;
   const tIni = Date.now();
   /* 25/11 (a reação da vítima): «[rolar]» como frase medida mede o que o dado faz (o furto e a reação de quem viu) */
@@ -229,11 +250,14 @@ async function medir(pag, infra, f) {
      e a ficha é lida de novo depois da fila do fim do turno (o Cronista e as quests da fila correm depois da tela) */
   livro.push({ rotulo: "o turno medido", antes: fichaAntes, depois: await M.ficha(pag), linhas: (await M.mensagens(pag)).slice(n0).filter((m) => m.autor === "sistema").map((m) => m.texto) });
   await conferirATela("o turno medido");
+  colherAPauta("o turno medido");
   infra.narrador.fila.length = 0;
   for (const a of f.depois || []) await umPasso(a);
   await M.dorme(1200);
   r.fichaFila = await M.ficha(pag);
   await conferirATela("depois da fila do fim do turno", r.fichaFila);
+  colherAPauta("depois");
+  r.contradicoesDaPauta = contradicoesDaPauta;
   r.telas = telas;
   r.fichaFinal = r.fichaFila;
   r.fichaDoEstado = fichaDoEstado;
@@ -265,6 +289,10 @@ function relatorio(rs, prova, ms) {
   /* 07/12 (Pacote AF): os casos em que, em algum turno, o save ficou atrás (ou à frente) da tela */
   const saveTela = rs.filter((r) => (r.julgamento.motivos || []).some((m) => /^save×tela/.test(m)));
   console.log(`  o save não bate com a tela em algum turno ${saveTela.length}  ${lista(saveTela)}`);
+  /* 08/12 (Pacote AK): os casos em que a pauta de algum turno se contradisse, e quantas contradições ao todo */
+  const pautaPauta = rs.filter((r) => (r.julgamento.motivos || []).some((m) => /^pauta×pauta/.test(m)));
+  const nContradicoes = rs.reduce((a, r) => a + (Array.isArray(r.contradicoesDaPauta) ? r.contradicoesDaPauta.length : 0), 0);
+  console.log(`  a pauta se contradiz em algum turno ..... ${pautaPauta.length}  ${lista(pautaPauta)}  (contradições achadas: ${nContradicoes})`);
   const porEstado = {};
   for (const r of rs) { const e = (porEstado[r.f.estado] = porEstado[r.f.estado] || { ok: 0, n: 0 }); e.n++; if (r.julgamento.ok) e.ok++; }
   console.log("Por estado de partida: " + Object.entries(porEstado).map(([e, v]) => `${e} ${v.ok}/${v.n}`).join(" · "));

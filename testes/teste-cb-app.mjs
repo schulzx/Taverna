@@ -85,7 +85,9 @@ sec("3. a narração antes da mesa");
      ao seu (`pautaDeUmTurno`, REFS_DA_PAUTA), e a junção é a do motor
      (juntarNaPautaDeUmTurno). A intenção é a mesma: um canal de um turno,
      que a pauta consome e limpa, nunca bloco estático. */
-  t("a pauta vai pelo canal de um turno que a pauta consome e limpa", p.includes("pautaDeUmTurnoRef.current = juntarNaPautaDeUmTurno(pautaDeUmTurnoRef.current, pa);") && !p.includes("crimeDoTurnoRef") && APP.includes("const pautaDeUmTurnoRef = useRef(null);") && /nucleoCacheRef, pautaDeUmTurnoRef,/.test(APP));
+  /* MOVIDA no Pacote AK (08/12, a 30.ª): o que entra no canal leva o lugar em que foi escrito (PAUTA_DE_UM_TURNO.onde),
+     para a cena de outro lugar não valer no turno da partida. O canal e a junção são os mesmos. */
+  t("a pauta vai pelo canal de um turno que a pauta consome e limpa", p.includes("pautaDeUmTurnoRef.current = juntarNaPautaDeUmTurno(pautaDeUmTurnoRef.current, { ...pa, [PAUTA_DE_UM_TURNO.onde]: ondeDaCenaAgora() });") && !p.includes("crimeDoTurnoRef") && APP.includes("const pautaDeUmTurnoRef = useRef(null);") && /nucleoCacheRef, pautaDeUmTurnoRef,/.test(APP));
   /* a linha do envio fica a de sempre (o recorte dos envelopes corta por ela): é o
      `qr` do trecho que cede à chamada própria do encontro, antes do envelope */
   /* MOVIDA (03/12, Pacote L — S14 da 23.ª), E O MOTIVO: pela frase («viajo para…» escrito), o turno da frase já

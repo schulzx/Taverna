@@ -316,8 +316,45 @@ export function oPassoDaQuest(ficha, registo, contexto) {
       candidatos: Object.freeze(candidatos),
       quem: Object.freeze(quem),
       caminho,
+      ouvidos: Object.freeze(quemDeuOPasso(F, v, papeis)),
     });
   } catch { return null; }
+}
+
+/* QUEM DEU O PASSO FICA (08/12, Pacote AK do lote da 21.ª, a 30.ª B7). Em Forte Rasa, depois de «✓ Ouvir Thalia…», o
+   chip «Em cena» passou de «Thalia, Rowena e Piotr» para «Rowena e Piotr», e a prosa do mesmo turno continuou com
+   Thalia na praça. A causa: quem a quest põe em cena é a pessoa do passo DE AGORA (a-pessoa-do-passo.js), e o registo
+   tinha a Thalia na Torre Negra (o papel dela noutra quest); cumprida a etapa, ela saía da cena no mesmo turno em que
+   acabara de falar — a pauta (feita antes da etapa fechar) a tinha, a tela (feita depois) não. A regra que as missões
+   já tinham (a 16.ª, «quem deu o passo não sai de cena») vale para a quest: a pessoa OUVIDA na etapa cumprida logo
+   antes da de agora continua no sítio onde a quest a pôs, e é ela que sabe o passo de agora.
+   → [{ nome, id?, papel, onde?, cidade? }] */
+export const QUEM_DEU_O_PASSO_FICA = Object.freeze({ predicados: Object.freeze(["conversou", "consultou"]), papel: "papel:" });
+function quemDeuOPasso(F, v, papeis) {
+  try {
+    const etapas = arr(obj(F) && F.etapas);
+    const i = etapas.findIndex((e) => obj(e) && e.id === v.etapa);
+    const antes = i > 0 ? obj(etapas[i - 1]) : null;
+    if (!antes || !arr(v.feitas).some((f) => (obj(f) ? f.id : f) === antes.id)) return [];
+    const Q = QUEM_DEU_O_PASSO_FICA;
+    const ps = [];
+    const ir = (c) => {
+      if (!Array.isArray(c)) return;
+      if (Q.predicados.includes(c[0]) && typeof c[1] === "string" && c[1].startsWith(Q.papel)) { ps.push(c[1].slice(Q.papel.length)); return; }
+      for (const x of c) ir(x);
+    };
+    ir(antes.conclui);
+    const out = [];
+    for (const papel of ps) {
+      const pp = obj(papeis[papel]) || {};
+      const nome = String(pp.nome || "").trim();
+      if (!nome || out.some((x) => x.nome === nome)) continue;
+      out.push(Object.freeze({ nome, papel, ...(pp.id ? { id: String(pp.id) } : {}),
+        ...(typeof pp.local === "string" && pp.local.trim() ? { onde: pp.local.trim() } : {}),
+        ...(typeof pp.cidade === "string" && pp.cidade.trim() ? { cidade: pp.cidade.trim() } : {}) }));
+    }
+    return out;
+  } catch { return []; }
 }
 
 /* ---------------- OS PASSOS DO ESTADO ----------------

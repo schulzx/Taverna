@@ -1074,11 +1074,16 @@ export function criaturaAVistaDoGolpe(texto, conhecidas, porPronome = false) {
 
 /* quem o sistema sabe à frente do herói, para o envelope sem alvo: os
    presentes fora do grupo e de quem anda com ele, e as criaturas à vista */
+/* 08/12 (Pacote AK do lote da 21.ª, a 30.ª A-T6): com todos caídos no Balcão do Degrau, «Ataco ele com o arco.»
+   deu «À minha frente, pelo registro, estão: Freya Filho da Névoa» — e a mesma pauta dizia Freya na Última Brasa. Os
+   presentes do golpe eram os da cidade inteira (cena.js#elencoDaCena); a lista que vai ao Narrador é a da presença
+   única. Com `naCena` (os nomes que a presença única põe aqui), só quem está nela é dito à frente. */
 function quemEstaAqui(o) {
+  const naCena = Array.isArray(o.naCena) ? new Set(o.naCena.map((x) => norm(x && typeof x === "object" ? x.nome : x)).filter(Boolean)) : null;
   const doGrupo = new Set((Array.isArray(o.grupo) ? o.grupo : []).map((g) => norm(g && g.nome)).filter(Boolean));
   const comigo = new Set((Array.isArray(o.comigo) ? o.comigo : []).map((x) => norm(x && typeof x === "object" ? x.nome : x)).filter(Boolean));
   const nomes = [
-    ...(Array.isArray(o.presentes) ? o.presentes : []).map((n) => String((n && n.nome) || "").trim()).filter((n) => n.length >= 3 && !doGrupo.has(norm(n)) && !comigo.has(norm(n))),
+    ...(Array.isArray(o.presentes) ? o.presentes : []).map((n) => String((n && n.nome) || "").trim()).filter((n) => n.length >= 3 && !doGrupo.has(norm(n)) && !comigo.has(norm(n)) && (!naCena || naCena.has(norm(n)))),
     ...(Array.isArray(o.conhecidas) ? o.conhecidas : []).map((c) => String((c && c.nome) || "").trim()).filter((n) => n.length >= 3),
   ];
   const vistos = new Set();
@@ -1112,7 +1117,7 @@ export function lerAgressao(texto, opcoes) {
     }
     /* 08/12 (Pacote AJ, AJ5): pelo pronome, quem caiu não é candidato (QUEM_CAIU_NAO_E_ALVO) */
     const caidosN = new Set((Array.isArray(o.caidos) ? o.caidos : []).map((x) => norm(x && typeof x === "object" ? x.nome : x).trim()).filter(Boolean));
-    const candidatos = quemEstaAqui({ presentes: porPronome ? presentes.filter((n) => !(n && caidosN.has(norm(n.nome).trim()))) : presentes, grupo, comigo: o.comigo, conhecidas: o.conhecidas });
+    const candidatos = quemEstaAqui({ presentes: porPronome ? presentes.filter((n) => !(n && caidosN.has(norm(n.nome).trim()))) : presentes, grupo, comigo: o.comigo, conhecidas: o.conhecidas, naCena: o.naCena });
     return porPronome
       ? { tipo: "semAlvoConhecido", porPronome: true, candidatos,
           porque: "eu declarei um ataque contra alguém que só nomeei por pronome, e o sistema não sabe com certeza quem é" }

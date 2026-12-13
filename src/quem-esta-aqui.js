@@ -161,10 +161,23 @@ export function osLugaresDaGenteDaQuest(registos, etapasDe) {
    turno atrás depois dele. O chip lê a lista das fichas (App#listaDasFichasRef, montada com a última fala do
    Mestre). Esta função diz qual vale: a das fichas, que é a que o jogador vê; sem ela (antes da primeira fala), a da
    pauta; sem nenhuma, ninguém. As duas são listas de em-cena.js#montarEmCena. → a lista (nunca null). */
-export function aListaQueATelaMostra(fichas, pauta) {
-  if (Array.isArray(fichas) && fichas.length) return fichas;
-  if (Array.isArray(pauta)) return pauta;
+/* 08/12 (Pacote AK do lote da 21.ª, a 30.ª B2): A LISTA É DE UM LUGAR. A lista das fichas é montada com a última fala
+   do Mestre, no lugar onde ela foi dita; no turno em que o lugar muda (a partida, a chegada, a subida de andar), a
+   presença ainda a lia antes da fala nova — na estrada para Forte Rasa a pauta disse «aqui estão só: Kolvar (comigo),
+   Kael (moço da casa)…», gente d'O Arqueiro do Carvoeiro. A lista leva o lugar em que nasceu (`aListaDoLugar`, com
+   quem-esta-aqui.js#ondeDaCena), e `onde` diz o lugar da cena agora: a lista de outro lugar não vale (ninguém dela
+   está aqui). Sem `onde`, ou a lista sem carimbo, a regra de antes. */
+export function aListaQueATelaMostra(fichas, pauta, onde) {
+  const agora = typeof onde === "string" && onde ? onde : null;
+  const doLugar = (l) => agora === null || typeof l.onde !== "string" || l.onde === agora;
+  if (Array.isArray(fichas) && fichas.length) return doLugar(fichas) ? fichas : [];
+  if (Array.isArray(pauta) && doLugar(pauta)) return pauta;
   return [];
+}
+export function aListaDoLugar(lista, onde) {
+  const l = Array.isArray(lista) ? [...lista] : [];
+  if (typeof onde === "string" && onde) l.onde = onde;
+  return l;
 }
 
 /* O herói está fora dos muros? A estrada (jornada), a boca da masmorra, um

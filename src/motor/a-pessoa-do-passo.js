@@ -421,6 +421,17 @@ function asMissoesDasQuests(e) {
     }
     /* uma missão por pessoa: a régua anda pela etapa de agora de cada uma */
     for (const et of etapas) out.push({ id: `${MISSAO_DA_QUEST.prefixo}${limpo(p.quest)}`, titulo: limpo(p.texto), tipo: MISSAO_DA_QUEST.tipo[1], status: "ativa", dador: "", etapas: [et] });
+    /* 08/12 (Pacote AK do lote da 21.ª, a 30.ª B7): QUEM DEU O PASSO DA QUEST NÃO SAI DE CENA — a pessoa ouvida na etapa
+       cumprida logo antes da de agora (a-quest-manda.js#QUEM_DEU_O_PASSO_FICA) é a etapa feita que deu esta, como a do
+       `falar_com` das missões (defeito 1 da 16.ª): fica no sítio onde a quest a pôs, e sabe o passo de agora */
+    for (const o of arr(p.ouvidos)) {
+      const nome = ehObj(o) ? limpo(o.nome) : "";
+      if (!nome || !limpo(o.onde) || etapas.some((x) => mesmo(x.alvo, nome))) continue;
+      const cid = limpo(o.cidade);
+      if (cid && limpo(e.cidadeAtual) && sem(cid) !== sem(e.cidadeAtual)) continue;
+      out.push({ id: `${MISSAO_DA_QUEST.prefixo}${limpo(p.quest)}`, titulo: limpo(p.texto), tipo: MISSAO_DA_QUEST.tipo[1], status: "ativa", dador: "",
+        etapas: [{ tipo: "falar_com", alvo: nome, onde: cid ? `${limpo(o.onde)}, em ${cid}` : limpo(o.onde), feito: true, depois: limpo(p.texto), ...(limpo(o.id) ? { alvoId: limpo(o.id) } : {}) }, { tipo: "", alvo: "", feito: false }] });
+    }
   }
   return out;
 }

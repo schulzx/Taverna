@@ -315,7 +315,7 @@ import { aTrocaDoOuvido, oRegistroDoOuvido, osPratosDaCasa } from "./motor/a-cen
 import { aPortaUnica, UMA_PORTA_SO, oPrecoQueODadoDeixou, oFatoDoPreco } from "./motor/uma-porta-so.js";
 import { oPedidoDaLeitora, perguntarALeitora } from "./a-leitora.js";
 import { aPessoaDoPasso } from "./motor/a-pessoa-do-passo.js";
-import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, ondeDaCena, falasDoMestreAqui, aPresencaUnica, comRotuloDoHomonimo, quemATelaPoeEmCena, osSitiosConhecidos, aListaQueATelaMostra } from "./quem-esta-aqui.js";
+import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, ondeDaCena, falasDoMestreAqui, aPresencaUnica, comRotuloDoHomonimo, quemATelaPoeEmCena, osSitiosConhecidos, aListaQueATelaMostra, aListaDoLugar } from "./quem-esta-aqui.js";
 import { osAusentes, podarOAusente, PODA_DO_AUSENTE } from "./motor/poda-do-ausente.js";
 import { oBalancoDoTurno, oRetratoDoMundo, guardarParaDepoisDaFala, comODepoisDaFala } from "./motor/o-balanco-do-turno.js";
 import { aFalaAntesDasLinhas, aFalaEsperada } from "./motor/o-balanco-do-turno.js";
@@ -7689,8 +7689,13 @@ export default function Taverna() {
      aqui» com o chip «Em cena: Freya» — e de um turno atrás depois dele. O chip lê a lista das fichas; a regra de qual
      vale é do motor (quem-esta-aqui.js#aListaQueATelaMostra), e toda porta que pergunta «quem a tela mostra» passa
      por aqui (a catraca: testes/check-a-presenca-unica.mjs) */
+  /* 08/12 (Pacote AK do lote da 21.ª, a 30.ª B2): e a lista é do lugar onde nasceu — no turno em que o lugar muda, a de
+     trás não diz quem está aqui (aListaDoLugar, ondeDaCenaAgora) */
+  const ondeDaCenaAgora = () => {
+    try { return ondeDaCena({ cidadeAtual: cidadeAtualRef.current, lugar: lugarRef.current, masmorra: masmorraRef.current, jornada: jornadaRef.current }); } catch (e) { calou("AK · onde a cena está", e); return ""; }
+  };
   const aListaDaTela = () => {
-    try { return aListaQueATelaMostra(listaDasFichasRef.current, emCenaRef.current); } catch (e) { calou("a lista que a tela mostra", e); return []; }
+    try { return aListaQueATelaMostra(listaDasFichasRef.current, emCenaRef.current, ondeDaCenaAgora()); } catch (e) { calou("a lista que a tela mostra", e); return []; }
   };
   const presencaAgora = (parte) => {
     const vale = (rotulo, f, seNao) => { try { return f(); } catch (e) { calou("a presença · " + rotulo, e); return seNao; } };
@@ -7710,6 +7715,16 @@ export default function Taverna() {
     if (parte === "ausentes") return { aus, conhecidos, protegidos };
     const P = vale("a conta única", () => aPresencaUnica(q, { npcs: npcsRef.current, gente: genteA, grupo: aCompanhiaDe(pA), cidade: cidA, heroi: pA, pessoas: pessoasRef.current, ausentes: aus, tela: tela(), naCidade: naCidade(), factos: factosRef.current }), null);
     return { ...(P || {}), aus, conhecidos, protegidos };
+  };
+  /* 08/12 (Pacote AK do lote da 21.ª, a 30.ª): A PRESENÇA ÚNICA NA PAUTA — quem está aqui (com quem a tela mostra), quem
+     ela sabe noutro lugar, longe ou morto, e quem o sistema conhece. A pauta do turno (motor/pauta-do-turno.js) faz a lista
+     de quem está com ela e confere a pauta inteira contra ela (a-pauta-que-nao-se-contradiz.js). Só nomes. */
+  const presencaParaAPauta = () => {
+    try {
+      const P = presencaAgora();
+      const n = (xs) => (Array.isArray(xs) ? xs : []).map((x) => (x && typeof x === "object" ? x.nome : x)).filter((x) => typeof x === "string" && x.trim());
+      return { aqui: n(P.aqui), fora: [...n(P.noutroSitio), ...n(P.longe), ...n(P.mortos)], conhecidos: n(P.conhecidos) };
+    } catch (e) { calou("AK · a presença para a pauta", e); return null; }
   };
   /* 02/12 (Pacote B do lote da 21.ª): O RETRATO DO MUNDO para o balanço do turno — onde estou (a cidade, o
      sítio, a estrada, a masmorra), quem está (a cena do ouvido) e os passos das quests. `ouv`: o retrato do
@@ -8198,7 +8213,7 @@ export default function Taverna() {
     if (fase !== "jogo" || !ultimaDoMestre) { setFichas((f) => (f.length ? [] : f)); setMarcasDaResposta(null); return; }
     try {
       const r = montarAsFichas();
-      listaDasFichasRef.current = r.lista;
+      listaDasFichasRef.current = aListaDoLugar(r.lista, ondeDaCenaAgora());
       setFichas(Array.isArray(r.fichas) ? r.fichas : []);
       setFichaAberta(null);
       /* TP 7: as marcas da resposta de antes somem secas, e as de agora
@@ -12014,7 +12029,7 @@ export default function Taverna() {
        a chegada) e antes do pedido, o confronto que abre aqui pousa já e o fato dele vai na pauta deste
        envio — a mesma porta da estrada, onde o encontro vai na narração do trecho. */
     try { if (confrontoNaChegadaRef.current) confrontoNaChegadaRef.current(); } catch (e) { calou("o confronto na chegada", e); }
-    const { saida: { pauta, nota, combateAntes, corpo, novoHist, base } } = oPedidoDoTurno({ ...estadoDoPedido(), /* identidade · etapa 3: idem */ porId: mestreVivoLigado() === true }, { frase: conteudo, persAtual, histBase, oficina, doCompasso, formaDaCena, daFrente, daVirada, daTrama, pedidoEsc, fioEsc }, { calou, pushMsgs, setNpcs, setPersonagem, aplicar: aplicarDoPedido });
+    const { saida: { pauta, nota, combateAntes, corpo, novoHist, base } } = oPedidoDoTurno({ ...estadoDoPedido(), /* identidade · etapa 3: idem */ porId: mestreVivoLigado() === true, /* Pacote AK */ presencaUnica: presencaParaAPauta() }, { frase: conteudo, persAtual, histBase, oficina, doCompasso, formaDaCena, daFrente, daVirada, daTrama, pedidoEsc, fioEsc }, { calou, pushMsgs, setNpcs, setPersonagem, aplicar: aplicarDoPedido });
     /* O NARRADOR ATOR (etapa 2, 03/11: src/motor/pedido-do-ator.js): no modo
        `ator` o pedido é o do ator — o ofício, as duas últimas trocas e a
        ficha do turno, montada da nota e do estado do fim da montagem —, e a
@@ -21663,7 +21678,10 @@ export default function Taverna() {
     /* 08/12 (Pacote AJ, AJ5): quem caiu numa luta com o herói (o livro de factos) não é o «ele» de um golpe novo */
     let caidos = [];
     try { caidos = osCaidosDoLivro(factosRef.current).map((x) => x.nome); } catch (e) { calou("AJ · quem caiu", e); caidos = []; }
-    const a = lerAgressao(acao, { presentes: elenco.aqui || [], grupo: p.grupo || [], emCombate: !!combateRef.current, recentes, mostrado, comigo, conhecidas, apontado, modoDoNarrador: MODO_DA_MESA, caidos });
+    /* 08/12 (Pacote AK, a 30.ª A-T6): quem o envelope do «contra quem?» diz à frente sai da presença única */
+    let naCena = null;
+    try { naCena = (presencaAgora().aqui || []).map((x) => x && x.nome).filter(Boolean); } catch (e) { calou("AK · quem está à frente do golpe", e); naCena = null; }
+    const a = lerAgressao(acao, { presentes: elenco.aqui || [], grupo: p.grupo || [], emCombate: !!combateRef.current, recentes, mostrado, comigo, conhecidas, apontado, modoDoNarrador: MODO_DA_MESA, caidos, naCena });
     return a ? { a, elenco, p } : null;
   };
   /* o veredito do crime, o mesmo que o cartão do crime mostra */
@@ -27401,7 +27419,8 @@ export default function Taverna() {
     try {
       /* 04/12 (Pacote R): `cena` (os rótulos de quem está, para o veto da cena) também entra sozinha */
       if (!pa || !(PAUTA_DE_UM_TURNO.secoes.some((sec) => Array.isArray(pa[sec]) && pa[sec].length) || (pa[PAUTA_DE_UM_TURNO.cena] && typeof pa[PAUTA_DE_UM_TURNO.cena] === "object"))) return;
-      pautaDeUmTurnoRef.current = juntarNaPautaDeUmTurno(pautaDeUmTurnoRef.current, pa);
+      /* 08/12 (Pacote AK): com o lugar em que foi escrito — a cena (quem está) de outro lugar não vale (aCenaDoLugar) */
+      pautaDeUmTurnoRef.current = juntarNaPautaDeUmTurno(pautaDeUmTurnoRef.current, { ...pa, [PAUTA_DE_UM_TURNO.onde]: ondeDaCenaAgora() });
     } catch (e) { calou("a pauta do encontro", e); }
   };
   /* S7c · A DERROTA NO CONFRONTO: a luta perdida (ou fugida) não fecha a

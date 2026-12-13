@@ -743,12 +743,18 @@ const negada = (tipo, motivo, linha, fato, veto) => Object.freeze({ tipo, estado
    em NÃO PODE o veto do veredito mais o que fecha a porta barata. Só para
    `aplicada` e `negada` (o pendente espera o dado).
    ============================================================ */
+/* 08/12 (Pacote AK do lote da 21.ª, a 30.ª A-T10): os motivos da negativa que RECUSAM A VENDA de uma coisa — o fato
+   leva a coisa no canal de um turno (`nega`), e nenhuma outra secção da pauta lhe dá preço, vendedor nem oferta
+   («Ninguém aqui vende pão» ao lado de «o preço daqui: pão ◉ 1 moeda»: a prosa vendeu) */
+export const O_FATO_QUE_NEGA_A_VENDA = Object.freeze({ motivos: Object.freeze(["nao_vende"]) });
 export function oFatoDaTroca(v) {
   const o = obj(v);
   if (!o || (o.estado !== "aplicada" && o.estado !== "negada") || !str(o.fato).trim()) return null;
+  const nega = o.estado === "negada" && O_FATO_QUE_NEGA_A_VENDA.motivos.includes(str(o.motivo)) && str(o.coisa).trim() ? [str(o.coisa).trim()] : [];
   return Object.freeze({
     fato: Object.freeze([`${str(o.fato).trim()} ${V.fatoFecho}`]),
     naoPode: Object.freeze([...arr(o.veto).filter((x) => str(x).trim()), V.vetoDoFato]),
+    ...(nega.length ? { nega: Object.freeze(nega) } : {}),
   });
 }
 

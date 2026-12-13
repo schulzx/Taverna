@@ -252,7 +252,11 @@ sec("9. A FIAÇÃO — o motor e o App");
 {
   const mot = ler("motor", "pauta-do-turno.js");
   const app = ler("App.jsx");
-  t("o motor monta o veto da cena com a chave, os rótulos do canal e o sítio", /unico: true, cena: \(\$ref\.pautaDeUmTurno && \$ref\.pautaDeUmTurno\[PAUTA_DE_UM_TURNO\.cena\]\)/.test(mot) && /sitio: \(\$ref\.lugar && \$ref\.lugar\.nome\)/.test(mot));
+  /* MOVIDA no Pacote AK (08/12, a 30.ª): os rótulos do canal já não entram crus — só os escritos NESTE lugar
+     (aCenaDoLugar: na partida, a cena do sítio de onde se partiu dizia presentes os que ficaram), somados a quem a
+     presença única põe aqui e a quem guarda o andar (`cenaAK`). A intenção é a mesma: o veto da cena com a chave,
+     os rótulos do canal e o sítio. */
+  t("o motor monta o veto da cena com a chave, os rótulos do canal (do lugar) e o sítio", /unico: true, cena: cenaAK/.test(mot) && /aCenaDoLugar\(\$ref\.pautaDeUmTurno, ondeAgoraAK\)/.test(mot) && /sitio: \(\$ref\.lugar && \$ref\.lugar\.nome\)/.test(mot));
   t("o veto do mural sai quando o da cena vai", /vetoDaCenaUnico \? vetosM\.filter\(\(v\) => v !== PORTAO_DAS_SECUNDARIAS\.veto\)/.test(mot));
   t("a distância só de quem a frase cita, com a chave", /longeDaPauta = \(longe \|\| \[\]\)\.filter\(\(f\) => aFraseCita\(acaoDoTurno, f\)\)/.test(mot));
   t("o passo uma vez só, ao juntar a premissa", /oPassoUmaVez\(p\.momento, premissaUm, FICA_NA_PERGUNTA\.inicio\.momento\)/.test(mot));

@@ -86,6 +86,8 @@ import { envelopeDaGuilda } from "../guildas.js";
 import { estruturaPorId, garantirHistoria } from "../historia.js";
 import { paraPauta as interpreteParaPauta, jaMeViuAntes, marcarMovimento } from "../interprete.js";
 import { garantirForma, leiParaPauta } from "../lei-da-forma.js";
+import { aConferenciaDaPauta, linhasSemACoisa, oRegistroDaPauta } from "../a-pauta-que-nao-se-contradiz.js";
+import { oLugarDoInimigoDaLei } from "../a-luta-que-a-lei-abre.js";
 import { nomeDaMoeda } from "../lexico.js";
 import { tiposPedidos, aIdaSemOSistema } from "../lugar.js";
 import { luzDaLuta, luzParaPauta } from "../luz.js";
@@ -267,23 +269,44 @@ export const REFS_DA_PAUTA = Object.freeze({
 /* 04/12 (Pacote R, a 24.ª sessão): e `cena` — não é secção: são os rótulos de quem está aqui que a ficha da cena
    (a-ficha-da-cena.js: `aqui`, `bancas`) e o elenco fechado (motor/o-figurante.js: `nomes`) sabem; a pauta junta-os
    ao veto da cena, que é uma linha só (quem-esta-aqui.js#O_VETO_DA_CENA) */
-export const PAUTA_DE_UM_TURNO = Object.freeze({ secoes: Object.freeze(["fato", "acabou", "naoPode", "maoFechada", "mao", "balanco", "resolucao", "premissa"]), tira: "semVeto", cena: "cena", camposDaCena: Object.freeze(["aqui", "bancas", "nomes"]) });
+/* 08/12 (Pacote AK do lote da 21.ª, a 30.ª): e `nega` — não é secção: as coisas cuja venda o fato deste turno recusou
+   (o-veredito-da-troca.js#oFatoDaTroca); nenhuma outra secção lhes dá preço, vendedor nem oferta. E `onde` — o lugar
+   (quem-esta-aqui.js#ondeDaCena) em que a `cena` foi escrita: a cena do turno da frase que só abriu um cartão (ou que
+   o jogador reescreveu) viajava até o turno seguinte, e na partida de Forte do Rei a pauta disse «aqui estão só:
+   Kolvar (comigo), Kael (moço da casa)…» já na estrada. Quem está é de um lugar: escrita noutro, não vale (aCenaDoLugar) */
+export const PAUTA_DE_UM_TURNO = Object.freeze({ secoes: Object.freeze(["fato", "acabou", "naoPode", "maoFechada", "mao", "balanco", "resolucao", "premissa"]), tira: "semVeto", cena: "cena", camposDaCena: Object.freeze(["aqui", "bancas", "nomes"]), nega: "nega", onde: "onde" });
 const linhasDe = (x) => (Array.isArray(x) ? x : typeof x === "string" && x.trim() ? [x] : []).filter((l) => typeof l === "string" && l.trim());
 export function juntarNaPautaDeUmTurno(atual, mais) {
   const a = atual && typeof atual === "object" && !Array.isArray(atual) ? atual : {};
   const m = mais && typeof mais === "object" && !Array.isArray(mais) ? mais : {};
   const out = {};
-  for (const sec of [...PAUTA_DE_UM_TURNO.secoes, PAUTA_DE_UM_TURNO.tira]) {
-    const l = [...linhasDe(a[sec]), ...linhasDe(m[sec])];
+  for (const sec of [...PAUTA_DE_UM_TURNO.secoes, PAUTA_DE_UM_TURNO.tira, PAUTA_DE_UM_TURNO.nega]) {
+    const l = [...linhasDe(a[sec]), ...linhasDe(m[sec])].filter((v, i, x) => sec !== PAUTA_DE_UM_TURNO.nega || x.indexOf(v) === i);
     if (l.length) out[sec] = l;
   }
-  const ca = a[PAUTA_DE_UM_TURNO.cena], cm = m[PAUTA_DE_UM_TURNO.cena];
+  /* o lugar da cena: o de quem escreveu a cena por último; a cena de outro lugar não se junta à deste */
+  const oa = typeof a[PAUTA_DE_UM_TURNO.onde] === "string" ? a[PAUTA_DE_UM_TURNO.onde] : null;
+  const om = typeof m[PAUTA_DE_UM_TURNO.onde] === "string" ? m[PAUTA_DE_UM_TURNO.onde] : null;
+  const mudou = oa !== null && om !== null && oa !== om;
+  if (om !== null || oa !== null) out[PAUTA_DE_UM_TURNO.onde] = om !== null ? om : oa;
+  const ca = mudou ? null : a[PAUTA_DE_UM_TURNO.cena], cm = m[PAUTA_DE_UM_TURNO.cena];
   if ((ca && typeof ca === "object") || (cm && typeof cm === "object")) {
     const cena = {};
     for (const k of PAUTA_DE_UM_TURNO.camposDaCena) { const l = [...linhasDe((ca || {})[k]), ...linhasDe((cm || {})[k])].filter((v, i, x) => x.indexOf(v) === i); if (l.length) cena[k] = l; }
     if (Object.keys(cena).length) out[PAUTA_DE_UM_TURNO.cena] = cena;
   }
   return Object.keys(out).length ? out : null;
+}
+/* A CENA DO LUGAR (Pacote AK): a `cena` do canal de um turno, só se foi escrita no lugar onde a cena do turno acontece
+   (`ondeAgora`, quem-esta-aqui.js#ondeDaCena); a cena sem carimbo (quem escreve sem o lugar) vale como antes.
+   → { aqui, bancas, nomes } | null */
+export function aCenaDoLugar(um, ondeAgora) {
+  const u = um && typeof um === "object" && !Array.isArray(um) ? um : null;
+  const c = u && u[PAUTA_DE_UM_TURNO.cena] && typeof u[PAUTA_DE_UM_TURNO.cena] === "object" ? u[PAUTA_DE_UM_TURNO.cena] : null;
+  if (!c) return null;
+  const o = typeof u[PAUTA_DE_UM_TURNO.onde] === "string" ? u[PAUTA_DE_UM_TURNO.onde] : null;
+  if (o !== null && typeof ondeAgora === "string" && ondeAgora && o !== ondeAgora) return null;
+  return c;
 }
 
 /* O ESTADO REACT QUE A PAUTA LÊ: o valor do último render, que o App passa em
@@ -988,6 +1011,22 @@ export function aPautaDoTurno(estado, entrada, portas) {
     /* S4 (16/11): o LONGE e o EM CENA da mesma conta (quem-esta-aqui.js) */
     let quem = null;
     try { quem = quemAgora(); } catch (e) { calou("QUEM ESTÁ", e); quem = null; }
+    /* 08/12 (Pacote AK): do canal de um turno, o que o fato negou (as coisas cuja venda foi recusada) e quem está,
+       só se foi escrito NESTE lugar (aCenaDoLugar: a partida, a chegada, a subida) */
+    const ondeAgoraAK = (() => { try { return ondeDaCena({ cidadeAtual: $ref.cidadeAtual, lugar: $ref.lugar, masmorra: $ref.masmorra, jornada: $ref.jornada }); } catch (e) { calou("AK · onde a cena está", e); return ""; } })();
+    const negaDoTurno = (() => { try { const um = $ref.pautaDeUmTurno; return um && Array.isArray(um[PAUTA_DE_UM_TURNO.nega]) ? um[PAUTA_DE_UM_TURNO.nega] : []; } catch (e) { calou("AK · o que o fato nega", e); return []; } })();
+    const cenaDoUm = (() => { try { return aCenaDoLugar($ref.pautaDeUmTurno, ondeAgoraAK); } catch (e) { calou("AK · a cena do lugar", e); return null; } })();
+    /* a presença única que o App mandou (quem está, quem ela sabe noutro lugar, quem o sistema conhece): nomes só */
+    const presencaAK = (() => {
+      try {
+        const P = $E.presencaUnica && typeof $E.presencaUnica === "object" ? $E.presencaUnica : null;
+        if (!P) return null;
+        const nomes = (xs) => (Array.isArray(xs) ? xs : []).map((x) => (x && typeof x === "object" ? String(x.nome || "") : String(x || ""))).map((s) => s.trim()).filter(Boolean).map((nome) => ({ nome }));
+        return { aqui: nomes(P.aqui), fora: nomes(P.fora), conhecidos: nomes(P.conhecidos) };
+      } catch (e) { calou("AK · a presença única", e); return null; }
+    })();
+    /* quem a lei põe à frente do herói aqui — a MESMA conta do botão «Enfrentar» (a-luta-que-a-lei-abre.js) */
+    const inimigoDaLeiAK = (() => { try { return oLugarDoInimigoDaLei({ ...mundoDaBase(), forma: $ref.forma }, { cidade: $ref.cidadeAtual || "", naEstrada: !!$ref.jornada, emLuta: !!$ref.combate, naMasmorra: !!($ref.masmorra && !$ref.masmorra.encerrada) }); } catch (e) { calou("AK · o inimigo da lei", e); return null; } })();
     const { longe, aqui } = quem || elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { sitios: sitiosDoTurno(), comGrupo: aCompanhiaDe($ref.personagem || $render.personagem), masmorra: $ref.masmorra });
     /* 04/12 (Pacote R, a 24.ª sessão, U5): com o Mestre vivo, o veto de distância («X está em Vau, a 1 dia daqui —
        …») só vai quando a frase cita a pessoa (o nome, ou o lugar onde ela está): de quem ninguém falou, o veto da
@@ -1150,11 +1189,14 @@ export function aPautaDoTurno(estado, entrada, portas) {
     if (fc) p = porNaPauta(p, "cidade", fc.cidade);
     /* MM14: as três fichas juntam-se numa mesa só, pela ordem em que a
        frase pediu cada coisa — não pela ordem em que os módulos correram. */
-    p = porNaPauta(p, "pergunta", juntarRespostas([fc, gp, mc, hz, pc, bf]));
+    /* 08/12 (Pacote AK do lote da 21.ª, a 30.ª A-T10): O QUE O FATO NEGA NÃO ENTRA POR OUTRA SECÇÃO. «Ninguém aqui
+       vende pão» no fato do turno e, ao lado, «o preço daqui: pão ◉ 1 moeda» — a prosa vendeu. A coisa cuja venda o
+       fato recusou (o canal de um turno: `nega`) não ganha preço, vendedor nem oferta na mesa nem na rua */
+    p = porNaPauta(p, "pergunta", linhasSemACoisa(juntarRespostas([fc, gp, mc, hz, pc, bf]), negaDoTurno));
     /* E1 (o Narrador só narra): O PREÇO da rua — a cena mostra preços sem
        ninguém perguntar, e é melhor que os mostre certos. Só com rua. */
     try {
-      if ($ref.cidadeAtual && !$ref.jornada && !$ref.masmorra && !$ref.combate) p = porNaPauta(p, "preco", precosDaRua(fatorDoPouso(), { moeda: moedaDoMundo() }));
+      if ($ref.cidadeAtual && !$ref.jornada && !$ref.masmorra && !$ref.combate) p = porNaPauta(p, "preco", linhasSemACoisa([precosDaRua(fatorDoPouso(), { moeda: moedaDoMundo() })].flat(), negaDoTurno));
     } catch (e) { calou("precosDaRua", e); }
     /* E1: NOMES À MÃO — dois nomes livres da cultura, para o figurante que a
        cena pede. Ninguém do registo, do elenco nem do grupo. Ficam pendentes:
@@ -1191,8 +1233,17 @@ export function aPautaDoTurno(estado, entrada, portas) {
         const cidadeDe = $ref.cidadeAtual || ($ref.jornada && $ref.jornada.de) || "";
         const daCidade = cidadeDe ? ((oQueExisteAqui(sementeMundo(), $ref.mapa, cidadeDe, $ref.baseMundo, generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico) || {}).gente || []) : [];
         const unico = $E.porId === true;
+        /* 08/12 (Pacote AK): a lista de quem está sai da presença única (a do App, com quem a tela mostra; `presencaUnica`
+           no estado) e do lugar onde a cena acontece (a cena do canal escrita noutro lugar não vale), e quem a lei põe à
+           frente do herói aqui (o botão «Enfrentar») tem lugar nela */
+        const cenaAK = (() => {
+          const c0 = cenaDoUm || {};
+          const lei = inimigoDaLeiAK;
+          const aquiPU = presencaAK ? presencaAK.aqui.map((x) => x.nome) : [];
+          return { ...c0, aqui: [...(Array.isArray(c0.aqui) ? c0.aqui : []), ...(lei ? [`${lei.nome} (${lei.rotulo})`] : [])], nomes: [...(Array.isArray(c0.nomes) ? c0.nomes : []), ...aquiPU] };
+        })();
         const lv = linhaDeQuemNaoEsta(quem, { mostrado: falasDoMestre($ref.mensagens), gente: daCidade, cidade: cidadeDe, sitio: ($ref.lugar && $ref.lugar.nome) || "",
-          ...(unico ? { unico: true, cena: ($ref.pautaDeUmTurno && $ref.pautaDeUmTurno[PAUTA_DE_UM_TURNO.cena]) || null } : {}) });
+          ...(unico ? { unico: true, cena: cenaAK } : {}) });
         p = porNaPauta(p, "naoPode", lv);
         vetoDaCenaUnico = unico && !!lv;
       }
@@ -1248,7 +1299,20 @@ export function aPautaDoTurno(estado, entrada, portas) {
          Consultar duas vezes sortearia dois movimentos e marcaria memoria
          duas vezes — a pessoa faria uma coisa e falaria sobre outra. */
       const r = $ref.interprete || interpreteParaPauta(pessoasDaCena(), { elenco: $ref.elencoMem });
-      p = porNaPauta(p, "gente", r.linhas);
+      /* 08/12 (Pacote AK do lote da 21.ª, a 30.ª): A GENTE é de quem está — o Intérprete lia o seu próprio «quem age
+         aqui» (sem o passo, o relógio nem os ausentes da conta do turno), e no Andar 2 fez agir a fera que a mesma pauta
+         dizia noutro andar. Fica só a linha de quem a lista de quem está tem (o grupo, quem age aqui pela conta do
+         turno, a presença única do App) */
+      let linhasDaGente = r.linhas;
+      try {
+        if (quem) {
+          const semA = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(",")[0].trim();
+          const estao = new Set([...aCompanhiaDe($ref.personagem || $render.personagem || {}).map((g) => g && g.nome), ...quemAgeAqui(quem).map((x) => (x && typeof x === "object" ? x.nome : x)), ...(presencaAK ? presencaAK.aqui.map((x) => x.nome) : [])].map(semA).filter(Boolean));
+          const marcas = Array.isArray(r.marcas) ? r.marcas : [];
+          linhasDaGente = (Array.isArray(r.linhas) ? r.linhas : []).filter((l, i) => { const n = semA(marcas[i] && marcas[i].nome); return !n || estao.has(n) || [...estao].some((e) => n.startsWith(e + " ")); });
+        }
+      } catch (e) { calou("AK · a gente de quem está", e); linhasDaGente = r.linhas; }
+      p = porNaPauta(p, "gente", linhasDaGente);
       if (!$ref.interprete) for (const m of r.marcas) $ref.elencoMem = marcarMovimento($ref.elencoMem, m.nome, m.id, m.gesto);
       p = porNaPauta(p, "fala", envelopeDasFalas($ref.falasDoTurno));
       /* v9.137: a seção ACABOU ("o que o sistema resolveu agora") estava
@@ -1577,6 +1641,23 @@ export function aPautaDoTurno(estado, entrada, portas) {
       $ref.emCena = lista;
       p = pautaComEmCena(p, lista, { luta: !!$ref.combate, turno: $ref.turnoDeRegistro + 1 });
     } catch (e) { calou("EM CENA", e); }
+    /* 08/12 (Pacote AK do lote da 21.ª, a 30.ª): A CONFERÊNCIA DA PAUTA (a-pauta-que-nao-se-contradiz.js), antes do nome escondido (que vem por último:
+       o reparo diz o nome do registo, e o nome que a quest esconde tem de sair também dele),
+       com a pauta ainda em dados: o mesmo nome presente e ausente, quem está noutro lugar numa lista de quem está, a
+       oferta da coisa que o fato negou, quem a tela oferece fora da lista de quem está. Repara calada (o fato e a
+       presença única ganham) e deixa o registro no console — a bancada o lê em todo turno de todo caso. Sem a
+       presença do App (o /api/turno), a do motor: quem age aqui e o grupo, e quem ela sabe longe. */
+    try {
+      const grupoAK = aCompanhiaDe($ref.personagem || $render.personagem || {}).map((g) => ({ nome: g && g.nome })).filter((g) => g.nome);
+      const ctxAK = presencaAK
+        ? { aqui: [...grupoAK, ...presencaAK.aqui], fora: presencaAK.fora, conhecidos: presencaAK.conhecidos }
+        : { aqui: [...grupoAK, ...(quem ? quemAgeAqui(quem) : [])], fora: quem ? (quem.longe || []) : [], conhecidos: Object.values($ref.npcs || {}).filter((n) => n && n.nome).map((n) => ({ nome: n.nome })) };
+      const conf = aConferenciaDaPauta(p, { ...ctxAK, oferece: inimigoDaLeiAK ? [inimigoDaLeiAK] : [], nega: negaDoTurno });
+      if (conf.contradicoes.length) {
+        p = garantirPauta(conf.pauta);
+        try { console.info(oRegistroDaPauta(conf.contradicoes)); } catch { /* sem console */ }
+      }
+    } catch (e) { calou("AK · a conferência da pauta", e); }
     /* 04/12 (Pacote S, S1): o nome que a quest esconde (o elenco: `escondido`) não sai por linha nenhuma — a EM
        CENA lia o nome da mesa da luta e o ACABOU DE dizia o papel; agora toda linha diz como o herói o conhece */
     try {

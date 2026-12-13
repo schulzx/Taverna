@@ -238,6 +238,13 @@ export function oSaveContraATela(telas) {
   return dv;
 }
 
+/* 08/12 (Pacote AK do lote da 21.ª, a 30.ª): A PAUTA × A PAUTA — as contradições que a conferência do jogo achou na pauta
+   de cada pedido do Narrador, em todo turno do caso (bancada.mjs colhe as linhas «[a pauta]» do console). Universal,
+   ligada para todos os casos: uma contradição derruba o caso. → [texto] */
+export function aPautaContraAPauta(contradicoes) {
+  return (Array.isArray(contradicoes) ? contradicoes : []).map((c) => `${c.rotulo || "?"}: ${c.tipo}${c.quem ? " · " + c.quem : ""}${c.coisa ? " · " + c.coisa : ""}${c.secao ? " (" + c.secao + ")" : ""}`);
+}
+
 /* o julgamento de uma frase */
 export function comparar(f, r) {
   const lista = Array.isArray(f.tipo) ? f.tipo : [f.tipo];
@@ -330,6 +337,8 @@ export function comparar(f, r) {
   /* 07/12 (Pacote AF): o save × a tela em todo turno do caso (oSaveContraATela) — universal */
   const saveForaDaTela = oSaveContraATela(r.telas);
   for (const s of saveForaDaTela) motivos.push(`save×tela: ${s}`);
+  const pautaContraditoria = aPautaContraAPauta(r.contradicoesDaPauta);
+  for (const s of pautaContraditoria) motivos.push(`pauta×pauta: ${s}`);
   /* `desdeOEstado` — o mínimo que a ficha tem de ter ganho desde o estado de partida no fim do caso ({ moedas, xp }):
      o ganho de um turno do «antes» que continua lá. Só o lote que o declara o usa. */
   const faltaDesde = [];
@@ -341,7 +350,7 @@ export function comparar(f, r) {
     for (const s of faltaDesde) motivos.push(s);
   }
   return {
-    ok: !contaErrada.length && !saveForaDaTela.length && !faltaDesde.length && tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !escolhaErrada && !chamouIA && !faltamNoCartao.length && !foraDeOrdem.length && !repetidas.length && !faltamNaProsa.length && !sobramNaProsa.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
+    ok: !contaErrada.length && !saveForaDaTela.length && !pautaContraditoria.length && !faltaDesde.length && tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !escolhaErrada && !chamouIA && !faltamNoCartao.length && !foraDeOrdem.length && !repetidas.length && !faltamNaProsa.length && !sobramNaProsa.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
     deltaTexto: textoDoDelta(obs), motivos,
   };
 }
