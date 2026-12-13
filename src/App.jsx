@@ -196,7 +196,7 @@ import { distanciaDoPasso as distanciaDoPassoNoMapa, alvoNoMapa, garantirMissoes
 import { identificarDivindadeAbatida, provaAtual, registrarProva, cancelarRito, ASCENSAO_SISTEMA_PROMPT } from "./ascensao.js";
 import { resolverPresenca, presencaDoHeroiEmCombate, PRESENCA_PROMPT } from "./presenca-divina.js";
 import { arredoresDaCidade } from "./arredores.js";
-import { nomeDeLugar, abrirViagem, andar, progressoDaViagem, comTrechos, minutosPorAvanco, tempoDoAvanco, aNoiteDaEstrada, linhaDaViagem, minutosDaRota, MINUTOS_ESTRADA_POR_TURNO, MINUTOS_RELOGIO_POR_TURNO, ESTADOS as ESTADOS_VIAGEM, VIAGEM_PROMPT, pausarViagem, retomarViagem, recuarViagem } from "./viagem.js";
+import { nomeDeLugar, abrirViagem, andar, progressoDaViagem, comTrechos, minutosPorAvanco, tempoDoAvanco, aNoiteDaEstrada, linhaDaViagem, minutosDaRota, MINUTOS_ESTRADA_POR_TURNO, MINUTOS_RELOGIO_POR_TURNO, ESTADOS as ESTADOS_VIAGEM, VIAGEM_PROMPT, pausarViagem, retomarViagem, recuarViagem, aChegadaEsperaOEncontro } from "./viagem.js";
 import { partidaNaRegiao } from "./marcha.js";
 import { celulaEm, celulaDaJornada, celulaDaCidade, celulasNaRota, linhaDaCelula, aLinhaDaCelulaNova, oErmoAqui } from "./celulas.js";
 /* v9.165: a LEI DA FORMA — o porteiro do molde. A trava antes da partida,
@@ -7242,6 +7242,11 @@ export default function Taverna() {
        pela frase abre a masmorra ANTES de a frase subir, então o passo
        que roda no envio já a encontra aberta */
     if (combateRef.current || acampadoRef.current || masmorraRef.current) return null;
+    /* 08/12 (Pacote AL, a 30.ª A-T8): NA ESTRADA NÃO HÁ PASSO PELA CIDADE. No meio de uma viagem os sítios «daqui» ainda
+       são os da cidade de onde se saiu (lugaresDaqui lê cidadeAtual até a chegada): «corro até o templo…» na subida da
+       Torre recusava na tela e, no envio, o passo levava o herói à capela do andar de baixo. Quem responde ao destino
+       dito na estrada é a porta do lugar (seguir, voltar ou a recusa); o passo a pé só existe com os pés numa cidade */
+    if (jornadaRef.current) return null;
     /* 21/11 (o-mestre-vivo.md §25): com o Mestre vivo, só o verbo de ir manda
        andar — «escalo a calha da casa ao lado até o telhado» e «pergunto qual
        é o caminho para o posto» não são ida (lugar.js: aFraseMandaIr) */
@@ -15962,7 +15967,7 @@ export default function Taverna() {
        antes das portas de movimento. A frase sobe ao Mestre na nota do turno. */
     try {
       /* 02/12: o descanso que a porta do lugar leu fora dos muros («montamos acampamento para dormir») é o mesmo sono */
-      const dsc = ((!acao.startsWith("/") && !escolhaPendenteRef.current) ? descansoDaFrase(acao, { emCombate: !!combateRef.current, sitios: sitiosDaFrase() }) : null) || sonoDaPorta;
+      const dsc = ((!acao.startsWith("/") && !escolhaPendenteRef.current) ? descansoDaFrase(acao, { emCombate: !!combateRef.current, sitios: sitiosDaFrase(), presentes: presentesDoPouso() }) : null) || sonoDaPorta;
       if (dsc && (dsc.tipo === "longo" || dsc.tipo === "curto")) {
         pushMsgs([{ autor: "jogador", texto: acao }]);
         if (!acampadoRef.current) acampar({ calado: true });
@@ -27967,6 +27972,10 @@ export default function Taverna() {
     /* CB3: com um encontro à frente, a jornada PÁRA (retomar é explícito, e quem
        retoma é o desfecho do encontro, ou a mesa que ele abre) */
     try { if (encontroDaEstrada && jornadaRef.current) { jornadaRef.current = pausarViagem(jornadaRef.current, "um encontro na estrada"); setJornada(jornadaRef.current); } } catch (e) { calou("a jornada parada pelo encontro", e); }
+    /* 08/12 (Pacote AL, a 30.ª B4): o encontro rolado no ÚLTIMO trecho também para a marcha — antes a estrada acabava neste
+       avanço, a pausa não pegava numa jornada já concluída, e o cartão «na estrada» abria com o herói dentro dos muros. A
+       chegada espera o desfecho (viagem.js#aChegadaEsperaOEncontro); quem retoma é o desfecho, como no meio da estrada */
+    try { if (encontroDaEstrada && jornadaRef.current && jornadaRef.current.estado === ESTADOS_VIAGEM.concluida) { jornadaRef.current = aChegadaEsperaOEncontro(jornadaRef.current, "um encontro na estrada"); setJornada(jornadaRef.current); } } catch (e) { calou("a chegada espera o encontro", e); }
     /* a hora de acordar vem ANTES dos minutos andarem: é neles que o corpo conta as horas acordado (oCorpoNoRelogio) */
     try { if (noiteDaEstrada && noiteDaEstrada.conta) acordouAbsRef.current = oAcordarDaEstrada({ dia: diaRef.current, minuto: minutoRef.current, acordouAbs: acordouAbsRef.current }, Math.round(minutosDoRelogio), noiteDaEstrada); } catch (e) { calou("o sono da estrada", e); }
     const extraTempo = avancarMinutos(Math.round(minutosDoRelogio));
@@ -28015,7 +28024,7 @@ export default function Taverna() {
     /* e quando este trecho é o último, a chegada à boca sobe na MESMA
        chamada (`talvezChegarSozinho`, no envio): o trecho não pode dizer
        "não chegue" enquanto a chegada diz "chegou" */
-    const ultimoTrecho = paraBoca && !!(progressoDaViagem(jornadaRef.current) || {}).chegou;
+    const ultimoTrecho = paraBoca && !!(progressoDaViagem(jornadaRef.current) || {}).chegou && (jornadaRef.current || {}).estado !== ESTADOS_VIAGEM.pausada;
     /* E3 do "o Narrador só narra" (a fiação): com destino na jornada, a
        chegada é do sistema (talvezChegarSozinho, no envio, que no último
        trecho sobe na MESMA chamada) e o meio sai do terreno da rota — o
@@ -28023,7 +28032,7 @@ export default function Taverna() {
        duas instruções ficam: é ainda a única porta de chegada por palavras
        (detectarSeguirViagem não lê o destino da frase). */
     const paraCidade = !paraBoca && jornadaRef.current && jornadaRef.current.para ? String(jornadaRef.current.para) : "";
-    const ultimoTrechoCidade = (() => { try { return !!paraCidade && !!(progressoDaViagem(jornadaRef.current) || {}).chegou; } catch (e) { calou("o último trecho até à cidade", e); return false; } })();
+    const ultimoTrechoCidade = (() => { try { return !!paraCidade && !!(progressoDaViagem(jornadaRef.current) || {}).chegou && (jornadaRef.current || {}).estado !== ESTADOS_VIAGEM.pausada; } catch (e) { calou("o último trecho até à cidade", e); return false; } })();
     /* CB3: o encontro de perigo tem UMA chamada própria (QUEM_RESPONDE.encontro),
        e ela vem agora, antes de qualquer mesa — nunca na fila da próxima frase */
     /* 03/12 (Pacote L, a 23.ª S14): pela FRASE, o turno da frase já chama o Mestre logo a seguir — o encontro
@@ -29598,11 +29607,16 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       bancasDaCidade: (() => { try { return (!jornadaRef.current && cidadeAtualRef.current ? (mercadoAqui || []) : []).map((b) => b && b.nome).filter(Boolean); } catch (e) { calou("a porta do lugar: as bancas da cidade", e); return []; } })(),
       anteriores: (() => { try { const ms = (mensagensRef.current || []).filter((m) => m && m.autor === "jogador" && typeof m.texto === "string").slice(-2).map((m) => m.texto); return [...new Set([...ms, ...(frasesDitasRef.current || [])])].slice(-3); } catch (e) { calou("a porta do lugar: as frases de antes", e); return []; } })(),
       /* 04/12 (Pacote V): os sítios das outras cidades e os covis que o herói conhece (o nome que ninguém tem é recusa) */
-      longe: jornadaRef.current ? [] : sitiosDeLonge(),
+      /* 08/12 (Pacote AL): também na estrada — o sítio de outra cidade dito no meio da viagem diz onde fica (seguir, voltar ou a recusa) */
+      longe: sitiosDeLonge(),
       masmorras: (() => { try { return (masmorrasDoMundo(sementeMundo(), mapaRef.current) || []).map((m) => m && m.nome).filter(Boolean); } catch (e) { calou("a porta do lugar: os covis", e); return []; } })(),
       sono: { longo, curto: { preco: VEREDITO_DO_DESCANSO.curto.preco, retorno: VEREDITO_DO_DESCANSO.curto.retorno } },
     };
   };
+  /* 08/12 (Pacote AL, a 30.ª A-T1): QUEM ESTÁ À VISTA PARA O POUSO. «Peço a <alguém> um quarto» é o mesmo pouso do «quero um
+     quarto» (descanso.js#oPousoDaFrase); a quem não está aqui, não há pouso — a recusa é a da presença, na porta da troca.
+     A régua é a mesma da porta do lugar (retratoDaPortaDoLugar: a presença única que a tela mostra) */
+  const presentesDoPouso = () => { try { return retratoDaPortaDoLugar().presentes; } catch (e) { calou("o pouso: quem está à vista", e); return undefined; } };
   /* a viagem do cartão leva os dias da rota, a comida que falta e a lei da forma — as mesmas contas da partida pelo nome */
   /* 03/12 (Pacote E, A-T23 a T28): O AVANÇO NA TELA — o tempo de calendário que o próximo avanço cobra
      (tempoDoAvanco, o mesmo do relógio) e o veredito do corpo antes do clique (oAvisoDoAvanco: a mesma
@@ -29794,7 +29808,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       }
     } catch (e) { calou("a proposta: o passo", e); }
     try {
-      const dsc = descansoDaFrase(acao, { emCombate: false, sitios: sitiosDaFrase() });
+      const dsc = descansoDaFrase(acao, { emCombate: false, sitios: sitiosDaFrase(), presentes: presentesDoPouso() });
       if (dsc && (dsc.tipo === "longo" || dsc.tipo === "curto")) {
         const V = VEREDITO_DO_DESCANSO;
         const of = dsc.tipo === "longo" ? ofertaDoAcampamento(personagemRef.current || personagem, diaRef.current, {}) : null;

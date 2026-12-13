@@ -630,7 +630,10 @@ function aPortaDeUmaAcao(frase, retrato, ctx) {
     if (!pend && l.familia === "trocar") {
       const pz = oPousoDaFrase(f);
       const vende = pz && ctxT.bancas.some((b) => arr(obj(b) && b.estoque).some((x) => obj(x) && sem(x.nome).split(/[^a-z0-9]+/).some((w) => w === pz.coisa || w + "s" === pz.coisa || w === pz.coisa + "s")));
-      if (pz && !vende) return sai({ caminho: null, troca: false, leitura: Object.freeze({ ...l, familia: R.pouso.familia, subtipo: null }) });
+      /* 08/12 (Pacote AL, a 30.ª A-T1): pedido a alguém pelo nome, é o mesmo pouso — salvo a quem não está aqui: aí a recusa
+         é a da presença (o ouvido já a deu, ou o nome que a cena não tem), e não a da coisa */
+      const aQuemNaoEsta = !!pz && pz.nome && ((o.caminho === "nao" && obj(o.negada) && o.negada.motivo === "ausente") || (!l.quem && !l.companheiro && !!oNomeDeFora(f, cena)));
+      if (pz && !vende && !aQuemNaoEsta) return sai({ caminho: null, troca: false, leitura: Object.freeze({ ...l, familia: R.pouso.familia, subtipo: null }) });
       if (O_ACOMPANHANTE.levarPessoa.chamado.test(sem(f))) return sai({ caminho: null, troca: false, leitura: Object.freeze({ ...l, familia: R.chamado.familia, subtipo: null }) });
     }
 

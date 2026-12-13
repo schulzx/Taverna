@@ -356,12 +356,26 @@ export function semOsSitios(texto, sitios) {
    arrumar, pegar ou pagar, e o objeto de pouso logo depois (com o artigo, o n\u00famero ou o possessivo no meio). N\u00e3o
    \u00e9 aluguel nem pre\u00e7o: o sistema n\u00e3o cobra pouso pela frase, e a linha do descanso diz o que ele faz no lugar
    (acampamento.js#O_DESCANSO_SOB_TETO). A pergunta (\u00abquanto custa um quarto?\u00bb) n\u00e3o \u00e9 pedido (a peneira a tira).
-     oPousoDaFrase(texto) \u2192 { coisa } | null */
+     oPousoDaFrase(texto) → { coisa, quem, nome } | null
+   08/12 (Pacote AL): `quem` é a quem se pede (sem acento, em minúscula; "" sem dativo) e `nome` diz se o texto cru o
+   escreveu com maiúscula (um nome, e não um ofício): é por ele que quem chama confere a presença. */
 export const O_POUSO_DA_FRASE = Object.freeze({
   verbos: Object.freeze(["alugo", "alugamos", "peco", "pedimos", "arrumo", "arrumamos", "pego", "pegamos", "pago", "pagamos", "reservo", "reservamos",
     "consigo", "conseguimos", "quero", "queremos", "aceito", "aceitamos", "fico com", "ficamos com"]),
   meio: Object.freeze(["um", "uma", "o", "a", "dois", "duas", "uns", "umas", "meu", "nosso", "seu", "mais"]),
   coisas: Object.freeze(["quarto", "quartos", "cama", "camas", "pouso", "pernoite", "estadia", "hospedagem", "alojamento", "leito", "catre", "aposento", "aposentos"]),
+  /* 08/12 (Pacote AL do lote da 21.ª, a 30.ª A-T1): A QUEM SE PEDE. «Peço a Freya um quarto» foi lido como pedir uma coisa
+     («não tem quarto para dar»), e sem o nome a mesma frase abria o cartão de dormir: o nome no meio partia a leitura. Entre
+     o verbo e o objeto de pouso cabe o dativo — a preposição, o artigo e até `max` palavras de quem hospeda (o nome, ou o
+     ofício) — e o pronome colado ao verbo («peço-lhe»). As palavras de `para` fecham o dativo: depois delas já é outra
+     oração («peço a Freya QUE me conte do quarto»). */
+  dativo: Object.freeze({
+    prep: Object.freeze(["a", "ao", "aos", "as", "para", "pra", "pro"]),
+    artigo: Object.freeze(["o", "a", "os", "as"]),
+    max: 4,
+    para: Object.freeze(["que", "se", "sobre", "com", "e", "mas", "ou", "por", "pelo", "pela", "de", "do", "da"]),
+    clitico: /-(?:lhe|lhes|te|vos|nos|me)$/,
+  }),
   porque: "pedir pouso sob teto \u00e9 pedir a noite: o mesmo descanso, sem aluguel e sem pre\u00e7o novo",
 });
 export function oPousoDaFrase(texto) {
@@ -372,13 +386,29 @@ export function oPousoDaFrase(texto) {
     let t = "";
     try { t = soODeclarado(cru); } catch { t = semAcentoD(cru); }
     const ws = t.split(/[^a-z0-9-]+/).filter(Boolean);
+    const D = P.dativo;
+    /* o objeto de pouso a partir de k (com até dois artigos/números no meio) */
+    const aCoisa = (k) => { let m = k; while (m < ws.length && m < k + 2 && P.meio.includes(ws[m])) m++; return m < ws.length && P.coisas.includes(ws[m]) ? ws[m] : null; };
+    /* o nome escrito com maiúscula no texto cru (sem os acentos, para casar com a palavra lida) */
+    const cruN = cru.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    /* a palavra lida só tem [a-z0-9-]: entra no padrão como está */
+    const ehNome = (w) => { const m = cruN.match(new RegExp(`(?:^|[^\\p{L}])(${w})(?![\\p{L}])`, "iu")); return !!m && /^\p{Lu}/u.test(m[1]); };
     for (let i = 0; i < ws.length; i++) {
-      const dois = i + 1 < ws.length ? `${ws[i]} ${ws[i + 1]}` : "";
-      const len = P.verbos.includes(dois) ? 2 : P.verbos.includes(ws[i]) ? 1 : 0;
+      const v = ws[i].replace(D.clitico, "");
+      const dois = i + 1 < ws.length ? `${v} ${ws[i + 1]}` : "";
+      const len = P.verbos.includes(dois) ? 2 : P.verbos.includes(v) ? 1 : 0;
       if (!len) continue;
-      let j = i + len;
-      while (j < ws.length && j < i + len + 2 && P.meio.includes(ws[j])) j++;
-      if (j < ws.length && P.coisas.includes(ws[j])) return { coisa: ws[j] };
+      const j = i + len;
+      const c0 = aCoisa(j);
+      if (c0) return { coisa: c0, quem: "", nome: false };
+      if (!D.prep.includes(ws[j])) continue;
+      let ini = j + 1;
+      if (D.artigo.includes(ws[ini])) ini++;
+      for (let k = ini + 1; k <= Math.min(ws.length - 1, ini + D.max); k++) {
+        if (D.para.includes(ws[k - 1]) && !(k - 1 > ini && ["de", "do", "da"].includes(ws[k - 1]))) break;
+        const c = aCoisa(k);
+        if (c) { const quem = ws.slice(ini, k).join(" "); return { coisa: c, quem, nome: ehNome(ws[ini]) }; }
+      }
     }
     return null;
   } catch { return null; }
@@ -399,10 +429,19 @@ export function descansoDaFrase(texto, ctx = {}) {
   try { t = soODeclarado(cru); } catch { t = semAcentoD(cru); }
   if (!t.trim()) return null;
   const orac = t.split(/[.!?;\n]+/).filter((o) => o.trim());
+  /* 08/12 (Pacote AL, a 30.ª A-T1): o pouso pedido a alguém pelo NOME só vale se ele está aqui (`presentes`, a régua de quem
+     chama); a quem não está, a recusa é a da presença, na porta da troca. Sem a lista, vale como antes */
+  const pousoVale = (() => {
+    if (!Array.isArray(c.presentes)) return true;
+    const pz = oPousoDaFrase(cru0);
+    if (!pz || !pz.nome || !pz.quem) return true;
+    const p1 = pz.quem.split(/\s+/)[0];
+    return c.presentes.some((n) => { const x = semAcentoD(typeof n === "string" ? n : n && n.nome).split(/[\s,]+/)[0]; return x && x === p1; });
+  })();
   for (const o of orac) {
     if (DESCANSO_DA_FRASE.naoE.test(o)) continue;
     /* 08/12 (Pacote AH): o pedido de pouso é a noite (oPousoDaFrase) */
-    const pouso = !!oPousoDaFrase(o);
+    const pouso = pousoVale && !!oPousoDaFrase(o);
     const longo = RX_LONGO.test(o) || pouso, curto = RX_CURTO.test(o);
     if (!longo && !curto) continue;
     const daNoite = RX_DA_NOITE.test(o), breve = RX_BREVE.test(o);

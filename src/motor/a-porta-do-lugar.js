@@ -302,6 +302,26 @@ export const A_PORTA_DO_LUGAR = Object.freeze({
     fato: "lugarDesconhecido",
     juntaBancas: ", ",
   }),
+  /* 08/12 (Pacote AL do lote da 21.ª, a 30.ª A-T8): A PORTA RESPONDE EM TODO ESTADO DE LUGAR. A caminho do Andar 2 (o
+     lugar nulo, a viagem em curso) «vou até o mercado e compro…» não deu cartão, recusa nem linha: a regra do AJ só
+     corria dentro de uma cidade ou de um andar, e na estrada a porta só lia cidades — a prosa pôs o herói na banca do
+     andar de baixo. No meio de uma viagem, o destino dito (o sítio pelo nome, a pessoa, o tipo de lugar, o nome que
+     ninguém tem) acaba em uma de três: é da cidade para onde se vai (seguir), da cidade de onde se saiu (voltar), ou a
+     recusa dita, com as saídas que a viagem oferece daqui e «isto não aconteceu», o fato do rumo ao Narrador e o veto
+     na pauta. A outra ação da frase fica «para depois» (outroPedido), como na ida recusada do AJ. O que a própria
+     estrada tem (a feição de um trecho da jornada) não se recusa: é onde o herói já está. */
+  emTransito: Object.freeze({
+    tipo: "🧭 No meio da estrada para {P} não há {X}: dá para {S}. Isto não aconteceu.",
+    longe: "🧭 {X} fica em {C}, e você está no meio da estrada para {P}: dá para {S}. Isto não aconteceu.",
+    nome: "🧭 No meio da estrada para {P}, {X} não está ao seu alcance: dá para {S}. Isto não aconteceu.",
+    /* as saídas que a viagem já oferece (os botões de sempre): seguir, voltar (fora da volta) e acampar (fora do acampamento) */
+    saidas: Object.freeze({ seguir: "seguir até {P}", voltar: "voltar para {D}", acampar: "acampar" }),
+    junta: ", ",
+    ultima: " ou ",
+    veto: "narrar que saí da estrada ou cheguei a outro lugar: estou a caminho de {P}, e isto não aconteceu",
+    /* o artigo que a preposição de rumo traz contraído («ao mercado», «na feira»), para o fato dizer «o mercado» */
+    artigo: Object.freeze({ a: "a", as: "as", o: "o", os: "os", um: "um", uma: "uma", ao: "o", aos: "os", no: "o", nos: "os", pro: "o", pros: "os", na: "a", nas: "as", pra: "a", pras: "as" }),
+  }),
 });
 
 /* ---------------- leituras ---------------- */
@@ -765,7 +785,10 @@ export function oTipoDito(oracao) {
         const dita = i0 == null || i1 == null ? p : cruN.slice(i0, i1 + 1).normalize("NFC");
         if (/^\p{Lu}/u.test(dita)) continue;
         const tipos = tiposPedidos(p);
-        if (tipos.length) return { palavra: p, dita, tipos };
+        /* 08/12 (Pacote AL): e o artigo que a preposição de rumo trouxe («ao mercado» → «o»), para o fato do rumo */
+        const ult = n.slice(0, ini).trim().split(/\s+/).pop() || "";
+        const artigo = P.emTransito.artigo[ult] || "";
+        if (tipos.length) return { palavra: p, dita, tipos, artigo };
       }
     }
     return null;
@@ -957,6 +980,14 @@ export function aPortaDoLugar(entrada) {
       const origem = cidadeDeOrigem({ jornada: j, lugar: L.lugar, cidadeAtual: L.cidade }) || limpo(j.de);
       for (const a of move) {
         const nomeada = cidadeNomeada(a.trecho, L.mapa);
+        /* 08/12 (Pacote AL): o destino ou a origem da viagem nomeado em qualquer ponto da oração de ir («o mercado de
+           <destino>») é seguir ou voltar — antes a descrição do resolver chegava primeiro e trocava o rumo */
+        if (!nomeada) {
+          const nx = sem(a.trecho);
+          const dv = naOracao(nx, semArt(j.para)), dor = !!limpo(origem) && naOracao(nx, semArt(origem));
+          if (dv && !dor) return com(a, seguir(j, frase));
+          if (dor && !dv) { const v = deVolta(j) ? seguir(j, frase) : volta(j, frase, L); if (v) return com(a, v); }
+        }
         if (nomeada && mesmoNome(nomeada, j.para)) return com(a, seguir(j, frase));
         if (nomeada && mesmoNome(nomeada, origem) && !deVolta(j)) return com(a, volta(j, frase, L));
         if (nomeada) return com(a, recusa(j, nomeada, origem));
@@ -996,6 +1027,14 @@ export function aPortaDoLugar(entrada) {
         const t = tipo === "longo" && ehObj(s.curto) && s.longo === null ? "curto" : tipo;
         const o = ehObj(s[t]) ? s[t] : null;
         return com(a, { caminho: "cartao", tipo: "sono", leitura: { frase, sono: { tipo: t, preco: limpo(o && o.preco), retorno: limpo(o && o.retorno), pelaPorta: true } }, linha: "", fato: null, porque: "descansar fora dos muros é o acampamento" });
+      }
+    }
+    /* 08/12 (Pacote AL, a 30.ª A-T8): NO MEIO DA VIAGEM, todo destino dito acaba na tela — seguir, voltar ou a recusa
+       dita (oDestinoEmTransito); o que não é destino nenhum segue para o turno, como antes */
+    if (estradaEmCurso(j)) {
+      for (const a of move) {
+        const r = oDestinoEmTransito(a, L, j, frase);
+        if (r) return com(a, r);
       }
     }
     if (j) return null;
@@ -1253,4 +1292,62 @@ function recusa(j, outro, origem) {
     fato: { qual: P.fato.recusa, dados: { para: Pp, de: D, outro: limpo(outro) } },
     porque: "no meio da estrada o rumo não se troca: ou se segue, ou se volta",
   };
+}
+
+/* ---------------- 08/12 (Pacote AL): O DESTINO DITO NO MEIO DA VIAGEM ----------------
+   oDestinoEmTransito(acao, L, jornada, frase) → a saída da porta para a oração de ir dita na estrada, ou null (não é
+   destino nenhum: a frase segue para o turno). Pela estrutura e pelo estado, nunca pela palavra da sessão:
+     · o sítio pelo nome: os do retrato são da cidade onde o herói estava (L.cidade), os de `longe` dizem a cidade —
+       a cidade da viagem é seguir, a de origem é voltar, outra é a recusa que diz onde ele fica;
+     · a pessoa conhecida como para-onde, que não está à vista: a recusa (quem está aqui não pede caminho);
+     · o tipo de lugar (oTipoDito) e o nome de lugar que ninguém tem: a recusa;
+     · o que a própria estrada tem (a feição de um trecho da jornada): null, é onde o herói já está.
+   A recusa leva as saídas que a viagem oferece (asSaidasDaViagem), o fato do rumo ao Narrador (rumoQueNaoMuda) e o
+   veto da pauta. */
+export function asSaidasDaViagem(j, origem, L) {
+  const T = P.emTransito;
+  const Pp = limpo(ehObj(j) ? j.para : ""), D = limpo(origem) || limpo(ehObj(j) ? j.de : "");
+  const ss = [tpl(T.saidas.seguir, { P: Pp })];
+  if (!deVolta(j) && D && !mesmoNome(D, Pp)) ss.push(tpl(T.saidas.voltar, { D }));
+  if (!(ehObj(L) && L.acampado)) ss.push(T.saidas.acampar);
+  return ss.length === 1 ? ss[0] : `${ss.slice(0, -1).join(T.junta)}${T.ultima}${ss[ss.length - 1]}`;
+}
+function oDestinoEmTransito(a, L, j, frase) {
+  const T = P.emTransito;
+  const origem = cidadeDeOrigem({ jornada: j, lugar: L.lugar, cidadeAtual: L.cidade }) || limpo(j.de);
+  const Pp = limpo(j.para), S = asSaidasDaViagem(j, origem, L);
+  const n = ` ${sem(a.trecho).replace(/[^a-z0-9-]+/g, " ")} `;
+  /* o que a própria estrada tem não é destino a recusar */
+  const naEstrada = arr(j.trechos).map((t) => (ehObj(t) && ehObj(t.feicao) ? semArt(t.feicao.nome).replace(/[^a-z0-9-]+/g, " ").trim() : "")).filter((x) => x.length >= 4);
+  if (naEstrada.some((x) => n.includes(` ${x} `))) return null;
+  const nega = (linha, outro) => ({
+    caminho: "recusa", tipo: "rumo", leitura: null, linha,
+    fato: { qual: P.fato.recusa, dados: { para: Pp, de: limpo(origem) || limpo(j.de), outro: limpo(outro) } },
+    veto: tpl(T.veto, { P: Pp }),
+    porque: "no meio da viagem o destino dito acaba na tela: seguir, voltar, ou a recusa com as saídas da estrada",
+  });
+  const longe = (C, X) => nega(tpl(T.longe, { X: limpo(X), C: limpo(C), P: Pp, S }), X);
+  const pelaCidade = (C, X) => {
+    if (mesmoNome(C, Pp)) return seguir(j, frase);
+    if (mesmoNome(C, origem)) return (deVolta(j) ? seguir(j, frase) : volta(j, frase, L)) || longe(C, X);
+    return longe(C, X);
+  };
+  const cidades = asCidades(L);
+  let s = null;
+  try { s = oSitioPeloNome(a.trecho, arr(L.sitios), { cidades }); } catch { s = null; }
+  if (s && s.inteiro && limpo(L.cidade)) return pelaCidade(L.cidade, s.nome);
+  let la = null;
+  try { la = oSitioPeloNome(a.trecho, arr(L.longe).filter((q) => ehObj(q) && limpo(q.cidade)), { cidades }); } catch { la = null; }
+  if (la && la.inteiro) return pelaCidade(la.cidade, la.nome);
+  const { todos } = aGenteDaFrase(L);
+  const pessoa = aPessoaParaOnde(a.trecho, todos) || aPessoaPeloRumo(a.trecho, todos);
+  if (pessoa) {
+    if (arr(L.presentes).some((x) => mesmoNome(x, pessoa) || primeiroNome(x) === primeiroNome(pessoa))) return null;
+    return nega(tpl(T.nome, { P: Pp, X: limpo(pessoa), S }), pessoa);
+  }
+  const td = oTipoDito(a.trecho);
+  if (td) return nega(tpl(T.tipo, { P: Pp, X: td.dita, S }), [td.artigo, td.dita].filter(Boolean).join(" "));
+  const x = oLugarQueNinguemTem(a.trecho, L);
+  if (x) return nega(tpl(T.nome, { P: Pp, X: x, S }), x);
+  return null;
 }

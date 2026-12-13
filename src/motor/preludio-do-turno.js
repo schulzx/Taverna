@@ -149,7 +149,7 @@ import { folegoDaLeitura, lerTermometro } from "../termometro.js";
 import { avancarFase as avancarFaseTorneio, correrForaDeTela, epilogar, faseCompleta, registrarMinhaLuta } from "../torneio.js";
 import { envelopeDaTrama, envelopeDoQueVira, intencaoDaTramaPorId, montarTrama, quemPede, viradaDevida } from "../tramas.js";
 import { tetoDoMarco, veredito as vereditoDaNoite } from "../uma-noite.js";
-import { HORAS_MARCHA_POR_DIA, jornadaSemDestino, linhaDaViagem, progressoDaViagem } from "../viagem.js";
+import { HORAS_MARCHA_POR_DIA, jornadaSemDestino, linhaDaViagem, progressoDaViagem, ESTADOS as ESTADOS_DA_VIAGEM } from "../viagem.js";
 import { TOTAL_DE_PASSOS, avancarPlano, envelopeDaQueda, envelopeDaQuedaCedoDemais, envelopeDoAvanco, escolherAlvo, faseDe, garantirVilao, levaForma, linhaDaQueda, linhaDoAvanco as linhaDoVilao, podeAvancar, podeCair } from "../vilao.js";
 import { VINCULO_INICIAL, linhaDoVinculo } from "../vinculos.js";
 import { comSorte } from "../semente.js";
@@ -615,6 +615,9 @@ export async function oPreludioDoTurno(estado, entrada, portas) {
        pela frase abre a masmorra ANTES de a frase subir, então o passo
        que roda no envio já a encontra aberta */
     if ($ref.combate || $ref.acampado || $ref.masmorra) return null;
+    /* 08/12 (Pacote AL, a 30.ª A-T8): na estrada não há passo pela cidade — a mesma régua do passo do App (os sítios
+       «daqui» ainda são os da cidade de onde se saiu; o destino dito na estrada é da porta do lugar) */
+    if ($ref.jornada) return null;
     /* MM16 nº 2: a masmorra que o herói conhece, nomeada como destino, não
        é passo a pé: sem isto "vou ao Templo Afogado de Sal" casava o templo
        da cidade pelo tipo, e o herói ia rezar em vez de ir à masmorra */
@@ -864,6 +867,9 @@ export async function oPreludioDoTurno(estado, entrada, portas) {
     const diasNoCalendario = $ref.dia - (Number(j.desde) || $ref.dia);
     const socorro = !p && diasNoCalendario >= 3;
     if (p && !p.chegou && !(diasNoCalendario >= (j.dias || 3) * 3)) return;
+    /* 08/12 (Pacote AL, a 30.ª B4): a estrada andada com um encontro à frente (viagem.js#aChegadaEsperaOEncontro) chega
+       depois do desfecho, e não antes dele — salvo o socorro de sempre */
+    if (p && j.estado === ESTADOS_DA_VIAGEM.pausada && !(diasNoCalendario >= (j.dias || 3) * 3)) return;
     if (!p && !socorro) return;
     const msgs = [];
     /* MM16 nº 2: O FIM DA ESTRADA ATÉ UMA MASMORRA É A BOCA DELA, não uma

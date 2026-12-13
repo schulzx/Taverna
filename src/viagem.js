@@ -221,6 +221,16 @@ export function pausarViagem(jornada, motivo = "algo cortou o caminho") {
   if (!jornada || jornada.estado === ESTADOS.concluida) return jornada;
   return { ...jornada, estado: ESTADOS.pausada, motivoPausa: String(motivo || "") };
 }
+/* 08/12 (Pacote AL do lote da 21.ª, a 30.ª B4): A CHEGADA ESPERA O ENCONTRO. O encontro rolado no último trecho abria o
+   cartão «na estrada» com o herói já dentro dos muros: o avanço acabava a estrada, a jornada concluía, e a pausa acima
+   não pega numa jornada concluída — a chegada corria no mesmo turno. Com um encontro à frente, a jornada andada até o
+   fim fica pausada (a estrada andada, a chegada por fazer); quem retoma é o desfecho, como no meio da estrada, e a
+   chegada vem depois dele. No meio da estrada, é a pausa de sempre. */
+export function aChegadaEsperaOEncontro(jornada, motivo = "algo cortou o caminho") {
+  if (!jornada) return jornada;
+  if (jornada.estado !== ESTADOS.concluida) return pausarViagem(jornada, motivo);
+  return { ...jornada, estado: ESTADOS.pausada, motivoPausa: String(motivo || "") };
+}
 export function retomarViagem(jornada) {
   if (!jornada || jornada.estado !== ESTADOS.pausada) return jornada;
   return { ...jornada, estado: ESTADOS.emCurso, motivoPausa: "" };
