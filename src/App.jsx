@@ -137,6 +137,7 @@ import { garantirPessoas, aSementeDoMundo } from "./quem-e-quem.js";
 import { garantirPosses, posseDe, QUEM_TEM_O_QUE } from "./quem-tem-o-que.js";
 import { oDesafioDaTrocaAoDado, quemTemACoisa, aCoisaNaPosse } from "./o-que-e-de-outro.js";
 import { aplicarAsTransacoes, nomesDasTransacoes, oVereditoDaRecusa, oVereditoDoQueVeio, oLadoDaTroca } from "./a-troca-por-transacao.js";
+import { oDonoDaMoedaDaFrase, aMoedaQueATransacaoDeu, UMA_FRASE_UMA_COBRANCA } from "./motor/uma-frase-uma-cobranca.js";
 import { asLinhasDasDividas, quemEstaNaMesa, comAQuitacao } from "./dividas-na-mesa.js";
 import { comAsDividasDaQuest, semAsDividasDerivadas, oFurtoPorTransacao, oVereditoDoFurto, aCompraNaBanca, oPagamentoABanca, aCompraNoBalcao, aVendaNaBanca, oQueOMundoDa, asChavesQuePagaram, aChaveDoCaminho } from "./os-caminhos-da-posse.js";
 import { asReacoesDoTurno, asLinhasDaReacao, asLinhasDoTurno, comAAfeicaoCaida, aMaoFoiVista } from "./a-reacao-da-vitima.js";
@@ -6115,6 +6116,8 @@ export default function Taverna() {
      início, para o desfeito de um Mestre que cala devolver a moeda */
   /* 21/11: o que o cartão «Pagar» já tirou neste turno ({ frase, total }) — o ouro da conta social não cobra outra vez (oQueAContaAindaCobra) */
   const pagoNaPropostaRef = useRef(null);
+  /* 14/12 (Pacote AO): a frase cujo gesto do quadro espera o que a transação da porta única aplicar */
+  const gestoDaTransacaoRef = useRef(null);
   const ladoDaPropostaRef = useRef(null);   // marca do "atacar mesmo assim" — não pergunta duas vezes
   const portaConfirmadaRef = useRef(null);  // 02/12 (a porta do lugar): a frase cujo cartão de estrada o jogador clicou ({ frase, tipo }) — bilhete de um turno, nunca vai ao save
   const compradorDaVendaRef = useRef(null); // 22/11 (a décima sessão): quem a frase de vender diz que compra ({ item, rotulo }) — bilhete, nunca vai ao save
@@ -15571,6 +15574,7 @@ export default function Taverna() {
        proposta da frase, que já cobra a moeda. Por isso mora aqui: depois do
        que a proposta pagou (e com isso conta: não se cobra duas vezes), e só
        quando a frase não é um teste (o teste vira a carta pelo dado). */
+    gestoDaTransacaoRef.current = null;
     try {
       if (!decidida) { if (!acao.startsWith("/") && !combateRef.current && !veredictoDaAcao(acao)) aCartaDoGestoAgora(acao, pagoNaProposta); }
     } catch (e) { calou("Q3 · o gesto da frase", e); }
@@ -19981,7 +19985,11 @@ export default function Taverna() {
      mesma frase. Contam como bolsa (o herói tinha-as) e, se cobrem o custo do
      caminho, o custo não se cobra outra vez. Pagou MENOS do que o caminho
      pede: a carta não vira (o que a proposta pagou fica pago, como sempre). */
-  const aCartaDoGestoAgora = (acao, jaPagou = 0) => {
+  /* 14/12 (Pacote AO, uma frase uma cobrança): `daTransacao` — o que a transação da porta única aplicou por esta
+     frase ({ total, para, quem, gesto }, motor/uma-frase-uma-cobranca.js#aMoedaQueATransacaoDeu). A moeda que sai por
+     uma frase tem um dono só: quando a porta única leu troca, o gesto não cobra nada; espera a transação (que o chama
+     daqui, de aTrocaPorTransacao) ou, no cartão, na pergunta, na recusa e no dado, não vira carta nenhuma */
+  const aCartaDoGestoAgora = (acao, jaPagou = 0, daTransacao = null) => {
     try {
       /* 01/12 (a 20.ª sessão): com o cartão do encontro na escolha, a frase escrita espera o cartão (só a jogada que o quadro ofereceu passa) */
       if (oCartaoEsperaAqui(acao)) return false;
@@ -19990,13 +19998,20 @@ export default function Taverna() {
       const qs = quadrosAgora();
       if (!qs.length) return false;
       const frase = String(acao || "");
-      const pago = Math.max(0, Number(jaPagou) || 0);
+      if (!daTransacao && mestreVivoLigado()) {
+        let dono = UMA_FRASE_UMA_COBRANCA.donos.gesto;
+        try { dono = oDonoDaMoedaDaFrase(aPortaDaFrase(frase)); } catch (e) { calou("uma frase, uma cobrança · o dono da moeda", e); dono = UMA_FRASE_UMA_COBRANCA.donos.espera; }
+        if (dono === UMA_FRASE_UMA_COBRANCA.donos.transacao) { gestoDaTransacaoRef.current = { frase }; return false; }
+        if (dono === UMA_FRASE_UMA_COBRANCA.donos.espera) return false;
+      }
+      const dT = daTransacao && typeof daTransacao === "object" ? daTransacao : null;
+      const pago = dT ? Math.max(0, Number(dT.total) || 0) : Math.max(0, Number(jaPagou) || 0);
       const presentes = presentesAgora();
-      const ch = aPessoaChamada(frase, { conhecidos: [], presentes });
+      const ch = dT ? null : aPessoaChamada(frase, { conhecidos: [], presentes });
       /* 22/11 (a décima terceira sessão, T19): a quem o sistema sabe noutro lugar o gesto não paga */
       let ausentesG = [];
       try { ausentesG = ausentesAgora().aus || []; } catch (e) { calou("Q3 · quem está longe do gesto", e); ausentesG = []; }
-      const g = aCartaDoGesto(qs, { frase, quem: ch && ch.nome ? ch.nome : "", moedas: (Number((fichaViva() || {}).moedas) || 0) + pago, ...(pago > 0 ? { pago } : {}) }, { ...ondeDoPasso(), emCena: presentes, ausentes: ausentesG });
+      const g = aCartaDoGesto(qs, { frase, quem: dT ? String(dT.quem || "") : ch && ch.nome ? ch.nome : "", ...(dT ? { quemId: String(dT.para || ""), gesto: String(dT.gesto || "") } : {}), moedas: (Number((fichaViva() || {}).moedas) || 0) + pago, ...(pago > 0 ? { pago } : {}) }, { ...ondeDoPasso(), emCena: presentes, ausentes: ausentesG });
       /* 28cd0cd: o motor decide o pagamento a menos (PAGAR_A_MENOS) — a essencial vira incompleta, a extra não vira. */
       if (!g) return false;
       const quadro = qs.find((q) => q.quest === g.quest);
@@ -20642,6 +20657,11 @@ export default function Taverna() {
     if (mestreVivoLigado()) { try { r = { ...r, veredito: comAQuitacao(r.veredito, ts, pos.posses, res.posses, nomesDasTransacoes(r.veredito, ts, r.leitura)) }; } catch (e) { calou("Mestre vivo · a quitação da troca", e); } }
     aplicarOVereditoDaTroca({ ...r.veredito, ficha: res.ficha });
     try { salvar({ posses: possesRef.current, mercado: mercadoRef.current }); } catch (e) { calou("a troca por transação · gravar", e); }
+    /* 14/12 (Pacote AO): o gesto do quadro que esperava esta frase recebe o que a transação aplicou (quanto e a quem, pelo id) */
+    try {
+      const gT = gestoDaTransacaoRef.current;
+      if (gT) { gestoDaTransacaoRef.current = null; const dT = aMoedaQueATransacaoDeu(ts, nomesDasTransacoes(r.veredito, ts, r.leitura)); if (dT) aCartaDoGestoAgora(gT.frase, 0, dT); }
+    } catch (e) { calou("uma frase, uma cobrança · a carta do que a transação deu", e); }
     return true;
   };
   /* a baixa no estoque da banca, como a compra à banca da frase (a primeira coisa e as outras da mesma compra) */

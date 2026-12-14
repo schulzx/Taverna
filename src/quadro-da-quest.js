@@ -936,7 +936,7 @@ function aAncoraBate(carta, def, ctx) {
   let ok = false;
   if (def.ancora === "lugar") ok = !!j.nome && noLugarDoPasso({ id: j.id, nome: j.nome, cidade: j.cidade }, o);
   else if (def.ancora === "nasce") ok = !!(j.nasce && noLugarDoPasso(j.nasce, o));
-  else if (def.ancora === "pessoa") ok = ctx.quem ? nomes.includes(ctx.quem) : nomes.some((n) => ctx.cena.has(n));
+  else if (def.ancora === "pessoa") ok = ctx.quemId && j.id && ctx.quemId === j.id ? true : ctx.quem ? nomes.includes(ctx.quem) : ctx.quemId ? false : nomes.some((n) => ctx.cena.has(n));
   else if (def.ancora === "cidade") ok = !!semArtigo(o.cidade) && (!j.cidade || semArtigo(j.cidade) === semArtigo(o.cidade));
   else if (def.ancora === "nenhuma") ok = true;
   if (!ok) return false;
@@ -1104,20 +1104,28 @@ export function aCartaDoGesto(quadros, gesto, onde) {
     const G = obj(gesto);
     if (!G || typeof G.frase !== "string") return null;
     const frase = semAc(G.frase);
-    const id = Object.keys(GESTOS_DA_CARTA).find((k) => GESTOS_DA_CARTA[k].rx.test(frase));
+    /* 14/12 (Pacote AO, uma frase uma cobrança): `gesto.gesto` — o gesto que a
+       transação aplicada fez (uma-frase-uma-cobranca.js#aMoedaQueATransacaoDeu).
+       Com ele a frase não é relida: o que saiu da bolsa e a quem já está decidido */
+    const dado = typeof G.gesto === "string" && GESTOS_DA_CARTA[G.gesto] ? G.gesto : "";
+    const id = dado || Object.keys(GESTOS_DA_CARTA).find((k) => GESTOS_DA_CARTA[k].rx.test(frase));
     if (!id) return null;
     /* 21/11 (a nona sessão, T57): «dou 10 moedas à vendedora por duas rações»
        é compra (a bolsa da frase cobra as rações); o suborno é da conversa com
        dado; o fiado não se paga. Nenhum dos três é «pagar a quem sabe» — o
-       gesto cobrava o preço do caminho por cima, e a bolsa caiu ◉ 20 por ◉ 10. */
-    if (id === "pagar" && aPortaDaMoeda(G.frase)) return null;
+       gesto cobrava o preço do caminho por cima, e a bolsa caiu ◉ 20 por ◉ 10.
+       Só vale quando o gesto sai da releitura da frase (o Mestre vivo desligado,
+       ou a porta única sem troca): com a transação, a compra já chega como
+       «comprar» (a moeda foi contrapartida) e o gesto nunca cobra. */
+    if (!dado && id === "pagar" && aPortaDaMoeda(G.frase)) return null;
     const moedas = typeof G.moedas === "number" && Number.isFinite(G.moedas) ? G.moedas : 0;
     /* o que a frase já deu (a proposta cobrou-o): manda ele, não a bolsa */
     const deu = inteiro(G.pago) > 0 ? inteiro(G.pago) : 0;
     const o = obj(onde) || {};
     /* a nona sessão: «dou 10 moedas à vendedora» virava a carta do Kael, que estava em cena —
        a quem a frase dá a moeda é quem a frase diz (quemDaFrase), não quem calhou estar ali */
-    const quemDito = semArtigo(G.quem) || (() => { const q = quemDaFrase(G.frase, o.emCena); return q ? semArtigo(q.nome) : ""; })();
+    /* com o id da transação, quem recebeu já está dito: a frase não é relida à procura de um nome */
+    const quemDito = semArtigo(G.quem) || (typeof G.quemId === "string" && G.quemId) ? semArtigo(G.quem) : (() => { const q = quemDaFrase(G.frase, o.emCena); return q ? semArtigo(q.nome) : ""; })();
     /* a décima terceira sessão (T19): «dou 3 moedas a Gareth Sombravinda pelo que ele
        viu» no Balcão, com Gareth em Arco Pálido — o gesto virou a carta «pagar a quem
        sabe», cobrou ◉ 10 sem linha, e a prosa pôs Gareth ali a pegar as moedas. A mão
@@ -1133,7 +1141,13 @@ export function aCartaDoGesto(quadros, gesto, onde) {
       });
       if (longe) return null;
     }
-    const ctx = { onde: o, cena: aCena(o.emCena), quem: quemDito, texto: G.frase };
+    /* 14/12 (Pacote AO): `gesto.quemId` — o id de quem recebeu a moeda, da transação. Com ele, a
+       pessoa da carta é ela ou não é (o id dos dois lados, ou o nome inteiro), nunca o primeiro nome */
+    /* e as palavras que nomearam quem recebeu não são o assunto: «pago trinta ao Varek Barba-Ruiva» não fala
+       do vilão Varek da Foz só por terem o mesmo primeiro nome (a bancada de 14/12 virou a extra dele assim) */
+    const doQuem = dado && G.quem ? new Set(palavrasDe(G.quem)) : null;
+    const textoDoAssunto = doQuem ? palavrasDe(G.frase).filter((w) => !doQuem.has(w)).join(" ") : G.frase;
+    const ctx = { onde: o, cena: aCena(o.emCena), quem: quemDito, quemId: typeof G.quemId === "string" ? G.quemId : "", texto: textoDoAssunto };
     const cands = [];
     for (const x of asViraveis(quadros)) {
       arr(x.C.caminhos).forEach((k, ki) => {

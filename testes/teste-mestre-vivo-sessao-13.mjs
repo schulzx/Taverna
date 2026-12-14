@@ -235,7 +235,8 @@ sec("1. T19: a moeda que sai tem linha, e a ausente não recebe");
   t("com Gareth em cena, o gesto vira a carta (pagar a quem sabe)", aqui && aqui.caminho === "pagar", J(aqui));
   t("T19: com Gareth em Arco Pálido (o sistema sabe), o gesto não paga: nada sai da bolsa pela carta",
     aCartaDoGesto([Q], { frase: f, quem: "", moedas: 30 }, { cidade: "Andar 1 — do Sino", emCena: ["Hakon o Silencioso", "Corwin Cinza-Antiga"], ausentes: longe }) === null);
-  const gesto = corpo("const aCartaDoGestoAgora = (acao, jaPagou = 0) => {");
+  /* 14/12 (Pacote AO, uma frase uma cobrança): a assinatura ganhou `daTransacao` — o gesto recebe o que a transação da porta única aplicou e não cobra por conta própria; a âncora acompanha, e o que se prova continua igual */
+  const gesto = corpo("const aCartaDoGestoAgora = (acao, jaPagou = 0, daTransacao = null) => {");
   t("  a fiação: o gesto lê quem está longe (a mesma lista de sempre), em calou — para todos", /ausentesG = ausentesAgora\(\)\.aus/.test(gesto) && /ausentes: ausentesG/.test(gesto));
   const virada = corpo("const aplicarACartaVirada = (vira, quadro, o) => {");
   t("a moeda que o preço da carta tira tem linha (para todos) e fato (com o Mestre vivo)",

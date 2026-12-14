@@ -136,7 +136,7 @@ sec("§6 a fiação no App");
   t("a IA leitora não é chamada com o cartão na escolha", /!rolagem && !\(encontroPendenteRef\.current && encontroPendenteRef\.current\.fase === "escolha"\)\) \{/.test(app));
   t("a proposta da frase (o cartão de usar a habilidade) também espera o cartão", /const proporAFrase = \(texto\) => \{\n[^\n]*\n[^\n]*\n    if \(oCartaoEsperaAqui\(String\(texto \|\| ""\)\.trim\(\)\)\) return false;/.test(app));
   t("o turno sem Narrador guarda a frase e a linha", /calou\("o cartão espera · gravar"/.test(corpo));
-  t("o gesto da carta espera o cartão (só a jogada oferecida passa)", /const aCartaDoGestoAgora = \(acao, jaPagou = 0\) => \{\n    try \{\n[^\n]*\n      if \(oCartaoEsperaAqui\(acao\)\) return false;/.test(app) && /return !\(f && aJogadaNaVez\(f, acao\)\);/.test(app));
+  t("o gesto da carta espera o cartão (só a jogada oferecida passa)", /* 14/12 (Pacote AO): a assinatura ganhou `daTransacao` (o que a transação aplicou); a espera do cartão continua a primeira coisa */ /const aCartaDoGestoAgora = \(acao, jaPagou = 0, daTransacao = null\) => \{\n    try \{\n[^\n]*\n      if \(oCartaoEsperaAqui\(acao\)\) return false;/.test(app) && /return !\(f && aJogadaNaVez\(f, acao\)\);/.test(app));
 }
 
 console.log(`\n${ok} ok, ${mal} falha(s)`);

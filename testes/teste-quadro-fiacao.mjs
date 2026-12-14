@@ -55,7 +55,8 @@ const corpo = (ancora) => { const i = APP.indexOf(ancora); return i < 0 ? "" : A
 const CONCLUIR = corpo("  const concluirRolagem = (valor, dadoAnterior = null) => {");
 const PEDIDO = CONCLUIR.slice(CONCLUIR.indexOf('if (r.origem === "pedido") {'));
 const APLICA = corpo("  const aplicarACartaVirada = (vira, quadro, o) => {");
-const GESTO = corpo("  const aCartaDoGestoAgora = (acao, jaPagou = 0) => {");
+/* 14/12 (Pacote AO, uma frase uma cobrança): a assinatura ganhou `daTransacao` — o gesto recebe o que a transação da porta única aplicou e não cobra por conta própria; a âncora acompanha, e o que se prova continua igual */
+const GESTO = corpo("  const aCartaDoGestoAgora = (acao, jaPagou = 0, daTransacao = null) => {");
 const ADJ = corpo("  const adjudicarAcao = (acao) => {");
 const iAgir = APP.indexOf("    let pagoNaProposta = 0;");
 const AGIR = iAgir < 0 ? "" : APP.slice(iAgir, APP.indexOf('calou("Q3 · o gesto da frase", e); }', iAgir) + 40);
@@ -123,7 +124,7 @@ sec("§4 o gesto sem dado (agirInterno)");
   /* Alargada a 14/11 (28cd0cd): o gesto passa também o `pago` da frase; a leitura da bolsa é a mesma. */
   /* 22/11 (a décima terceira sessão do Mestre vivo, T19): o gesto lê também quem o sistema sabe longe (`ausentes`) — a
      quem não está não se paga. A intenção desta asserção (a bolsa, o que a proposta tirou, quem está à vista) fica igual */
-  t("o gesto lê a bolsa (mais o que a proposta já tirou), a pessoa chamada e quem está à vista", GESTO.includes("moedas: (Number((fichaViva() || {}).moedas) || 0) + pago, ...(pago > 0 ? { pago } : {}) }, { ...ondeDoPasso(), emCena: presentes, ausentes: ausentesG })"));
+  t("o gesto lê a bolsa (mais o que a proposta já tirou), a pessoa chamada e quem está à vista", /* 14/12 (Pacote AO): entre a pessoa chamada e a bolsa entra, só quando a transação é a dona, o id de quem recebeu e o gesto que ela fez */ GESTO.includes("moedas: (Number((fichaViva() || {}).moedas) || 0) + pago, ...(pago > 0 ? { pago } : {}) }, { ...ondeDoPasso(), emCena: presentes, ausentes: ausentesG })"));
   /* Movida a 14/11 (28cd0cd): o pagamento a menos passou a ser regra do motor (PAGAR_A_MENOS:
      a essencial vira incompleta, a extra não vira); o App só passa o que a frase já pagou e
      respeita o `pago` que o motor devolve — a intenção (nunca cobrar duas vezes) continua. */
