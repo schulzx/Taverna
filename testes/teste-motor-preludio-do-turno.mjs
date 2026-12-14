@@ -123,7 +123,15 @@ sec("4. A cadeia: o prelúdio e o pedido, encadeados, dão o pedido à rede dos 
   const idxS4 = CASOS.map((k, i) => i).filter(DE_S4);
   const RS4 = await correrAsCadeias([D, DP], { lado: "recorte", casos: idxS4.map((i) => CASOS[i]) });
   const recS4 = new Map(idxS4.map((i, j) => [i, RS4[j]]));
-  const iguaisS4 = (f, r) => JSON.stringify(semS4(f.redeInteira)) === JSON.stringify(semS4(r.redeInteira)) && f.portas === r.portas && f.erro === r.erro;
+  /* 14/12 (Pacote AP, a 32.ª), E O MOTIVO: o bloco «O QUE EXISTE EM …» diz onde cada pessoa da cidade está (a linha
+     «- Gente (…)», mundo-base.js#resumoDaqui com `ondeEsta`, pela presença da pauta). Os recortes são o App de antes,
+     sem a presença: compara-se a cadeia com a linha da gente tirada dos dois lados, e o resto byte a byte (a mesma
+     régua de teste-motor-pedido-do-turno §2). E as 321 cadeias guardadas que a frase nova da instrução estática
+     (BASE_PROMPT, «Cada pessoa vem com onde está agora…») mudou foram refeitas com os MESMOS recortes guardados,
+     depois de provar que os recortes corridos com a frase velha devolvida ao módulo dão as guardadas byte a byte; as
+     9 que nem assim batiam (53, 55, 75, 276, 327, 329, 331, 333, 343) já diferiam antes e ficaram como estavam. */
+  const semAGente = (v) => (typeof v === "string" ? v.replace(/- Gente \([^\n]*/g, "- Gente") : Array.isArray(v) ? v.map(semAGente) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, semAGente(x)])) : v);
+  const iguaisS4 = (f, r) => JSON.stringify(semAGente(semS4(f.redeInteira))) === JSON.stringify(semAGente(semS4(r.redeInteira))) && f.portas === r.portas && f.erro === r.erro;
   /* S4c: a cadeia leva o Intérprete do prelúdio e a pauta do pedido — onde a
      cena de um dos dois mudou (§3 e teste-motor-pedido-do-turno §2), a cadeia
      muda com ela: o recorte corre de novo nesses casos, e a diferença tem de
@@ -132,8 +140,10 @@ sec("4. A cadeia: o prelúdio e o pedido, encadeados, dão o pedido à rede dos 
   const igualDeSempre = (i) => (DE_S4(i) ? iguaisS4(C[i], recS4.get(i)) : mesmaCadeia(cadeiaGuardada(C[i]), D.cadeias[i]));
   const falham = C.map((f, i) => i).filter((i) => !igualDeSempre(i));
   const RF = await correrAsCadeias([D, DP], { lado: "recorte", casos: falham.map((i) => CASOS[i]) });
-  const msgs = (f) => (f && Array.isArray(f.redeInteira) && Array.isArray(f.redeInteira[1]) ? f.redeInteira[1].map((m) => String(m && m.content)).join("\n") : "");
-  const sys = (f) => (f && Array.isArray(f.redeInteira) ? JSON.stringify(f.redeInteira[0]) : "");
+  /* Pacote AP: as folgas abaixo (a ida, os suprimentos, a luta, a cena) leem o pedido sem a linha da gente com lugar —
+     ela é a diferença declarada acima, e não pode nem esconder outra nem impedir as outras de se verem */
+  const msgs = (f) => (f && Array.isArray(f.redeInteira) && Array.isArray(f.redeInteira[1]) ? semAGente(f.redeInteira[1].map((m) => String(m && m.content)).join("\n")) : "");
+  const sys = (f) => (f && Array.isArray(f.redeInteira) ? JSON.stringify(semAGente(f.redeInteira[0])) : "");
   const daCenaC = [], orfaosC = [];
   falham.forEach((i, j) => {
     const r = RF[j];
@@ -187,7 +197,10 @@ sec("4. A cadeia: o prelúdio e o pedido, encadeados, dão o pedido à rede dos 
     const gT = CASOS[i] && CASOS[i].estado && CASOS[i].estado.personagem && CASOS[i].estado.personagem.grupo;
     const soOGrupoTorto = gT != null && !Array.isArray(gT) && C[i].portasSemGrupoTorto === r.portasSemGrupoTorto
       && Object.keys({ ...C[i], ...r }).filter((k) => JSON.stringify(C[i][k]) !== JSON.stringify(r[k])).every((k) => ["portas", "nPortas", "portasSemNomes", "portasSemGrupoTorto", "refs"].includes(k)) && C[i].refsSemNomes === r.refsSemNomes;
-    if (cena || soAIda || soOsSuprimentos || soALuta || soOGrupoTorto) daCenaC.push(i); else orfaosC.push(i);
+    /* Pacote AP: a linha da gente vive no system, e o pushMsgs fotografa os refs (o system entre eles) — onde ele
+       soa depois do pedido montado, as portas só se comparam sem essa foto (portasSemNomes, a régua S4e) */
+    const soAGente = JSON.stringify(C[i].redeInteira) !== JSON.stringify(r.redeInteira) && JSON.stringify(semAGente(C[i].redeInteira)) === JSON.stringify(semAGente(r.redeInteira)) && (C[i].portas === r.portas || C[i].portasSemNomes === r.portasSemNomes) && C[i].erro === r.erro;
+    if (cena || soAIda || soOsSuprimentos || soALuta || soOGrupoTorto || soAGente) daCenaC.push(i); else orfaosC.push(i);
   });
   const iguais = N_PRELUDIO - falham.length + daCenaC.length;
   console.log(`      a cadeia: ${N_PRELUDIO - falham.length} à régua de sempre, ${daCenaC.length} pela cena, ${orfaosC.length} sem causa`);

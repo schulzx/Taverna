@@ -170,6 +170,8 @@ export function fotoDoPedido(f) {
     refs: fotoDosRefs(f.valores), portas: f.log.portas, erro: f.erro, faltas: [...new Set(f.log.faltas)],
     /* fora da comparação: o que a suíte ainda quer olhar */
     redeInteira: f.rede, ret: f.ret || null, aplicados: (f.log.aplicar || []).flat(),
+    /* 14/12 (Pacote AP): a saída em texto, para a régua que tira uma linha só (teste-motor-pedido-do-turno, a gente com lugar) */
+    saidaInteira: o,
   };
 }
 /* a foto que o dourado guarda: o pedido por impressão digital (e o system inteiro nos primeiros) */

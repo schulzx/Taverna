@@ -42,7 +42,7 @@ import { resumoRitoPrompt } from "../ascensao.js";
 import { AMANHECER, dataTxt, ehNoite, estacaoDe, horaTxt } from "../calendario.js";
 import { celulaDaCidade, celulaDaJornada, resumoCelulaPrompt, oErmoAqui } from "../celulas.js";
 import { elencoDaCena, resumoCenaPrompt } from "../cena.js";
-import { quemEstaAqui, quemAgeAqui, rotulosDosHomonimos, osSitiosConhecidos, osPresentesDaCena } from "../quem-esta-aqui.js";
+import { quemEstaAqui, quemAgeAqui, rotulosDosHomonimos, osSitiosConhecidos, osPresentesDaCena, ondeEstaAGente } from "../quem-esta-aqui.js";
 import { cenarioAtivo } from "../cenario.js";
 import { RAIO_EXAME, criarChao, envelopeDoQueFicou, pertoDaqui } from "../chao.js";
 import { oVetoDaMao } from "./a-mao-da-frase.js";
@@ -284,12 +284,16 @@ export function oPedidoDoTurno(estado, entrada, portas) {
   const setNpcs = (v) => { descarregar(); if (typeof $P.setNpcs === "function") $P.setNpcs(v); };
   /* A PAUTA é a peça dela (pauta-do-turno.js), sobre o estado de agora: o
      que ela escreve chega aqui e ao App pelo mesmo `aplicar`. */
+  /* 14/12 (Pacote AP, a 32.ª sessão): a presença com que a pauta disse «aqui estão só» — o bloco «O QUE EXISTE EM»
+     diz com ela onde está cada pessoa da cidade (quem-esta-aqui.js#ondeEstaAGente), e as duas listas não discordam */
+  let presencaDaPauta = null;
   const pautaDoTurno = (acao) => {
     descarregar();
     const r = aPautaDoTurno({ ...$E, ...escritas, render: $render0 }, { frase: acao }, {
       calou: $P.calou, pushMsgs: $P.pushMsgs, setPersonagem: $P.setPersonagem,
       aplicar: (x) => { Object.assign(escritas, x); if (typeof $P.aplicar === "function") $P.aplicar(x); },
     });
+    presencaDaPauta = r && r.presenca ? r.presenca : null;
     return r.pauta;
   };
 
@@ -1141,7 +1145,9 @@ export function oPedidoDoTurno(estado, entrada, portas) {
          rumores, os arredores, o ermo, as saídas e a forma do mundo) cala por
          tabela (`DENTRO_DA_MASMORRA`, masmorra-sem-cidade.js); fora dela o
          "aqui" sai byte a byte o de antes. */
-      const daquiTxt = calaNaMasmorra("daqui", $ref.masmorra) ? "" : resumoDaqui(sementeMundo(), $ref.mapa, $ref.cidadeAtual, $ref.baseMundo, generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico, { semMasmorras: !($ref.sinaisDoTurno || SINAIS_ABERTOS).masmorraEmJogo, relevancia: $ref.relevancia, onde: (() => { try { return ondeSeProcura(); } catch (e) { calou("onde se procura, para o rodapé", e); return null; } })(), jaDitos: (() => { try { return linhasJaDitas(npcsDoTurno || ""); } catch (e) { calou("as linhas já ditas, para o rodapé", e); return null; } })() }); /* onda 3 do custo: a gente, os esconderijos e as masmorras pela relevância (resumoDaqui, mundo-base.js) */
+      const daquiTxt = calaNaMasmorra("daqui", $ref.masmorra) ? "" : resumoDaqui(sementeMundo(), $ref.mapa, $ref.cidadeAtual, $ref.baseMundo, generoMundo(), moldeMundo(), (mundoAtual() || {}).lexico, { semMasmorras: !($ref.sinaisDoTurno || SINAIS_ABERTOS).masmorraEmJogo, relevancia: $ref.relevancia, onde: (() => { try { return ondeSeProcura(); } catch (e) { calou("onde se procura, para o rodapé", e); return null; } })(), jaDitos: (() => { try { return linhasJaDitas(npcsDoTurno || ""); } catch (e) { calou("as linhas já ditas, para o rodapé", e); return null; } })(),
+        /* Pacote AP: onde está cada pessoa, pela presença da pauta (sem ela, o bloco de sempre) */
+        ...(presencaDaPauta ? { ondeEsta: (gente) => ondeEstaAGente(gente, presencaDaPauta.q, presencaDaPauta) } : {}) }); /* onda 3 do custo: a gente, os esconderijos e as masmorras pela relevância (resumoDaqui, mundo-base.js) */
       let aqui = "";
       try {
         /* Pacote J (03/12, R6 da 22.ª): na luta da estrada a cidade de partida cala, por tabela (NA_LUTA_DA_ESTRADA, a-luta-na-estrada.js) */

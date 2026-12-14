@@ -37,6 +37,7 @@ import { moldePorId } from "./moldes.js";
 import { indoleDe } from "./indole.js";
 import { primeiroNome } from "./npcs.js";
 import { comoDizerAGente, partesNaoDitas, masmorrasEmJogo } from "./relevancia.js";
+import { comEm } from "./lugar.js";
 
 const pick = (rnd, arr) => arr[Math.floor(rnd() * arr.length)];
 const entre = (rnd, a, b) => a + Math.floor(rnd() * (b - a + 1));
@@ -912,6 +913,39 @@ export function chaveDoLugar(semente, mapa, nome, { genero = cenarioAtivo().gene
   return "";
 }
 
+/* A GENTE TEM LUGAR (14/12/2026, Pacote AP, a 32.ª sessão, item 1): as palavras do bloco da gente quando ele diz
+   onde cada um está. `cabeca` troca a doutrina de antes («só crie alguém novo se a cena EXIGIR»), que contradizia o
+   Narrador ator; os grupos: quem está aqui, os lugares («no Balcão», «em Arco Pálido», pela preposição de
+   lugar.js#comEm), e quem a presença não situa agora. */
+export const A_GENTE_TEM_LUGAR = Object.freeze({
+  cabeca: "onde cada um está; quem está noutro lugar não aparece, não fala nem age aqui (citado, está lá); figurante novo não tem nome",
+  aqui: "aqui: {lista}",
+  ninguem: "aqui: ninguém daqui",
+  longe: "{emOnde}: {lista}",
+  incerto: "sem lugar certo agora: {lista}",
+  entre: " | ",
+  grupos: " · ",
+});
+/* gente: a base; ondeEsta: [{ estado, onde }] alinhada (ONDE_ESTA_A_GENTE, quem-esta-aqui.js); dizer: p → o texto
+   da pessoa. Quem está longe vai curto (nome, povo, ofício e traço), salvo o que o turno já pôs em jogo. */
+function aGenteComLugar(gente, ondeEsta, dizer) {
+  const T = A_GENTE_TEM_LUGAR;
+  const aqui = [], incertos = [], lugares = [];
+  gente.forEach((p, i) => {
+    const o = ondeEsta[i] || {};
+    if (o.estado === "aqui") { aqui.push(dizer(p)); return; }
+    const onde = String(o.onde || "").trim();
+    if (o.estado !== "longe" || !onde) { incertos.push(dizer(p)); return; }
+    const g = lugares.find((x) => x.onde === onde);
+    if (g) g.lista.push(dizer(p)); else lugares.push({ onde, lista: [dizer(p)] });
+  });
+  return [
+    aqui.length ? T.aqui.replace("{lista}", aqui.join(T.entre)) : T.ninguem,
+    ...lugares.map((g) => T.longe.replace("{emOnde}", comEm(g.onde)).replace("{lista}", g.lista.join(T.entre))),
+    ...(incertos.length ? [T.incerto.replace("{lista}", incertos.join(T.entre))] : []),
+  ].join(T.grupos);
+}
+
 /* O bloco que entra no prompt. Curto de propósito: é ficha, não literatura. */
 /* ONDA 2 DO CUSTO (13/10): `opcoes.semMasmorras` cala a linha das masmorras
    da região (~1.100 caracteres na 10.ª) nos turnos em que nenhuma está em
@@ -937,11 +971,10 @@ export function resumoDaqui(semente, mapa, nomeCidade, base, genero, molde = nul
      ao balcão do Cão Prateado; "taverneira" é mais curto e não deixa */
   /* onda 3: quem as PESSOAS CONHECIDAS deste turno já dizem vai só com o
      que a linha do registo ainda não diz (cada fato uma vez no pedido); quem
-     não está em jogo vai curto — nome, povo, ofício e traço —, e continua a
-     ser gente da cidade que o Narrador pode chamar à cena; quem está em
+     não está em jogo vai curto — nome, povo, ofício e traço —; quem está em
      jogo (citado, no prédio onde estou, o ofício ou o prédio dito na frase)
      vai inteiro (`comoDizerAGente`). */
-  const gente = q.gente.map((p) => {
+  const umaPessoa = (p) => {
     const nome = `${p.nome}${marca(idDaGente(q.cidade.nome, p))}`;
     const oficio = oficioNoGenero(p.papel, p.genero_pessoa);
     if (jaDitos && jaDitos.has(chaveDita(p.nome))) {
@@ -950,7 +983,14 @@ export function resumoDaqui(semente, mapa, nomeCidade, base, genero, molde = nul
     }
     if (rel && comoDizerAGente(p, rel) === "curta") return `${nome} (${[p.raca, oficio, p.traco].filter(Boolean).join(", ")})`;
     return `${nome} — ${p.raca}, ${oficio}, ${p.traco}, ${p.modo}; ${p.vontade}`;
-  }).join(" | ");
+  };
+  /* 14/12 (Pacote AP, a 32.ª sessão): A GENTE TEM LUGAR. Com `op.ondeEsta` (gente → [{ estado, onde }], a conta da
+     presença: quem-esta-aqui.js#ondeEstaAGente), o bloco diz onde cada pessoa está agora — quem está aqui, quem está
+     noutro lugar (agrupado pelo lugar), quem a presença não situa —, e a cabeça diz que quem está noutro lugar não
+     entra na cena. Sem ela (o /aqui do modo deus, as medidas), o bloco de sempre, letra por letra. */
+  let ondeEsta = null;
+  if (typeof op.ondeEsta === "function") { try { const o = op.ondeEsta(q.gente); ondeEsta = Array.isArray(o) && o.length === q.gente.length ? o : null; } catch { ondeEsta = null; } }
+  const gente = ondeEsta ? aGenteComLugar(q.gente, ondeEsta, umaPessoa) : q.gente.map(umaPessoa).join(" | ");
   const achaveis = rel && op.onde ? procuravelAqui(q, op.onde) : { segredos: q.segredos || [], tesouros: q.tesouros || [] };
   const seg = achaveis.segredos.map((s) => `${s.icone} em ${s.local}: ${s.o} (só com teste de ${s.acha}, dif. ${s.dc})`).join(" · ");
   const bichos = q.criaturas.map((c) => `${c.nome} (nv ${c.nivel}, ${c.comportamento})`).join(" · ");
@@ -968,7 +1008,7 @@ export function resumoDaqui(semente, mapa, nomeCidade, base, genero, molde = nul
   const cofres = achaveis.tesouros.map((t) => `${t.icone} perto de ${t.perto}: ${t.onde} — ${t.conteudo} (percepção, dif. ${t.dc})`).join(" · ");
   return `O QUE EXISTE EM ${q.cidade.nome.toUpperCase()} (base do mundo — use ISTO, não invente):
 - Locais: ${locais || "—"}.
-- Gente (nomes, ofícios e o que cada um quer — são estas as pessoas da cidade; só crie alguém novo se a cena EXIGIR): ${gente || "—"}.
+- Gente (${ondeEsta ? A_GENTE_TEM_LUGAR.cabeca : "nomes, ofícios e o que cada um quer — são estas as pessoas da cidade; só crie alguém novo se a cena EXIGIR"}): ${gente || "—"}.
 - O ✓ marca quem/o que JÁ apareceu em cena: o herói conhece, então NUNCA reapresente ("um homem chamado…", "você nunca tinha visto…") — retome a relação de onde parou. Quem está sem ✓ ainda é novidade.
 ${seg ? `- Escondido (NUNCA revele sem que o jogador procure e passe no teste): ${seg}.\n` : ""}${mms ? `- Masmorras da região (já estão no chão; o povo daqui pode COMENTAR o rumor sem que ninguém tenha entrado): ${mms}.\n` : ""}${cofres ? `- Enterrado no ermo (segredo absoluto até alguém procurar e passar no teste): ${cofres}.\n` : ""}- Criaturas da região ${q.regiao ? q.regiao.nome : ""}: ${bichos || "—"}.`;
 }
@@ -1069,7 +1109,7 @@ function nomeNaEspinha(c, alvos) {
 
 export const BASE_PROMPT = `BASE DO MUNDO (v9.8 — o mundo já existe; você o revela, não o inventa):
 - O sistema gerou o mundo inteiro antes da primeira cena: cidades, os locais de cada cidade, as pessoas de cada local (com nome, raça, ofício, jeito e uma vontade própria), o que está escondido e onde, as criaturas de cada região e os chefes — um da linha principal e outros à margem.
-- Quando o jogador chegar num lugar, o envelope traz "O QUE EXISTE EM <cidade>". Use ESSA gente e ESSES locais. Não invente um taverneiro novo se a taverna já tem dono com nome; não crie uma "loja de poções" se ela não está na lista. Só crie alguém quando a cena exigir alguém que a base não previu — e, mesmo aí, prefira usar quem já existe.
+- Quando o jogador chegar num lugar, o envelope traz "O QUE EXISTE EM <cidade>". Use ESSA gente e ESSES locais: não invente taverneiro se a taverna tem dono com nome, nem "loja de poções" fora da lista. Cada pessoa vem com onde está agora: quem está noutro lugar não aparece, não fala nem age na cena; figurante novo fica sem nome.
 - O QUE ESTÁ ESCONDIDO É SEGREDO: você sabe onde está o baú, mas NUNCA entrega sem que o jogador procure e passe no teste indicado. Saber não é contar.
 - Os chefes existem desde o começo e não precisam aparecer nunca. Apresente-os quando a história pedir. Nível e GD vêm do sistema: um herói sozinho de nível 15 não tem chance contra um GD 4, e a narração deve deixar isso claro ANTES do confronto, não depois.
 - Quem morre sai da base para sempre — o sistema risca o nome. Não traga de volta gente morta, nem "outro sujeito parecido".`;

@@ -358,6 +358,9 @@ export function aPautaDoTurno(estado, entrada, portas) {
   const escritas = {};
   let pendentes = {};
   const partida = {};
+  /* 14/12 (Pacote AP): a presença com que a pauta montou «quem está aqui» — quem chama a pauta (o pedido) diz com ela
+     onde está cada pessoa do bloco «O QUE EXISTE EM» (quem-esta-aqui.js#ondeEstaAGente): uma conta só para as duas */
+  let presencaDoTurno = null;
   const lerCampo = (c) => {
     if (Object.prototype.hasOwnProperty.call(escritas, c)) return escritas[c];
     if ($E[c] !== undefined) return $E[c];
@@ -1029,6 +1032,10 @@ export function aPautaDoTurno(estado, entrada, portas) {
     })();
     /* quem a lei põe à frente do herói aqui — a MESMA conta do botão «Enfrentar» (a-luta-que-a-lei-abre.js) */
     const inimigoDaLeiAK = (() => { try { return oLugarDoInimigoDaLei({ ...mundoDaBase(), forma: $ref.forma }, { cidade: $ref.cidadeAtual || "", naEstrada: !!$ref.jornada, emLuta: !!$ref.combate, naMasmorra: !!($ref.masmorra && !$ref.masmorra.encerrada) }); } catch (e) { calou("AK · o inimigo da lei", e); return null; } })();
+    try {
+      if (quem) presencaDoTurno = Object.freeze({ q: quem, aqui: [...(presencaAK ? presencaAK.aqui : []), ...(inimigoDaLeiAK ? [{ nome: inimigoDaLeiAK.nome }] : [])],
+        sitio: ($ref.lugar && $ref.lugar.nome) || "", dentroDe: ($ref.lugar && $ref.lugar.dentroDe) || "", cidade: $ref.cidadeAtual || "" });
+    } catch (e) { calou("AP · a presença do turno", e); presencaDoTurno = null; }
     const { longe, aqui } = quem || elencoDaCena($ref.npcs, $ref.cidadeAtual, $ref.mapa, { sitios: sitiosDoTurno(), comGrupo: aCompanhiaDe($ref.personagem || $render.personagem), masmorra: $ref.masmorra });
     /* 04/12 (Pacote R, a 24.ª sessão, U5): com o Mestre vivo, o veto de distância («X está em Vau, a 1 dia daqui —
        …») só vai quando a frase cita a pessoa (o nome, ou o lugar onde ela está): de quem ninguém falou, o veto da
@@ -2145,5 +2152,5 @@ export function aPautaDoTurno(estado, entrada, portas) {
   const sorte = entrada && typeof entrada === "object" ? entrada.sorte : undefined;
   let pauta;
   try { pauta = comSorte(sorte, () => pautaDoTurno(frase)); } finally { descarregar(); }
-  return { pauta, escritas };
+  return { pauta, escritas, presenca: presencaDoTurno };
 }

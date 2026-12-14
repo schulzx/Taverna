@@ -26,6 +26,7 @@ import { N_DA_PAUTA } from "./pauta-bloco.mjs";
 import { oPedidoDoTurno, REFS_DO_PEDIDO, RENDER_DO_PEDIDO, ENTRADA_DO_PEDIDO, PEDIDO_AO_NARRADOR } from "../src/motor/pedido-do-turno.js";
 import { rng, hashSemente } from "../src/semente.js";
 import { morderEmParalelo } from "./mordidas-em-paralelo.mjs";
+import { A_GENTE_TEM_LUGAR } from "../src/mundo-base.js";
 
 let ok = 0, mal = 0;
 const t = (nome, cond, extra) => { if (cond) { ok++; console.log("  ok  " + nome); } else { mal++; console.log("  XX  " + nome + (extra ? " — " + extra : "")); } };
@@ -142,8 +143,35 @@ const PORTA_DO_GRUPO_TORTO = "EM CENA · quem anda comigo";
 const soAPortaDoGrupoTorto = (i) => { const e = CASOS[i].estado || {}; const g = e.personagem && e.personagem.grupo; if (g == null || Array.isArray(g)) return false;
   const x = fotoGuardada(P[i], i), y = D.fotos[i]; const sem = (ps) => semCena((ps || []).filter((p) => !(p[0] === "calou" && p[1] === PORTA_DO_GRUPO_TORTO)));
   return Object.keys(x).every((k) => k === "portas" || k === "nPortas" || JSON.stringify(x[k]) === JSON.stringify(y[k])) && JSON.stringify(sem(P[i].portas)) === JSON.stringify(sem(R[i].portas)); };
-const iguais = P.reduce((a, f, i) => a + ((cenaMudou(i) || soOSystem(i) || soAPortaDosNomes(i) || soAPortaDoGrupoTorto(i) ||(DE_S4(i) ? fotoS4(f) === fotoS4(R[i]) : mesmaFoto(fotoGuardada(f, i), D.fotos[i]))) ? 1 : 0), 0);
-t(`peça = recorte em ${iguais}/${N_DA_PAUTA} — o pedido à rede byte a byte, a saída, os refs do fim e as portas`, iguais === N_DA_PAUTA);
+/* 14/12 (Pacote AP, a 32.ª sessão), E O MOTIVO: o bloco «O QUE EXISTE EM …» diz onde cada pessoa da cidade está
+   (mundo-base.js#resumoDaqui com `ondeEsta`, pela presença que a pauta devolve: quem-esta-aqui.js#ondeEstaAGente) — na
+   32.ª a prosa pôs no balcão gente que o sistema tinha noutro lugar, porque o bloco dava o elenco sem lugar. O recorte
+   guardado é o App de antes, que monta o bloco sem a presença: nos casos com cidade e gente (e só neles) a peça manda a
+   linha «- Gente (…)» com o lugar de cada um. Ali compara-se a peça com o recorte tirada essa linha — no pedido à rede
+   e no system — e o resto (a saída — sem a mesma linha, que o corpo e o histórico novo levam —, a pauta, a nota, as portas, o erro, os
+   outros refs) byte a byte. As 272 fotos que a
+   frase nova da instrução estática (BASE_PROMPT: «Cada pessoa vem com onde está agora…», 261 → 250 caracteres) mudou
+   foram refeitas com o MESMO recorte guardado, depois de provar caso a caso que a rede e os refs novos, com a frase
+   velha devolvida, dão as impressões digitais guardadas, e que a saída, a pauta, a nota, as portas e o erro não
+   mudaram (as outras 15 ficaram). */
+const semAGente = (v) => (typeof v === "string" ? v.replace(/- Gente \([^\n]*/g, "- Gente") : Array.isArray(v) ? v.map(semAGente) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, semAGente(x)])) : v);
+const comAGenteComLugar = P.map((f) => !!f.redeInteira && JSON.stringify(f.redeInteira).includes(A_GENTE_TEM_LUGAR.cabeca));
+const soAGenteComLugar = (i) => {
+  const a = P[i], b = R[i];
+  if (!comAGenteComLugar[i]) return false;
+  const outrosRefs = (r) => JSON.stringify(Object.fromEntries(Object.entries(r || {}).filter(([k]) => k !== "system")));
+  return JSON.stringify(semAGente(a.redeInteira)) === JSON.stringify(semAGente(b.redeInteira)) && semAGente(a.system) === semAGente(b.system)
+    && JSON.stringify(semAGente(a.saidaInteira)) === JSON.stringify(semAGente(b.saidaInteira)) && JSON.stringify(a.pauta) === JSON.stringify(b.pauta) && a.nota === b.nota && JSON.stringify(a.portas) === JSON.stringify(b.portas) && a.erro === b.erro && outrosRefs(a.refs) === outrosRefs(b.refs);
+};
+/* …e nos casos da prova com sítio ou estrada (a régua S4 acima, sem a linha EM CENA), a mesma régua sem a linha da
+   gente: o system vai em texto, sem a linha, no lugar da impressão digital */
+const fotoS4G = (f) => JSON.stringify(semS4({ rede: semAGente(f.redeInteira), system: semAGente(f.system), saida: semAGente(f.saidaInteira), pauta: f.pauta, nota: f.nota, refs: { ...f.refs, relevancia: null, system: null }, portas: f.portas, erro: f.erro }));
+const soAGenteNaS4 = (i) => DE_S4(i) && comAGenteComLugar[i] && fotoS4G(P[i]) === fotoS4G(R[i]);
+console.log(`      o bloco da gente com lugar vai à rede em ${comAGenteComLugar.filter(Boolean).length} pedidos`);
+t("AP: o bloco da gente com lugar vai à rede (nos casos com cidade e gente)", comAGenteComLugar.some(Boolean));
+const iguais = P.reduce((a, f, i) => a + ((soAGenteComLugar(i) || soAGenteNaS4(i) || cenaMudou(i) || soOSystem(i) || soAPortaDosNomes(i) || soAPortaDoGrupoTorto(i) ||(DE_S4(i) ? fotoS4(f) === fotoS4(R[i]) : mesmaFoto(fotoGuardada(f, i), D.fotos[i]))) ? 1 : 0), 0);
+const naoIguais = P.map((f, i) => i).filter((i) => !(soAGenteComLugar(i) || soAGenteNaS4(i) || cenaMudou(i) || soOSystem(i) || soAPortaDosNomes(i) || soAPortaDoGrupoTorto(i) || (DE_S4(i) ? fotoS4(P[i]) === fotoS4(R[i]) : mesmaFoto(fotoGuardada(P[i], i), D.fotos[i]))));
+t(`peça = recorte em ${iguais}/${N_DA_PAUTA} — o pedido à rede byte a byte, a saída, os refs do fim e as portas`, iguais === N_DA_PAUTA, naoIguais.join(","));
 t("os que estouram estouram igual (e entregam ao App o que já tinham escrito)", P.every((f, i) => (f.erro === null) === (D.fotos[i].erro === null)));
 {
   const tam = comRede.map((f) => f.tamRede);

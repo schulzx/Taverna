@@ -848,6 +848,75 @@ export function linhaDeQuemNaoEsta(q, ctx) {
   return linha.length > T.letras ? linha.slice(0, T.letras - 1) + "…" : linha;
 }
 
+/* ============================================================
+   ONDE ESTÁ A GENTE DA CIDADE (14/12/2026, Pacote AP, a 32.ª sessão, item 1)
+
+   No Balcão do Degrau a pauta dizia «aqui estão só: Gareth…, Kolvar…, quem atende A Âncora do Vigia», e a prosa
+   pôs no balcão Ulric o Silencioso e Dagon Sem-Medo, que o sistema tinha em Arco Pálido. A causa não era a pauta:
+   era o bloco «O QUE EXISTE EM …» do pedido (mundo-base.js#resumoDaqui), que dava toda a gente da cidade com
+   ofício, jeito e desejo, e o lugar de ninguém — o elenco mais rico que o Narrador recebe, sem dizer quem está.
+
+   A regra: cada pessoa da base desta cidade vai ao bloco com ONDE ESTÁ AGORA, pela mesma conta que a pauta usa
+   (quemEstaAqui, e a presença única do App em `ctx.aqui`) — as duas listas não podem discordar:
+     · «aqui»: quem a presença põe onde o herói está (quem age aqui, o posto, o passo, e quem a presença única
+       e a lei põem aqui) — casado pela identidade: o id da base, o nome inteiro, ou a casa da base
+       (aCasaNaBase); dois do mesmo nome inteiro, o do posto deste sítio;
+     · «longe»: o posto da base (o `local`), ou o lugar que o registo dá a quem a presença tem noutro lugar
+       (o `longe`, com `laFora`/`onde`). Fora dos muros, toda a gente da cidade fica no posto dela;
+     · «incerto»: quem tem posto AQUI e a presença não põe aqui agora (fora da hora, ausente pelo passo), e quem
+       não tem posto nem paradeiro — vai dito como tal, sem lugar inventado.
+   gente — a base da cidade (oQueExisteAqui(...).gente); q — o de quemEstaAqui; ctx — { aqui: [nome | { nome,
+   id? }] (a presença única, quem a lei põe aqui), sitio: o nome do sítio de agora, dentroDe, cidade }.
+   → [{ estado, onde }], alinhada com `gente` (nunca null; lixo dá lista vazia). Puro. */
+export const ONDE_ESTA_A_GENTE = Object.freeze({
+  aqui: "aqui", longe: "longe", incerto: "incerto",
+  porque: "a gente que o pedido descreve vai com o lugar onde a presença a tem: quem está noutro lugar não aparece na cena",
+});
+export function ondeEstaAGente(gente, q, ctx) {
+  try {
+    const G = arr(gente);
+    const x = ehObj(q) ? q : {};
+    const c = ehObj(ctx) ? ctx : {};
+    const T = ONDE_ESTA_A_GENTE;
+    const sitios = [str(c.sitio).trim(), str(c.dentroDe).trim()].filter(Boolean);
+    const ehDaqui = (local) => sitios.some((s) => nomeiaSitio(local, s));
+    let idsG = [];
+    try { idsG = idsDaGente(G.map((p) => (ehObj(p) ? p : { nome: p })), str(c.cidade)); } catch { idsG = []; }
+    /* a pessoa da base de uma entrada da presença: o id, o nome inteiro (dois iguais: o do posto daqui), a casa */
+    const daBase = (en) => {
+      const nome = nomeDe(en);
+      if (!nome) return [];
+      const id = ehObj(en) ? str(en.id).trim() : "";
+      if (id) { const i = idsG.indexOf(id); if (i >= 0) return [i]; }
+      let is = G.map((p, i) => (ehObj(p) && sem(p.nome) === sem(nome) ? i : -1)).filter((i) => i >= 0);
+      if (!is.length) { let k = null; try { k = aCasaNaBase(nome, G); } catch { k = null; } if (k) is = G.map((p, i) => (ehObj(p) && sem(p.nome) === sem(k.nome) && sem(p.local) === sem(k.local) ? i : -1)).filter((i) => i >= 0); }
+      if (is.length > 1) { const aqui = is.filter((i) => ehDaqui(G[i].local)); if (aqui.length) is = aqui.slice(0, 1); else is = is.slice(0, 1); }
+      return is;
+    };
+    let age = [];
+    try { age = quemAgeAqui(x); } catch { age = []; }
+    const presentes = [...age, ...arr(x.grupo).map((g) => ({ nome: nomeDe(g) })), ...arr(c.aqui).map((n) => (ehObj(n) ? n : { nome: str(n) }))];
+    const aquiIdx = new Set(presentes.flatMap(daBase));
+    /* quem a presença tem noutro lugar pelo registo (o longe): o lugar que ela dá */
+    const doRegisto = new Map();
+    for (const n of arr(x.longe)) {
+      if (!ehObj(n) || /morto/i.test(str(n.status))) continue;
+      const onde = str(n.laFora || n.onde || n.local).trim();
+      if (!onde) continue;
+      for (const i of daBase(n)) if (!doRegisto.has(i)) doRegisto.set(i, onde);
+    }
+    return G.map((p, i) => {
+      if (aquiIdx.has(i)) return Object.freeze({ estado: T.aqui, onde: "" });
+      const posto = ehObj(p) ? str(p.local).trim() : "";
+      const longe = (onde) => Object.freeze({ estado: T.longe, onde });
+      if (x.fora) return posto ? longe(posto) : Object.freeze({ estado: T.incerto, onde: "" });
+      if (doRegisto.has(i)) return longe(doRegisto.get(i));
+      if (posto && ehDaqui(posto)) return Object.freeze({ estado: T.incerto, onde: "" });
+      return posto ? longe(posto) : Object.freeze({ estado: T.incerto, onde: "" });
+    });
+  } catch { return []; }
+}
+
 /* O pedaço do contexto de `montarEmCena` que é desta conta — o MESMO para a
    pauta (motor/pauta-do-turno.js) e para a tela (App#contextoDoEmCena). */
 export function contextoDeQuemEsta(q) {
