@@ -694,7 +694,15 @@ export function naoEstaoAqui(q, ctx) {
    nem entrega; ninguém ganha nome nem oferece trabalho avulso sem o sistema (quem mais aparecer fica sem
    nome); a cena não muda de lugar sem o sistema; e a lista de quem está (só quem está no sítio do herói),
    e de quem a prosa citou e o sistema sabe noutro lugar.
-   e: { aqui: [rótulo], bancas: [nome], naoEstao: [{ nome, onde }] } → a linha (nunca cortada no meio de um nome).
+   e: { aqui: [rótulo], bancas: [nome], naoEstao: [{ nome, onde }], fica: [nome] } → a linha (nunca cortada no meio de um nome).
+
+   QUEM A LEI E A TELA PÕEM AQUI FICA (13/12/2026, Pacote AN do lote da 21.ª, a 31.ª sessão). No Balcão do Degrau a
+   lista saiu «Gareth (comigo), Ulric (trocador), Ivarr da Urze (catador), …, quem atende …»: o teto cortou pela cauda,
+   e a cauda era o guardião do andar (o botão «Enfrentar» na tela) — a prosa, perguntada quem guarda a subida,
+   respondeu «ninguém». `fica`: os nomes que nunca são o item cortado — quem a lei põe no lugar (o primeiro) e quem o
+   chip «Em cena» mostra —, e com eles quem anda comigo. Quem pesa menos sai antes: quem não está em `fica`, depois
+   «quem atende», depois os rótulos deles (o nome fica). Sem `fica`, a regra de antes, igual. Medido na bancada
+   frases-de-homonimos (o estado «homonimos-balcao»): a lista inteira da 31.ª cabe nas mesmas letras.
    ============================================================ */
 export const O_VETO_DA_CENA = Object.freeze({
   abre: "pôr a agir, falar, vender ou entregar quem não está nesta cena; dar nome a quem o sistema não pôs aqui (quem mais aparecer fica sem nome); oferecer trabalho avulso, pedir ajuda ou mudar a cena de lugar sem o sistema",
@@ -739,15 +747,43 @@ export function oVetoDaCena(e) {
     if (g) g.nomes.push(nomeDe(y)); else grupos.push({ onde, nomes: [nomeDe(y)] });
   }
   const foraTx = grupos.map((g) => (g.onde ? V.fora.replace("{nomes}", g.nomes.join(", ")).replace("{emOnde}", comEm(g.onde)) : g.nomes.join(", "))).join(", ");
-  const montar = (n) => {
-    const lista = aqui.slice(0, n);
-    const cauda = [...(aqui.length > n ? [...lista, "…"] : lista), ...(atende ? [atende] : [])];
+  /* quem fica: o nome do item (sem o rótulo que o fecha) é um dos de `fica`, inteiro (ou sem o aposto); e, havendo
+     `fica`, quem anda comigo também fica */
+  /* o rótulo pode ter parênteses dentro («(mercador(a))») */
+  const tiraRotulo = (r) => { const m = r.match(/^(.*?) \((?:[^()]|\([^()]*\))*\)$/); return m ? m[1] : r; };
+  const formas = (n) => { const k = sem(n); return [k, k.split(",")[0].trim()].filter(Boolean); };
+  const ficaL = arr(x.fica).map(nomeDe).filter(Boolean);
+  const posto = (r) => { const fs = formas(tiraRotulo(r)); return ficaL.findIndex((y) => formas(y).some((k) => fs.includes(k))); };
+  const rank = aqui.map((r) => (ficaL.length ? posto(r) : -1));
+  const fixo = aqui.map((r, i) => rank[i] >= 0 || (ficaL.length > 0 && r.endsWith(` (${V.doGrupo})`)));
+  const semRotulo = new Set();
+  let comAtende = !!atende;
+  const montar = (ks) => {
+    const lista = aqui.map((r, i) => (semRotulo.has(i) ? tiraRotulo(r) : r)).filter((_, i) => ks.has(i));
+    const cauda = [...(aqui.length > ks.size ? [...lista, "…"] : lista), ...(comAtende ? [atende] : [])];
     return V.abre + (cauda.length ? V.aqui.replace("{lista}", cauda.join(", ")) : V.ninguem) + (foraTx ? V.naoEstao.replace("{lista}", foraTx) : "");
   };
-  /* o teto corta a lista pela cauda, nome a nome — nunca no meio de um */
-  let n = Math.min(V.max, aqui.length);
-  let linha = montar(n);
-  while (linha.length > V.letras && n > 1) linha = montar(--n);
+  /* o teto corta a lista pela cauda, nome a nome — nunca no meio de um. Com `fica`, pela ordem do peso: quem não está
+     em `fica` (da cauda), depois «quem atende», depois o rótulo de quem está em `fica` (do último dela ao primeiro: o
+     primeiro — quem a lei põe aqui — é o último a perder o rótulo), e só então um deles. Sem `fica`, só a cauda. */
+  const ks = new Set();
+  aqui.forEach((_, i) => { if (fixo[i]) ks.add(i); });
+  let livres = Math.max(0, V.max - ks.size);
+  aqui.forEach((_, i) => { if (!fixo[i] && livres > 0) { ks.add(i); livres--; } });
+  const rotulaveis = () => [...ks].filter((k) => rank[k] >= 0 && !semRotulo.has(k) && tiraRotulo(aqui[k]) !== aqui[k]).sort((p, q) => rank[q] - rank[p]);
+  const encolher = () => {
+    const ord = [...ks].sort((p, q) => q - p);
+    const solto = ord.find((k) => !fixo[k]);
+    if (solto !== undefined) { ks.delete(solto); return true; }
+    if (!ficaL.length) { ks.delete(ord[0]); return true; }
+    if (comAtende) { comAtende = false; return true; }
+    const r = rotulaveis();
+    if (r.length) { semRotulo.add(r[0]); return true; }
+    if (ks.size > 1) { ks.delete(ord[0]); return true; }
+    return false;
+  };
+  let linha = montar(ks);
+  while (linha.length > V.letras && (ks.size > 1 || ficaL.length) && encolher()) linha = montar(ks);
   return linha;
 }
 
@@ -805,7 +841,8 @@ export function linhaDeQuemNaoEsta(q, ctx) {
       .filter((n) => !jaDito(n)).map((n) => (doGrupo.has(sem(n)) ? `${n} (${V.doGrupo})` : n));
     const bancas = arr(cena.bancas).map(str).filter(Boolean);
     const inteiros = nomesFora.length === nao.length;
-    return oVetoDaCena({ aqui: [...rotulos, ...nomes], bancas, naoEstao: nao.map((y, i) => ({ nome: inteiros ? nomesFora[i] : y.nome, onde: y.onde })) });
+    /* 13/12 (Pacote AN): `cena.fica` — quem a lei põe aqui e quem o chip mostra nunca é o item cortado */
+    return oVetoDaCena({ aqui: [...rotulos, ...nomes], bancas, naoEstao: nao.map((y, i) => ({ nome: inteiros ? nomesFora[i] : y.nome, onde: y.onde })), fica: arr(cena.fica) });
   }
   const linha = T.linha(nomesFora, ondes.length === 1 ? ondes[0] : "", aqui);
   return linha.length > T.letras ? linha.slice(0, T.letras - 1) + "…" : linha;

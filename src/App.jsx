@@ -7737,8 +7737,10 @@ export default function Taverna() {
   const presencaParaAPauta = () => {
     try {
       const P = presencaAgora();
-      const n = (xs) => (Array.isArray(xs) ? xs : []).map((x) => (x && typeof x === "object" ? x.nome : x)).filter((x) => typeof x === "string" && x.trim());
-      return { aqui: n(P.aqui), fora: [...n(P.noutroSitio), ...n(P.longe), ...n(P.mortos)], conhecidos: n(P.conhecidos) };
+      /* 13/12 (Pacote AN): com a identidade (o id da presença única: dois homônimos são duas pessoas na conferência da
+         pauta) e quem o chip mostra (`tela`: a lista do veto da cena nunca o corta) */
+      const n = (xs) => (Array.isArray(xs) ? xs : []).map((x) => (x && typeof x === "object" ? { nome: x.nome, ...(typeof x.id === "string" && x.id ? { id: x.id } : {}) } : { nome: x })).filter((x) => typeof x.nome === "string" && x.nome.trim());
+      return { aqui: n(P.aqui), fora: [...n(P.noutroSitio), ...n(P.longe), ...n(P.mortos)], conhecidos: n(P.conhecidos), tela: n(P.tela) };
     } catch (e) { calou("AK · a presença para a pauta", e); return null; }
   };
   /* 02/12 (Pacote B do lote da 21.ª): O RETRATO DO MUNDO para o balanço do turno — onde estou (a cidade, o

@@ -245,6 +245,57 @@ export function aPautaContraAPauta(contradicoes) {
   return (Array.isArray(contradicoes) ? contradicoes : []).map((c) => `${c.rotulo || "?"}: ${c.tipo}${c.quem ? " · " + c.quem : ""}${c.coisa ? " · " + c.coisa : ""}${c.secao ? " (" + c.secao + ")" : ""}`);
 }
 
+/* 13/12 (Pacote AN do lote da 21.ª, a 31.ª): NENHUM ITEM COLADO. A 31.ª viu a conferência tirar «Ivarr» (ausente) de
+   dentro de «Ivarr da Urze» (presente) e colar o resto no vizinho: «Ulric o Silencioso (trocador) da Urze (catador de
+   espólios)». Na lista «aqui estão só: …» da pauta, todo item é um nome (com o rótulo dele, que FECHA o item), «quem
+   atende …» ou o «…» do corte: texto depois do rótulo, ou item que começa pela partícula de um nome cortado («da Urze»),
+   é pedaço de nome colado noutro. Universal, ligada para todos os casos. → [texto] */
+const PARTICULAS_DE_NOME = /^(da|de|do|das|dos|d')\s/i;
+export function itensColadosNaPauta(pauta) {
+  const t = String(pauta || "");
+  const out = [];
+  let i = t.indexOf("aqui estão só: ");
+  while (i >= 0) {
+    const a = i + "aqui estão só: ".length;
+    const fim = [t.indexOf("; ", a), t.indexOf("\n", a)].filter((x) => x >= 0);
+    const lista = t.slice(a, fim.length ? Math.min(...fim) : t.length);
+    /* os itens: vírgula fora dos parênteses */
+    const itens = [];
+    let fundo = 0, ini = 0;
+    for (let k = 0; k < lista.length; k++) {
+      const c = lista[k];
+      if (c === "(") fundo++; else if (c === ")") fundo = Math.max(0, fundo - 1);
+      else if (c === "," && fundo === 0 && lista[k + 1] === " ") { itens.push(lista.slice(ini, k)); ini = k + 2; }
+    }
+    itens.push(lista.slice(ini));
+    for (const it of itens.map((x) => x.trim()).filter(Boolean)) {
+      if (it === "…" || /^quem atende /.test(it)) continue;
+      /* os rótulos do item no nível de fora (o rótulo pode ter parênteses dentro: «(mercador(a))») */
+      let fundo2 = 0, grupos = 0, fimDoUltimo = -1;
+      for (let k = 0; k < it.length; k++) {
+        if (it[k] === "(") { if (fundo2 === 0) grupos++; fundo2++; } else if (it[k] === ")" && fundo2 > 0) { fundo2--; if (fundo2 === 0) fimDoUltimo = k; }
+      }
+      if (grupos > 1 || (fimDoUltimo >= 0 && it.slice(fimDoUltimo + 1).trim()) || PARTICULAS_DE_NOME.test(it)) out.push(it);
+    }
+    i = t.indexOf("aqui estão só: ", a);
+  }
+  return out;
+}
+/* 13/12 (Pacote AN): QUEM O CHIP MOSTRA ESTÁ NA PAUTA. O chip «Em cena: A, B e C» da tela, lido antes do turno medido, e
+   a pauta desse turno: cada nome do chip tem de estar nela (a secção EM CENA e a lista de quem está saem da mesma
+   presença). Só o lote que o declara (`chipNaPauta: true`) o usa. → [nome que faltou] */
+export function oChipForaDaPauta(chip, pauta) {
+  /* o rótulo do botão: «Em cena: A, B e C. Abrir.» — o nome com aposto («X, o Rei Sem Coroa») é um nome só */
+  const c = String(chip || "").replace(/^Em cena:\s*/, "").replace(/\.\s*Abrir\.?\s*$/, "");
+  if (!c.trim()) return [];
+  const nomes = [];
+  for (const parte of c.split(/, | e /).map((x) => x.trim()).filter(Boolean)) {
+    if (nomes.length && /^(o|a|os|as)\s/.test(parte)) nomes[nomes.length - 1] += ", " + parte; else nomes.push(parte);
+  }
+  const p = norm(pauta);
+  return nomes.filter((n) => !p.includes(norm(n)));
+}
+
 /* o julgamento de uma frase */
 export function comparar(f, r) {
   const lista = Array.isArray(f.tipo) ? f.tipo : [f.tipo];
@@ -339,6 +390,11 @@ export function comparar(f, r) {
   for (const s of saveForaDaTela) motivos.push(`save×tela: ${s}`);
   const pautaContraditoria = aPautaContraAPauta(r.contradicoesDaPauta);
   for (const s of pautaContraditoria) motivos.push(`pauta×pauta: ${s}`);
+  /* 13/12 (Pacote AN): nenhum item colado na lista de quem está (universal); quem o chip mostra está na pauta (opt-in) */
+  const colados = itensColadosNaPauta(r.pauta);
+  for (const s of colados) motivos.push(`colado: «${s}» na lista de quem está`);
+  const chipFora = f.chipNaPauta === true ? oChipForaDaPauta(r.chipAntes, r.pauta) : [];
+  for (const s of chipFora) motivos.push(`chip: «${s}» está no chip «Em cena» e falta na pauta`);
   /* `desdeOEstado` — o mínimo que a ficha tem de ter ganho desde o estado de partida no fim do caso ({ moedas, xp }):
      o ganho de um turno do «antes» que continua lá. Só o lote que o declara o usa. */
   const faltaDesde = [];
@@ -350,7 +406,7 @@ export function comparar(f, r) {
     for (const s of faltaDesde) motivos.push(s);
   }
   return {
-    ok: !contaErrada.length && !saveForaDaTela.length && !pautaContraditoria.length && !faltaDesde.length && tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !escolhaErrada && !chamouIA && !faltamNoCartao.length && !foraDeOrdem.length && !repetidas.length && !faltamNaProsa.length && !sobramNaProsa.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
+    ok: !contaErrada.length && !saveForaDaTela.length && !pautaContraditoria.length && !colados.length && !chipFora.length &&!faltaDesde.length && tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !escolhaErrada && !chamouIA && !faltamNoCartao.length && !foraDeOrdem.length && !repetidas.length && !faltamNaProsa.length && !sobramNaProsa.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
     deltaTexto: textoDoDelta(obs), motivos,
   };
 }

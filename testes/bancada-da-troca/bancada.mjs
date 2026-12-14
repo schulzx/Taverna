@@ -166,6 +166,9 @@ async function medir(pag, infra, f) {
   if (typeof f.narracao === "string" && f.narracao) infra.narrador.fila.push(f.narracao);
   const cartoesAntes = (await M.cartao(pag)) || [];
   const fichaAntes = await M.ficha(pag);
+  /* 13/12 (Pacote AN do lote da 21.ª): o chip «Em cena» que a tela mostra quando a frase é digitada (julgar.mjs#oChipForaDaPauta) */
+  let chipAntes = "";
+  try { chipAntes = await M.emCena(pag); } catch { chipAntes = ""; }
   const n0 = (await M.mensagens(pag)).length;
   colherAPauta("antes");
   pag.consoleLog.length = 0;
@@ -181,7 +184,7 @@ async function medir(pag, infra, f) {
   const perg = await M.pergunta(pag);
   const ouvidos = ouvidosDoConsole(pag);
   const fichaMeio = await M.ficha(pag);
-  const r = { saida, ouvido: ouvidos.find((o) => o.frase === f.frase) || ouvidos[0] || null, ouvidosN: ouvidos.length, fichaAntes, cartoes, pergunta: perg, linhas1: msgs1.filter((m) => m.autor === "sistema").map((m) => m.texto), fichaMeio };
+  const r = { chipAntes, saida, ouvido:ouvidos.find((o) => o.frase === f.frase) || ouvidos[0] || null, ouvidosN: ouvidos.length, fichaAntes, cartoes, pergunta: perg, linhas1: msgs1.filter((m) => m.autor === "sistema").map((m) => m.texto), fichaMeio };
   const c1 = classificar({ linhas: r.linhas1, cartoes, pergunta: perg, ouvido: r.ouvido, fichaAntes, fichaDepois: fichaMeio });
   r.fase1 = c1;
   r.tipo = c1.tipo;

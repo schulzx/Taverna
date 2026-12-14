@@ -40,6 +40,18 @@
                  nega: [coisa]                (as coisas cuja venda o fato do turno recusou) }.
      linhasSemACoisa(linhas, coisas) → as linhas sem as que dão preço, vendedor ou oferta de uma das coisas.
 
+   PESSOA É IDENTIDADE (13/12/2026, Pacote AN do lote da 21.ª, a 31.ª sessão). Num andar com «Ivarr» (ausente, noutro
+   sítio) e «Ivarr da Urze» (presente), a conferência achou «Ivarr» DENTRO de «Ivarr da Urze», tirou-o e colou o resto
+   no vizinho: «Ulric o Silencioso (trocador) da Urze (catador de espólios)». A busca era por pedaço de texto. Fica:
+     · uma ocorrência pertence a UMA pessoa — a do nome mais longo que casa ali; o que é parte do nome de outra pessoa
+       catalogada não é ocorrência desta (o prefixo «Kael» × «Kael do Rio», o sufixo «Urze» × «Ivarr da Urze»);
+     · as listas de gente são lidas em ITENS (`itensDe`: a vírgula fora dos parênteses, o aposto «X, o Título» junto do
+       nome), e só conta a ocorrência que é o nome inteiro de um item (com ou sem o aposto) — o nome que o sistema não
+       catalogou também não é mordido por um pedaço dele; o reparo tira o item inteiro, com o rótulo, ou não toca;
+     · dois homônimos exatos dos dois lados da presença (ids diferentes; ou, sem id, o mesmo nome em «aqui» e em «fora»,
+       que a presença única só faz com duas pessoas) são dúvida: o texto não diz de quem é a ocorrência, e na dúvida
+       nada sai (o falso positivo custa a cena). A identidade (`id`), quando vem, separa e junta as pessoas.
+
    PURO E DETERMINÍSTICO. Lixo e null não estouram (a pauta volta como veio). Provado em
    testes/teste-a-pauta-que-nao-se-contradiz.mjs; ligado no motor (motor/pauta-do-turno.js, no fim de
    aPautaDoTurno, dentro de calou) e conferido na bancada em todo turno de todo caso.
@@ -92,6 +104,15 @@ export const A_PAUTA_QUE_NAO_SE_CONTRADIZ = Object.freeze({
   sujeito: Object.freeze(["gente"]),
   ofertas: Object.freeze(["pergunta", "preco", "emCena", "daqui", "cidade"]),
   primeiroMinimo: 4,
+  /* 13/12 (Pacote AN): como cada lista de gente se divide em itens — os separadores fora dos parênteses. «virgula»: as
+     listas do veto da cena; «ausentes»: os nomes antes de «aparecer ou falar»; «emCena»: a linha EM CENA */
+  separadores: Object.freeze({
+    virgula: Object.freeze([", "]),
+    ausentes: Object.freeze([", ", " e "]),
+    emCena: Object.freeze([" · ", "; ", ": ", ", "]),
+  }),
+  /* o aposto: depois da vírgula, o pedaço que abre com um destes artigos é do nome de antes («Varek da Foz, o Rei Sem Coroa») */
+  aposto: Object.freeze(["o", "a", "os", "as"]),
   /* o rótulo de quem entra na lista exclusiva pelo reparo, quando quem chama não deu um */
   rotulo: "{nome} ({rotulo})",
   tipos: Object.freeze({
@@ -104,7 +125,10 @@ export const A_PAUTA_QUE_NAO_SE_CONTRADIZ = Object.freeze({
 });
 
 /* ---------------- OS NOMES QUE O SISTEMA CONHECE ----------------
-   Cada pessoa: as palavras do nome (antes da vírgula do aposto) e o primeiro nome, quando é de uma só. */
+   Cada pessoa: as palavras do nome (antes da vírgula do aposto), o nome inteiro, o primeiro nome (quando é de uma só),
+   os lados em que a presença a pôs e os ids. A MESMA pessoa: o mesmo id; sem id de um dos lados, a mesma chave.
+   `duvida`: o homônimo exato — outra pessoa com a mesma chave (outro id), ou, sem id, a mesma chave em «aqui» e em
+   «fora» (a presença única põe cada identidade num balde só: os dois lados são duas pessoas). */
 function catalogo(listas) {
   const pessoas = [];
   for (const [lado, lista] of listas) {
@@ -113,18 +137,66 @@ function catalogo(listas) {
       if (!nome) continue;
       const chave = plano(nome.split(",")[0]).trim().replace(/\s+/g, " ");
       if (!chave) continue;
-      let p = pessoas.find((y) => y.chave === chave);
-      if (!p) { p = { nome, chave, inteiro: plano(nome).trim(), primeiro: chave.split(" ")[0], lados: new Set(), rotulo: ehObj(x) ? str(x.rotulo).trim() : "" }; pessoas.push(p); }
+      const id = ehObj(x) ? str(x.id).trim() : "";
+      let p = pessoas.find((y) => y.chave === chave && (!id || !y.ids.size || y.ids.has(id)));
+      if (!p) { p = { nome, chave, inteiro: plano(nome).trim(), primeiro: chave.split(" ")[0], lados: new Set(), ids: new Set(), rotulo: ehObj(x) ? str(x.rotulo).trim() : "" }; pessoas.push(p); }
+      if (id) p.ids.add(id);
       p.lados.add(lado);
     }
   }
   const conta = new Map();
   for (const p of pessoas) conta.set(p.primeiro, (conta.get(p.primeiro) || 0) + 1);
-  for (const p of pessoas) p.soPrimeiro = p.primeiro.length >= A_PAUTA_QUE_NAO_SE_CONTRADIZ.primeiroMinimo && conta.get(p.primeiro) === 1 && p.primeiro !== p.chave;
+  for (const p of pessoas) {
+    p.soPrimeiro = p.primeiro.length >= A_PAUTA_QUE_NAO_SE_CONTRADIZ.primeiroMinimo && conta.get(p.primeiro) === 1 && p.primeiro !== p.chave;
+    p.duvida = pessoas.some((y) => y !== p && y.chave === p.chave) || (p.lados.has("aqui") && p.lados.has("fora"));
+  }
   return pessoas;
 }
 
-/* onde a pessoa aparece no trecho [a, b) da linha: [{ s, e }] (índices do texto) */
+/* os ITENS de uma lista de gente, no trecho [a, b) da linha: [{ s, nomeFim, fim, fins }] — `s` o começo do item,
+   `nomeFim` o fim do nome (antes do rótulo «(…)» e do «…»), `fim` o fim do item, `fins` onde um nome pode acabar
+   (o nome inteiro, e o nome sem o aposto). Sem modo (A GENTE, a secção sem lista), null: a régua é outra. */
+function itensDe(linha, a, b, modo) {
+  const T = A_PAUTA_QUE_NAO_SE_CONTRADIZ;
+  const seps = modo ? T.separadores[modo] : null;
+  if (!seps) return null;
+  const crus = [];
+  let ini = a, fundo = 0;
+  for (let k = a; k < b; k++) {
+    const ch = linha[k];
+    if (ch === "(") { fundo++; continue; }
+    if (ch === ")") { fundo = Math.max(0, fundo - 1); continue; }
+    if (fundo) continue;
+    const sp = seps.find((x) => linha.startsWith(x, k) && k + x.length <= b);
+    if (sp) { crus.push({ s: ini, fim: k, sep: sp }); ini = k + sp.length; k += sp.length - 1; }
+  }
+  crus.push({ s: ini, fim: b, sep: "" });
+  /* o aposto vai com o nome de antes */
+  const artigo = new RegExp("^(" + T.aposto.join("|") + ") ");
+  const itens = [];
+  for (const c of crus) {
+    const ant = itens[itens.length - 1];
+    if (ant && ant.sepDepois === ", " && artigo.test(linha.slice(c.s, c.fim)) && !ant.temRotulo) {
+      ant.fins.push(ant.nomeFim);
+      ant.fim = c.fim; ant.sepDepois = c.sep;
+      const r = linha.slice(c.s, c.fim);
+      const ip = r.indexOf(" (");
+      ant.nomeFim = c.s + (ip >= 0 ? ip : r.replace(/[\s…]+$/, "").length);
+      ant.temRotulo = ip >= 0;
+      ant.fins.push(ant.nomeFim);
+      continue;
+    }
+    let s0 = c.s;
+    while (s0 < c.fim && linha[s0] === " ") s0++;
+    const r = linha.slice(s0, c.fim);
+    const ip = r.indexOf(" (");
+    const nomeFim = s0 + (ip >= 0 ? ip : r.replace(/[\s…]+$/, "").length);
+    itens.push({ s: s0, nomeFim, fim: c.fim, fins: [nomeFim], temRotulo: ip >= 0, sepDepois: c.sep });
+  }
+  return itens;
+}
+
+/* onde a pessoa aparece no trecho [a, b) da linha, palavra inteira: [{ s, e }] (índices do texto) */
 function ondeAparece(linha, p, a, b) {
   const L = plano(linha);
   const out = [];
@@ -143,7 +215,30 @@ function ondeAparece(linha, p, a, b) {
   return out.sort((x, y) => x.s - y.s);
 }
 
-/* as listas de gente de uma linha: [{ lado, a, b, exclusiva, cortada }] */
+/* QUEM APARECE numa lista da linha: [{ pe, s, e, item }]. Uma ocorrência é de UMA pessoa — a do nome mais longo que
+   casa ali (o pedaço do nome de outra pessoa catalogada não é ocorrência); numa lista com itens, só vale o nome
+   inteiro de um item (do começo do item a um fim de nome); dois homônimos exatos ficam os dois (e são dúvida). */
+function quemApareceNaLista(linha, L, pessoas) {
+  const itens = itensDe(linha, L.a, L.b, L.modo);
+  const cands = [];
+  for (const pe of pessoas) {
+    for (const o of ondeAparece(linha, pe, L.a, L.b)) {
+      if (L.soNoComeco && o.s !== L.a) continue;
+      let item = null;
+      if (itens) { item = itens.find((it) => it.s === o.s && it.fins.includes(o.e)); if (!item) continue; }
+      cands.push({ pe, ...o, item });
+    }
+  }
+  cands.sort((x, y) => (y.e - y.s) - (x.e - x.s) || x.s - y.s);
+  const aceitas = [];
+  for (const c of cands) {
+    if (aceitas.some((o) => c.s < o.e && c.e > o.s && !(o.s === c.s && o.e === c.e))) continue;
+    aceitas.push(c);
+  }
+  return aceitas.sort((x, y) => x.s - y.s);
+}
+
+/* as listas de gente de uma linha: [{ lado, a, b, modo, exclusiva, cortada }] */
 function listasDaLinha(secao, linha) {
   const T = A_PAUTA_QUE_NAO_SE_CONTRADIZ;
   const out = [];
@@ -151,33 +246,37 @@ function listasDaLinha(secao, linha) {
     const ia = linha.indexOf(T.veto.aqui), iF = linha.indexOf(T.veto.fora);
     if (ia >= 0) {
       const a = ia + T.veto.aqui.length, b = iF > ia ? iF : linha.length;
-      out.push({ lado: "aqui", a, b, exclusiva: true, cortada: linha.slice(a, b).includes(T.veto.cortada) });
+      out.push({ lado: "aqui", a, b, modo: "virgula", exclusiva: true, cortada: linha.slice(a, b).includes(T.veto.cortada) });
     } else if (linha.includes(T.veto.ninguem)) {
       const a = linha.indexOf(T.veto.ninguem);
       out.push({ lado: "aqui", a, b: a, exclusiva: true, cortada: false, ninguem: true });
     }
-    if (iF >= 0) out.push({ lado: "fora", a: iF + T.veto.fora.length, b: linha.length });
+    if (iF >= 0) out.push({ lado: "fora", a: iF + T.veto.fora.length, b: linha.length, modo: "virgula" });
     return out;
   }
   if (secao === T.ausentes.secao) {
     for (const m of T.ausentes.marcas) {
       const i = linha.indexOf(" " + m);
-      if (i > 0) { out.push({ lado: "fora", a: 0, b: i, linhaInteira: true }); break; }
+      if (i > 0) { out.push({ lado: "fora", a: 0, b: i, modo: "ausentes", linhaInteira: true }); break; }
     }
     return out;
   }
-  if (T.aqui.includes(secao)) out.push({ lado: "aqui", a: 0, b: linha.length });
+  if (T.aqui.includes(secao)) out.push({ lado: "aqui", a: 0, b: linha.length, modo: "emCena" });
   if (T.sujeito.includes(secao)) out.push({ lado: "aqui", a: 0, b: linha.length, soNoComeco: true, linhaInteira: true });
   return out;
 }
 
-/* tira [s, e) de uma lista separada por vírgula: o rótulo «(…)» que vem logo depois, e uma vírgula vizinha */
-function tirarDaLista(linha, s, e, a, b, comRotulo) {
-  let fim = e;
-  if (comRotulo && linha[fim] === " " && linha[fim + 1] === "(") { const f = linha.indexOf(")", fim); if (f > 0 && f < b) fim = f + 1; }
-  if (linha.slice(fim, fim + 2) === ", " && fim + 2 <= b) return linha.slice(0, s) + linha.slice(fim + 2);
-  if (s - 2 >= a && linha.slice(s - 2, s) === ", ") return linha.slice(0, s - 2) + linha.slice(fim);
-  return linha.slice(0, s) + linha.slice(fim);
+/* tira um ITEM inteiro de uma lista (o nome, o aposto, o rótulo) e um separador vizinho; nunca corta dentro dele.
+   Na lista de quem não está, o lugar dito uma vez para um grupo («Ilse, Odo (no moinho)») fica com quem sobra. */
+function tirarOItem(linha, L, item) {
+  const itens = itensDe(linha, L.a, L.b, L.modo) || [];
+  const k = itens.findIndex((it) => it.s === item.s);
+  if (k < 0) return linha;
+  const it = itens[k], ant = itens[k - 1], prox = itens[k + 1];
+  if (L.lado === "fora" && it.temRotulo && ant && !ant.temRotulo) return linha.slice(0, ant.nomeFim) + linha.slice(it.nomeFim);
+  if (prox) return linha.slice(0, it.s) + linha.slice(prox.s);
+  if (ant) return linha.slice(0, ant.fim) + linha.slice(it.fim);
+  return linha.slice(0, it.s) + linha.slice(it.fim);
 }
 
 /* as palavras de uma coisa, para achá-la numa linha de oferta (a grafia da tabela e a dita: «pão», «pães») */
@@ -235,7 +334,7 @@ export function aConferenciaDaPauta(pauta, ctx) {
         if (!Array.isArray(linhas)) continue;
         linhas.forEach((linha, i) => {
           if (typeof linha !== "string") return;
-          for (const L of listasDaLinha(sec, linha)) for (const pe of pessoas) for (const o of ondeAparece(linha, pe, L.a, L.b)) if (!L.soNoComeco || o.s === L.a) vistos.push({ sec, i, L, pe, ...o });
+          for (const L of listasDaLinha(sec, linha)) for (const o of quemApareceNaLista(linha, L, pessoas)) vistos.push({ sec, i, L, ...o });
         });
       }
       return vistos;
@@ -243,7 +342,7 @@ export function aConferenciaDaPauta(pauta, ctx) {
     const tirar = (v) => {
       const linha = p[v.sec][v.i];
       if (v.L.linhaInteira) { p[v.sec] = p[v.sec].filter((_, j) => j !== v.i); return; }
-      let nova = tirarDaLista(linha, v.s, v.e, v.L.a, v.L.b, v.L.lado === "aqui");
+      let nova = tirarOItem(linha, v.L, v.item);
       if (v.sec === T.veto.secao && nova.startsWith(T.veto.abre)) {
         /* a lista que ficou vazia: «aqui estão só:» vira «aqui não há ninguém além de mim»; «não estão aqui:» sai */
         const ia = nova.indexOf(T.veto.aqui), iF = nova.indexOf(T.veto.fora);
@@ -261,13 +360,15 @@ export function aConferenciaDaPauta(pauta, ctx) {
       let feito = false;
       for (const v of vistos) {
         const pe = v.pe;
+        /* 13/12 (Pacote AN): o homônimo exato é dúvida — o texto não diz de qual dos dois é a ocorrência */
+        if (pe.duvida) continue;
         if (v.L.lado === "fora" && presente(pe)) { achados.push({ tipo: "aquiNaListaDeFora", quem: pe.nome, secao: v.sec }); tirar(v); feito = true; break; }
         if (v.L.lado === "aqui" && !presente(pe) && pe.lados.has("fora")) { achados.push({ tipo: "foraNaListaDeAqui", quem: pe.nome, secao: v.sec }); tirar(v); feito = true; break; }
         if (v.L.lado === "aqui" && aquiNaPauta.has(pe.chave) && foraNaPauta.has(pe.chave) && !presente(pe)) { achados.push({ tipo: "presenteEAusente", quem: pe.nome, secao: v.sec }); tirar(v); feito = true; break; }
       }
       if (feito) continue;
       /* o mesmo nome dos dois lados, sem a presença dizer de quem é: a lista de quem não está ganha (o mais seguro) */
-      const dos2 = vistos.find((v) => v.L.lado === "aqui" && aquiNaPauta.has(v.pe.chave) && foraNaPauta.has(v.pe.chave));
+      const dos2 = vistos.find((v) => !v.pe.duvida && v.L.lado === "aqui" && aquiNaPauta.has(v.pe.chave) && foraNaPauta.has(v.pe.chave));
       if (dos2) { achados.push({ tipo: "presenteEAusente", quem: dos2.pe.nome, secao: dos2.sec }); tirar(dos2); continue; }
       break;
     }
@@ -279,7 +380,7 @@ export function aConferenciaDaPauta(pauta, ctx) {
         let linha = p[T.veto.secao][i];
         for (const pe of ofertas) {
           const L = listasDaLinha(T.veto.secao, linha).find((x) => x.lado === "aqui");
-          if (!L || L.cortada || ondeAparece(linha, pe, L.a, L.b).length) continue;
+          if (!L || L.cortada || quemApareceNaLista(linha, L, pessoas).some((o) => o.pe === pe || o.pe.chave === pe.chave)) continue;
           achados.push({ tipo: "faltaNaListaSo", quem: pe.nome, secao: T.veto.secao });
           const dito = pe.rotulo ? T.rotulo.replace("{nome}", pe.nome).replace("{rotulo}", pe.rotulo) : pe.nome;
           linha = L.ninguem

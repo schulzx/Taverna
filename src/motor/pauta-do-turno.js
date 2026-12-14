@@ -1021,8 +1021,10 @@ export function aPautaDoTurno(estado, entrada, portas) {
       try {
         const P = $E.presencaUnica && typeof $E.presencaUnica === "object" ? $E.presencaUnica : null;
         if (!P) return null;
-        const nomes = (xs) => (Array.isArray(xs) ? xs : []).map((x) => (x && typeof x === "object" ? String(x.nome || "") : String(x || ""))).map((s) => s.trim()).filter(Boolean).map((nome) => ({ nome }));
-        return { aqui: nomes(P.aqui), fora: nomes(P.fora), conhecidos: nomes(P.conhecidos) };
+        /* 13/12 (Pacote AN): o id viaja com o nome — a conferência separa os homônimos pela identidade */
+        const nomes = (xs) => (Array.isArray(xs) ? xs : []).map((x) => (x && typeof x === "object" ? { nome: String(x.nome || "").trim(), id: typeof x.id === "string" ? x.id.trim() : "" } : { nome: String(x || "").trim(), id: "" })).filter((x) => x.nome).map((x) => (x.id ? { nome: x.nome, id: x.id } : { nome: x.nome }));
+        /* 13/12 (Pacote AN): `tela` — quem o chip «Em cena» mostra (a lista do veto da cena nunca o corta) */
+        return { aqui: nomes(P.aqui), fora: nomes(P.fora), conhecidos: nomes(P.conhecidos), tela: nomes(P.tela) };
       } catch (e) { calou("AK · a presença única", e); return null; }
     })();
     /* quem a lei põe à frente do herói aqui — a MESMA conta do botão «Enfrentar» (a-luta-que-a-lei-abre.js) */
@@ -1240,7 +1242,10 @@ export function aPautaDoTurno(estado, entrada, portas) {
           const c0 = cenaDoUm || {};
           const lei = inimigoDaLeiAK;
           const aquiPU = presencaAK ? presencaAK.aqui.map((x) => x.nome) : [];
-          return { ...c0, aqui: [...(Array.isArray(c0.aqui) ? c0.aqui : []), ...(lei ? [`${lei.nome} (${lei.rotulo})`] : [])], nomes: [...(Array.isArray(c0.nomes) ? c0.nomes : []), ...aquiPU] };
+          /* 13/12 (Pacote AN, a 31.ª): quem a lei põe aqui e quem o chip mostra nunca são o item que o teto corta
+             (quem-esta-aqui.js#oVetoDaCena, `fica`) — o guardião primeiro */
+          const telaPU = presencaAK && Array.isArray(presencaAK.tela) ? presencaAK.tela.map((x) => x.nome) : [];
+          return { ...c0, aqui: [...(Array.isArray(c0.aqui) ? c0.aqui : []), ...(lei ? [`${lei.nome} (${lei.rotulo})`] : [])], nomes: [...(Array.isArray(c0.nomes) ? c0.nomes : []), ...aquiPU], fica: [...(lei ? [lei.nome] : []), ...telaPU] };
         })();
         const lv = linhaDeQuemNaoEsta(quem, { mostrado: falasDoMestre($ref.mensagens), gente: daCidade, cidade: cidadeDe, sitio: ($ref.lugar && $ref.lugar.nome) || "",
           ...(unico ? { unico: true, cena: cenaAK } : {}) });
