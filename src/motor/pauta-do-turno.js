@@ -87,6 +87,7 @@ import { estruturaPorId, garantirHistoria } from "../historia.js";
 import { paraPauta as interpreteParaPauta, jaMeViuAntes, marcarMovimento } from "../interprete.js";
 import { garantirForma, leiParaPauta } from "../lei-da-forma.js";
 import { aConferenciaDaPauta, linhasSemACoisa, oRegistroDaPauta } from "../a-pauta-que-nao-se-contradiz.js";
+import { aLinhaDoNomeUnico } from "../o-nome-ao-narrador.js";
 import { oLugarDoInimigoDaLei } from "../a-luta-que-a-lei-abre.js";
 import { nomeDaMoeda } from "../lexico.js";
 import { tiposPedidos, aIdaSemOSistema } from "../lugar.js";
@@ -1267,6 +1268,17 @@ export function aPautaDoTurno(estado, entrada, portas) {
        veto da luta sem painel já não é verdade e não viaja */
     try { if ($ref.combate && ($ref.naoPodeDoTurno || []).includes(LUTA_SEM_PAINEL.veto)) $ref.naoPodeDoTurno = $ref.naoPodeDoTurno.filter((v) => v !== LUTA_SEM_PAINEL.veto); } catch (e) { calou("o veto da luta com o combate aberto", e); }
     try { p = porNaPauta(p, "naoPode", $ref.naoPodeDoTurno || []); } catch (e) { calou("o veto da bolsa da frase", e); }
+    /* 14/12 (Pacote AP, etapa 2, a 32.ª): O NOME COM VÍRGULA É UMA PESSOA SÓ. Com alguém de epíteto na cena (quem age
+       aqui, a presença do turno, o guardião) ou de pé na luta, uma linha de um turno diz que o epíteto não é outro ser
+       («Kolvar Cinza-Antiga, a Chave Viva» virou Kolvar e um bicho em quatro prosas). O-nome-ao-narrador.js */
+    try {
+      const nomesUm = [];
+      if (presencaDoTurno) { nomesUm.push(...(presencaDoTurno.aqui || [])); try { nomesUm.push(...quemAgeAqui(presencaDoTurno.q)); } catch (e) { calou("AP · quem age aqui, para o nome", e); } }
+      const cU = $ref.combate;
+      if (cU) nomesUm.push(...[...(cU.inimigos || []), ...(cU.aliados || [])].filter((x) => x && !x.derrotado && (x.vida == null || x.vida > 0)));
+      const lU = aLinhaDoNomeUnico(nomesUm);
+      if (lU) p = porNaPauta(p, "naoPode", [lU]);
+    } catch (e) { calou("AP · o nome com vírgula é uma pessoa só", e); }
     /* MM13: enquanto o mural espera, o veto vai junto do do geógrafo. */
     /* SQ2 (05/11): e enquanto o mural está fechado pelo portão da
        introdução, o mesmo veto continua (a mesma frase: vai uma vez só) */

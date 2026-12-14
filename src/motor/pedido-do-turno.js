@@ -99,7 +99,8 @@ import { resumoDeslocamentoPrompt } from "../movimento.js";
 import { chefesDoMundo, garantirBase, locaisDaCidade, oQueExisteAqui, resumoChefesPrompt, resumoDaqui } from "../mundo-base.js";
 import { afrouxarLaco, criarNPC, firmarLaco, garantirLaco, resumoNPCsParaPrompt, romperLaco } from "../npcs.js";
 import { garantirCoracaoDoSave, nucleoDaCampanha } from "../nucleo.js";
-import { cederNaCena, porNaPauta, textoDaPauta } from "../pauta.js";
+import { cederNaCena, porNaPauta, textoDaPauta, TETO_DA_PAUTA } from "../pauta.js";
+import { comOsNomesAoNarrador } from "../o-nome-ao-narrador.js";
 import { oBoatoDaChegada, oBoatoQueChegou, oVetoDoBoato } from "../boatos.js";
 import { resumoPericiasPrompt } from "../pericias.js";
 import { precoDeCompraPara, resumoProfissaoPrompt } from "../profissoes.js";
@@ -296,6 +297,21 @@ export function oPedidoDoTurno(estado, entrada, portas) {
     presencaDaPauta = r && r.presenca ? r.presenca : null;
     return r.pauta;
   };
+  /* 14/12 (Pacote AP, etapa 2): O NOME COM VÍRGULA É UMA PESSOA SÓ. «Kolvar Cinza-Antiga, a Chave Viva» chegava ao
+     Narrador dentro de listas separadas por vírgula e nas linhas da luta, e a prosa da 32.ª fez dele dois seres. A
+     mensagem do turno vai à rede com cada nome de epíteto escrito como uma entrada só (o-nome-ao-narrador.js) — de
+     quem o sistema conhece: a gente, a luta, a presença da pauta (com o guardião) e os chefes do mundo. O nome inteiro
+     continua na pauta que o App confere, no registo e na tela. */
+  const osNomesDoTurno = () => {
+    const ns = [];
+    const poe = (xs) => { for (const x of Array.isArray(xs) ? xs : []) { const n = x && typeof x === "object" ? x.nome : x; if (typeof n === "string" && n) ns.push(n); } };
+    try { poe($ref.npcs); } catch (e) { calou("AP · os nomes da gente", e); }
+    try { const c = $ref.combate; if (c) { poe(c.inimigos); poe(c.aliados); } } catch (e) { calou("AP · os nomes da luta", e); }
+    try { const pr = presencaDaPauta; if (pr) { poe(pr.aqui); poe(quemAgeAqui(pr.q)); poe(pr.q && pr.q.longe); } } catch (e) { calou("AP · os nomes da presença", e); }
+    try { poe(chefesDoMundo(sementeMundo(), $ref.mapa, generoMundo(), (mundoAtual() || {}).lexico)); } catch (e) { calou("AP · os nomes dos chefes", e); }
+    return ns;
+  };
+  const nomesAoNarrador = (texto, nomes) => { try { return comOsNomesAoNarrador(texto, nomes); } catch (e) { calou("AP · o nome ao Narrador", e); return texto; } };
 
   /* ---------------- A FICHA VIVA (v9.41) ----------------
      O espelho acima só é atualizado por um efeito — ou seja, na renderização
@@ -963,7 +979,20 @@ export function oPedidoDoTurno(estado, entrada, portas) {
   const oficina = $in.oficina;
   const pedidoEsc = $in.pedidoEsc;
   const persAtual = $in.persAtual;
-    const pauta = textoDaPauta(comAMao(comOBoato(pautaDoTurno(conteudo), conteudo)), { turno: $ref.turnoDeRegistro + 1 }); try { const b = oBoatoQueChegou(boatoDoTurno, pauta); boatoDoTurno = null; if (b) { $ref.canone = b.canone; if (b.npcs !== $ref.npcs) { $ref.npcs = b.npcs; setNpcs(b.npcs); } } } catch (e) { calou("o boato da chegada", e); } try { const q = $ref.quemE || {}; const pq = q.pendente; if (pq) $ref.quemE = pauta.includes(pq.linha) ? { ultimas: { ...(q.ultimas || {}), [pq.quem]: pq.turno }, cenas: { ...(q.cenas || {}), [pq.quem]: (Number((q.cenas || {})[pq.quem]) || 0) + 1 }, pendente: null } : { ...q, pendente: null }; } catch (e) { calou("o ritmo do QUEM É", e); } try { confirmarCoracao(pauta); } catch (e) { calou("confirmar o coração", e); } try { const np = $ref.nomesPendentes; $ref.nomesPendentes = null; if (np && np.linha && pauta.includes(np.linha)) $ref.nomesOferecidos = np.nomes; } catch (e) { calou("confirmar os nomes à mão", e); } /* E1: o teto corta a linha dos nomes num turno cheio, e o Narrador ainda tem os da véspera na história (a prova viva: Alba da Pedra, oferecida no turno 7, usada no 8 com a linha cortada) — os oferecidos ficam até a linha voltar com outros */ /* MM-C C2: a batida só conta se coube */ /* MM-C C1: a ficha só conta se chegou ao texto */
+    /* AP, etapa 2: o nome de epíteto sem papel cresce um caractere na rede (« (epíteto)» no lugar de «, epíteto»); a
+       pauta corta-se com essa folga, para a que vai à rede caber no TETO_DA_PAUTA */
+    let nomesDoTurno = [];
+    const pauta = (() => {
+      const pp = comAMao(comOBoato(pautaDoTurno(conteudo), conteudo));
+      const turnoP = $ref.turnoDeRegistro + 1;
+      const t0 = textoDaPauta(pp, { turno: turnoP });
+      try {
+        nomesDoTurno = osNomesDoTurno();
+        const passa = nomesAoNarrador(t0, nomesDoTurno).length - TETO_DA_PAUTA;
+        if (passa > 0) return textoDaPauta(pp, { turno: turnoP, teto: TETO_DA_PAUTA - passa });
+      } catch (e) { calou("AP · a pauta com os nomes ao Narrador", e); }
+      return t0;
+    })(); try { const b = oBoatoQueChegou(boatoDoTurno, pauta); boatoDoTurno = null; if (b) { $ref.canone = b.canone; if (b.npcs !== $ref.npcs) { $ref.npcs = b.npcs; setNpcs(b.npcs); } } } catch (e) { calou("o boato da chegada", e); } try { const q = $ref.quemE || {}; const pq = q.pendente; if (pq) $ref.quemE = pauta.includes(pq.linha) ? { ultimas: { ...(q.ultimas || {}), [pq.quem]: pq.turno }, cenas: { ...(q.cenas || {}), [pq.quem]: (Number((q.cenas || {})[pq.quem]) || 0) + 1 }, pendente: null } : { ...q, pendente: null }; } catch (e) { calou("o ritmo do QUEM É", e); } try { confirmarCoracao(pauta); } catch (e) { calou("confirmar o coração", e); } try { const np = $ref.nomesPendentes; $ref.nomesPendentes = null; if (np && np.linha && pauta.includes(np.linha)) $ref.nomesOferecidos = np.nomes; } catch (e) { calou("confirmar os nomes à mão", e); } /* E1: o teto corta a linha dos nomes num turno cheio, e o Narrador ainda tem os da véspera na história (a prova viva: Alba da Pedra, oferecida no turno 7, usada no 8 com a linha cortada) — os oferecidos ficam até a linha voltar com outros */ /* MM-C C2: a batida só conta se coube */ /* MM-C C1: a ficha só conta se chegou ao texto */
     /* guardado antes da resposta: "a luta acabou neste turno" é a
        diferença entre o que havia e o que ficou */
     const combateAntes = !!$ref.combate;
@@ -1209,6 +1238,7 @@ export function oPedidoDoTurno(estado, entrada, portas) {
       const fecho = fechoDoPedido(pedidoEsc);
       if (fecho) pedidoFinal = `${nota ? nota + "\n" : ""}${rodape}\n${fecho}`;
     } catch (e) { calou("a frase do jogador por último", e); }
+    pedidoFinal = nomesAoNarrador(pedidoFinal, nomesDoTurno);
     const novoHist = [...base, { role: "user", content: pedidoFinal }];
     /* ---------------- O PROMPT SE REFAZ A CADA TURNO (v9.54) ----------------
        Enquanto o prompt era o mesmo em toda cena, remontá-lo em onze eventos
@@ -1231,7 +1261,8 @@ export function oPedidoDoTurno(estado, entrada, portas) {
       /* MM8c-1: o cânone lê a recência do registo para decidir quem sai do teto; MM8c-2: e o elenco, para pesar igual */
       { npcs: $ref.npcs, elenco: nomesDoElenco(), relevancia: $ref.relevancia }, /* onda 3: e o cânone pela relevância do turno */
     );
-    return { base, combateAntes, corpo, nota, novoHist, pauta };
+    /* AP, etapa 2: e os nomes de epíteto que a mensagem reescreveu (a suíte do pedido lê de volta) */
+    return { base, combateAntes, corpo, nota, novoHist, pauta, nomesAoNarrador: nomesDoTurno };
   };
   let saida;
   try { saida = comSorte($in.sorte, montar); } finally { descarregar(); }

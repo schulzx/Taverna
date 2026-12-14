@@ -295,6 +295,10 @@ export function fotoDaCadeia(f) {
     portasSemGrupoTorto: sha(f.log.portas.filter((p) => JSON.stringify(p) !== JSON.stringify(["calou", "nomesAMao"]) && JSON.stringify(p) !== JSON.stringify(["calou", "EM CENA · quem anda comigo"])).map((p) => (Array.isArray(p) && p[0] === "pushMsgs" ? p.slice(0, 2) : p))) };
 }
 export const mesmaCadeia = (a, b) => a.rede === b.rede && a.saida === b.saida && a.refs === b.refs && a.portas === b.portas && a.erro === b.erro && JSON.stringify(a.faltas) === JSON.stringify(b.faltas);
+/* 14/12 (Pacote AP, etapa 2): os nomes de epíteto que o pedido reescreveu na mensagem do turno viajam com a foto,
+   fora das chaves (não enumerável: nem o dourado nem as comparações por chave os veem) — a suíte lê-os de volta para
+   fazer a mesma reescrita do lado do recorte */
+export const comOsNomesDaCadeia = (foto, f) => { try { Object.defineProperty(foto, "nomesAoNarrador", { value: (f && f.saida && f.saida.nomesAoNarrador) || [], enumerable: false }); } catch { /* foto sem nomes */ } return foto; };
 export const cadeiaGuardada = (f) => { const { redeInteira, ...resto } = f; void redeInteira; return resto; };
 
 export async function correrAsCadeias(dourados, { lado = "recorte", pecas = null, casos = casosDoPreludio() } = {}) {
@@ -303,6 +307,6 @@ export async function correrAsCadeias(dourados, { lado = "recorte", pecas = null
   const padroes = dourados.map((d) => osPadroes(d, mods));
   const fabricas = lado === "recorte" ? [compilarORecorte(dourados[0]), compilarOPedido(dourados[1])] : null;
   const fotos = [];
-  for (const k of casos) fotos.push(fotoDaCadeia(lado === "recorte" ? await correrACadeiaDoRecorte(fabricas, k, dourados, mods, padroes) : await correrACadeiaDasPecas(pecas, k, dourados, padroes)));
+  for (const k of casos) { const f = lado === "recorte" ? await correrACadeiaDoRecorte(fabricas, k, dourados, mods, padroes) : await correrACadeiaDasPecas(pecas, k, dourados, padroes); fotos.push(comOsNomesDaCadeia(fotoDaCadeia(f), f)); }
   return fotos;
 }

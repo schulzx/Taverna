@@ -27,6 +27,7 @@ import { oPreludioDoTurno, REFS_DO_PRELUDIO, RENDER_DO_PRELUDIO, SAIDA_DO_PRELUD
 import { oPedidoDoTurno, ENTRADA_DO_PEDIDO } from "../src/motor/pedido-do-turno.js";
 import { BOCAS_POR_TURNO } from "../src/falas.js";
 import { rng, hashSemente, semearACasa } from "../src/semente.js";
+import { comOsNomesAoNarrador } from "../src/o-nome-ao-narrador.js";
 
 let ok = 0, mal = 0;
 const t = (nome, cond, extra) => { if (cond) { ok++; console.log("  ok  " + nome); } else { mal++; console.log("  XX  " + nome + (extra ? " — " + extra : "")); } };
@@ -122,7 +123,11 @@ sec("4. A cadeia: o prelúdio e o pedido, encadeados, dão o pedido à rede dos 
   const semS4 = (v) => typeof v === "string" ? v.split("\n").filter((l) => !/^EM CENA\s/.test(l)).join("\n") : Array.isArray(v) ? v.map(semS4) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, semS4(x)])) : v;
   const idxS4 = CASOS.map((k, i) => i).filter(DE_S4);
   const RS4 = await correrAsCadeias([D, DP], { lado: "recorte", casos: idxS4.map((i) => CASOS[i]) });
-  const recS4 = new Map(idxS4.map((i, j) => [i, RS4[j]]));
+  /* 14/12 (Pacote AP, etapa 2), E O MOTIVO: a mensagem do turno vai à rede com cada nome de epíteto como uma entrada
+     só («Base (epíteto; papel)», o-nome-ao-narrador.js); o recorte manda «Base, epíteto». Do lado do recorte faz-se
+     a MESMA reescrita, com os MESMOS nomes que a peça devolveu, só na última mensagem — e compara-se como antes */
+  const comNomes = (r, c) => { const ns = (c && c.nomesAoNarrador) || []; if (!ns.length || !r || !Array.isArray(r.redeInteira) || !Array.isArray(r.redeInteira[1]) || !r.redeInteira[1].length) return r; const m = r.redeInteira[1]; return { ...r, redeInteira: [r.redeInteira[0], [...m.slice(0, -1), { ...m[m.length - 1], content: comOsNomesAoNarrador(String(m[m.length - 1].content), ns) }], ...r.redeInteira.slice(2)] }; };
+  const recS4 = new Map(idxS4.map((i, j) => [i, comNomes(RS4[j], C[i])]));
   /* 14/12 (Pacote AP, a 32.ª), E O MOTIVO: o bloco «O QUE EXISTE EM …» diz onde cada pessoa da cidade está (a linha
      «- Gente (…)», mundo-base.js#resumoDaqui com `ondeEsta`, pela presença da pauta). Os recortes são o App de antes,
      sem a presença: compara-se a cadeia com a linha da gente tirada dos dois lados, e o resto byte a byte (a mesma
@@ -146,7 +151,7 @@ sec("4. A cadeia: o prelúdio e o pedido, encadeados, dão o pedido à rede dos 
   const sys = (f) => (f && Array.isArray(f.redeInteira) ? JSON.stringify(semAGente(f.redeInteira[0])) : "");
   const daCenaC = [], orfaosC = [];
   falham.forEach((i, j) => {
-    const r = RF[j];
+    const r = comNomes(RF[j], C[i]);
     /* S4e (16/11): e a cadeia onde só o bloco dos nomes à mão mudou (o calou
        dele, que já não pode soar, e o elencoCache que ele enchia) — tudo o
        resto igual depois de semCena (s4c-normal.mjs). A cadeia guarda as
@@ -199,7 +204,7 @@ sec("4. A cadeia: o prelúdio e o pedido, encadeados, dão o pedido à rede dos 
       && Object.keys({ ...C[i], ...r }).filter((k) => JSON.stringify(C[i][k]) !== JSON.stringify(r[k])).every((k) => ["portas", "nPortas", "portasSemNomes", "portasSemGrupoTorto", "refs"].includes(k)) && C[i].refsSemNomes === r.refsSemNomes;
     /* Pacote AP: a linha da gente vive no system, e o pushMsgs fotografa os refs (o system entre eles) — onde ele
        soa depois do pedido montado, as portas só se comparam sem essa foto (portasSemNomes, a régua S4e) */
-    const soAGente = JSON.stringify(C[i].redeInteira) !== JSON.stringify(r.redeInteira) && JSON.stringify(semAGente(C[i].redeInteira)) === JSON.stringify(semAGente(r.redeInteira)) && (C[i].portas === r.portas || C[i].portasSemNomes === r.portasSemNomes) && C[i].erro === r.erro;
+    const soAGente = JSON.stringify(semAGente(C[i].redeInteira)) === JSON.stringify(semAGente(r.redeInteira)) && (C[i].portas === r.portas || C[i].portasSemNomes === r.portasSemNomes) && C[i].erro === r.erro;
     if (cena || soAIda || soOsSuprimentos || soALuta || soOGrupoTorto || soAGente) daCenaC.push(i); else orfaosC.push(i);
   });
   const iguais = N_PRELUDIO - falham.length + daCenaC.length;

@@ -2,6 +2,7 @@
    e compara com o que um mestre de mesa real daria. Nada aqui lê prosa. */
 
 import { oXpTotal } from "../../src/uma-ficha-por-turno.js";
+import { oEpitetoDe } from "../../src/o-nome-ao-narrador.js";
 
 export const norm = (s) => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -293,7 +294,10 @@ export function oChipForaDaPauta(chip, pauta) {
     if (nomes.length && /^(o|a|os|as)\s/.test(parte)) nomes[nomes.length - 1] += ", " + parte; else nomes.push(parte);
   }
   const p = norm(pauta);
-  return nomes.filter((n) => !p.includes(norm(n)));
+  /* 14/12 (Pacote AP, etapa 2), E O MOTIVO: a pauta que vai à rede escreve o nome de epíteto como uma entrada só
+     («Varek da Foz (o Rei Sem Coroa; …)», o-nome-ao-narrador.js) — a pessoa está lá, na forma que o Narrador lê */
+  const naForma = (n) => { const e = oEpitetoDe(n); return e ? p.includes(norm(`${e.base} (${e.epiteto}`)) : false; };
+  return nomes.filter((n) => !p.includes(norm(n)) && !naForma(n));
 }
 
 /* o julgamento de uma frase */

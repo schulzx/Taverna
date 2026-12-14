@@ -27,6 +27,7 @@ import { oPedidoDoTurno, REFS_DO_PEDIDO, RENDER_DO_PEDIDO, ENTRADA_DO_PEDIDO, PE
 import { rng, hashSemente } from "../src/semente.js";
 import { morderEmParalelo } from "./mordidas-em-paralelo.mjs";
 import { A_GENTE_TEM_LUGAR } from "../src/mundo-base.js";
+import { comOsNomesAoNarrador } from "../src/o-nome-ao-narrador.js";
 
 let ok = 0, mal = 0;
 const t = (nome, cond, extra) => { if (cond) { ok++; console.log("  ok  " + nome); } else { mal++; console.log("  XX  " + nome + (extra ? " — " + extra : "")); } };
@@ -155,10 +156,25 @@ const soAPortaDoGrupoTorto = (i) => { const e = CASOS[i].estado || {}; const g =
    velha devolvida, dão as impressões digitais guardadas, e que a saída, a pauta, a nota, as portas e o erro não
    mudaram (as outras 15 ficaram). */
 const semAGente = (v) => (typeof v === "string" ? v.replace(/- Gente \([^\n]*/g, "- Gente") : Array.isArray(v) ? v.map(semAGente) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, semAGente(x)])) : v);
+/* 14/12 (Pacote AP, etapa 2), E O MOTIVO: a mensagem do turno vai à rede com cada nome de epíteto escrito como
+   uma entrada só («Base (epíteto; papel)», o-nome-ao-narrador.js) — o recorte guardado manda «Base, epíteto». A
+   peça devolve os nomes que reescreveu (saida.nomesAoNarrador); do lado do recorte a MESMA reescrita, com os MESMOS
+   nomes, aplica-se só à última mensagem (a do turno, na rede e no novoHist), e o resto compara-se como antes. */
+const nomesDe = (i) => { try { return (P[i].ret && P[i].ret.saida && P[i].ret.saida.nomesAoNarrador) || []; } catch { return []; } };
+const ultimaComNomes = (msgs, ns) => (Array.isArray(msgs) && msgs.length ? [...msgs.slice(0, -1), { ...msgs[msgs.length - 1], content: comOsNomesAoNarrador(String(msgs[msgs.length - 1].content), ns) }] : msgs);
+const RN = R.map((r, i) => {
+  const ns = nomesDe(i);
+  if (!ns.length) return r;
+  const rede = Array.isArray(r.redeInteira) ? [r.redeInteira[0], ultimaComNomes(r.redeInteira[1], ns), ...r.redeInteira.slice(2)] : r.redeInteira;
+  const saidaInteira = r.saidaInteira && r.saidaInteira.novoHist ? { ...r.saidaInteira, novoHist: ultimaComNomes(r.saidaInteira.novoHist, ns) } : r.saidaInteira;
+  return { ...r, redeInteira: rede, saidaInteira };
+});
+const comNomesNaRede = P.map((f, i) => nomesDe(i).length > 0 && JSON.stringify(RN[i].redeInteira) !== JSON.stringify(R[i].redeInteira));
+console.log("      a mensagem com os nomes de epíteto reescritos vai à rede em " + comNomesNaRede.filter(Boolean).length + " pedidos");
 const comAGenteComLugar = P.map((f) => !!f.redeInteira && JSON.stringify(f.redeInteira).includes(A_GENTE_TEM_LUGAR.cabeca));
 const soAGenteComLugar = (i) => {
-  const a = P[i], b = R[i];
-  if (!comAGenteComLugar[i]) return false;
+  const a = P[i], b = RN[i];
+  if (!comAGenteComLugar[i] && !comNomesNaRede[i]) return false;
   const outrosRefs = (r) => JSON.stringify(Object.fromEntries(Object.entries(r || {}).filter(([k]) => k !== "system")));
   return JSON.stringify(semAGente(a.redeInteira)) === JSON.stringify(semAGente(b.redeInteira)) && semAGente(a.system) === semAGente(b.system)
     && JSON.stringify(semAGente(a.saidaInteira)) === JSON.stringify(semAGente(b.saidaInteira)) && JSON.stringify(a.pauta) === JSON.stringify(b.pauta) && a.nota === b.nota && JSON.stringify(a.portas) === JSON.stringify(b.portas) && a.erro === b.erro && outrosRefs(a.refs) === outrosRefs(b.refs);
@@ -166,7 +182,7 @@ const soAGenteComLugar = (i) => {
 /* …e nos casos da prova com sítio ou estrada (a régua S4 acima, sem a linha EM CENA), a mesma régua sem a linha da
    gente: o system vai em texto, sem a linha, no lugar da impressão digital */
 const fotoS4G = (f) => JSON.stringify(semS4({ rede: semAGente(f.redeInteira), system: semAGente(f.system), saida: semAGente(f.saidaInteira), pauta: f.pauta, nota: f.nota, refs: { ...f.refs, relevancia: null, system: null }, portas: f.portas, erro: f.erro }));
-const soAGenteNaS4 = (i) => DE_S4(i) && comAGenteComLugar[i] && fotoS4G(P[i]) === fotoS4G(R[i]);
+const soAGenteNaS4 = (i) => DE_S4(i) && (comAGenteComLugar[i] || comNomesNaRede[i]) && fotoS4G(P[i]) === fotoS4G(RN[i]);
 console.log(`      o bloco da gente com lugar vai à rede em ${comAGenteComLugar.filter(Boolean).length} pedidos`);
 t("AP: o bloco da gente com lugar vai à rede (nos casos com cidade e gente)", comAGenteComLugar.some(Boolean));
 const iguais = P.reduce((a, f, i) => a + ((soAGenteComLugar(i) || soAGenteNaS4(i) || cenaMudou(i) || soOSystem(i) || soAPortaDosNomes(i) || soAPortaDoGrupoTorto(i) ||(DE_S4(i) ? fotoS4(f) === fotoS4(R[i]) : mesmaFoto(fotoGuardada(f, i), D.fotos[i]))) ? 1 : 0), 0);
