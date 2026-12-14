@@ -315,3 +315,27 @@ Ficaram de fora, relatados e não consertados: em trânsito, a linha da quest qu
 O portão continua sendo a sessão jogada (a 31.ª): na estrada, uma frase com destino; na partida e na chegada, a
 prosa sem ninguém que ficou para trás; na Torre, o guardião no lugar em que a prosa o põe; e uma compra recusada
 sem preço na prosa.
+
+## O décimo primeiro passo (13/12, depois da 31.ª sessão)
+
+A 31.ª (`mestre-vivo-sessao-31.md`, v9.699) valeu em cinco dos seis pontos do portão: o destino dito na estrada,
+o pouso pedido pelo nome, a partida e a chegada sem quem ficou para trás e a compra recusada sem preço. O sexto
+(o guardião no lugar em que a prosa o põe) falhou num lugar, por um defeito que o próprio AK trouxe. E a Sala do
+Mestre, jogada pela primeira vez, foi segura (26 perguntas, nada mudou, nenhum segredo) e fraca (11 respostas
+«ainda não sabe» para o que a tela mostra, uma enganosa).
+
+| pacote | a classe | o sistema que fica |
+|---|---|---|
+| **AN** | a conferência da pauta reconhece gente por pedaço de nome (com «Ivarr» e «Ivarr da Urze» no andar, cortou o nome do presente); a lista do lugar corta o guardião | a conferência e toda lista de gente da pauta tratam pessoa por identidade, com homônimos na bancada; quem a lei põe no lugar e quem está no chip nunca são o item cortado; a secção EM CENA da pauta e o chip saem da mesma lista |
+| **SM4** | a Sala não sabe o que a tela mostra: a regra do dado, a lei que fecha a subida, o cartão aberto na mesa, a viagem, os números da ficha; toma pergunta por jogada; um atalho abre vazio | a mesa da Sala lê essas fontes (todas em `FONTES_DA_SALA`, o segredo continua de fora por construção), a leitura separa pedir informação de agir, e nenhuma família abre vazia |
+| **AM** | a entrega de moeda ou item por frase é aplicada direto (pedido da pessoa em 12/12) | o que sai da mão do herói por interpretação do sistema se confirma antes; nunca na luta nem no óbvio |
+| **AT2** | o ator em código não joga | a vez do ator no turno, julgada pela mesma porta do jogador |
+
+**A lição da 31.ª:** a conferência da pauta nasceu para tirar contradição e trouxe uma, porque lia nomes como
+texto. É a lição de 23/11 (pessoa é identidade na ficha) numa porta nova, e a bancada não tinha um andar com dois
+primeiros nomes iguais. E a Sala foi provada no que não pode fazer (mexer no mundo, contar segredo), e não no
+que tem de fazer (responder o que um mestre responde): a prova «só lê» passou inteira com 11 respostas ruins.
+
+O portão continua sendo a sessão jogada (a 32.ª): no lugar do guardião, com um homônimo no andar, a prosa o põe
+onde ele está; as mesmas 26 perguntas na Sala, com as 11 respondidas pelo que a tela mostra; e uma entrega de
+moeda por frase que se confirma antes.

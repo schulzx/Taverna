@@ -114,6 +114,8 @@ sessão do portão (a 31.ª).**
 
 **13/12:** o décimo passo entrou (AK e AL), com a bancada conferindo a pauta de todo turno: 41 bancadas sem IA em 100% (655 frases). Subiram junto o ator em código, ainda sem ligação com o turno, e a **Sala do Mestre** (perguntar ao Mestre fora da cena, sem que a história ande), as duas da planta `os-atores-e-a-sala-do-mestre.md`. A 31.ª sessão joga o portão do décimo passo e a Sala pela primeira vez. Na fila, com o beta: a confirmação da entrega de moeda ou item por frase (pedido da pessoa em 12/12, pacote AM) e a ligação do ator ao turno (AT2).
 
+**13/12, depois da 31.ª sessão** (`mestre-vivo-sessao-31.md`): cinco dos seis pontos do portão do décimo passo valem ao vivo; o guardião some da pauta num lugar, por um defeito novo da conferência (nomes iguais no mesmo andar). A Sala do Mestre não mexe no mundo e não conta segredo, e ainda não sabe o que a própria tela mostra (11 de 26 perguntas). O **décimo primeiro passo** (`lote-da-21a.md`: AN, SM4, AM, AT2) conserta as duas coisas e traz a confirmação da entrega e a vez do ator. **Os convites esperam a 32.ª.**
+
 **Saem da porta, por decisão de 01/12** (correm com o beta): a divergência zero entre prosa e bolsa
 (a ficha não mente; a prosa pode enfeitar), o dado «onde um mestre real pediria», os três números da
 chegada (P0-5), a porta de convites (P0-4: o teto global já protege o gasto de um beta por link) e o
