@@ -78,7 +78,23 @@ import { oOuvido, O_OUVIDO } from "./o-ouvido.js";
 import { fichaDoItem } from "./itens.js";
 import { PERIODO_DO_DIA } from "./motor/ficha-de-ator.js";
 import { CARTAZ_DA_SOMBRA } from "./estilo.js";
-import { ATRIBUTOS } from "./constantes.js";
+import { ATRIBUTOS, XP_POR_NIVEL } from "./constantes.js";
+/* SM4 (13/12): os donos do que a tela mostra e a Sala não lia — a viagem, a lei do mundo, o cartão aberto e a
+   regra do jogo. A Sala só os lê; nenhum número nem texto de regra nasce aqui. */
+import { progressoDaViagem, origemDaViagem, trechoAtual, ESTADOS as ESTADOS_DA_VIAGEM } from "./viagem.js";
+import { asSaidasDaViagem } from "./motor/a-porta-do-lugar.js";
+import { A_PROPOSTA_DA_FRASE } from "./motor/a-proposta-da-frase.js";
+import { falta } from "./plural.js";
+import { travaDaPartida, proximoAndar, falaDaTrava } from "./lei-da-forma.js";
+import { moldePorId } from "./moldes.js";
+import { O_LUGAR_DO_INIMIGO_DA_LEI } from "./a-luta-que-a-lei-abre.js";
+import { escolhasDoEncontro } from "./encontro-na-estrada.js";
+import { linhaDaEscolha, faixaDaAmeaca, chipDoAvistamento } from "./batalha-na-tela.js";
+import { passivoDe } from "./pericias.js";
+import { bonusProficiencia } from "./regras.js";
+import { FAIXAS_DA_MARGEM } from "./desafios.js";
+import { FRACAO_MANA_CURTO, VEREDITO_DO_DESCANSO, dadosDisponiveis } from "./descanso.js";
+import { CONDICOES } from "./condicoes.js";
 
 const obj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -155,7 +171,9 @@ export const A_SALA_DO_MESTRE = Object.freeze({
     Object.freeze({ id: "sabe", atalho: 1, prontas: 3, livre: Object.freeze({ rotulo: "Outro assunto…", deixa: "O que eu sei sobre " }) }),
     Object.freeze({ id: "recap", atalho: 2, prontas: 3, livre: null }),
     Object.freeze({ id: "lugar", atalho: 3, prontas: 3, livre: Object.freeze({ rotulo: "Quanto custa…", deixa: "Quanto custa " }) }),
-    Object.freeze({ id: "cena", atalho: 4, prontas: 0, livre: null, abreMao: false }),
+    /* SM4 (13/12): «A cena» abria só o campo, e na 31.ª o atalho clicava e nada aparecia, nos dois mundos. Nenhuma
+       família abre vazia: a cena tem sempre a linha do que está à frente, e as do cartão e das coisas que se veem */
+    Object.freeze({ id: "cena", atalho: 4, prontas: 3, livre: null }),
     Object.freeze({ id: "ficha", atalho: 5, prontas: 3, livre: Object.freeze({ rotulo: "Outra coisa da ficha…", deixa: "Na minha ficha, " }) }),
   ]),
   mao: Object.freeze({ linhas: 4, letras: 48, reticencias: "…" }),
@@ -170,6 +188,20 @@ export const A_SALA_DO_MESTRE = Object.freeze({
       Object.freeze({ texto: "Quem está aqui?", alvo: Object.freeze({ qual: "quem" }) }),
       Object.freeze({ texto: "O que se vende aqui?", alvo: Object.freeze({ qual: "vende" }) }),
     ]),
+    /* SM4: na estrada não há banca nem rua — o que se pergunta é quanto falta (e as saídas são as da estrada) */
+    estrada: Object.freeze([
+      Object.freeze({ texto: "Quais são as saídas?", alvo: Object.freeze({ qual: "saidas" }) }),
+      Object.freeze({ texto: "Quanto falta para chegar?", alvo: Object.freeze({ qual: "falta" }) }),
+      Object.freeze({ texto: "Quem está aqui?", alvo: Object.freeze({ qual: "quem" }) }),
+    ]),
+    /* SM4: a linha que a cena sempre tem, e as regras que O dado sempre tem (com ou sem dado na mesa) */
+    frente: Object.freeze({ texto: "O que está à minha frente?", alvo: Object.freeze({ qual: "frente" }) }),
+    regras: Object.freeze([
+      Object.freeze({ texto: "Como o dado funciona aqui?", alvo: Object.freeze({ regra: "teste" }) }),
+      Object.freeze({ texto: "O que é vantagem?", alvo: Object.freeze({ regra: "vantagem" }) }),
+      Object.freeze({ texto: "O que eu noto sem rolar?", alvo: Object.freeze({ regra: "passivo" }) }),
+    ]),
+    numeros: Object.freeze({ texto: "Quanto de vida e de mana eu tenho?", alvo: Object.freeze({ tipo: "numeros", ids: Object.freeze(["pv", "mana", "moedas"]) }) }),
   }),
   moldes: Object.freeze({
     lugar: "Sobre este lugar: {L}",
@@ -177,11 +209,73 @@ export const A_SALA_DO_MESTRE = Object.freeze({
     busca: "Sobre a busca: {T}",
     sombra: "Sobre {R}",
     ficha: "O que faz {X}?",
+    /* SM4 */
+    falhar: "E se eu falhar em {X}?",
+    tirar: "Quanto preciso tirar para {X}?",
+    coisa: "Como está {X}?",
+    viagem: "Sobre a estrada para {P}",
+    lei: "O que fecha o caminho para {A}?",
   }),
-  ordemDaLeitura: Object.freeze(["oculto", "cena", "ficha", "busca", "pessoa", "lugar"]),
+  /* SM4: o cartão aberto vem logo depois de quem está oculto (o que está na mesa vence qualquer nome); os números da
+     ficha antes da pessoa (quem pergunta pela vida de alguém pergunta um número); a lei e a viagem antes do lugar; o
+     que o herói acabou de ver e a regra do jogo por último */
+  ordemDaLeitura: Object.freeze(["oculto", "cartao", "cena", "ficha", "numeros", "busca", "pessoa", "lei", "viagem", "mao", "lugar", "visto", "regra"]),
   dadoNaoE: Object.freeze(["lembrar"]),
-  /* quantas palavras da moldura da pergunta caem, no máximo, antes da ação */
-  moldura: 3,
+  /* quantas palavras da moldura da pergunta caem, no máximo, antes da ação. SM4: eram 3, e «Que dado eu rolaria
+     para escalar o muro?» tem cinco antes da ação — a pergunta de regra ia à fila leve, que respondeu como saber do
+     personagem. Quem decide se sobrou ação continua sendo o catálogo */
+  moldura: 7,
+  /* SM4 · OS NÚMEROS DA FICHA — o nome de cada número como a ficha e a tela o escrevem (PV, mana, moedas, rações…),
+     para a pergunta que o cita. `curtos`: as siglas, lidas só como palavra inteira. A pergunta é de número quando
+     pede quantidade ou fala do próprio herói (`pede`: a interrogativa de quantidade, a primeira pessoa) */
+  numeros: Object.freeze([
+    Object.freeze({ id: "pv", nomes: Object.freeze(["pontos de vida", "vida", "saude"]), curtos: Object.freeze(["pv", "hp"]) }),
+    Object.freeze({ id: "mana", nomes: Object.freeze(["pontos de mana", "mana"]), curtos: Object.freeze(["pm"]) }),
+    Object.freeze({ id: "moedas", nomes: Object.freeze(["moedas", "moeda", "dinheiro"]), curtos: Object.freeze([]) }),
+    Object.freeze({ id: "mantimentos", nomes: Object.freeze(["mantimentos", "suprimentos", "racoes", "racao", "agua", "tochas", "tocha", "comida"]), curtos: Object.freeze([]) }),
+    Object.freeze({ id: "xp", nomes: Object.freeze(["experiencia", "nivel"]), curtos: Object.freeze(["xp"]) }),
+    Object.freeze({ id: "dadosDeVida", nomes: Object.freeze(["dados de vida", "dado de vida"]), curtos: Object.freeze([]) }),
+  ]),
+  pedeNumero: /^(?:e |mas )?quant[oa]s?\b|\b(?:eu|meu|minha|meus|minhas|tenho|estou|nos|nossa|nosso)\b/,
+  /* SM4 · A REGRA DO JOGO — cada regra que o jogo tem, pelo nome com que a tela a escreve; o texto e os números saem
+     das tabelas donas (FALAS_DA_SALA.regra). `molde`: a pergunta que é sobre a regra do jogo, pela estrutura (fala de
+     regra, de mecânica ou «deste jogo»); com o molde e sem nenhuma regra conhecida, o bilhete diz que o jogo não tem
+     essa regra — nunca a inventa */
+  regras: Object.freeze([
+    Object.freeze({ id: "vantagem", nomes: Object.freeze(["vantagem", "desvantagem"]) }),
+    Object.freeze({ id: "passivo", nomes: Object.freeze(["passiva", "passivo", "sem rolar"]) }),
+    Object.freeze({ id: "descanso", nomes: Object.freeze(["descanso", "descansar", "dormir"]) }),
+    Object.freeze({ id: "critico", nomes: Object.freeze(["critico", "desastre", "20 natural", "1 natural"]) }),
+    Object.freeze({ id: "treino", nomes: Object.freeze(["treinada", "treinado", "treino", "especialista", "proficiencia"]) }),
+    Object.freeze({ id: "teste", nomes: Object.freeze(["dado", "dados", "d20", "teste", "rolar", "rolagem", "dificuldade"]) }),
+  ]),
+  moldeDaRegra: /\b(?:regras?|mecanicas?)\b|\b(?:neste|nesse|deste|desse|este|esse) jogo\b/,
+  /* SM4 · O ASSUNTO DA PERGUNTA — as palavras de ligação que não dizem assunto nenhum (artigo, preposição,
+     pronome, interrogativa). O que sobra é o assunto: é por ele que «onde se descobre» aponta para a busca só
+     quando a pergunta é da busca, e que o que o herói acabou de ver responde «o que eu sei sobre…» */
+  ligacao: Object.freeze(["que", "quem", "qual", "quais", "como", "onde", "quando", "quanto", "quanta", "quantos", "quantas", "por", "para", "pra", "com", "sem", "sobre", "dos", "das", "nos", "nas", "num", "numa", "uma", "uns", "umas", "ele", "ela", "eles", "elas", "dele", "dela", "eu", "meu", "minha", "esta", "este", "isso", "isto", "aqui", "ali", "tem", "ter", "sei", "sabe", "mais", "muito", "agora", "ainda", "voce", "mestre", "diga", "conte", "fala"]),
+  /* o mínimo de palavras do assunto em comum para que a pergunta seja «da busca» */
+  assuntoDaBusca: 2,
+  /* onde fica o lugar da planta, pela parte da cidade (lugaresDaqui: `onde`) */
+  ondeFica: Object.freeze({ dentro: "dentro de {C}", arredores: "nos arredores de {C}" }),
+  /* quantas linhas do que a tela acabou de mostrar (as linhas do sistema) a mesa guarda, e o tamanho de cada uma */
+  vistos: Object.freeze({ linhas: 6, letras: 220 }),
+  /* quantos botões da página a mesa guarda */
+  botoes: 8,
+  /* os verbos que acompanham um número sem dizer de quem ele é («quanto de mana resta?») */
+  verbosDoNumero: Object.freeze(["tem", "tenho", "temos", "resta", "restam", "sobra", "sobram", "sobrou", "falta", "faltam", "estou", "esta", "ficou", "gastar", "gasto", "ganhar", "proximo"]),
+  /* SM4 · AS PERGUNTAS DA MÃO ESCRITAS À MÃO: o mesmo assunto que a linha pronta, dito com as palavras de quem
+     joga («Quais as saídas daqui?», «Falta muito?», «O que tem na minha frente?») — a palavra-chave leva à mesma
+     resposta da linha pronta. Só vale na frase curta (até `ate` palavras de assunto), para não tomar a pergunta
+     longa que só cita a palavra */
+  aMao: Object.freeze({
+    ate: 3,
+    assuntos: Object.freeze([
+      Object.freeze({ familia: "lugar", alvo: Object.freeze({ qual: "saidas" }), palavras: Object.freeze(["saidas", "saida", "caminhos"]) }),
+      Object.freeze({ familia: "lugar", alvo: Object.freeze({ qual: "falta" }), palavras: Object.freeze(["falta", "faltam", "chegar", "chego", "chegamos", "longe"]), soNaEstrada: true }),
+      Object.freeze({ familia: "cena", alvo: Object.freeze({ qual: "frente" }), palavras: Object.freeze(["frente", "diante"]) }),
+    ]),
+  }),
   /* quantas coisas cada resposta diz, no máximo */
   tetos: Object.freeze({ linhas: 4, fontes: 2, registro: 3, pendencias: 4, bancas: 3, itensPorBanca: 5, saidas: 6, presentes: 8 }),
   porque: "a conversa com o Mestre fora da cena responde pelo que o herói sabe e nunca mexe no mundo",
@@ -200,6 +294,13 @@ export const FALAS_DA_SALA = Object.freeze({
     diario: Object.freeze({ rotulo: 1, frase: "o seu diário" }),
     lugar: Object.freeze({ rotulo: 2, frase: "{L}, onde você está" }),
     cena: Object.freeze({ rotulo: 2, frase: "está diante de você" }),
+    /* SM4 */
+    ficha: Object.freeze({ rotulo: 1, frase: "a sua ficha" }),
+    cartao: Object.freeze({ rotulo: 2, frase: "o que está na mesa agora" }),
+    estrada: Object.freeze({ rotulo: 2, frase: "a estrada para {P}" }),
+    lei: Object.freeze({ rotulo: 1, frase: "a lei deste mundo" }),
+    regra: Object.freeze({ rotulo: 1, frase: "as regras do jogo" }),
+    visto: Object.freeze({ rotulo: 2, frase: "o que acabou de acontecer" }),
   }),
   sabe: Object.freeze({
     presente: "{N} está aqui{P}.",
@@ -224,6 +325,57 @@ export const FALAS_DA_SALA = Object.freeze({
     lugar: "Indo até {L}.",
     fio: "«{T}»: {A}",
     geral: "Na cena, jogando.",
+    /* SM4: a pessoa que não está aqui, e quem a lei põe no andar */
+    pessoa: "Encontrando {N}.",
+    guardiao: "Frente a frente com {N}.",
+  }),
+  /* SM4: o que a tela mostra e a Sala passou a ler */
+  lugarLonge: "{L} fica {O}.",
+  botao: "Na mesa: {B}.",
+  viagem: Object.freeze({
+    rota: "De {D} para {P}: {F}",
+    tempo: " (o próximo trecho, {T})",
+    pausada: " — a estrada está parada: {M}",
+    trecho: " Agora: {R}.",
+    clima: " Tempo: {C}.",
+    saidas: " Daqui dá para {S}.",
+    saidasSo: "No meio da estrada para {P}, dá para {S}.",
+    chegando: "De {D} para {P}: a estrada acabou, falta só chegar.",
+  }),
+  lei: Object.freeze({ mundo: "A lei deste mundo: {R}.", aberta: "A passagem para {A} está aberta." }),
+  cartao: Object.freeze({
+    opcao: "{X}: {D}.",
+    falha: " Se falhar: {F}.",
+    semFalha: " Não há dado: acontece.",
+    frente: "{Q} · {A}{V}.",
+    pode: " Na mesa: {O}.",
+    proposta: "Na mesa: {X}{P}.",
+    dado: "O Mestre pediu um dado: {X}.",
+  }),
+  frente: Object.freeze({ estrada: "Você está na estrada para {P}.", lugar: "Você está em {L}.", gente: " Em cena: {G}.", coisas: " À vista: {C}.", nada: " Nada mais chama a atenção." }),
+  numeros: Object.freeze({
+    pv: "PV {A} de {M}",
+    mana: "mana {A} de {M}",
+    moedas: "◉ {A} moedas",
+    mantimentos: "{R} rações, {G} de água, {T} tochas",
+    xp: "nível {N}, {X} XP{P}",
+    xpProx: " (o nível {N} pede {M})",
+    dadosDeVida: "{D} dados de vida para gastar",
+    conjura: " Com {A} de mana, dá para: {H}.",
+    semMana: " Nenhuma habilidade cabe na mana de agora.",
+    deOutro: "{N}: PV {A} de {M}{P}.",
+    deOutroMana: ", mana {A} de {M}",
+  }),
+  /* SM4 · A REGRA DO JOGO: o texto da regra, com os números das tabelas donas ({…}) */
+  regra: Object.freeze({
+    teste: "Fora da luta, quando o resultado é incerto e falhar custa alguma coisa, o Mestre pede um d20: você soma o bônus da perícia e precisa chegar ao número que ele diz. Se nem o pior dado falha, não se rola; se nem o melhor passa, também não. Em muitos testes, ficar a {Q} do número ainda passa, por um fio e pagando um preço. O cartão do dado mostra a perícia, o número a bater e o preço de falhar antes de você rolar.",
+    critico: "No d20 de um teste, o 20 natural é crítico e o 1 natural é desastre. Em muitos testes, ficar a {Q} do número ainda passa, por um fio e pagando um preço.",
+    vantagem: "Com vantagem você rola dois d20 e fica com o maior; com desvantagem, com o menor; as duas juntas se anulam. Dão desvantagem condições como {D}; dão vantagem condições como {V}.",
+    passivo: "O que você nota sem rolar é 10 mais o bônus: {P}. Abaixo disso, você nota sem teste.",
+    treino: "Cada perícia sai de um atributo. Treinada, soma o seu bônus de treino ({T} no nível {N}); especialista, o dobro ({E}).",
+    descanso: "Descanso longo: {L}, uma vez por dia — {R}, para você e o grupo. Descanso curto: {C} — volta {M}% da mana, e PV só gastando dados de vida (você tem {D}).",
+    naoTem: "Este jogo não tem essa regra. O que ele tem: o teste de d20 com o bônus da perícia, vantagem e desvantagem, o que se nota sem rolar, o treino das perícias e os dois descansos.",
+    juntaQuase: " ou ",
   }),
   recap: Object.freeze({
     nadaAconteceu: "Ainda não aconteceu nada que pese.",
@@ -252,6 +404,8 @@ export const FALAS_DA_SALA = Object.freeze({
     pericia: "Seu bônus em {X} é {B}: {A} {AB} do atributo{T}.",
     treino: ", e {TB} do treino ({N})",
     resto: " O resto, {RB}, vem das suas dádivas e do ofício.",
+    /* SM4: o que a perícia cobre, como o catálogo a descreve (PERICIAS.desc) */
+    cobre: " {X} cobre: {D}.",
     atributo: "{X} {B}: {D}.",
   }),
   dado: Object.freeze({
@@ -268,10 +422,10 @@ export const FALAS_DA_SALA = Object.freeze({
    a nenhuma resposta nem ao pedido leve.
    ============================================================ */
 export const FONTES_DA_SALA = Object.freeze({
-  heroi: "a ficha (nome, classe, nível, mana, atributos, perícias, habilidades e itens: o que a ficha mostra)",
+  heroi: "a ficha (nome, classe, nível, mana, atributos, perícias, habilidades e itens: o que a ficha mostra; SM4: e os números dela — PV, mana, moedas, rações, água, tochas, XP, dados de vida, os passivos — e os de quem anda com o herói)",
   onde: "o lugar e a parte do dia (lugarRef, cidadeAtualRef, jornadaRef, minutoRef; PERIODO_DO_DIA)",
   presentes: "quem a tela põe em cena (osPresentesDaCena sobre aListaQueATelaMostra)",
-  saidas: "os lugares que a planta mostra daqui (a porta do lugar)",
+  saidas: "os lugares que a planta mostra daqui (a porta do lugar), com a parte da cidade onde ficam; nunca o lugar onde o herói já está, e nenhum na estrada (lá as saídas são as da viagem)",
   bancas: "as bancas da cena com o preço do herói (bancasDaCena)",
   propostas: "as propostas da página",
   doLugar: "o que o herói sabe deste lugar (a-proposta-da-frase.js#oQueSeSabeDoSitio)",
@@ -281,6 +435,13 @@ export const FONTES_DA_SALA = Object.freeze({
   sombra: "a mão por trás, como o diário a mostra (oVilaoNoDiario)",
   recap: "os fatos da sessão (osFatosDaUltimaVez), o registro de peso (linhaDoArquivo), as pendências (asPendencias) e o fio (oFioMaisQuente)",
   cena: "a ficha da cena, só os estados que se veem (lerCena, sem os que escondem)",
+  /* SM4 (13/12) — o que a tela mostra e a Sala não lia (a 31.ª: 11 de 26 perguntas, e as saídas da estrada enganosas) */
+  viagem: "a estrada em curso, como a linha da viagem e o botão «Seguir» a mostram (jornadaRef: progressoDaViagem, origemDaViagem, trechoAtual, plural.js#falta; as saídas de a-porta-do-lugar.js#asSaidasDaViagem; o tempo do próximo trecho, o do botão da página; o clima da tela)",
+  lei: "a lei do mundo e a que fecha a passagem daqui (moldes.js: o gatilho do molde; lei-da-forma.js: travaDaPartida + falaDaTrava, a linha que a recusa da partida mostra; o guardião pelo nome que a tela dá ao botão)",
+  cartao: "o cartão aberto na mesa, como a tela o escreve: o encontro ou o frente a frente (escolhasDoEncontro + batalha-na-tela.js#linhaDaEscolha, faixaDaAmeaca, chipDoAvistamento), o dado pedido (o chamado: a perícia, o número, o «se falhar»), ou a proposta da frase (o verbo, o preço, as linhas)",
+  botoes: "os botões da página (ofertasDaSoleira: o verbo, o preço e o retorno que a tela escreve)",
+  vistos: "as últimas linhas do sistema na página (o encontro, o dado e o resultado, a recusa) — o que o herói acabou de ver",
+  regras: "a regra do jogo, pelas tabelas donas (pericias.js, desafios.js#FAIXAS_DA_MARGEM, descanso.js, condicoes.js, regras.js#bonusProficiencia), com os números do herói (passivoDe)",
 });
 
 /* ---------------- a parte do dia ---------------- */
@@ -338,6 +499,18 @@ export function aMesaDaSala(entrada) {
     /* para os números da ficha (as perícias e os atributos): a ficha inteira vai
        só às contas donas (atributoEfetivo, bonusDePericia), nunca a uma resposta */
     grupo: arr(p.grupo).filter((g) => obj(g) && txt(g.nome) && !g.invocada).map((g) => txt(g.nome)),
+    /* SM4: os números como a ficha os mostra (a 31.ª: «quanto de mana eu tenho?» → «sem números de mana… pergunte
+       ao mestre na mesa») */
+    pv: num(p.vida), pvMax: num(p.vidaMax), moedas: num(p.moedas), xp: num(p.xp),
+    xpProx: (() => { try { return num(XP_POR_NIVEL(num(p.nivel) || 1)); } catch { return null; } })(),
+    suprimentos: obj(p.suprimentos) ? { racoes: num(p.suprimentos.racoes), agua: num(p.suprimentos.agua), tochas: num(p.suprimentos.tochas) } : null,
+    dadosDeVida: (() => { try { return obj(e.personagem) ? num(dadosDisponiveis(p)) : null; } catch { return null; } })(),
+    companheiros: arr(p.grupo).filter((g) => obj(g) && txt(g.nome) && !g.invocada)
+      .map((g) => ({ nome: txt(g.nome), pv: num(g.vida), pvMax: num(g.vidaMax), mana: num(g.mana), manaMax: num(g.manaMax) })),
+    /* o que se nota sem rolar (pericias.js#passivoDe, com o atributo de atributoEfetivo — a conta da ficha) */
+    passivos: obj(e.personagem) ? ["percepcao", "intuicao", "investigacao"].map((id) => {
+      try { const per = periciaPorId(id); return { nome: per.nome, n: passivoDe(p, id, atributoEfetivo(p, per.atributo)) }; } catch { return null; }
+    }).filter((x) => x && Number.isFinite(x.n)) : [],
   };
 
   /* onde */
@@ -352,8 +525,13 @@ export function aMesaDaSala(entrada) {
   const presentes = arr(e.presentes).filter((x) => obj(x) && txt(x.nome)).slice(0, T.presentes)
     .map((x) => ({ nome: txt(x.nome), papel: txt(x.papel || x.rotulo) }));
 
-  const saidas = arr(e.saidas).filter((x) => (obj(x) && txt(x.nome)) || typeof x === "string").slice(0, T.saidas)
-    .map((x) => (typeof x === "string" ? { nome: txt(x), linha: "" } : { nome: txt(x.nome), linha: txt(x.linha) }));
+  /* SM4: na estrada as saídas são as da viagem (a 31.ª listou os seis lugares do andar de onde o herói saiu — enganoso),
+     e nunca o lugar onde o herói já está; a linha diz onde o lugar fica (a parte da cidade, A_SALA_DO_MESTRE.ondeFica) */
+  const ondeFica = (x) => { const m = A_SALA_DO_MESTRE.ondeFica[txt(x.onde)]; return m && cidade ? encher(m, { C: cidade }) : ""; };
+  const saidas = jornada ? [] : arr(e.saidas).filter((x) => (obj(x) && txt(x.nome)) || typeof x === "string")
+    .map((x) => (typeof x === "string" ? { nome: txt(x), linha: "" } : { nome: txt(x.nome), linha: txt(x.linha) || ondeFica(x) }))
+    .filter((x) => !(lugarNome && norm(x.nome) === norm(lugarNome)))
+    .slice(0, T.saidas);
 
   const bancas = arr(e.bancas).filter((b) => obj(b) && txt(b.nome))
     .map((b) => ({ nome: txt(b.nome), estoque: arr(b.estoque || b.itens).filter((i) => obj(i) && txt(i.nome) && Number.isFinite(Number(i.preco))).map((i) => ({ nome: txt(i.nome), preco: Math.round(Number(i.preco)) })) }))
@@ -431,6 +609,36 @@ export function aMesaDaSala(entrada) {
   for (const b of buscas) for (const g of b.gente) poePessoa(g.nome, { papel: g.rotulo, busca: b.titulo });
   for (const g of gentes) poePessoa(g.nome, { papel: txt(g.papel), lembra: txt(g.lembra) });
 
+  /* SM4 · A LEI DO MUNDO E A QUE FECHA A PASSAGEM DAQUI. A 31.ª: «Por que não posso subir para o Andar 2?» → «ainda
+     não sabe o que barra a subida», com a pauta dizendo que a passagem está fechada até Kolvar cair e a tela com o
+     botão «Enfrentar Kolvar». Os donos dizem: o gatilho do molde (a lei do mundo) e a trava da partida para o andar
+     de cima (travaDaPartida), na linha que a recusa da partida mostra (falaDaTrava). Só o texto fica na mesa: o mapa,
+     a semente e a forma entram e não saem daqui. Na estrada, nada (a lei já mordeu ou passou na partida). */
+  let lei = null;
+  try {
+    const LC = obj(e.lei) ? e.lei : null;
+    if (LC && !jornada) {
+      const m = moldePorId(LC.molde && LC.molde.id ? LC.molde.id : LC.molde);
+      const g = m && obj(m.gatilho) ? m.gatilho : null;
+      const mundo = g && txt(g.regra) ? encher(FALAS_DA_SALA.lei.mundo, { R: `${txt(g.nome)}: ${txt(g.regra)}` }) : "";
+      let acima = "", linha = "", guardiao = null, aberta = false;
+      let prox = null;
+      try { prox = cidade ? proximoAndar(LC.mapa, cidade) : null; } catch { prox = null; }
+      if (prox && txt(prox.nome)) {
+        acima = txt(prox.nome);
+        let trava = null;
+        try { trava = travaDaPartida({ ...LC, molde: m, de: cidade, para: acima }); } catch { trava = null; }
+        if (trava) {
+          linha = txt(falaDaTrava(trava)).replace(/^⚿\s*/, "");
+          if (obj(trava.guardiao) && txt(trava.guardiao.nome)) guardiao = { nome: txt(trava.guardiao.nome), curto: txt(trava.guardiao.nomeCurto) };
+        } else { aberta = true; linha = encher(FALAS_DA_SALA.lei.aberta, { A: acima }); }
+      }
+      if (mundo || linha) lei = { mundo, acima, cabeca: acima.split(/\s+[—–-]\s+/)[0] || "", linha, guardiao, aberta };
+    }
+  } catch { lei = null; }
+  /* quem a lei põe no andar é gente que a tela nomeia (o botão «Enfrentar …»): entra como pessoa, com o papel da lei */
+  if (lei && lei.guardiao) poePessoa(lei.guardiao.nome, { papel: txt(O_LUGAR_DO_INIMIGO_DA_LEI.rotulo), lei: true });
+
   /* recapitular: os donos da volta à mesa */
   let fatos = [];
   try { fatos = arr(osFatosDaUltimaVez(oResumoDaSessao(aSessaoParaLembrar(e.registroDaSessao), obj(e.estadoDaSessao) ? e.estadoDaSessao : null))).map(txt).filter(Boolean); } catch { fatos = []; }
@@ -455,7 +663,91 @@ export function aMesaDaSala(entrada) {
     }
   } catch { cena = null; }
 
-  const mesa = { heroi, onde, presentes, saidas, bancas, propostas, doLugar, pessoas, buscas, ocultos, sombra, recap, cena };
+  /* SM4 · OS BOTÕES DA PÁGINA, como a tela os escreve (o verbo, o preço, o retorno) */
+  const botoes = arr(e.botoes).map((b) => (obj(b) ? { verbo: txt(b.verbo || b.texto), preco: txt(b.preco), retorno: txt(b.retorno) } : { verbo: txt(b), preco: "", retorno: "" }))
+    .filter((b) => b.verbo).slice(0, A_SALA_DO_MESTRE.botoes);
+
+  /* SM4 · A VIAGEM. A 31.ª, a caminho do Andar 2: «Quanto falta?» → «o personagem ainda não sabe» (a tela: «falta 1
+     avanço · 4 h»); «Quais são as saídas?» → os lugares do andar de baixo. Em trânsito a mesa lê a estrada: de onde,
+     para onde, quanto falta (a contagem da linha da viagem, plural.js#falta), o tempo do próximo trecho (o do botão
+     «Seguir» da página — a mesma conta do cartão), o trecho e o clima, e as saídas que a porta do lugar já diz
+     (asSaidasDaViagem: a mesma fonte da recusa «🧭 No meio da estrada…»). */
+  let viagem = null;
+  try {
+    if (jornada && txt(jornada.para)) {
+      const V = obj(e.viagem) ? e.viagem : {};
+      const pr = progressoDaViagem(jornada);
+      const para = txt(jornada.para);
+      const de = txt(origemDaViagem(jornada)) || txt(jornada.de);
+      const seguir = norm(encher(A_PROPOSTA_DA_FRASE.verbo.seguir.replace("{D}", "{P}"), { P: para }));
+      const bS = botoes.find((b) => norm(b.verbo).startsWith(seguir));
+      let tr = null;
+      try { tr = trechoAtual(jornada); } catch { tr = null; }
+      const feicao = tr && obj(tr.feicao) ? txt(tr.feicao.nome) : "";
+      viagem = {
+        de, para,
+        falta: pr ? txt(falta(pr.turnosRestantes, "avanço")) : "",
+        chegou: !!(pr && pr.chegou),
+        tempo: bS ? bS.preco : "",
+        pausada: pr && pr.estado === ESTADOS_DA_VIAGEM.pausada ? txt(jornada.motivoPausa) : "",
+        trecho: tr ? [txt(tr.rotuloPerigo), feicao].filter(Boolean).join(", ") : "",
+        clima: txt(V.clima),
+        saidas: txt(asSaidasDaViagem(jornada, de, { acampado: !!V.acampado })),
+      };
+    }
+  } catch { viagem = null; }
+
+  /* SM4 · O CARTÃO ABERTO NA MESA. A 31.ª, com o frente a frente aberto («Espreitar · 70% · se falhar: fui visto…»):
+     «O que acontece se eu falhar em Espreitar?» → «nada aqui diz». O cartão chega à mesa como a tela o escreve:
+     cada escolha com a perícia, o número, a chance, o tempo, as moedas e o «se falhar» (linhaDaEscolha, a mesma
+     leitura do CartaoDoEncontro); o dado pedido (o chamado); a proposta da frase. */
+  let cartao = null;
+  try {
+    const C0 = obj(e.cartao) ? e.cartao : {};
+    const est = obj(C0.encontro) ? C0.encontro : null;
+    const ch = obj(C0.chamado) ? (obj(C0.chamado.chamado) ? C0.chamado.chamado : C0.chamado) : null;
+    const pro = obj(C0.proposta) ? C0.proposta : null;
+    if (est && est.fase === "escolha") {
+      const escolhas = arr(escolhasDoEncontro(est, obj(C0.ctx) ? C0.ctx : {}));
+      const opcoes = escolhas.map((v) => { try { return linhaDaEscolha(v, est, {}); } catch { return null; } }).filter(Boolean).map((l) => ({
+        id: txt(l.id), rotulo: txt(l.rotulo), pericia: txt(l.pericia), cd: num(l.cd), chance: txt(l.chance), horas: num(l.horas), moedas: num(l.moedas), falha: txt(l.falha), tocavel: !!l.tocavel, semDado: !!l.semDado,
+      }));
+      const fx = faixaDaAmeaca(est), vi = chipDoAvistamento(est);
+      const n = Math.max(1, Number(est.quantos) || 1);
+      cartao = { tipo: est.tabela === "confronto" ? "frente" : "estrada", quem: n > 1 ? `${n}× ${txt(est.criatura)}` : txt(est.criatura), faixa: txt(fx && fx.texto), visto: txt(vi && vi.texto), opcoes };
+    } else if (est && est.fase === "sinal" && obj(est.pedido)) {
+      const per = periciaPorId(obj(est.pedido.v) ? est.pedido.v.pericia : "percepcao");
+      cartao = { tipo: "dado", quem: "", faixa: "", visto: "", opcoes: [{ id: "sinal", rotulo: txt(est.pedido.verbo) || txt(est.pedido.frase), pericia: txt(per && per.nome), cd: num(obj(est.pedido.v) ? est.pedido.v.dc : null), chance: "", horas: null, moedas: null, falha: "", tocavel: true, semDado: false }] };
+    } else if (ch && num(ch.dc) != null) {
+      const rot = txt(obj(C0.chamado) ? C0.chamado.frase : "") || txt(ch.porque) || txt(ch.periciaNome);
+      cartao = { tipo: "dado", quem: "", faixa: "", visto: "", opcoes: [{ id: "dado", rotulo: rot, pericia: txt(ch.periciaNome), cd: num(ch.dc), chance: "", horas: null, moedas: null, falha: (() => { const r = txt(ch.aviso).replace(/^se falhar,\s*/i, "").replace(/\.$/, ""); return r ? `se falhar: ${r}` : ""; })(), tocavel: true, semDado: false }] };
+    } else if (pro && txt(pro.verbo)) {
+      const preco = [txt(pro.preco), num(pro.minutos) ? `${num(pro.minutos)} min` : ""].filter(Boolean).join(" · ");
+      cartao = { tipo: "proposta", quem: "", faixa: "", visto: "", proposta: { verbo: txt(pro.verbo), preco, linhas: arr(pro.linhas).map(txt).filter(Boolean).slice(0, 3) }, opcoes: [] };
+    }
+  } catch { cartao = null; }
+
+  /* SM4 · O QUE A TELA ACABOU DE MOSTRAR: as últimas linhas do sistema (o encontro, o dado e o resultado) */
+  const VI = A_SALA_DO_MESTRE.vistos;
+  const vistos = unicos(arr(e.vistos).map((x) => txt(obj(x) ? x.texto : x)).filter(Boolean)).slice(-VI.linhas)
+    .map((l) => (l.length > VI.letras ? l.slice(0, VI.letras - 1).trimEnd() + "…" : l));
+
+  /* SM4 · A REGRA DO JOGO, pelas tabelas donas, com os números deste herói */
+  const R = FALAS_DA_SALA.regra;
+  const quase = FAIXAS_DA_MARGEM.find((f) => f.passou && f.ate < 0);
+  const Q = quase ? `${-quase.ate}${R.juntaQuase}${-quase.de}` : "";
+  const conds = (k) => Object.values(CONDICOES).filter((c) => obj(c) && c[k] === true && txt(c.rotulo)).map((c) => c.rotulo.toLowerCase()).slice(0, 3).join(", ");
+  const prof = (() => { try { return bonusProficiencia(heroi.nivel); } catch { return null; } })();
+  const regras = {
+    teste: encher(R.teste, { Q }),
+    critico: encher(R.critico, { Q }),
+    vantagem: encher(R.vantagem, { D: conds("desvantagem"), V: conds("vantagem") }),
+    passivo: heroi.passivos.length ? encher(R.passivo, { P: heroi.passivos.map((x) => `${x.nome} ${x.n}`).join(", ") }) : "",
+    treino: prof != null ? encher(R.treino, { T: sinal(prof), N: heroi.nivel, E: sinal(prof * 2) }) : "",
+    descanso: encher(R.descanso, { L: VEREDITO_DO_DESCANSO.longo.preco, R: VEREDITO_DO_DESCANSO.longo.retorno, C: VEREDITO_DO_DESCANSO.curto.preco, M: Math.round(FRACAO_MANA_CURTO * 100), D: heroi.dadosDeVida == null ? "—" : heroi.dadosDeVida }),
+  };
+
+  const mesa = { heroi, onde, presentes, saidas, bancas, propostas, doLugar, pessoas, buscas, ocultos, sombra, recap, cena, viagem, lei, cartao, botoes, vistos, regras };
   /* o dado: o contexto do chamado fica PRESO numa função, fora dos campos — a
      resposta só vê o que o cartão mostraria (a perícia, o número, o preço, o
      bônus); e as contas da ficha leem a ficha só por aqui */
@@ -467,6 +759,15 @@ export function aMesaDaSala(entrada) {
   return congelar(mesa);
 }
 function unicosPor(xs, chave) { const vistos = new Set(); return xs.filter((x) => { const k = norm(chave(x)); if (!k || vistos.has(k)) return false; vistos.add(k); return true; }); }
+/* SM4: o botão como a página o escreve */
+const linhaDoBotao = (b) => [b.verbo, b.preco, b.retorno].filter(Boolean).join(" · ");
+/* SM4 · O ASSUNTO: as palavras da frase que não são de ligação (A_SALA_DO_MESTRE.ligacao), com 3 letras ou mais */
+const oAssunto = (s) => palavras(s).trim().split(" ").filter((w) => w.length >= 3 && !A_SALA_DO_MESTRE.ligacao.includes(w));
+/* a raiz curta da palavra (as cinco primeiras letras), para «contornei» achar «Contornar» e «atiradores», «Atirador» */
+const raiz = (w) => w.slice(0, 5);
+const emComum = (a, b) => { const B = new Set(oAssunto(b).filter((w) => w.length >= 5).map(raiz)); return unicos(oAssunto(a).filter((w) => w.length >= 5).map(raiz)).filter((r) => B.has(r)).length; };
+const cap = (s) => { const t = txt(s); return t ? t.charAt(0).toUpperCase() + t.slice(1) : ""; };
+const ponto = (s) => { const t = txt(s); return t && !/[.!?…]$/.test(t) ? t + "." : t; };
 
 /* ============================================================
    O NÚMERO DA AÇÃO — a MESMA conta do cartão. chamadoDoMomento com o
@@ -617,14 +918,26 @@ export function aMaoDePerguntas(mesa0, familia) {
   const Mo = A_SALA_DO_MESTRE.moldes;
   const prontas = [];
   const poe = (texto, alvo) => { if (txt(texto) && prontas.length < f.prontas) prontas.push({ texto: txt(texto), alvo }); };
+  const opcoesDoCartao = arr(mesa.cartao && mesa.cartao.opcoes);
   if (f.id === "dado") {
+    /* SM4: o dado do cartão aberto primeiro (o que está na mesa), depois as propostas que o catálogo chama, e a
+       regra do dado sempre — «O dado» nunca abre só com «Outra coisa…» */
+    for (const o of opcoesDoCartao) if (o.pericia && o.cd != null && o.tocavel) poe(encher(Mo.tirar, { X: o.rotulo }), { cartao: o.id });
     for (const p of arr(mesa.propostas)) {
       if (prontas.length >= f.prontas) break;
       let n = null;
       try { n = typeof mesa.chamar === "function" ? mesa.chamar(p) : null; } catch { n = null; }
       if (n && n.periciaNome && Number.isFinite(n.dc)) poe(p, { acao: p });
     }
+    for (const x of A_SALA_DO_MESTRE.fixas.regras) poe(x.texto, { ...x.alvo });
+  } else if (f.id === "cena") {
+    /* SM4: o que está à frente, sempre; o «se falhar» de cada escolha do cartão; e as coisas que se veem */
+    poe(A_SALA_DO_MESTRE.fixas.frente.texto, { ...A_SALA_DO_MESTRE.fixas.frente.alvo });
+    for (const o of opcoesDoCartao) if (o.falha && o.tocavel) poe(encher(Mo.falhar, { X: o.rotulo }), { cartao: o.id });
+    for (const c of arr(mesa.cena && mesa.cena.coisas)) if (!c.toque) poe(encher(Mo.coisa, { X: c.nome }), { tipo: "coisa", nomes: [c.nome] });
   } else if (f.id === "sabe") {
+    if (mesa.lei && mesa.lei.acima && !mesa.lei.aberta) poe(encher(Mo.lei, { A: mesa.lei.acima }), { tipo: "lei" });
+    if (mesa.viagem) poe(encher(Mo.viagem, { P: mesa.viagem.para }), { tipo: "viagem" });
     if (mesa.onde && txt(mesa.onde.lugar) && mesa.onde.cidade) poe(encher(Mo.lugar, { L: mesa.onde.lugar }), { tipo: "lugar", nome: mesa.onde.lugar });
     const alguem = arr(mesa.pessoas).find((x) => x.aqui && !x.doGrupo) || arr(mesa.pessoas).find((x) => x.busca) || null;
     if (alguem) poe(encher(Mo.pessoa, { N: alguem.nome }), { tipo: "pessoa", nome: alguem.nome });
@@ -633,9 +946,11 @@ export function aMaoDePerguntas(mesa0, familia) {
     if (mesa.sombra && mesa.sombra.linhas.length) poe(encher(Mo.sombra, { R: mesa.sombra.nome || mesa.sombra.rotulo }), { tipo: "sombra" });
     for (const x of arr(mesa.pessoas)) if (x !== alguem && (x.aqui || x.busca) && !x.doGrupo) poe(encher(Mo.pessoa, { N: x.nome }), { tipo: "pessoa", nome: x.nome });
   } else if (f.id === "recap" || f.id === "lugar") {
-    for (const x of A_SALA_DO_MESTRE.fixas[f.id]) poe(x.texto, { ...x.alvo });
+    for (const x of A_SALA_DO_MESTRE.fixas[f.id === "lugar" && mesa.viagem ? "estrada" : f.id]) poe(x.texto, { ...x.alvo });
   } else if (f.id === "ficha") {
     const h = mesa.heroi || {};
+    /* SM4: os números da ficha primeiro */
+    if (h.pv != null || h.mana != null) poe(A_SALA_DO_MESTRE.fixas.numeros.texto, { ...A_SALA_DO_MESTRE.fixas.numeros.alvo, ids: [...A_SALA_DO_MESTRE.fixas.numeros.alvo.ids] });
     for (const x of arr(h.habilidades).slice(0, 2)) poe(encher(Mo.ficha, { X: x.nome }), { tipo: "habilidade", nome: x.nome });
     for (const x of arr(h.itens)) poe(encher(Mo.ficha, { X: x.nome }), { tipo: "item", nome: x.nome });
   }
@@ -661,9 +976,74 @@ const citaNome = (frase, nome) => {
   const n = semArtigo(nome);
   return n.length >= 4 && palavras(frase).includes(" " + n + " ");
 };
+/* SM4: o nome que só vale como palavra inteira (as siglas: «pv», «pm», «xp», «d20») */
+const citaPalavra = (frase, w) => palavras(frase).includes(" " + norm(w) + " ");
+const citaTermo = (frase, n) => { const s = semArtigo(n); return s.length >= 4 ? palavras(frase).includes(" " + s + " ") : citaPalavra(frase, s); };
+/* os números da ficha que a pergunta cita (A_SALA_DO_MESTRE.numeros), se ela pede número */
+function osNumerosDaFrase(frase) {
+  const A = A_SALA_DO_MESTRE;
+  if (!A.pedeNumero.test(palavras(frase).trim())) return [];
+  return A.numeros.filter((x) => x.nomes.some((n) => citaTermo(frase, n)) || x.curtos.some((c) => citaPalavra(frase, c))).map((x) => x.id);
+}
 function alvoNaFrase(frase, mesa) {
   const h = mesa.heroi || {};
   for (const tipo of A_SALA_DO_MESTRE.ordemDaLeitura) {
+    if (tipo === "cartao" && mesa.cartao) {
+      /* a escolha do cartão aberto pelo nome que o cartão lhe dá («Espreitar», «Contornar», «Voltar atrás») */
+      const o = arr(mesa.cartao.opcoes).find((x) => x.rotulo && citaTermo(frase, x.rotulo));
+      if (o) return { familia: "cena", alvo: { cartao: o.id } };
+    }
+    if (tipo === "numeros") {
+      const ids = osNumerosDaFrase(frase);
+      if (ids.length) {
+        /* de quem: o companheiro pelo nome; outra pessoa que a mesa conhece é «isso você ainda não sabe» */
+        const comp = arr(h.companheiros).find((g) => { try { return aFraseCita(frase, { nome: g.nome }); } catch { return false; } });
+        if (comp) return { familia: "ficha", alvo: { tipo: "numeros", ids, quem: comp.nome } };
+        const outro = arr(mesa.pessoas).find((x) => !x.doGrupo && (() => { try { return aFraseCita(frase, { nome: x.nome }); } catch { return false; } })());
+        if (outro) return { familia: "sabe", alvo: { tipo: "pessoa", nome: outro.nome }, segredo: "numero" };
+        /* sem a primeira pessoa, o que sobra da frase além do número é de quem se pergunta («quanto de vida tem o
+           guarda?»): não é a ficha do herói, e ninguém mostrou esse número */
+        const eu = A_SALA_DO_MESTRE.pedeNumero.test(palavras(frase).trim().replace(/^(?:e |mas )?quant[oa]s?\b/, ""));
+        const doNumero = new Set(A_SALA_DO_MESTRE.numeros.flatMap((x) => [...x.nomes, ...x.curtos]).flatMap((n) => n.split(" ")));
+        const sobra = oAssunto(frase).filter((w) => !doNumero.has(w) && !A_SALA_DO_MESTRE.verbosDoNumero.includes(w));
+        if (!eu && sobra.length) return { familia: "sabe", alvo: null, segredo: "numero" };
+        return { familia: "ficha", alvo: { tipo: "numeros", ids } };
+      }
+    }
+    if (tipo === "lei" && mesa.lei) {
+      const L = mesa.lei;
+      /* o andar de cima pelo nome inteiro ou pela cabeça dele («Andar 2»), como o mapa o numera */
+      if (L.acima && (citaNome(frase, L.acima) || citaNome(frase, L.cabeca))) return { familia: "sabe", alvo: { tipo: "lei" } };
+    }
+    if (tipo === "viagem" && mesa.viagem) {
+      const V = mesa.viagem;
+      const l = [V.para, V.de].find((n) => n && (citaNome(frase, n) || citaNome(frase, n.split(/\s+[—–-]\s+/)[0])));
+      if (l) return { familia: "sabe", alvo: { tipo: "viagem" } };
+    }
+    if (tipo === "mao") {
+      const M = A_SALA_DO_MESTRE.aMao;
+      const ws = oAssunto(frase);
+      if (ws.length <= M.ate) {
+        const x = M.assuntos.find((y) => (!y.soNaEstrada || mesa.viagem) && y.palavras.some((w) => ws.includes(w)));
+        if (x) return { familia: x.familia, alvo: { ...x.alvo } };
+      }
+    }
+    if (tipo === "visto" && arr(mesa.vistos).length) {
+      /* o que o herói acabou de ver: a linha do sistema que divide o assunto da pergunta */
+      /* o nome de um lugar ou de alguém não é o assunto (menção não é presença): a linha «Decidir o que fica do
+         Pátio do Cavalo» não responde «por que o pátio se chama do Cavalo?». Só conta o assunto além dos nomes */
+      const nomes = [mesa.onde && mesa.onde.lugar, mesa.onde && mesa.onde.cidade, ...arr(mesa.saidas).map((s) => s.nome), ...arr(mesa.pessoas).map((x) => x.nome)].filter(Boolean).join(" ");
+      const dosNomes = new Set(oAssunto(nomes).filter((w) => w.length >= 5).map(raiz));
+      const soAssunto = oAssunto(frase).filter((w) => !dosNomes.has(raiz(w))).join(" ");
+      let melhor = null, mais = 0;
+      if (soAssunto) arr(mesa.vistos).forEach((l, i) => { const k = emComum(soAssunto, l); if (k > 0 && k >= mais) { melhor = i; mais = k; } });
+      if (melhor != null) return { familia: "sabe", alvo: { tipo: "visto", i: melhor } };
+    }
+    if (tipo === "regra") {
+      const r = A_SALA_DO_MESTRE.regras.find((x) => x.nomes.some((n) => citaTermo(frase, n)));
+      if (r) return { familia: "dado", alvo: { regra: r.id } };
+      if (A_SALA_DO_MESTRE.moldeDaRegra.test(palavras(frase))) return { familia: "dado", alvo: { regra: "naoTem" } };
+    }
     if (tipo === "cena" && mesa.cena) {
       let ditas = [];
       try { ditas = arr(coisasQueAFraseNomeia(frase, { coisas: mesa.cena.coisas.map((c) => ({ nome: c.nome, ...(c.toque ? { toque: true } : {}) })) })); } catch { ditas = []; }
@@ -724,13 +1104,23 @@ function oSegredoDaPergunta(frase, alvo, mesa) {
    A fala, aqui, é com o Mestre: «me conta uma lenda daqui» pergunta. Só é
    jogada a fala dirigida a alguém que está em cena (aFraseCita sobre os
    presentes da mesa) — «digo à Quilla que…» se diz na cena. */
-export function ehJogada(texto, mesa0) {
-  const t = txt(fraseDoJogador(texto));
-  if (!t) return false;
-  let sp = null;
-  try { sp = soPergunta(t); } catch { sp = null; }
-  if (sp && sp.pergunta) return !sp.soPergunta;
-  if (aInterrogativa(t)) return false;
+/* SM4 · O PEDIDO AO MESTRE. A 31.ª: «Quem está por trás do pão que sai de noite? Me diga o culpado.» → «ISSO É
+   JOGADA». Pedir que o Mestre conte não é agir no mundo, e a estrutura o diz: a oração que abre pelo «me» de quem
+   ouve, com o verbo fora da primeira pessoa («me diga», «me conte», «me dê» — e não «me escondo», que é o herói
+   agindo), ou o imperativo com o «-me» depois («diga-me», e não «escondo-me»). Lido oração a oração (a vírgula
+   separa «por favor, me lembre…»). */
+function ehPedidoAoMestre(t) {
+  for (const oracao of String(t || "").split(/[,;:]/)) {
+    const cru = oracao.trim();
+    const w = palavras(cru).trim().split(" ").filter(Boolean);
+    if (w[0] === "me" && w[1] && !/o$/.test(w[1])) return true;
+    if (w[1] === "me" && w[0] && !/o$/.test(w[0]) && /^[\p{L}]+-me\b/iu.test(cru)) return true;
+  }
+  return false;
+}
+/* a frase sem marca de pergunta: o ouvido decide (abaixo) */
+function ehJogadaQueNaoPergunta(t, mesa0) {
+  if (ehPedidoAoMestre(t)) return false;
   let o = null;
   try { o = oOuvido(t, null); } catch { o = null; }
   if (!o || o.pergunta || o.familia === "perguntar_ao_mestre") return false;
@@ -738,6 +1128,32 @@ export function ehJogada(texto, mesa0) {
   if (o.familia !== "falar") return true;
   const presentes = arr(obj(mesa0) ? mesa0.presentes : null);
   return presentes.some((x) => { try { return aFraseCita(t, { nome: x.nome }); } catch { return false; } });
+}
+export function ehJogada(texto, mesa0) {
+  const t = txt(fraseDoJogador(texto));
+  if (!t) return false;
+  let sp = null;
+  try { sp = soPergunta(t); } catch { sp = null; }
+  if (sp && sp.pergunta) {
+    if (sp.soPergunta) {
+      /* SM4: «Ataco o slime, quem mais está aqui?» — a oração antes da vírgula age, na primeira pessoa (o verbo
+         em -o, com ou sem «eu»); «Se eu atacar o slime, o que acontece?» pergunta (a condição não abre em -o) */
+      const antes = t.split(/[,;]/).slice(0, -1).map((x) => x.trim()).filter(Boolean);
+      return antes.some((o) => { const w = palavras(o).trim().split(" ").filter((x) => x !== "eu"); return /o$/.test(w[0] || "") && w[0] !== "nao" && !aInterrogativa(o) && ehJogadaQueNaoPergunta(o, mesa0); });
+    }
+    /* SM4: a frase que pergunta e diz mais alguma coisa é jogada só se a outra frase age no mundo — lida como a
+       frase que não pergunta («Quem está aqui? Ataco o guarda.» age; «…? Me diga o culpado.» pede ao Mestre) */
+    const outras = [];
+    for (const f of t.split(/(?<=[.!?…])\s+/).map((x) => x.trim()).filter(Boolean)) {
+      if (!/\?\s*$/.test(f)) { if (!aInterrogativa(f)) outras.push(f); continue; }
+      /* na frase que acaba em pergunta, a oração antes da vírgula ainda pode agir («Ataco o guarda, quem mais está aqui?») */
+      const oracoes = f.split(/[,;]/).map((x) => x.trim()).filter(Boolean).slice(0, -1);
+      for (const o of oracoes) if (!aInterrogativa(o)) outras.push(o);
+    }
+    return outras.some((x) => ehJogadaQueNaoPergunta(x, mesa0));
+  }
+  if (aInterrogativa(t)) return false;
+  return ehJogadaQueNaoPergunta(t, mesa0);
 }
 export function lerAPergunta(texto, mesa0) {
   const mesa = mesaDe(mesa0);
@@ -751,19 +1167,27 @@ export function lerAPergunta(texto, mesa0) {
     if (!nt.startsWith(d)) continue;
     const resto = t.slice(d.length).trim().replace(/[?.!…]+$/, "");
     if (!resto) return congelar({ texto: t, familia: null, alvo: null });
-    if (f.id === "dado") return congelar({ texto: t, familia: "dado", alvo: { acao: resto } });
+    if (f.id === "dado") {
+      /* SM4: a escolha do cartão aberto responde pelo cartão (a perícia e o número que a tela mostra) */
+      const op = mesa.cartao ? arr(mesa.cartao.opcoes).find((x) => x.rotulo && citaTermo(resto, x.rotulo)) : null;
+      return congelar({ texto: t, familia: "dado", alvo: op ? { cartao: op.id } : { acao: resto } });
+    }
     if (f.id === "lugar") return congelar({ texto: t, familia: "lugar", alvo: { qual: "custa", coisa: resto } });
     const a = alvoNaFrase(resto, mesa);
     if (f.id === "ficha") return congelar({ texto: t, familia: a && a.familia === "ficha" ? "ficha" : null, alvo: a && a.familia === "ficha" ? a.alvo : null });
-    const segredo = oSegredoDaPergunta(resto, a && a.alvo, mesa);
+    const segredo = (a && a.segredo) || oSegredoDaPergunta(resto, a && a.alvo, mesa);
     return congelar({ texto: t, familia: a ? a.familia : segredo ? "sabe" : null, alvo: a ? a.alvo : null, ...(segredo ? { segredo } : {}) });
   }
   if (ehJogada(t, mesa)) return congelar({ texto: t, familia: null, alvo: null, jogada: true });
   const a = alvoNaFrase(t, mesa);
-  const segredo = oSegredoDaPergunta(t, a && a.alvo, mesa);
+  /* SM4: o número de alguém que não anda com o herói é «isso você ainda não sabe» (alvoNaFrase o marca) */
+  const segredo = (a && a.segredo) || oSegredoDaPergunta(t, a && a.alvo, mesa);
   /* a coisa da cena com uma ação que se mede («consigo arrombar a porta?»)
-     é pergunta de dado; só a coisa («a porta está trancada?») é da cena */
-  const dado = (!a || a.familia === "cena") && !segredo ? aAcaoQueSeMede(t, mesa) : null;
+     é pergunta de dado; só a coisa («a porta está trancada?») é da cena. SM4: e a
+     regra do dado com uma ação («que dado eu rolaria para escalar o muro?») é o
+     número dessa ação; a escolha do cartão aberto responde pelo cartão */
+  const regraOuCena = !a || (a.familia === "cena" && !(a.alvo && (a.alvo.cartao || a.alvo.qual))) || (a.familia === "dado" && a.alvo && a.alvo.regra);
+  const dado = regraOuCena && !segredo ? aAcaoQueSeMede(t, mesa) : null;
   if (dado) return congelar({ texto: t, familia: "dado", alvo: { acao: dado } });
   if (a) return congelar({ texto: t, familia: a.familia, alvo: a.alvo, ...(segredo ? { segredo } : {}) });
   if (segredo) return congelar({ texto: t, familia: "sabe", alvo: null, segredo });
@@ -776,45 +1200,85 @@ export function lerAPergunta(texto, mesa0) {
    sem lista de molduras: quem decide se sobrou ação é o catálogo */
 function aAcaoQueSeMede(t, mesa) {
   const corpo = t.replace(/[?!…]+\s*$/, "").split(/\s+/);
+  /* SM4: a moldura mais longa que o catálogo ainda lê como a MESMA perícia — «que dado eu rolaria para escalar o
+     muro» e «escalar o muro» dão Atletismo os dois, e a ação que o bilhete mostra é a segunda */
+  let primeira = null, acao = null;
   for (let k = 0; k <= Math.min(A_SALA_DO_MESTRE.moldura, corpo.length - 2); k++) {
     let n = null;
     try { n = typeof mesa.chamar === "function" ? mesa.chamar(corpo.slice(k).join(" ")) : null; } catch { n = null; }
-    if (n && n.periciaNome && !A_SALA_DO_MESTRE.dadoNaoE.includes(n.desafio)) return n.acao;
+    if (!(n && n.periciaNome && !A_SALA_DO_MESTRE.dadoNaoE.includes(n.desafio))) continue;
+    if (!primeira) primeira = n.periciaNome;
+    if (n.periciaNome === primeira) acao = n.acao;
   }
-  return null;
+  return acao;
 }
 
 /* ============================================================
    AS RESPOSTAS, UMA POR FAMÍLIA — todas leem só a mesa.
    ============================================================ */
-function ondeSeDescobre(alvo, mesa) {
+/* SM4 · ONDE SE DESCOBRE APONTA PARA O ASSUNTO PERGUNTADO. A 31.ª: o ponto fraco de Kolvar → «onde se descobre:
+   falta falar com Fenna» (o passo da busca, sem relação com Kolvar). A pessoa aponta para a pessoa (aqui, a cena; o
+   guardião, o frente a frente; longe, encontrá-la), o lugar para o lugar, e o passo da busca só quando a pergunta é
+   da busca — pelo alvo, ou pelo assunto que ela divide com o título ou a pergunta da busca (A_SALA_DO_MESTRE.assuntoDaBusca) */
+function ondeSeDescobre(alvo, mesa, frase) {
   const a = obj(alvo) ? alvo : {};
   const busca = (titulo) => arr(mesa.buscas).find((b) => b.titulo === titulo) || null;
   const daBusca = (b) => (b ? b.falta || (b.agora ? encher(F.onde.fio, { T: b.titulo, A: b.agora }) : "") : "");
   if (a.tipo === "oculto") { const s = daBusca(busca(a.busca)); if (s) return s; }
   if (a.tipo === "pessoa") {
     const p = arr(mesa.pessoas).find((x) => x.nome === a.nome);
+    if (p && p.lei) return encher(F.onde.guardiao, { N: p.nome });
     if (p && p.aqui) return encher(F.onde.presente, { N: p.nome });
     if (p && p.linhas.length) return p.linhas[0];
+    return encher(F.onde.pessoa, { N: a.nome });
   }
   if (a.tipo === "lugar" && a.nome) return encher(F.onde.lugar, { L: a.nome });
   if (a.tipo === "busca") { const s = daBusca(arr(mesa.buscas).find((b) => b.quest === a.quest)); if (s) return s; }
-  const b0 = arr(mesa.buscas).find((b) => b.falta || b.agora);
-  if (b0) return daBusca(b0);
-  const fio = mesa.recap && mesa.recap.fio;
-  if (fio && fio.passo) return encher(F.onde.fio, { T: fio.pergunta, A: fio.passo });
+  const q = txt(frase);
+  if (q) {
+    const b = arr(mesa.buscas).find((x) => (x.falta || x.agora) && emComumCurto(q, `${x.titulo} ${x.pergunta}`) >= A_SALA_DO_MESTRE.assuntoDaBusca);
+    if (b) return daBusca(b);
+    /* o fio mais quente, pela mesma régua do assunto */
+    const fio = mesa.recap && mesa.recap.fio;
+    if (fio && fio.passo && emComumCurto(q, `${fio.pergunta} ${fio.passo}`) >= A_SALA_DO_MESTRE.assuntoDaBusca) return encher(F.onde.fio, { T: fio.pergunta, A: fio.passo });
+  }
   return F.onde.geral;
 }
-function respostaDoSegredo(segredo, alvo, mesa) {
+/* o assunto em comum, palavra inteira (as palavras curtas da busca contam: «pão», «vau») */
+const emComumCurto = (a, b) => { const B = new Set(oAssunto(b)); return unicos(oAssunto(a)).filter((w) => B.has(w)).length; };
+function respostaDoSegredo(segredo, alvo, mesa, frase) {
   const a = obj(alvo) ? alvo : {};
-  if (segredo === "oculto" || segredo === "sombra") return naoSabe(encher(F.naoSabe[segredo], { R: a.rotulo || (mesa.sombra && mesa.sombra.rotulo) || "" }), ondeSeDescobre(a, mesa));
-  if (segredo === "hora") return naoSabe(encher(F.naoSabe.hora, { N: a.nome }), ondeSeDescobre(a, mesa));
-  if (a.tipo === "pessoa") return naoSabe(encher(F.naoSabe.pessoa, { N: a.nome }), ondeSeDescobre(a, mesa));
-  if (a.tipo === "lugar") return naoSabe(encher(F.naoSabe.lugar, { L: a.nome }), ondeSeDescobre(a, mesa));
-  return naoSabe(F.naoSabe.geral, ondeSeDescobre(a, mesa));
+  const onde = () => ondeSeDescobre(a, mesa, frase);
+  if (segredo === "oculto" || segredo === "sombra") return naoSabe(encher(F.naoSabe[segredo], { R: a.rotulo || (mesa.sombra && mesa.sombra.rotulo) || "" }), onde());
+  if (segredo === "hora") return naoSabe(encher(F.naoSabe.hora, { N: a.nome }), onde());
+  if (a.tipo === "pessoa") return naoSabe(encher(F.naoSabe.pessoa, { N: a.nome }), onde());
+  if (a.tipo === "lugar") return naoSabe(encher(F.naoSabe.lugar, { L: a.nome }), onde());
+  return naoSabe(F.naoSabe.geral, onde());
 }
 
+/* SM4 · A ESCOLHA DO CARTÃO ABERTO, como a tela a escreve: «Espreitar: Furtividade, precisa de 12 · 70% · 1 h. Se
+   falhar: fui visto, e a luta vem direto para cima de mim.» */
+function respostaDoCartao(id, mesa) {
+  const c = mesa.cartao;
+  const o = c ? arr(c.opcoes).find((x) => x.id === id) : null;
+  if (!o) return null;
+  const C = F.cartao;
+  const partes = [o.pericia ? (o.cd != null ? `${o.pericia}, ${W.numero.precisa.toLowerCase()} ${o.cd}` : o.pericia) : "", o.chance === "—" ? "" : o.chance, o.horas ? `${String(o.horas).replace(".", ",")} h` : "", o.moedas ? `${o.moedas} moedas` : ""].filter(Boolean);
+  const corpo = encher(C.opcao, { X: o.rotulo, D: partes.join(" · ") || o.chance || "" }).replace(/:\s*\.$/, ".")
+    + (o.falha ? (/^se falhar:\s*/i.test(o.falha) ? encher(C.falha, { F: o.falha.replace(/^se falhar:\s*/i, "").replace(/\.$/, "") }) : " " + ponto(cap(o.falha)))
+      : o.semDado ? C.semFalha : "");
+  return fato(corpo, [fonte("cartao", {})]);
+}
+/* SM4 · A REGRA DO JOGO: o texto que a mesa montou das tabelas donas; a regra que o jogo não tem é dita como tal */
+function respostaDaRegra(id, mesa) {
+  const R = mesa.regras || {};
+  if (id === "naoTem") return fala(F.regra.naoTem);
+  const s = txt(R[id]);
+  return s ? fato(s, [fonte("regra", {})]) : null;
+}
 function responderDado(alvo, mesa) {
+  if (obj(alvo) && alvo.cartao) return respostaDoCartao(alvo.cartao, mesa);
+  if (obj(alvo) && alvo.regra) return respostaDaRegra(alvo.regra, mesa);
   const acao = txt(obj(alvo) ? alvo.acao : alvo);
   let n = null;
   try { n = typeof mesa.chamar === "function" ? mesa.chamar(acao) : null; } catch { n = null; }
@@ -825,14 +1289,46 @@ function responderDado(alvo, mesa) {
   return bilheteDoNumero(n);
 }
 
-function responderSabe(alvo, mesa) {
+/* SM4 · A VIAGEM, como a linha da viagem e o botão «Seguir» a mostram */
+function respostaDaViagem(mesa, soSaidas) {
+  const V = mesa.viagem;
+  if (!V) return null;
+  const C = F.viagem;
+  const fontes = [fonte("estrada", { P: V.para })];
+  if (soSaidas) return V.saidas ? fato(encher(C.saidasSo, { P: V.para, S: V.saidas }), fontes) : null;
+  const corpo = (V.chegou ? encher(C.chegando, { D: V.de, P: V.para })
+    : encher(C.rota, { D: V.de, P: V.para, F: V.falta }) + (V.tempo ? encher(C.tempo, { T: V.tempo }) : "") + (V.pausada ? encher(C.pausada, { M: V.pausada }) : "") + ".")
+    + (V.trecho ? encher(C.trecho, { R: V.trecho }) : "") + (V.clima ? encher(C.clima, { C: V.clima }) : "") + (V.saidas ? encher(C.saidas, { S: V.saidas }) : "");
+  return fato(corpo.replace(/\.\./g, "."), fontes);
+}
+/* SM4 · A LEI DO MUNDO E A DA PASSAGEM */
+function respostaDaLei(mesa) {
+  const L = mesa.lei;
+  if (!L) return null;
+  return fato([L.linha ? ponto(cap(L.linha)) : "", L.mundo].filter(Boolean).join(" "), [fonte("lei", {})]);
+}
+function responderSabe(alvo, mesa, texto) {
   const a = obj(alvo) ? alvo : {};
   const S = F.sabe;
+  if (a.tipo === "viagem") return respostaDaViagem(mesa, false);
+  if (a.tipo === "lei") return respostaDaLei(mesa);
+  if (a.tipo === "visto") {
+    /* a linha que fala do assunto e a seguinte (o encontro e o dado que o resolveu, como a página os pôs) */
+    const ls = arr(mesa.vistos).slice(a.i, a.i + 2);
+    return ls.length ? fato(ls.join(" "), [fonte("visto", {})]) : null;
+  }
   if (a.tipo === "lugar") {
     const aqui = mesa.onde && norm(mesa.onde.lugar) === norm(a.nome);
     if (!aqui) {
       const s = arr(mesa.saidas).find((x) => norm(x.nome) === norm(a.nome));
-      return s && s.linha ? fato(`${s.nome}: ${s.linha}.`, [fonte("lugar", { L: mesa.onde.lugar })]) : respostaDoSegredo(null, a, mesa);
+      /* SM4: o lugar que a planta mostra diz onde fica, e o botão da página que leva até ele diz quanto custa ir
+         (a 31.ª: «onde fica a Lança e quanto tempo levo?» → «o que a Lança guarda, você ainda não sabe») */
+      const b = arr(mesa.botoes).find((x) => citaNome(x.verbo, a.nome));
+      if (s || b) {
+        const partes = [s && s.linha ? encher(F.lugarLonge, { L: s.nome, O: s.linha }) : "", b ? encher(F.botao, { B: linhaDoBotao(b) }) : ""].filter(Boolean);
+        if (partes.length) return fato(partes.join(" "), [fonte("lugar", { L: mesa.onde.lugar })]);
+      }
+      return respostaDoSegredo(null, a, mesa, texto);
     }
     const linhas = arr(mesa.doLugar).slice(0, A_SALA_DO_MESTRE.tetos.linhas);
     const corpo = [encher(S.lugarAqui, { L: a.nome }), ...(linhas.length ? linhas.map((l) => l.charAt(0).toUpperCase() + l.slice(1) + ".") : [S.nadaDoLugar])].join(" ");
@@ -893,6 +1389,9 @@ function responderLugar(alvo, mesa, texto) {
   const C = F.lugar;
   const T = A_SALA_DO_MESTRE.tetos;
   const aqui = [fonte("lugar", { L: (mesa.onde && mesa.onde.lugar) || "" })];
+  /* SM4: na estrada, as saídas e o quanto falta são os da viagem */
+  if (a.qual === "falta") return respostaDaViagem(mesa, false) || fala(C.semSaidas);
+  if (a.qual === "saidas" && mesa.viagem) return respostaDaViagem(mesa, true) || respostaDaViagem(mesa, false);
   if (a.qual === "saidas") {
     const s = arr(mesa.saidas);
     return s.length ? fato(encher(C.saidas, { S: s.map((x) => (x.linha ? `${x.nome} (${x.linha})` : x.nome)).join("; ") }), aqui) : fala(C.semSaidas);
@@ -924,8 +1423,30 @@ function responderLugar(alvo, mesa, texto) {
   return null;
 }
 
+/* SM4 · O QUE ESTÁ À FRENTE: o cartão aberto (quem, a ameaça, se viu você, as escolhas), ou onde o herói está,
+   quem está em cena e o que se vê — a linha que «A cena» sempre tem */
+function respostaDaFrente(mesa) {
+  const Fr = F.frente, C = F.cartao;
+  const c = mesa.cartao;
+  if (c && (c.tipo === "frente" || c.tipo === "estrada")) {
+    const ops = arr(c.opcoes).filter((o) => o.tocavel).map((o) => o.rotulo + (o.chance ? ` (${o.chance})` : ""));
+    return fato(encher(C.frente, { Q: cap(c.quem), A: c.faixa, V: c.visto ? `, ${c.visto}` : "" }) + (ops.length ? encher(C.pode, { O: ops.join(", ") }) : ""), [fonte("cartao", {})]);
+  }
+  if (c && c.tipo === "dado" && c.opcoes[0]) {
+    const o = c.opcoes[0];
+    return fato(encher(C.dado, { X: [o.rotulo, o.pericia, o.cd != null ? `${W.numero.precisa.toLowerCase()} ${o.cd}` : ""].filter(Boolean).join(" · ") }) + (o.falha ? " " + ponto(cap(o.falha)) : ""), [fonte("cartao", {})]);
+  }
+  if (c && c.tipo === "proposta" && c.proposta) return fato(encher(C.proposta, { X: c.proposta.verbo, P: c.proposta.preco ? ` (${c.proposta.preco})` : "" }) + (c.proposta.linhas.length ? " " + c.proposta.linhas.map(ponto).join(" ") : ""), [fonte("cartao", {})]);
+  const onde = mesa.viagem ? encher(Fr.estrada, { P: mesa.viagem.para }) : encher(Fr.lugar, { L: (mesa.onde && (mesa.onde.lugar || mesa.onde.cidade)) || "—" });
+  const gente = arr(mesa.presentes).map((x) => x.nome);
+  const coisas = arr(mesa.cena && mesa.cena.coisas).map((x) => x.nome);
+  const corpo = onde + (gente.length ? encher(Fr.gente, { G: gente.join(", ") }) : "") + (coisas.length ? encher(Fr.coisas, { C: coisas.join(", ") }) : "") + (!gente.length && !coisas.length ? Fr.nada : "");
+  return fato(corpo, [mesa.viagem ? fonte("estrada", { P: mesa.viagem.para }) : fonte("lugar", { L: (mesa.onde && mesa.onde.lugar) || "" })]);
+}
 function responderCena(alvo, mesa) {
   const a = obj(alvo) ? alvo : {};
+  if (a.qual === "frente") return respostaDaFrente(mesa);
+  if (a.cartao) return respostaDoCartao(a.cartao, mesa);
   if (!mesa.cena) return null;
   const nomes = arr(a.nomes);
   const linhas = [];
@@ -937,10 +1458,39 @@ function responderCena(alvo, mesa) {
   return linhas.length ? fato(linhas.join(" "), [fonte("cena", {})]) : null;
 }
 
+/* SM4 · OS NÚMEROS DA FICHA, como a ficha os mostra; a mana diz o que cabe nela (o custo de cada habilidade, a mesma
+   linha da ficha); o companheiro, pelos números dele */
+function respostaDosNumeros(a, mesa) {
+  const h = mesa.heroi || {};
+  const N = F.numeros;
+  const ids = arr(a.ids);
+  if (a.quem) {
+    const g = arr(h.companheiros).find((x) => norm(x.nome) === norm(a.quem));
+    if (!g || g.pv == null) return null;
+    return fato(encher(N.deOutro, { N: g.nome, A: g.pv, M: g.pvMax ?? "—", P: g.manaMax ? encher(N.deOutroMana, { A: g.mana ?? 0, M: g.manaMax }) : "" }), [fonte("ficha", {})]);
+  }
+  const partes = [];
+  for (const id of ids) {
+    if (id === "pv" && h.pv != null) partes.push(encher(N.pv, { A: h.pv, M: h.pvMax ?? "—" }));
+    if (id === "mana" && h.manaMax) partes.push(encher(N.mana, { A: h.mana ?? 0, M: h.manaMax }));
+    if (id === "moedas" && h.moedas != null) partes.push(encher(N.moedas, { A: h.moedas }));
+    if (id === "mantimentos" && h.suprimentos) partes.push(encher(N.mantimentos, { R: h.suprimentos.racoes ?? 0, G: h.suprimentos.agua ?? 0, T: h.suprimentos.tochas ?? 0 }));
+    if (id === "xp" && h.xp != null) partes.push(encher(N.xp, { N: h.nivel ?? "—", X: h.xp, P: h.xpProx ? encher(N.xpProx, { N: (h.nivel || 1) + 1, M: h.xpProx }) : "" }));
+    if (id === "dadosDeVida" && h.dadosDeVida != null) partes.push(encher(N.dadosDeVida, { D: h.dadosDeVida }));
+  }
+  if (!partes.length) return null;
+  let corpo = cap(partes.join("; ")) + ".";
+  if (ids.includes("mana") && h.manaMax) {
+    const cabe = arr(h.habilidades).filter((x) => x.custo != null && x.custo <= (h.mana ?? 0)).map((x) => x.nome);
+    if (arr(h.habilidades).some((x) => x.custo != null)) corpo += cabe.length ? encher(N.conjura, { A: h.mana ?? 0, H: cabe.join(", ") }) : N.semMana;
+  }
+  return fato(corpo, [fonte("ficha", {})]);
+}
 function responderFicha(alvo, mesa) {
   const a = obj(alvo) ? alvo : {};
   const h = mesa.heroi || {};
   const C = F.ficha;
+  if (a.tipo === "numeros") return respostaDosNumeros(a, mesa);
   if (a.tipo === "habilidade") {
     const x = arr(h.habilidades).find((y) => norm(y.nome) === norm(a.nome));
     if (!x) return null;
@@ -998,15 +1548,33 @@ export const O_PEDIDO_LEVE = Object.freeze({
   ]),
   cabecalhoDoQueSabe: "O QUE O PERSONAGEM SABE:",
   cabecalhoDaPergunta: "A PERGUNTA DO JOGADOR:",
-  /* a ordem em que o que se sabe entra, até ao teto */
-  ordem: Object.freeze(["onde", "heroi", "presentes", "buscas", "sombra", "doLugar", "pessoas", "recap", "bancas", "saidas", "cena"]),
+  /* a ordem em que o que se sabe entra, até ao teto. SM4: o cartão aberto, a estrada e a lei logo depois de onde
+     e de quem; o que acabou de acontecer antes do resto; e, à frente de tudo, a categoria cujo assunto a pergunta
+     divide (oPedidoLeve: as linhas que respondem à pergunta não ficam de fora do teto) */
+  ordem: Object.freeze(["onde", "cartao", "viagem", "heroi", "lei", "presentes", "vistos", "buscas", "sombra", "doLugar", "pessoas", "recap", "bancas", "saidas", "cena", "botoes", "regras"]),
 });
 function linhasDoQueSabe(mesa) {
   const m = mesa;
-  const out = { onde: [], heroi: [], presentes: [], buscas: [], sombra: [], doLugar: [], pessoas: [], recap: [], bancas: [], saidas: [], cena: [] };
+  const out = { onde: [], heroi: [], presentes: [], buscas: [], sombra: [], doLugar: [], pessoas: [], recap: [], bancas: [], saidas: [], cena: [], cartao: [], viagem: [], lei: [], vistos: [], botoes: [], regras: [] };
   if (m.onde && m.onde.lugar) out.onde.push(`- Onde: ${m.onde.lugar}${m.onde.cidade && m.onde.cidade !== m.onde.lugar ? `, ${m.onde.cidade}` : ""}${m.onde.parte ? `, ${m.onde.parte}` : ""}.`);
   const h = m.heroi || {};
   if (h.nome) out.heroi.push(`- O personagem: ${h.nome}${h.classe ? `, ${h.classe}` : ""}, nível ${h.nivel}.${h.habilidades.length ? ` Sabe: ${h.habilidades.map((x) => x.nome).join(", ")}.` : ""}${h.itens.length ? ` Leva: ${h.itens.map((x) => x.nome).join(", ")}.` : ""}`);
+  /* SM4: os números da ficha, a viagem, a lei, o cartão, o que se acabou de ver, os botões e a regra do jogo */
+  const nums = respostaDosNumeros({ ids: A_SALA_DO_MESTRE.numeros.map((x) => x.id) }, m);
+  if (nums) out.heroi.push(`- Na ficha: ${nums.corpo}`);
+  for (const g of arr(h.companheiros)) if (g.pv != null) out.heroi.push(`- ${g.nome} (com o personagem): PV ${g.pv} de ${g.pvMax ?? "—"}.`);
+  const V = respostaDaViagem(m, false);
+  if (V) out.viagem.push(`- A estrada: ${V.corpo}`);
+  const L = respostaDaLei(m);
+  if (L) out.lei.push(`- A lei: ${L.corpo}`);
+  if (m.cartao) {
+    const fr = respostaDaFrente(m);
+    if (fr) out.cartao.push(`- Na mesa: ${fr.corpo}`);
+    for (const o of arr(m.cartao.opcoes)) { const r = respostaDoCartao(o.id, m); if (r) out.cartao.push(`- ${r.corpo}`); }
+  }
+  for (const l of arr(m.vistos)) out.vistos.push(`- Acabou de ver: ${l}`);
+  for (const b of arr(m.botoes)) out.botoes.push(`- Pode: ${linhaDoBotao(b)}.`);
+  for (const r of A_SALA_DO_MESTRE.regras) if (txt(obj(m.regras) ? m.regras[r.id] : "")) out.regras.push(`- Regra (${r.nomes[0]}): ${m.regras[r.id]}`);
   if (arr(m.presentes).length) out.presentes.push(`- Em cena: ${m.presentes.map((x) => (x.papel ? `${x.nome} (${x.papel})` : x.nome)).join(", ")}.`);
   for (const b of arr(m.buscas)) out.buscas.push(`- A busca «${b.titulo}»: ${[b.agora, b.falta, b.viradas.length ? `já sabe: ${b.viradas.map((c) => c.face).join("; ")}` : ""].filter(Boolean).join(" · ")}.`);
   for (const o of arr(m.ocultos)) out.buscas.push(`- Ainda não sabe quem é ${o.rotulo}.`);
@@ -1030,13 +1598,15 @@ export function oPedidoLeve(pergunta, mesa0) {
   let resta = P.teto - cabeca.length - pe.length - 1;
   const linhas = [];
   const por = linhasDoQueSabe(mesa);
-  for (const k of P.ordem) {
-    for (const l of por[k]) {
-      const s = l.length > resta - 1 ? "" : l;
-      if (!s) continue;
-      linhas.push(s);
-      resta -= s.length + 1;
-    }
+  /* SM4: as linhas que dividem o assunto da pergunta entram primeiro (a ordem da tabela desempata); as outras, depois */
+  const todas = P.ordem.flatMap((k) => arr(por[k]));
+  const daPergunta = q ? todas.filter((l) => emComum(q, l) > 0) : [];
+  const primeiro = arr(por.onde);
+  const ordenadas = unicos([...primeiro, ...daPergunta, ...todas]);
+  for (const l of ordenadas) {
+    if (l.length > resta - 1) continue;
+    linhas.push(l);
+    resta -= l.length + 1;
   }
   const pedido = [cabeca, ...linhas].join("\n") + "\n" + pe;
   return congelar({ pedido, leva: { pergunta: q, linhas }, letras: pedido.length });
@@ -1076,11 +1646,11 @@ export function responderNaSala(pergunta, mesa0) {
   const leitura = pronta ? { texto: txt(pronta.texto), familia: pronta.familia, alvo: pronta.alvo || null } : lerAPergunta(obj(pergunta) ? pergunta.texto : pergunta, mesa);
   if (!leitura) return congelar({ leitura: null, resposta: null, pedido: null });
   if (leitura.jogada) return congelar({ leitura, resposta: oBilheteDaJogada(leitura.texto, mesa.recap && mesa.recap.jogada), pedido: null });
-  if (leitura.segredo) return congelar({ leitura, resposta: congelar(respostaDoSegredo(leitura.segredo, leitura.alvo, mesa)), pedido: null });
+  if (leitura.segredo) return congelar({ leitura, resposta: congelar(respostaDoSegredo(leitura.segredo, leitura.alvo, mesa, leitura.texto)), pedido: null });
   let r = null;
   try {
     if (leitura.familia === "dado") r = responderDado(leitura.alvo, mesa);
-    else if (leitura.familia === "sabe") r = responderSabe(leitura.alvo, mesa);
+    else if (leitura.familia === "sabe") r = responderSabe(leitura.alvo, mesa, leitura.texto);
     else if (leitura.familia === "recap") r = responderRecap(leitura.alvo, mesa);
     else if (leitura.familia === "lugar") r = responderLugar(leitura.alvo, mesa, leitura.texto);
     else if (leitura.familia === "cena") r = responderCena(leitura.alvo, mesa);

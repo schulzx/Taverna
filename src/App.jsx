@@ -31450,7 +31450,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
     campo("minuto", () => minutoRef.current);
     campo("dia", () => diaRef.current);
     campo("presentes", () => osPresentesDaCena(aListaDaTela()));
-    campo("saidas", () => (lugaresDaqui() || []).filter((l) => l && l.nome && l.onde !== "comodo").map((l) => ({ nome: l.nome })));
+    /* SM4: com a parte da cidade onde o lugar fica (a Sala diz «fica nos arredores de…» e tira o lugar onde o herói já está) */
+    campo("saidas", () => (lugaresDaqui() || []).filter((l) => l && l.nome && l.onde !== "comodo").map((l) => ({ nome: l.nome, onde: l.onde })));
     campo("bancas", () => bancasDaCena());
     /* a pedido (na hora da pergunta), não por render: a leitura da página continua uma só, por cima do campo */
     campo("propostas", () => { const os = ofertasDaSoleira(); return (Array.isArray(os) ? os : []).map((o) => (o && (o.verbo || o.texto)) || "").filter(Boolean); });
@@ -31467,6 +31468,14 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
     campo("posses", () => possesRef.current);
     campo("ctxDasPendencias", () => ({ dia: diaRef.current, turno: turnoDeRegistroRef.current, nomes: {}, lei: leiRef.current, cidade: "" }));
     campo("jogadaGuardada", () => entrada);
+    /* SM4 (13/12) · o que a tela mostra e a Sala não lia (a 31.ª: «quanto falta?», «por que não posso subir?», «e se eu
+       falhar em Espreitar?» sem resposta, com a resposta na tela). Cada campo lê o mesmo dono que a tela lê; a mesa
+       guarda só o texto que a tela mostra. */
+    campo("botoes", () => { const os = ofertasDaSoleira(); return (Array.isArray(os) ? os : []).filter((o) => o && (o.verbo || o.texto)).map((o) => ({ verbo: o.verbo || o.texto, preco: o.preco || "", retorno: o.retorno || "" })); });
+    campo("viagem", () => ({ clima: (climaRef.current && climaRef.current.rotulo) || "", acampado: !!acampadoRef.current }));
+    campo("lei", () => (jornadaRef.current ? null : { molde: moldeMundo(), semente: sementeMundo(), mapa: mapaRef.current, forma: formaRef.current, lex: (mundoAtual() || {}).lexico, genero: generoMundo(), dia: diaRef.current }));
+    campo("cartao", () => { const p = fichaViva(); return { encontro: encontroPendenteRef.current, ctx: { bonus: bonusDoEncontro(p), moedas: (p && p.moedas) || 0 }, chamado: chamadoRef.current, proposta: propostaDaFrase }; });
+    campo("vistos", () => (mensagensRef.current || []).filter((m) => m && m.autor === "sistema" && typeof m.texto === "string").slice(-6).map((m) => m.texto));
     /* a cena e o número do dado são os do cartão: o retrato só se lê com a chave do Mestre vivo (sem ela, o cartão
        também não tem número, e a Sala responde pelo resto) */
     if (mestreVivoLigado()) {

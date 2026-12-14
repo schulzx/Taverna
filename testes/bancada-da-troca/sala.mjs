@@ -15,6 +15,12 @@
      5. envia a jogada guardada, e compara o pedido que o Narrador recebeu com o
         da mesma jogada enviada numa página que nunca abriu a Sala.
 
+   SM4 (13/12/2026) · a Sala sabe o que a tela mostra: em quatro estados que a
+   31.ª jogou (a subida da Torre e a estrada em trânsito, o encontro aberto, o
+   guardião com o frente a frente aberto pelo botão «Enfrentar …»), a pergunta
+   escrita à mão vira o bilhete do tipo certo, com o fato que está na tela — e
+   continua só lendo.
+
    Uso: node testes/bancada-da-troca/sala.mjs [--porta-base 5850]
    Sai com código 1 se alguma conferência falhar. */
 import { subir } from "./infra.mjs";
@@ -23,7 +29,7 @@ import * as M from "./motorista.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PALAVRAS_DA_SALA, asSeisFamilias } from "../../src/a-sala-do-mestre.js";
+import { PALAVRAS_DA_SALA, asSeisFamilias, A_SALA_DO_MESTRE } from "../../src/a-sala-do-mestre.js";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -128,8 +134,12 @@ try {
       let pergunta = "";
       /* a mão com linhas prontas: a primeira; só com «Outra coisa…» (o dado sem proposta com dado na página),
          a pergunta escrita da família */
-      const linhasDaMao = await pag.avaliar(`(()=>document.querySelectorAll("[data-sala-do-mestre] [data-linha-da-mao]").length)()`);
-      const temMao = linhasDaMao > 1;
+      /* SM4: a linha «Outra coisa…» é a entrada livre da família (A_SALA_DO_MESTRE.familias[].livre); as outras são
+         prontas — a cena, desde o SM4, abre com uma pronta só */
+      const textosDaMao = JSON.parse(await pag.avaliar(`(()=>JSON.stringify([...document.querySelectorAll("[data-sala-do-mestre] [data-linha-da-mao]")].map(b=>b.innerText.trim())))()`));
+      const livres = A_SALA_DO_MESTRE.familias.map((f) => f.livre && f.livre.rotulo).filter(Boolean);
+      const linhasDaMao = textosDaMao.length;
+      const temMao = textosDaMao.some((x) => !livres.includes(x));
       if (!temMao && linhasDaMao === 1) {
         pergunta = mundo.dado;
         await pag.avaliar(CLICAR("[data-sala-do-mestre] [data-linha-da-mao]"));
@@ -203,6 +213,102 @@ try {
     conf(`${mundo.estado}: o pedido do turno não leva a conversa`, !String(pedidoComSala || "").includes(mundo.livre) && !String(pedidoComSala || "").includes(JOGADA_NA_SALA));
     resumo.push({ mundo: mundo.estado, porFamilia });
   }
+  /* ============ SM4 · o que a tela mostra ============ */
+  const perguntar = async (texto) => {
+    const n0 = (await ler(pag, ESTADO_DA_SALA)).bilhetes.length;
+    await pag.avaliar(ESCREVER("[data-sala-do-mestre] textarea", texto));
+    await M.dorme(150);
+    await pag.avaliar(CLICAR(`[data-sala-do-mestre] button[aria-label="${W.campo.enviar}"]`));
+    const e = await esperarBilhetes(pag, n0 + 2);
+    return { tipo: e.bilhetes[e.bilhetes.length - 1], texto: String(e.ultimo || "").replace(/\s+/g, " ") };
+  };
+  const abrirSala = async () => { await pag.avaliar(CLICAR(`button[aria-label="${W.porta.nome}"]`)); await M.dorme(500); return (await ler(pag, ESTADO_DA_SALA)).aberta; };
+  const fecharSala = async () => { await pag.avaliar(`(()=>{window.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));return 1})()`); await M.dorme(400); };
+  const soLe = async (rotulo, s0, f0) => {
+    await M.dorme(300);
+    const s1 = await ler(pag, LER_SAVE); const f1 = await M.ficha(pag);
+    conf(`${rotulo}: só lê (save, relógio, ficha)`, s1.save === s0.save && s1.minuto === s0.minuto && JSON.stringify(f1) === JSON.stringify(f0));
+  };
+  const lerEstado = (n) => JSON.parse(fs.readFileSync(path.join(AQUI, "estados", n + ".json"), "utf8"));
+  const saveDe = (est) => JSON.parse(est.ls[CHAVE]);
+  const linhasDaMaoAgora = async () => JSON.parse(await pag.avaliar(`(()=>JSON.stringify([...document.querySelectorAll("[data-sala-do-mestre] [data-linha-da-mao]")].map(b=>b.innerText.trim())))()`));
+  for (const n of ["torre-subida", "estrada"]) {
+    console.error(`\n== SM4 · ${n} (em trânsito)`);
+    const est = lerEstado(n);
+    const sv = saveDe(est);
+    await M.restaurar(pag, infra.portaVite, est);
+    await M.dorme(400);
+    const s0 = await ler(pag, LER_SAVE); const f0 = await M.ficha(pag);
+    conf(`${n}: a porta abre a Sala na estrada`, await abrirSala());
+    const falta = await perguntar("Quanto falta para chegar?");
+    conf(`${n}: «Quanto falta para chegar?» → fato, com a contagem da estrada`, falta.tipo === "fato" && /avanço/.test(falta.texto) && falta.texto.includes(sv.jornada.para), JSON.stringify(falta));
+    const saidas = await perguntar("Quais são as saídas?");
+    conf(`${n}: «Quais são as saídas?» → as da estrada (seguir, voltar)`, saidas.tipo === "fato" && /seguir até/.test(saidas.texto) && /voltar para/.test(saidas.texto), JSON.stringify(saidas));
+    const mana = await perguntar("Quanto de mana eu tenho?");
+    conf(`${n}: «Quanto de mana eu tenho?» → o número da ficha`, mana.tipo === "fato" && mana.texto.includes(`${sv.personagem.mana} de ${sv.personagem.manaMax}`), JSON.stringify(mana));
+    const regra = await perguntar("Este jogo tem regra de sanidade?");
+    conf(`${n}: a regra que o jogo não tem é dita como tal`, regra.tipo === "fala" && /não tem essa regra/.test(regra.texto), JSON.stringify(regra));
+    await soLe(n, s0, f0);
+    await fecharSala();
+  }
+  {
+    console.error("\n== SM4 · encontro (o cartão do encontro aberto)");
+    const est = lerEstado("encontro");
+    const sv = saveDe(est);
+    await M.restaurar(pag, infra.portaVite, est);
+    await M.dorme(600);
+    const enc = await M.encontro(pag);
+    conf("encontro: o cartão do encontro está aberto", !!enc, JSON.stringify(enc).slice(0, 200));
+    const s0 = await ler(pag, LER_SAVE); const f0 = await M.ficha(pag);
+    conf("encontro: a porta abre a Sala com o cartão aberto", await abrirSala());
+    const frente = await perguntar("O que está à minha frente?");
+    conf("encontro: «O que está à minha frente?» → a criatura do cartão", frente.tipo === "fato" && frente.texto.includes(sv.jornada.encontro.criatura), JSON.stringify(frente));
+    await pag.avaliar(CLICAR(`[data-sala-do-mestre] [data-atalho="${W.atalhos.nomes[4]}"]`));
+    await M.dorme(300);
+    const linhaFalha = (await linhasDaMaoAgora()).find((x) => /^E se eu falhar/.test(x)) || "";
+    conf("encontro: «A cena» traz o «E se eu falhar em…» do cartão", !!linhaFalha, linhaFalha);
+    if (linhaFalha) {
+      const n0 = (await ler(pag, ESTADO_DA_SALA)).bilhetes.length;
+      await pag.avaliar(`(()=>{const b=[...document.querySelectorAll("[data-sala-do-mestre] [data-linha-da-mao]")].find(x=>/^E se eu falhar/.test(x.innerText.trim()));b.click();return 1})()`);
+      const e = await esperarBilhetes(pag, n0 + 2);
+      const ult = String(e.ultimo || "").replace(/\s+/g, " ");
+      conf("encontro: o «se falhar» é o do cartão (a perícia e o número)", e.bilhetes[e.bilhetes.length - 1] === "fato" && /Se falhar/i.test(ult) && /precisa de \d+/.test(ult), ult.slice(0, 240));
+      await pag.avaliar(`(()=>{const b=[...document.querySelectorAll("[data-sala-do-mestre] [data-atalho]")].find(x=>x.getAttribute("data-atalho")===${JSON.stringify(W.atalhos.asSeis)});if(b)b.click();return 1})()`);
+      await M.dorme(200);
+    }
+    const pausa = await perguntar("Falta muito?");
+    conf("encontro: «Falta muito?» → a estrada parada pelo encontro", pausa.tipo === "fato" && /parada/.test(pausa.texto), JSON.stringify(pausa));
+    await soLe("encontro", s0, f0);
+    await fecharSala();
+  }
+  {
+    console.error("\n== SM4 · guardiao (a lei do andar, e o frente a frente pelo botão)");
+    const est = lerEstado("guardiao");
+    await M.restaurar(pag, infra.portaVite, est);
+    await M.dorme(600);
+    let s0 = await ler(pag, LER_SAVE); let f0 = await M.ficha(pag);
+    conf("guardiao: a porta abre a Sala", await abrirSala());
+    const lei = await perguntar("Por que não posso subir para o Andar 2?");
+    conf("guardiao: «Por que não posso subir…» → a linha da trava, com o guardião", lei.tipo === "fato" && /guardião/.test(lei.texto) && /portal/.test(lei.texto), JSON.stringify(lei));
+    await soLe("guardiao · a lei", s0, f0);
+    await fecharSala();
+    const clicou = await M.clicarBotao(pag, "Enfrentar");
+    await M.dorme(1500);
+    await M.esperarFim(pag, { limite: 15000 });
+    const enc = await M.encontro(pag);
+    conf("guardiao: «Enfrentar …» abre o frente a frente", clicou === "clicou" && !!enc, JSON.stringify({ clicou, enc: !!enc }));
+    s0 = await ler(pag, LER_SAVE); f0 = await M.ficha(pag);
+    conf("guardiao: a porta abre a Sala com o frente a frente aberto", await abrirSala());
+    const frente = await perguntar("O que está à minha frente?");
+    conf("guardiao: «O que está à minha frente?» → o cartão, com as escolhas", frente.tipo === "fato" && /Na mesa:/.test(frente.texto), JSON.stringify(frente));
+    await pag.avaliar(CLICAR(`[data-sala-do-mestre] [data-atalho="${W.atalhos.nomes[0]}"]`));
+    await M.dorme(300);
+    const dadoMao = await linhasDaMaoAgora();
+    conf("guardiao: «O dado» abre com o dado do cartão", dadoMao.length > 0 && /^Quanto preciso tirar para/.test(dadoMao[0]), JSON.stringify(dadoMao));
+    await soLe("guardiao · o frente a frente", s0, f0);
+    await fecharSala();
+  }
+
   const externos = pag.rede.filter((x) => { try { return !/^(127\.0\.0\.1|localhost)(:|$)/.test(new URL(x.url).host); } catch { return false; } }).filter((x) => /\/api\//.test(x.url));
   conf("nenhum pedido /api saiu de 127.0.0.1", externos.length === 0);
 } catch (e) {
