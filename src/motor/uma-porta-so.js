@@ -55,6 +55,7 @@ import { aLeitoraDecide, oDesempate, aRelidaSoPerde } from "../a-leitora.js";
 import { O_VEREDITO_DA_TROCA, deQuem } from "../o-veredito-da-troca.js";
 import { oPousoDaFrase } from "../descanso.js";
 import { O_ACOMPANHANTE } from "../o-acompanhante.js";
+import { aEntregaPedeCartao } from "./o-que-sai-da-mao.js";
 
 export const UMA_PORTA_SO = Object.freeze({
   /* o resultado lido na proposta da frase vale para o turno da mesma frase por este tempo (ms) */
@@ -438,6 +439,7 @@ function oNomeDeFora(frase, cena) {
      ofertaDoUso — (id, quantos) → { valor, quem } (a revenda do que é de uso);
      vaiAoCorpo  — os tipos de item que entram no equipamento;
      confirmado  — a chave do cartão que o jogador viu e confirmou (o clique)
+     emLuta      — (13/12, Pacote AM) há combate: o que sai da mão nunca vira cartão na luta
    }
    ============================================================ */
 /* 08/12 (Pacote AI do lote da 21.ª, AI3): O TURNO QUE ACABA EM PERGUNTA NÃO ESCREVE NA FICHA. «Dou uma moeda.», sem
@@ -548,6 +550,8 @@ function aPortaDeUmaAcao(frase, retrato, ctx) {
     /* 1. A PERGUNTA PENDENTE: a resposta completa a leitura (a estrutura), e não se cola ao texto */
     const pend = obj(c.pendente) && obj(c.pendente.pendente) ? c.pendente.pendente : obj(c.pendente);
     let o = null, fraseDoTurno = f, vezes = 0;
+    /* 13/12 (Pacote AM): o campo que o jogador escolheu na pergunta pendente — esse ele disse, e não se confirma de novo */
+    let escolhido = "";
     if (pend && obj(pend.leitura)) {
       const ops = arr(obj(c.pendente) && c.pendente.opcoes);
       /* identidade · etapa 3: o número, o nome inteiro, o rótulo, ou uma palavra que só um rótulo tem */
@@ -558,6 +562,7 @@ function aPortaDeUmaAcao(frase, retrato, ctx) {
         o = oVereditoDoOuvido(l2, cena, aFraseDaLeitura(l2));
         fraseDoTurno = aFraseDaLeitura(l2);
         vezes = (Number(pend.vezes) || 0) + 1;
+        escolhido = str(pend.campo);
       }
     }
     if (!o) o = oOuvidoNaTroca(f, cena);
@@ -587,6 +592,8 @@ function aPortaDeUmaAcao(frase, retrato, ctx) {
     }
     if (!o || !o.lido) return vazio;
     const l = o.leitura;
+    /* 13/12 (Pacote AM): o que o-que-sai-da-mao.js lê para decidir se a entrega se confirma — a frase lida, a luta, a escolha */
+    ctxT.mao = { frase: fraseDoTurno, cena, emLuta: !!c.emLuta, escolhido, doSistema: "" };
     const base = { lido: true, troca: l.familia === "trocar", frase: fraseDoTurno, leitura: l, resposta: o.resposta, veredito: null, intencao: null, adiado: false, recolher: null, pergunta: null, fato: null, cartao: null, leitoraDecide, pelaLeitora };
     /* 26/11: a troca que só existe pela releitura dela, numa frase que pergunta o preço, e que aplicaria direto uma
        perda sem volta para o herói (nada vem em troca, nenhum cartão, nenhum dado) não se aplica: quem pergunta
@@ -691,6 +698,8 @@ function aPortaDeUmaAcao(frase, retrato, ctx) {
       if (pq.um) {
         /* um candidato só: não há pergunta — a leitura completa-se com ele */
         const l2 = completar(l, pq.campo, pq.um, cena, pq.umId);
+        /* 13/12 (Pacote AM): o termo que a porta completou sozinha é do sistema (o único candidato) */
+        ctxT.mao = { ...ctxT.mao, doSistema: str(pq.campo) };
         const o2 = oVereditoDoOuvido(l2, cena, f);
         if (o2.caminho === "pergunta") return desiste();
         return decidir(o2, sai, ctxT, cena, r0, R);
@@ -808,7 +817,12 @@ function decidir(o, sai, ctxT, cena, r0, R) {
     }
     const comT = ts.length ? { transacoes: Object.freeze(ts) } : {};
     /* o veredito antes do clique: o preço que o jogador não disse vira o cartão, e só o clique aplica */
-    const k = oCartao(l, t, ctxT.ficha);
+    /* 13/12 (Pacote AM do lote da 21.ª, o pedido da pessoa de 12/12): O QUE SAI DA MÃO SE CONFIRMA. A entrega que o
+       jogador disse (dar, emprestar, devolver, pagar com a quantia) seguia direta; quando o sistema teve de interpretar
+       quem recebe ou o que sai, ou o valor passa do limite, é o mesmo cartão — nunca na luta, nunca duas vezes (a chave) */
+    const mao = obj(ctxT.mao) || {};
+    const k = oCartao(l, t, ctxT.ficha) || aEntregaPedeCartao({ l, t, cena: mao.cena || cena, frase: mao.frase, ficha: ctxT.ficha, emLuta: mao.emLuta,
+      quemDoSistema: mao.doSistema === "quem", quemEscolhido: mao.escolhido === "quem", coisaDoSistema: mao.doSistema === "coisa", coisaEscolhida: mao.escolhido === "coisa" });
     if (k && k.chave !== ctxT.confirmado) return sai({ caminho: "cartao", cartao: k, ...comT });
     return sai({ caminho: "aplicado", veredito: ts.length ? Object.freeze({ ...t, transacoes: Object.freeze(ts) }) : t, ...comT });
   }

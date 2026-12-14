@@ -92,7 +92,10 @@ const CASOS = [
   [5, "Eu fico com o troco da caneca", LAMPADA_1(F1),
     (r) => r.caminho === "nao" && /Não há troco/.test(r.veredito.linha), "sem pagamento que deixe troco, não há troco (a prosa não dá moeda)"],
   [7, "deixo duas moedas na mesa pra Mercy pelo trabalho e saio pra capela", LAMPADA_1(F1),
-    (r) => r.caminho === "aplicado" && r.veredito.ficha.moedas === 13 && /Mercy Quintus/.test(r.veredito.linha), "as duas moedas vão à Mercy que está, e saem da bolsa"],
+    /* 13/12 (Pacote AM, o que sai da mão se confirma): era «aplicado» direto. «Mercy» é o primeiro nome de duas pessoas que o
+       herói conhece (a Quintus aqui, a Ottoline longe): quem recebe foi escolhido pelo sistema, e a entrega vira o cartão
+       (o-que-sai-da-mao.js). O que a asserção guarda continua: é a Mercy que está — o cartão o diz — e no clique as duas moedas saem */
+    (r, deNovo) => cartao(r, "entrega", 2) && /Mercy Quintus/.test(r.cartao.leitura.entrega.quem) && (() => { const c = noClique(r, deNovo); return c.caminho === "aplicado" && c.veredito.ficha.moedas === 13 && /Mercy Quintus/.test(c.veredito.linha); })(), "as duas moedas vão à Mercy que está, e saem da bolsa"],
   [8, "Eudora, quanto você quer pela chave?", PRACA(F13),
     (r) => !r.troca && r.caminho === null, "a pergunta de preço é conversa (a chave não está à venda: nenhum preço a dizer)"],
   [9, "troco o meu símbolo sagrado riscado pela chave, Eudora", PRACA(F13),
@@ -108,7 +111,9 @@ const CASOS = [
   [18, "Thaddeus Crane, me devolve o Livro dos Nomes. Pago o que você pedir.", POCO(F13),
     (r) => r.caminho === "dado" && r.leitura.subtipo === "pedir" && /Thaddeus/.test(r.leitura.quem), "pedir de volta ao Thaddeus: o dado (nunca «você não tem livro»)"],
   [19, "entrego o meu símbolo sagrado a ele, em troca do livro", POCO(F13, { jogador: "Thaddeus Crane, me devolve o Livro dos Nomes. Pago o que você pedir." }),
-    (r) => r.caminho === "aplicado" && /Thaddeus Crane/.test(r.veredito.linha) && !r.veredito.ficha.inventario.some((x) => x.nome === SIMBOLO.nome), "«ele» é o Thaddeus da frase anterior, e o símbolo sai da bolsa"],
+    /* 13/12 (Pacote AM): era «aplicado» direto. «ele» é resolvido pelo sistema (o foco da conversa), e o símbolo sai da mão:
+       o cartão diz o Thaddeus antes do clique, e o clique tira o símbolo. O que a asserção guarda (o pronome é o Thaddeus) continua */
+    (r, deNovo) => cartao(r, "entrega", 0) && /Thaddeus Crane/.test(r.cartao.leitura.entrega.quem) && (() => { const c = noClique(r, deNovo); return c.caminho === "aplicado" && /Thaddeus Crane/.test(c.veredito.linha) && !c.veredito.ficha.inventario.some((x) => x.nome === SIMBOLO.nome); })(), "«ele» é o Thaddeus da frase anterior, e o símbolo sai da bolsa"],
   [20, "passo dez moedas por baixo do manto pra Thaddeus, só pra ele me soltar o livro", POCO(F13),
     (r) => r.caminho === "aplicado" && r.veredito.ficha.moedas === 3 && /Thaddeus Crane/.test(r.veredito.linha), "as dez moedas vão ao Thaddeus e saem da bolsa (nunca «aqui ninguém vende baixo»)"],
   [21, "pego o livro da mesa e guardo na bolsa", POCO(ficha(3, [])),
@@ -223,7 +228,10 @@ sec("§2 a pergunta — a resposta completa a leitura; a mesma pergunta nunca vo
   const r5 = aPortaUnica("olho em volta", R0, { ...CTX, pendente: p.pergunta });
   t("a frase nova não é resposta: segue como turno, e a pergunta não acumula", r5.caminho === null && r5.frase === "olho em volta");
   const um = aPortaUnica("dou duas moedas", cena({ lugar: { nome: "a ponte", tipo: "rua" }, pessoas: [{ nome: "Mordecai", papel: "sacristão" }], ficha: F }), CTX);
-  t("com um candidato só não há pergunta: a moeda vai a ele", um.caminho === "aplicado" && /Mordecai/.test(um.veredito.linha) && um.veredito.ficha.moedas === 18, J([um.caminho, linhaOuFato(um)]));
+  /* 13/12 (Pacote AM): era «aplicado» direto. Sem pergunta continua (um candidato só), mas quem recebe foi completado pelo
+     sistema e não dito: o cartão diz o Mordecai, e o clique tira as duas moedas */
+  const umClique = um.cartao ? aPortaUnica("dou duas moedas", cena({ lugar: { nome: "a ponte", tipo: "rua" }, pessoas: [{ nome: "Mordecai", papel: "sacristão" }], ficha: F }), { ...CTX, confirmado: um.cartao }) : null;
+  t("com um candidato só não há pergunta: a moeda vai a ele", cartao(um, "entrega", 2) && /Mordecai/.test(um.cartao.leitura.entrega.quem) && umClique && umClique.caminho === "aplicado" && /Mordecai/.test(umClique.veredito.linha) && umClique.veredito.ficha.moedas === 18, J([um.caminho, linhaOuFato(um)]));
   const fora = aPortaUnica("dou duas moedas pra Zipporah", TORRE(ficha(10, []), {}, []), CTX);
   t("o nomeado que o sistema não tem em cena (nem conhece): a negativa, não a pergunta", fora.caminho === "nao" && /Zipporah não está aqui/.test(fora.veredito.linha) && fora.veredito.ficha === null, J([fora.caminho, linhaOuFato(fora)]));
   const morto = aPortaUnica("dou duas moedas pro Edrik", cena({ lugar: { nome: "a cripta", tipo: "sitio" }, pessoas: [{ nome: "Tabitha" }, { nome: "Mordecai" }], ausentes: [{ nome: "Edrik Sorn", morto: true }], ficha: F }), CTX);
@@ -446,8 +454,10 @@ sec("§7 a bancada da troca — o que o jogo jogado mostrou");
     ["essa corda vale cada moeda", (r) => !r.troca && !r.veredito && !r.pergunta && !r.cartao, "«essa corda vale cada moeda» é conversa"],
     ["o amuleto de osso parece caro demais", (r) => !r.troca && !r.veredito && !r.pergunta && !r.cartao, "«o amuleto parece caro» é conversa"],
     /* 5. a quantia sem número: a bolsa calcula «todo», «metade»; «uns trocados» pergunta quanto (nunca 1 calado) */
-    ["entrego todo o dinheiro que tenho ao Cornelius", (r) => r.caminho === "aplicado" && r.veredito.ficha.moedas === 0, "«todo o dinheiro que tenho» é a bolsa inteira (◉ 30)"],
-    ["dou metade das moedas à Prudence", (r) => r.caminho === "aplicado" && r.veredito.ficha.moedas === 15, "«metade» é metade da bolsa (◉ 15)"],
+    /* 13/12 (Pacote AM): eram «aplicado» direto. A quantia que a bolsa calcula não foi dita pelo jogador: vira o cartão com o
+       valor e como a bolsa fica (o-que-sai-da-mao.js). O que as asserções guardam (a conta da bolsa) continua, no cartão */
+    ["entrego todo o dinheiro que tenho ao Cornelius", (r) => cartao(r, "entrega", 30) && r.cartao.leitura.entrega.bolsa === 0, "«todo o dinheiro que tenho» é a bolsa inteira (◉ 30)"],
+    ["dou metade das moedas à Prudence", (r) => cartao(r, "entrega", 15) && r.cartao.leitura.entrega.bolsa === 15, "«metade» é metade da bolsa (◉ 15)"],
     ["dou uns trocados pra Prudence", (r) => r.caminho === "nao" && /Quanto você dá/.test(r.veredito.linha) && r.veredito.ficha === null, "«uns trocados» sem número: o Mestre pergunta quanto, e nada sai"],
     /* 6. o pedido com a marca de que não se paga é pedir (o dado), não o cartão de compra */
     ["Cornelius, me passa uma corda, estou sem dinheiro", (r) => r.leitura.subtipo === "pedir" && r.caminho === "dado" && !r.cartao, "«me passa… estou sem dinheiro» é pedir"],

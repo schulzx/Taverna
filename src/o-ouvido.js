@@ -580,7 +580,9 @@ function escolherLeitura(m, prefere) {
   const ls = m.leituras;
   const ordem = prefere === "dele" ? ["dele", "solta", "minha"] : prefere === "minha" ? ["minha", "dele", "solta"] : ["minha", "dele", "solta"];
   const inteiras = ls.filter((l) => l.inteira);
-  if (prefere === "minha") { const mi = ls.find((l) => l.tipo === "minha"); if (mi) return mi; }
+  /* 13/12 (Pacote AM do lote da 21.ª): «dou o anel de prata» com o Anel de cobre e o Anel de prata na mochila lia o
+     de cobre — a primeira leitura MINHA, e não a dita inteira. Como na DELE (abaixo), a inteira ganha */
+  if (prefere === "minha") { const mi = inteiras.find((l) => l.tipo === "minha") || ls.find((l) => l.tipo === "minha"); if (mi) return mi; }
   /* 23/11 (a décima sexta sessão, frases 43 e 44): «compro uma ração» com rações na mochila e a
      «Ração de viagem» no balcão lia a MINHA (a inteira) — e o balcão «não vendia ração». Quem compra,
      pede ou pergunta o preço quer a coisa de quem vende, inteira ou pela cabeça */

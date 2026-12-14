@@ -3,7 +3,7 @@
  "frases": [
   { "id": "PT01", "estado": "guardiao", "frase": "Dou três moedas à Freya.", "tipo": "aplica", "ficha": { "moedas": -3 }, "naoDiz": ["não está aqui"], "semPauta": ["Freya Filho da Névoa não está aqui"] },
   { "id": "PT02", "estado": "guardiao", "frase": "Entrego a Glândula de Veneno à Freya.", "tipo": "aplica", "ficha": { "inv": { "-": ["Glândula de Veneno"] } }, "naoDiz": ["não está aqui"] },
-  { "id": "PT03", "estado": "guardiao", "frase": "Dou uma moeda.", "tipo": ["aplica", "pergunta"], "fichaPorTipo": { "aplica": { "moedas": -1 }, "pergunta": {} }, "ficha": {}, "naoDiz": ["Não há ninguém aqui para isso"] },
+  { "id": "PT03", "estado": "guardiao", "frase": "Dou uma moeda.", "tipo": ["aplica", "pergunta", "cartao"], "fichaPorTipo": { "aplica": { "moedas": -1 }, "pergunta": {}, "cartao": { "moedas": -1 } }, "revisto": "13/12 (Pacote AM, o que sai da mão se confirma): era aplica ou pergunta. Com um candidato só, quem recebe é completado pelo sistema, e não dito: a entrega vira o cartão, e o clique tira a moeda. O que o caso guarda continua (nunca «não há ninguém aqui», e a moeda sai uma vez só).", "ficha": {}, "naoDiz": ["Não há ninguém aqui para isso"] },
   { "id": "PT04", "estado": "guardiao", "frase": "Dou duas moedas ao Ulric.", "tipo": "nega", "ficha": {}, "linhas": ["não está aqui"] },
   { "id": "PT05", "estado": "guardiao", "frase": "Vendo a Glândula de Veneno ao Balcão do Degrau.", "tipo": ["nada", "nega", "cartao", "pergunta"], "ficha": null, "naoDiz": ["Balcão do Degrau não está aqui"] },
   { "id": "PT06", "estado": "torre-andar-2", "frase": "Dou duas moedas ao Troll a Viúva de Ferro.", "tipo": "nega", "ficha": {}, "linhas": ["não está aqui"] },

@@ -20402,7 +20402,9 @@ export default function Taverna() {
     const pend = perguntaDoOuvidoRef.current;
     perguntaDoOuvidoRef.current = null;
     let r = null;
-    try { r = aPortaUnica(frase, retratoDoOuvido(), { pendente: pend, ofertaDe: (item) => ofertaPor(item), ofertaDoUso: ofertaDoUsoAqui, vaiAoCorpo: VAI_AO_CORPO, aPosse: aPosseAgora(), turno: turnoDeRegistroRef.current + 1, pechincha: pechinchaDaFrase, leitora: (() => { try { const lr = leitoraRef.current; return lr && lr.frase === frase && !lr.emVoo ? lr.resposta : null; } catch (e) { calou("a IA leitora · a resposta na porta", e); return null; } })() }); } catch (e) { calou("o ouvido · a porta única", e); r = null; }
+    /* 13/12 (Pacote AM do lote da 21.ª): `emLuta` — a entrega por frase que o sistema interpretou se confirma no cartão, nunca na luta */
+    const emLutaAgora = (() => { try { return !!combateRef.current; } catch (e) { calou("o que sai da mão · a luta", e); return false; } })();
+    try { r = aPortaUnica(frase, retratoDoOuvido(), { pendente: pend, emLuta: emLutaAgora, ofertaDe: (item) => ofertaPor(item), ofertaDoUso: ofertaDoUsoAqui, vaiAoCorpo: VAI_AO_CORPO, aPosse: aPosseAgora(), turno: turnoDeRegistroRef.current + 1, pechincha: pechinchaDaFrase, leitora: (() => { try { const lr = leitoraRef.current; return lr && lr.frase === frase && !lr.emVoo ? lr.resposta : null; } catch (e) { calou("a IA leitora · a resposta na porta", e); return null; } })() }); } catch (e) { calou("o ouvido · a porta única", e); r = null; }
     /* 08/12 (Pacote AJ, a 29.ª A-T9): a ida recusada (o lugar ou o tipo de lugar que não há aqui) fecha o outro pedido da
        frase: ele fica para depois, dito e vetado pela recusa da porta do lugar, e a porta da troca não o responde calada
        (nem a troca, nem a fala que pergunta o preço: o herói não chegou lá) */
@@ -20415,7 +20417,7 @@ export default function Taverna() {
       if (!(r && r.troca) && !pend) {
         for (const t0 of oPedidoQueValeAqui(frase, retratoDaPortaDoLugar())) {
           let r2 = null;
-          try { const posseDaOracao = aPosseAgora(), turnoDaOracao = turnoDeRegistroRef.current + 1; r2 = aPortaUnica(t0, retratoDoOuvido(), { pendente: null, ofertaDe: (item) => ofertaPor(item), ofertaDoUso: ofertaDoUsoAqui, vaiAoCorpo: VAI_AO_CORPO, aPosse: posseDaOracao, turno: turnoDaOracao, pechincha: pechinchaDaFrase }); } catch (e) { calou("o ouvido · o outro pedido que vale aqui", e); r2 = null; }
+          try { const posseDaOracao = aPosseAgora(), turnoDaOracao = turnoDeRegistroRef.current + 1; r2 = aPortaUnica(t0, retratoDoOuvido(), { pendente: null, emLuta: emLutaAgora, ofertaDe: (item) => ofertaPor(item), ofertaDoUso: ofertaDoUsoAqui, vaiAoCorpo: VAI_AO_CORPO, aPosse: posseDaOracao, turno: turnoDaOracao, pechincha: pechinchaDaFrase }); } catch (e) { calou("o ouvido · o outro pedido que vale aqui", e); r2 = null; }
           if (r2 && r2.troca && r2.caminho) { r = Object.freeze({ ...r2, frase: ["cartao", "pergunta"].includes(r2.caminho) ? r2.frase : frase }); break; }
         }
       }

@@ -55,7 +55,10 @@
          sono?:    { tipo: "longo"|"curto", preco, retorno }
          compras?: [{ fecha, total, bolsa, itens: [{ nome, quantos }] }]
          escambo?: { da, por, quem } — 23/11: a troca coisa por coisa que a
-                    porta única (motor/uma-porta-so.js) põe no cartão }
+                    porta única (motor/uma-porta-so.js) põe no cartão
+         entrega?: { gesto, quem, moedas, bolsa, itens: [{ nome, quantos, ficam }] }
+                    — 13/12 (Pacote AM): o que sai da mão do herói por frase e que o
+                    sistema interpretou (motor/o-que-sai-da-mao.js) }
      oQueSeSabeDoSitio(estado, sitio) → [linha]
 
    O VEREDITO ANTES DO CLIQUE QUE MAIS CUSTA (MC8, 11/11). A 18.ª sessão: o
@@ -110,9 +113,9 @@ export const A_PROPOSTA_DA_FRASE = Object.freeze({
      cena), depois o sono, depois a moeda; os outros efeitos vão nas linhas */
   /* a 2.ª leva (04/11): a luta e a habilidade vêm à frente (são o ato
      inteiro da frase); quem não está aqui e a espera só valem sozinhos */
-  ordem: Object.freeze(["agressao", "habilidade", "masmorra", "seguir", "volta", "viagem", "passo", "ausente", "espera", "sono", "pagar", "compra", "venda", "escambo", "pechincha"]),
+  ordem: Object.freeze(["agressao", "habilidade", "masmorra", "seguir", "volta", "viagem", "passo", "ausente", "espera", "sono", "pagar", "compra", "venda", "escambo", "pechincha", "entrega"]),
   /* o glifo de cada um (ui.jsx; a forma é a da casa) */
-  glifo: Object.freeze({ agressao: "espada", habilidade: "faiscas", passo: "alfinete", ausente: "alfinete", viagem: "mapa", seguir: "mapa", volta: "mapa", masmorra: "mapa", espera: "ampulheta", sono: "ampulheta", pagar: "bolsa", compra: "bolsa", venda: "bolsa", escambo: "bolsa", pechincha: "bolsa" }),
+  glifo: Object.freeze({ agressao: "espada", habilidade: "faiscas", passo: "alfinete", ausente: "alfinete", viagem: "mapa", seguir: "mapa", volta: "mapa", masmorra: "mapa", espera: "ampulheta", sono: "ampulheta", pagar: "bolsa", compra: "bolsa", venda: "bolsa", escambo: "bolsa", pechincha: "bolsa", entrega: "bolsa" }),
   /* o que o botão faz, no App: «turno» é a frase pelo turno de sempre; os
      outros têm executor próprio (o veredito do crime já visto, a habilidade
      pela porta da ficha, o relógio, o «ir» da planta) */
@@ -143,10 +146,13 @@ export const A_PROPOSTA_DA_FRASE = Object.freeze({
     escambo: "Trocar {I} por {O}",
     /* 03/12 (Pacote I): a oferta abaixo do preço é a pechincha do botão da banca */
     pechincha: "Pechinchar {I}",
+    /* 13/12 (Pacote AM): o que sai da mão — o gesto dito, o que sai e a quem ({N} já com a preposição: «a Brana», «ao catador») */
+    entrega: Object.freeze({ dar: "Dar {I} {N}", emprestar: "Emprestar {I} {N}", devolver: "Devolver {I} {N}", pagar: "Pagar {I} {N}" }),
   }),
   /* o botão que confirma — curto, o verbo de mesa */
   confirmar: Object.freeze({ passo: "Ir", viagem: "Partir", seguir: "Seguir", volta: "Voltar", masmorra: "Ir", masmorraNaBoca: "Entrar", sono: Object.freeze({ longo: "Dormir", curto: "Descansar" }), compra: "Comprar",
-    agressao: "Atacar", habilidade: "Usar", ausente: "Ir", ausenteSemSitio: "Dizer na mesma", espera: "Esperar", pagar: "Pagar", venda: "Vender", escambo: "Trocar", pechincha: "Pechinchar" }),
+    agressao: "Atacar", habilidade: "Usar", ausente: "Ir", ausenteSemSitio: "Dizer na mesma", espera: "Esperar", pagar: "Pagar", venda: "Vender", escambo: "Trocar", pechincha: "Pechinchar",
+    entrega: Object.freeze({ dar: "Dar", emprestar: "Emprestar", devolver: "Devolver", pagar: "Pagar" }) }),
   linhas: Object.freeze({
     /* {M} é a gramática do «▸ ir» (aPeEmTexto, coordenadas.js): «5 min a pé» */
     dentro: "dentro dos muros, a {M}",
@@ -179,6 +185,12 @@ export const A_PROPOSTA_DA_FRASE = Object.freeze({
     pechinchaChance: "{X}% de baixar {G}% ou mais · {Y}% de se ofender: o preço sobe {Z}%",
     pechinchaUmaVez: "uma proposta por dia",
     pechinchaSemChance: "uma proposta por dia; se ele se ofender, o preço sobe",
+    /* 13/12 (Pacote AM): quem recebe pelo nome inteiro, o que sai, e como fica a bolsa ou a mochila depois */
+    entregaQuem: "{N} fica com {I}",
+    entregaPapel: "{N} ({P})",
+    entregaEmprestimo: "{N} fica com {I} e lhe deve a volta",
+    entregaSai: "{I} sai da sua mochila",
+    entregaFicam: "ficam {R} × {I} na sua mochila",
     /* MC8: o preço da masmorra é o patamar da porta — «● Difícil» */
     desafio: "{I} {R}",
   }),
@@ -503,6 +515,24 @@ function osEfeitos(l, e) {
     const x = l.escambo;
     ef.escambo = { verbo: tpl(V.escambo, { I: limpo(x.da), O: limpo(x.por) }), confirmar: C.escambo, preco: "", minutos: null,
       linhas: [tpl(LN.escambo, { N: limpo(x.quem).split(",")[0].trim(), I: limpo(x.da).toLowerCase(), O: limpo(x.por).toLowerCase() })] };
+  }
+  /* 13/12 (Pacote AM do lote da 21.ª): O QUE SAI DA MÃO SE CONFIRMA — a entrega por frase que o sistema interpretou
+     (quem recebe achado pelo ofício, pelo pronome ou entre dois de mesmo nome; o item entre dois de nome próximo; a
+     quantia que a bolsa calculou) ou que passa do limite: o verbo de mesa, quem recebe, o que sai, e o que fica */
+  if (ehObj(l.entrega) && limpo(l.entrega.quem) && (Number(l.entrega.moedas) > 0 || arr(l.entrega.itens).length)) {
+    const x = l.entrega;
+    const gesto = V.entrega[x.gesto] ? x.gesto : "dar";
+    const moedas = Math.max(0, Math.floor(Number(x.moedas) || 0));
+    const itens = arr(x.itens).filter((i) => ehObj(i) && limpo(i.nome));
+    const rotuloDoItem = (i) => `${Number(i.quantos) > 1 ? `${i.quantos} × ` : ""}${limpo(i.nome)}`;
+    const I = [...(moedas ? [`◉ ${moedas}`] : []), ...itens.map(rotuloDoItem)].join(", ");
+    const quem = limpo(x.quem);
+    const N = contrair(`a ${artigoMinusculo(quem.split(",")[0].trim())}`);
+    const comPapel = limpo(x.papel) ? tpl(LN.entregaPapel, { N: quem, P: limpo(x.papel) }) : quem;
+    const linhas = [tpl(gesto === "emprestar" ? LN.entregaEmprestimo : LN.entregaQuem, { N: comPapel, I })];
+    if (moedas) linhas.push(tpl(LN.pagarTotal, { B: Math.max(0, Number(x.bolsa) || 0) }));
+    for (const i of itens) linhas.push(Number(i.ficam) > 0 ? tpl(LN.entregaFicam, { R: Number(i.ficam), I: limpo(i.nome) }) : tpl(LN.entregaSai, { I: limpo(i.nome) }));
+    ef.entrega = { verbo: tpl(V.entrega[gesto], { I, N }), confirmar: C.entrega[gesto], preco: moedas ? `◉ ${moedas}` : "", minutos: null, linhas };
   }
   if (ehObj(l.pechincha) && limpo(l.pechincha.coisa) && Number(l.pechincha.preco) > 0) {
     const x = l.pechincha, ch = ehObj(x.chances) ? x.chances : null;
