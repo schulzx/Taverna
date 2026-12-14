@@ -339,3 +339,10 @@ que tem de fazer (responder o que um mestre responde): a prova «só lê» passo
 O portão continua sendo a sessão jogada (a 32.ª): no lugar do guardião, com um homônimo no andar, a prosa o põe
 onde ele está; as mesmas 26 perguntas na Sala, com as 11 respondidas pelo que a tela mostra; e uma entrega de
 moeda por frase que se confirma antes.
+
+**O que entrou do décimo primeiro passo (14/12):** AN (`1cfcd15`), SM4 (`e85799d`), AM (`fd94d33`) e um pacote que
+não estava no plano, **AO** (`6c18100`): a bancada do AM mostrou duas portas cobrando a mesma frase (o gesto do
+quadro da quest «pagar a quem sabe» e a entrega de moeda: «dou cinco» tirava quinze), defeito antigo e no ar. A
+moeda que sai por frase passa a ter um dono só. A AT2 (o ator no turno) não sobe com este passo: vai na
+versão seguinte, depois da 32.ª. O portão da 32.ª ganha um ponto: num lugar com quest em curso, a moeda dada
+por frase sai uma vez só, e a linha diz o saldo da ficha.

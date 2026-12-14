@@ -116,6 +116,8 @@ sessão do portão (a 31.ª).**
 
 **13/12, depois da 31.ª sessão** (`mestre-vivo-sessao-31.md`): cinco dos seis pontos do portão do décimo passo valem ao vivo; o guardião some da pauta num lugar, por um defeito novo da conferência (nomes iguais no mesmo andar). A Sala do Mestre não mexe no mundo e não conta segredo, e ainda não sabe o que a própria tela mostra (11 de 26 perguntas). O **décimo primeiro passo** (`lote-da-21a.md`: AN, SM4, AM, AT2) conserta as duas coisas e traz a confirmação da entrega e a vez do ator. **Os convites esperam a 32.ª.**
 
+**14/12:** o décimo primeiro passo fecha com quatro pacotes (`lote-da-21a.md`): nomes iguais na pauta, a Sala que sabe o que a tela mostra, a entrega de moeda ou item que se confirma (o pedido de 12/12, agora completo) e **uma cobrança por frase**, um defeito antigo de moeda que a bancada nova achou (a carta da quest e a entrega cobravam a mesma frase). **Os convites continuam esperando a 32.ª.**
+
 **Saem da porta, por decisão de 01/12** (correm com o beta): a divergência zero entre prosa e bolsa
 (a ficha não mente; a prosa pode enfeitar), o dado «onde um mestre real pediria», os três números da
 chegada (P0-5), a porta de convites (P0-4: o teto global já protege o gasto de um beta por link) e o

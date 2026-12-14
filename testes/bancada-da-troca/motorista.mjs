@@ -8,8 +8,12 @@ import { LER_FICHA, LER_MENSAGENS, LER_CARTAO, ABRIR_PROPOSTA, CLICAR_CONFIRMAR,
 const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
 export { dorme };
 
-/* quanto se espera a mesa abrir depois de restaurar um estado (voltas × passo, em ms): dois minutos */
-const A_ESPERA_DA_MESA = { voltas: 240, passo: 500 };
+/* quanto se espera a mesa abrir depois de restaurar um estado (voltas × passo, em ms): cinco minutos.
+   14/12: eram dois. Medido nesse dia, com a máquina parada (disco e CPU ociosos), no servidor recém-ligado: o menu
+   aparece aos 88 s e o campo de escrever aos 180 s (o servidor de desenvolvimento transforma ~250 módulos na primeira
+   abertura). A prova da Sala (sala.mjs) caía sempre na primeira restauração com «a mesa não abriu em 120 s», sem
+   nunca chegar a conferir nada. A espera só é gasta inteira quando a mesa de fato não abre. */
+const A_ESPERA_DA_MESA = { voltas: 600, passo: 500 };
 
 /* PRNG com semente: o d20 que o jogo rola passa a ser o mesmo em toda rodada.
    (mulberry32; a semente é fixa — a bancada mede a leitura da frase, não a sorte) */
