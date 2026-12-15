@@ -758,13 +758,15 @@ export const O_ESPOLIO_ADIANTA = Object.freeze({ secao: "momento", inicio: "O QU
 export const O_ACHADO_ADIANTA = Object.freeze({ secao: "momento", inicio: "O QUE O HERÓI ACHOU: ", prio: 2.456, linhas: 1 });
 export const AS_LINHAS_QUE_ADIANTAM = Object.freeze([O_PASSO_ADIANTA, QUEM_ESTA_A_FRENTE_ADIANTA, A_ESCOLHA_ABERTA_ADIANTA, O_ESPOLIO_ADIANTA, O_ACHADO_ADIANTA]);
 
-/* ---------------- O TEXTO ----------------
-   Monta na ordem de LEITURA e corta na ordem de PRIORIDADE. Uma seção
-   com mais de uma linha perde as últimas antes de perder a primeira: a
-   primeira linha de uma seção costuma ser a que a resume. */
-export function textoDaPauta(p, { teto = TETO_DA_PAUTA, turno = 0 } = {}) {
+/* ---------------- O CORTE ----------------
+   (15/12/2026, Pacote AQ, «a pauta que cabe») O que `textoDaPauta` decide, em dados: a cabeça, cada linha
+   candidata com a secção, a prio e o custo (o texto + 14), e se entrou. Existe para a medida
+   (testes/medir-o-corte-da-pauta.mjs) contar o que o teto corta pelo MESMO corte que vai ao Narrador — a
+   régua da medida é a do jogo, e não uma cópia dela. `textoDaPauta` só monta o texto a partir daqui.
+   → { cabeca, cand: [{ secao, ordem, i, prio, texto, custo, dentro }], gasto, teto } */
+export const CUSTO_POR_LINHA = 14;
+export function oCorteDaPauta(p, { teto = TETO_DA_PAUTA, turno = 0 } = {}) {
   const pauta = garantirPauta(p);
-  if (pautaVazia(pauta)) return "";
   /* v9.115: A REGRA SAI DO COMENTÁRIO E VAI PARA O PROMPT.
 
      Está escrito no cabeçalho deste arquivo desde a v9.104 — "se uma linha
@@ -794,7 +796,6 @@ export function textoDaPauta(p, { teto = TETO_DA_PAUTA, turno = 0 } = {}) {
      o QUE e o COM QUEM não se discutem, e nada daqui entra na narrativa
      nem na boca de alguém. */
   const cabeca = `[PAUTA DO TURNO${turno ? ` ${turno}` : ""} — decidido pelo SISTEMA. Abra pelo que eu fiz ou perguntei e conte COMO; daqui vem o QUE e o COM QUEM, e não se discute. É ETIQUETA DE SISTEMA: nenhuma palavra daqui entra na narrativa nem na boca de ninguém.]`;
-  const pe = "";
   /* candidatas: uma entrada por LINHA, para o corte ser fino */
   const cand = [];
   const adiantou = new Map();
@@ -808,19 +809,27 @@ export function textoDaPauta(p, { teto = TETO_DA_PAUTA, turno = 0 } = {}) {
     });
   }
   cand.sort((a, b) => a.prio - b.prio);
-  let gasto = cabeca.length + pe.length;
-  const dentro = new Set();
+  let gasto = cabeca.length;
   for (const c of cand) {
-    const custo = c.texto.length + 14;
-    if (gasto + custo > teto) continue;
-    dentro.add(c);
-    gasto += custo;
+    c.custo = c.texto.length + CUSTO_POR_LINHA;
+    c.dentro = gasto + c.custo <= teto;
+    if (c.dentro) gasto += c.custo;
   }
+  return { cabeca, cand, gasto, teto };
+}
+
+/* ---------------- O TEXTO ----------------
+   Monta na ordem de LEITURA e corta na ordem de PRIORIDADE. Uma seção
+   com mais de uma linha perde as últimas antes de perder a primeira: a
+   primeira linha de uma seção costuma ser a que a resume. */
+export function textoDaPauta(p, opcoes = {}) {
+  if (pautaVazia(p)) return "";
+  const { cabeca, cand } = oCorteDaPauta(p, opcoes || {});
   /* MM16: seções VIZINHAS de rótulo igual (ONDE + economia; o veto do
      desfecho + NÃO PODE) saem num bloco só — o Narrador lê o que lia. */
   const blocos = [];
   for (const s of SECOES) {
-    const linhas = cand.filter((c) => c.secao === s.id && dentro.has(c)).sort((a, b) => a.i - b.i).map((c) => c.texto);
+    const linhas = cand.filter((c) => c.secao === s.id && c.dentro).sort((a, b) => a.i - b.i).map((c) => c.texto);
     if (!linhas.length) continue;
     const ultimo = blocos[blocos.length - 1];
     if (ultimo && ultimo.rotulo === s.rotulo) ultimo.linhas.push(...linhas);
