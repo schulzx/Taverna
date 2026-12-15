@@ -625,5 +625,150 @@ sec("18. SM4 · o pedido leve com a mesa nova, e a mesa só lê");
   t("a mesa não guarda o mapa, a semente nem a forma", !JSON.stringify(M4.guardiao).includes(SEM4) && !("mapa" in (M4.guardiao.lei || {})));
 }
 
+sec("19. Pacote AP · a pergunta da mão, escrita à mão, dá a mesma resposta do clique");
+{
+  /* A 32.ª: «O que se vende aqui?» clicada respondia com o mercado; digitada, ia à fila leve («Cedric ainda não sabe o
+     que se vende»). A frase igual a uma linha da mão NESTE estado é o clique nessa linha — em todo mundo e estado da
+     suíte (a cidade, a Torre, o lugar do guardião, a estrada, o frente a frente), para toda linha de toda família */
+  const MESAS = { ...MESA, ...M4 };
+  const escrita = [
+    (s) => s,
+    (s) => s.toLowerCase(),
+    (s) => `  ${s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[?.!…,]/g, "")}  `,
+    (s) => s.toUpperCase().replace(/\s+/g, "   ") + "!!",
+  ];
+  let linhas = 0, familias = new Set(), mundos = 0;
+  for (const [nome, mesa] of Object.entries(MESAS)) {
+    let deste = 0;
+    for (const f of asSeisFamilias()) {
+      if (!f.abreMao) continue;
+      for (const l of aMaoDePerguntas(mesa, f.id).linhas) {
+        const clicada = responderNaSala(l.pergunta, mesa);
+        /* a ação da página na mão de «O dado», digitada, é jogada (secção 20) — não é a pergunta da mão */
+        if (ehJogada(l.pergunta.texto, mesa)) { t(`${nome} · «${l.pergunta.texto}» (ação da página) digitada é jogada`, f.id === "dado" && responderNaSala(l.pergunta.texto, mesa).resposta.tipo === "jogada"); continue; }
+        for (const [i, w] of escrita.entries()) {
+          const digitada = responderNaSala(w(l.pergunta.texto), mesa);
+          t(`${nome} · ${f.id} · «${w(l.pergunta.texto).trim()}» digitada = clicada`, JSON.stringify(digitada.resposta) === JSON.stringify(clicada.resposta) && digitada.pedido === null && clicada.pedido === null
+            && digitada.leitura.familia === l.pergunta.familia && JSON.stringify(digitada.leitura.alvo) === JSON.stringify(l.pergunta.alvo), `${i}: ${JSON.stringify(digitada.resposta).slice(0, 160)}`);
+        }
+        linhas++; deste++; familias.add(f.id);
+      }
+    }
+    if (deste) mundos++;
+  }
+  console.log(`  ${linhas} linhas da mão, em ${familias.size} famílias e ${mundos} mesas, cada uma escrita de 4 jeitos`);
+  t("as seis famílias que abrem a mão foram conferidas", familias.size === asSeisFamilias().filter((f) => f.abreMao).length, [...familias].join());
+  /* as três da 32.ª, na cidade: respondem pelo sistema, sem folhear */
+  const cc = M4["casa-clara"];
+  for (const q of ["O que se vende aqui?", "Quem está aqui?", "O que aconteceu até aqui?"]) {
+    const r = responderNaSala(q, cc);
+    t(`«${q}» digitada na cidade não vai à fila leve`, r.resposta && r.resposta.tipo !== "folheando" && r.pedido === null, JSON.stringify(r.resposta));
+  }
+  /* a montada pelo estado: o nome da habilidade, da pessoa, da escolha do cartão */
+  const montadas = [["casa-clara", "ficha"], ["casa-clara", "sabe"], ["encontro", "cena"], ["encontro", "dado"]]
+    .flatMap(([m, f]) => aMaoDePerguntas(M4[m], f).linhas.filter((l) => !Object.values(SALA.A_SALA_DO_MESTRE.fixas).flat().some((x) => x && x.texto === l.pergunta.texto)).map((l) => [m, l]));
+  t("há linhas montadas pelo estado entre as conferidas (habilidade, pessoa, cartão)", montadas.length >= 3, String(montadas.length));
+  for (const [m, l] of montadas) t(`montada · ${m} · «${l.pergunta.texto}» digitada cai na linha`, JSON.stringify(SALA.aLinhaDaMao(l.pergunta.texto.toLowerCase(), M4[m])) === JSON.stringify(l.pergunta));
+  /* os pares que separam: a linha só vale INTEIRA, e só neste estado */
+  t("a frase com uma palavra a mais não é a linha («O que se vende aqui de noite?»)", SALA.aLinhaDaMao("O que se vende aqui de noite?", cc) === null);
+  t("a frase com uma palavra a menos não é a linha («O que se vende?»)", SALA.aLinhaDaMao("O que se vende?", cc) === null);
+  t("na estrada, «O que se vende aqui?» não é linha da mão (a mão da estrada não a oferece)", SALA.aLinhaDaMao("O que se vende aqui?", M4.estrada) === null && aMaoDePerguntas(M4.estrada, "lugar").linhas.every((l) => l.pergunta.texto !== "O que se vende aqui?"));
+  t("…e «Quanto falta para chegar?» é, só na estrada", !!SALA.aLinhaDaMao("quanto falta para chegar", M4.estrada) && SALA.aLinhaDaMao("quanto falta para chegar", cc) === null);
+  const habOutro = "O que faz Golpe Que Ninguém Tem?";
+  t("a pergunta no molde de uma linha, com um nome que a ficha não tem, não vira linha", SALA.aLinhaDaMao(habOutro, cc) === null);
+  t("lixo não vira linha", [null, undefined, "", "   ", 42, {}, "?!"].every((x) => SALA.aLinhaDaMao(x, cc) === null));
+  /* os miúdos da mesma tela: o artigo da coisa (pela tabela de gênero, fichas.js#GENERO_DA_PALAVRA) e a mochila que
+     não é cena */
+  const ent = aEntradaSM4("casa-clara");
+  const meu = ENT["casa-clara"].entrada.personagem;
+  const item = [...arr4(meu.inventario), ...Object.values(meu.equipados || {})].map((x) => (typeof x === "string" ? x : x && x.nome)).find(Boolean);
+  const comCoisas = aMesaDaSala({ ...ent, cena: { coisas: [{ nome: "porta", estados: [] }, { nome: "baú", estados: [] }, { nome: "corrente", estados: [] }, ...(item ? [{ nome: item, estados: [] }] : [])], pessoas: [] } });
+  const linhasC = aMaoDePerguntas(comCoisas, "cena").linhas.map((l) => l.pergunta.texto);
+  t("«Como está a porta?» com o artigo do gênero (e não «Como está porta?»)", linhasC.includes("Como está a porta?") && !linhasC.includes("Como está porta?"), linhasC.join(" | "));
+  /* a mão leva até 3 linhas (A_SALA_DO_MESTRE.familias: prontas): «o baú» e «a corrente» pela própria régua, que é
+     a que a mão usa — o feminino que não acaba em -a sai da tabela, e não de um «a» posto à mão */
+  const { oNomeComArtigo } = await import(S + "fichas.js");
+  t("…«o baú», e o feminino que não acaba em -a pela tabela («a corrente»)", linhasC.includes("Como está o baú?") && oNomeComArtigo("corrente") === "a corrente" && oNomeComArtigo("baú") === "o baú" && oNomeComArtigo("o lugar") === "o lugar", linhasC.join(" | "));
+  t("…e digitada sem o artigo não é a linha (a linha é a que a mão oferece)", SALA.aLinhaDaMao("Como está porta?", comCoisas) === null && !!SALA.aLinhaDaMao("como esta a porta", comCoisas));
+  t(`o que o herói carrega (${item}) não está «à vista» na cena`, !!item && !comCoisas.cena.coisas.some((c) => c.nome === item) && comCoisas.cena.coisas.some((c) => c.nome === "porta"), JSON.stringify(comCoisas.cena.coisas.map((c) => c.nome)));
+  const frenteC = responderNaSala("O que está à minha frente?", comCoisas).resposta.corpo;
+  t("…nem na resposta de «O que está à minha frente?»", !frenteC.includes(item) && frenteC.includes("porta"), frenteC);
+}
+
+sec("20. Pacote AP · a cena do jogo de verdade: a mão inteira digitada, nos três estados, e a estrada sem a porta");
+{
+  /* As mesas da secção 19 levam a cena plantada à mão («porta de carvalho»). Aqui a cena é a que o App passa à Sala
+     (App.jsx#mesaDaSalaAgora: cenaDoJogo(retratoAgora())), montada do retrato dos refs — com o inventário do herói, que
+     é por onde a mochila entrava em «À vista». Três estados (parado num lugar, na estrada, com o frente a frente
+     aberto), nos dois mundos (a cidade das terras abertas e a Torre) */
+  const { cenaDoJogo } = await import(S + "a-cena-do-jogo.js");
+  const { retratoDosRefs } = await import(S + "o-mestre-vivo-no-jogo.js");
+  const carrega = (p) => [...arr4(p.inventario), ...Object.values(p.equipados || {})];
+  const cenaDe = (s) => cenaDoJogo(retratoDosRefs({ lugar: s.lugar, cidade: s.cidadeAtual, jornada: s.jornada, minuto: s.minuto, clima: "garoa", encontro: s.jornada && s.jornada.encontro, inventario: carrega(s.personagem), semente: SEM4, dia: s.dia }));
+  const ESTADOS = { "casa-clara": "parado", "guardiao": "parado", "estrada": "estrada", "torre-subida": "estrada", "encontro": "frente a frente" };
+  const MV = {};
+  for (const n of Object.keys(ESTADOS)) MV[n] = aMesaDaSala(aEntradaSM4(n, { cena: cenaDe(lerSave(n)) }));
+  t("os três estados são o que dizem: parado sem viagem, a estrada com a viagem, o frente a frente com o cartão aberto",
+    !MV["casa-clara"].viagem && !!MV.estrada.viagem && !!MV["torre-subida"].viagem && !!(MV.encontro.cartao && MV.encontro.cartao.opcoes.length), JSON.stringify(MV.encontro.cartao && MV.encontro.cartao.tipo));
+  const variantes = [(s) => s, (s) => s.toLowerCase().replace(/[?!.…]/g, ""), (s) => "  " + s.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase() + " ?! "];
+  let n = 0;
+  const porEstado = {};
+  for (const [nome, mesa] of Object.entries(MV)) {
+    for (const f of asSeisFamilias().filter((x) => x.abreMao)) {
+      for (const l of aMaoDePerguntas(mesa, f.id).linhas) {
+        const clicada = responderNaSala(l.pergunta, mesa);
+        /* a linha que é uma ação da página («Escalar o muro do pátio», na mão de «O dado»): clicada, pergunta quanto
+           precisaria tirar; digitada, é o herói agindo — «isso é jogada», levada para a cena (o reconhecimento da
+           jogada vem antes da mão, como manda o briefing do AP3). Só as linhas de «O dado» que vêm das propostas */
+        const acao = ehJogada(l.pergunta.texto, mesa);
+        if (acao) {
+          t(`${nome} · «${l.pergunta.texto}» é ação da página (proposta de «O dado»)`, f.id === "dado" && l.pergunta.alvo && l.pergunta.alvo.acao === l.pergunta.texto);
+          t(`${nome} · «${l.pergunta.texto}» digitada é jogada, sem chamada`, responderNaSala(l.pergunta.texto, mesa).resposta.tipo === "jogada" && responderNaSala(l.pergunta.texto, mesa).pedido === null);
+        }
+        for (const w of acao ? [] : variantes) {
+          const d = responderNaSala(w(l.pergunta.texto), mesa);
+          t(`${nome} · ${f.id} · «${w(l.pergunta.texto).trim()}» = o clique`, JSON.stringify(d.resposta) === JSON.stringify(clicada.resposta) && d.pedido === null && clicada.pedido === null, JSON.stringify(d.resposta).slice(0, 160));
+        }
+        /* a quase igual: uma palavra a mais não é a linha, e segue a leitura de sempre */
+        t(`${nome} · «${l.pergunta.texto}» com uma palavra a mais não é a linha`, SALA.aLinhaDaMao(l.pergunta.texto.replace(/[?.!…]*$/, "") + " ontem?", mesa) === null);
+        n++; porEstado[ESTADOS[nome]] = (porEstado[ESTADOS[nome]] || 0) + 1;
+      }
+    }
+  }
+  console.log(`  ${n} linhas da mão com a cena do jogo: ${Object.entries(porEstado).map(([k, v]) => `${k} ${v}`).join(", ")}`);
+  t("os três estados têm linhas conferidas", ["parado", "estrada", "frente a frente"].every((k) => porEstado[k] > 0), JSON.stringify(porEstado));
+
+  /* miúdo 1, com a cena do jogo: «Como está a porta?» */
+  const maoParada = aMaoDePerguntas(MV["casa-clara"], "cena").linhas.map((l) => l.pergunta.texto);
+  t("parado na cidade, «Como está a porta?» com o artigo", maoParada.includes("Como está a porta?") && !maoParada.some((l) => /está porta/.test(l)), maoParada.join(" | "));
+  /* miúdo 2: na estrada, nem a porta nem «o lugar» de onde o herói saiu */
+  for (const m of ["estrada", "torre-subida"]) {
+    const s = lerSave(m);
+    const c = cenaDe(s);
+    t(`${m}: a cena do jogo na estrada não tem porta`, !!c && !c.coisas.some((x) => /porta/.test(x.nome)), JSON.stringify(c && c.coisas.map((x) => x.nome)));
+    const linhas = aMaoDePerguntas(MV[m], "cena").linhas.map((l) => l.pergunta.texto);
+    t(`${m}: a mão de «A cena» na estrada não oferece a porta nem o lugar de onde saiu`, !linhas.some((l) => /porta|o lugar/.test(l)), linhas.join(" | "));
+    const fr = responderNaSala("O que está à minha frente?", MV[m]).resposta.corpo;
+    t(`${m}: «O que está à minha frente?» na estrada fala da estrada, sem a porta`, !/porta|o lugar/.test(fr) && fr.includes(MV[m].viagem.para), fr);
+  }
+  /* o par: o mesmo lugar, parado (sem viagem), tem a porta e o lugar */
+  const sParado = { ...lerSave("estrada"), jornada: null };
+  const cParada = cenaDe(sParado);
+  t("…e o mesmo retrato fora da estrada tem a porta e o lugar (o par que separa)", !!cParada && cParada.coisas.some((x) => x.nome === "porta") && cParada.coisas.some((x) => x.nome === "o lugar"), JSON.stringify(cParada && cParada.coisas.map((x) => x.nome)));
+  /* miúdo 3, com a cena do jogo: o inventário vira coisa da cena (marca «é seu», do_heroi) — e não entra em «À vista» */
+  for (const m of ["casa-clara", "encontro"]) {
+    const s = lerSave(m);
+    const meus = carrega(s.personagem).map((x) => (typeof x === "string" ? x : x && x.nome)).filter(Boolean);
+    const c = cenaDe(s);
+    t(`${m}: a cena do jogo traz o que o herói carrega (é por aí que entrava)`, meus.length > 0 && meus.some((nm) => c.coisas.some((x) => x.nome === nm)), JSON.stringify(c.coisas.map((x) => x.nome)));
+    const fr = responderNaSala("O que está à minha frente?", MV[m]).resposta.corpo;
+    t(`${m}: nada do que o herói carrega em «À vista»`, !MV[m].cena.coisas.some((x) => meus.includes(x.nome)) && !meus.some((nm) => fr.includes(nm)), fr);
+  }
+  /* a Sala só lê: a mesa e a conversa não mudam com as perguntas digitadas */
+  const antes = JSON.stringify(MV["casa-clara"]);
+  for (const l of aMaoDePerguntas(MV["casa-clara"], "lugar").linhas) responderNaSala(l.pergunta.texto.toLowerCase(), MV["casa-clara"]);
+  t("a mesa não muda com a pergunta digitada", JSON.stringify(MV["casa-clara"]) === antes && Object.isFrozen(MV["casa-clara"]));
+}
+
 console.log(`\na sala do mestre (SM2): ${ok} passaram, ${mal} falharam`);
 if (mal) process.exit(1);

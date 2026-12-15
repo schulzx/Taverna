@@ -60,7 +60,7 @@
    ============================================================ */
 
 import { soPergunta, INTERROGATIVAS, assuntoDaFrase, fraseDoJogador } from "./perguntas.js";
-import { chamadoDoMomento } from "./a-cena-do-jogo.js";
+import { chamadoDoMomento, REGRAS_DA_CENA_DO_JOGO } from "./a-cena-do-jogo.js";
 import { SABER_COMUM } from "./motor/o-mestre-chama.js";
 import { resolucaoAutomatica, periciaPorId, bonusDePericia, PERICIAS } from "./pericias.js";
 import { atributoEfetivo } from "./regras-jogo.js";
@@ -95,6 +95,7 @@ import { bonusProficiencia } from "./regras.js";
 import { FAIXAS_DA_MARGEM } from "./desafios.js";
 import { FRACAO_MANA_CURTO, VEREDITO_DO_DESCANSO, dadosDisponiveis } from "./descanso.js";
 import { CONDICOES } from "./condicoes.js";
+import { oNomeComArtigo } from "./fichas.js";
 
 const obj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -659,7 +660,16 @@ export function aMesaDaSala(entrada) {
     const c = lerCena(e.cena);
     if (c) {
       const visiveis = (ids) => arr(ids).map((id) => estadoPorId(id)).filter((s) => s && !s.esconde).map((s) => s.efeito);
-      cena = { coisas: c.coisas.map((x) => ({ nome: x.nome, ve: visiveis(x.estados), toque: !!x.toque })), pessoas: c.pessoas.map((x) => ({ nome: x.nome, ve: visiveis(x.estados) })) };
+      /* 14/12 (Pacote AP, a 32.ª): o que o herói carrega (a mochila e o corpo: heroi.itens, e a marca «é seu» que a
+         cena põe nelas — cena-do-momento.js, `proprio`) não está «à vista» na cena — «O que está à minha frente?»
+         listava a Poção de Cura e o Couro Batido entre as coisas do lugar */
+      const meu = new Set(heroi.itens.map((x) => palavras(x.nome).trim()));
+      const doHeroi = (x) => meu.has(palavras(x.nome).trim()) || arr(x.estados).some((id) => { const s = estadoPorId(id); return !!(s && s.proprio); });
+      /* Pacote AP: na estrada, «o lugar» — a coisa que a cena põe sempre (a-cena-do-jogo.js#REGRAS_DA_CENA_DO_JOGO,
+         `coisaDaAcao`) — é, para quem lê, o lugar de onde o herói saiu («Como está o lugar?» a caminho do Andar 2).
+         Em trânsito a cena é a do trecho; o que está à frente é a estrada, e a Sala a diz pela viagem */
+      const daEstrada = (x) => !(jornada && txt(jornada.para) && palavras(x.nome).trim() === palavras(REGRAS_DA_CENA_DO_JOGO.coisaDaAcao).trim());
+      cena = { coisas: c.coisas.filter((x) => !doHeroi(x) && daEstrada(x)).map((x) => ({ nome: x.nome, ve: visiveis(x.estados), toque: !!x.toque })), pessoas: c.pessoas.map((x) => ({ nome: x.nome, ve: visiveis(x.estados) })) };
     }
   } catch { cena = null; }
 
@@ -934,7 +944,8 @@ export function aMaoDePerguntas(mesa0, familia) {
     /* SM4: o que está à frente, sempre; o «se falhar» de cada escolha do cartão; e as coisas que se veem */
     poe(A_SALA_DO_MESTRE.fixas.frente.texto, { ...A_SALA_DO_MESTRE.fixas.frente.alvo });
     for (const o of opcoesDoCartao) if (o.falha && o.tocavel) poe(encher(Mo.falhar, { X: o.rotulo }), { cartao: o.id });
-    for (const c of arr(mesa.cena && mesa.cena.coisas)) if (!c.toque) poe(encher(Mo.coisa, { X: c.nome }), { tipo: "coisa", nomes: [c.nome] });
+    /* Pacote AP: «Como está porta?» — a coisa com o artigo do gênero dela (fichas.js#oNomeComArtigo, GENERO_DA_PALAVRA) */
+    for (const c of arr(mesa.cena && mesa.cena.coisas)) if (!c.toque) poe(encher(Mo.coisa, { X: (() => { try { return oNomeComArtigo(c.nome) || c.nome; } catch { return c.nome; } })() }), { tipo: "coisa", nomes: [c.nome] });
   } else if (f.id === "sabe") {
     if (mesa.lei && mesa.lei.acima && !mesa.lei.aberta) poe(encher(Mo.lei, { A: mesa.lei.acima }), { tipo: "lei" });
     if (mesa.viagem) poe(encher(Mo.viagem, { P: mesa.viagem.para }), { tipo: "viagem" });
@@ -1155,11 +1166,37 @@ export function ehJogada(texto, mesa0) {
   if (aInterrogativa(t)) return false;
   return ehJogadaQueNaoPergunta(t, mesa0);
 }
+/* A MÃO LIDA DE VOLTA (14/12/2026, Pacote AP, a 32.ª sessão, item 3). «O que se vende aqui?» clicada na mão de «Este
+   lugar» respondia com os itens e os preços; a mesma frase digitada ia à fila leve, que respondeu «Cedric ainda não
+   sabe o que se vende», com o mercado na tela. O mesmo com «Quem está aqui?» e «O que aconteceu até aqui?». A frase
+   escrita que é IGUAL (sem caixa, acento, pontuação e espaço a mais: `palavras`) a uma linha que alguma família
+   oferece NESTE estado — a fixa e a montada pelo estado («O que faz Tiro Preciso?», «Sobre Freya…», «E se eu falhar
+   em Espreitar?») — é o clique nessa linha: a mesma pergunta pronta, a mesma resposta. Não é lista de frases: é a
+   mão do estado (aMaoDePerguntas), lida de volta. → a pergunta pronta { familia, alvo, texto } | null */
+export function aLinhaDaMao(texto, mesa0) {
+  const mesa = mesaDe(mesa0);
+  const k = palavras(txt(fraseDoJogador(texto))).trim();
+  if (!k) return null;
+  for (const f of asSeisFamilias()) {
+    if (!f.abreMao) continue;
+    let mao = null;
+    try { mao = aMaoDePerguntas(mesa, f.id); } catch { mao = null; }
+    const l = arr(mao && mao.linhas).find((x) => x && x.pergunta && palavras(x.pergunta.texto).trim() === k);
+    if (l) return l.pergunta;
+  }
+  return null;
+}
 export function lerAPergunta(texto, mesa0) {
   const mesa = mesaDe(mesa0);
   const t = txt(fraseDoJogador(texto));
   if (!t) return null;
   const nt = norm(t);
+  /* Pacote AP: a frase igual a uma linha da mão é o clique nessa linha — depois do que reconhece jogada: a mão de
+     «O dado» oferece as ações da página («Escalar o muro do pátio»: quanto eu precisaria tirar?), e a mesma ação
+     DIGITADA é o herói agindo, que se leva para a cena (ehJogada). Antes da deixa e do resto da leitura, que dão a
+     uma linha pronta outro alvo que o do clique */
+  const daMao = aLinhaDaMao(t, mesa);
+  if (daMao && !ehJogada(t, mesa)) return congelar({ texto: t, familia: daMao.familia, alvo: daMao.alvo || null });
   /* a deixa de uma entrada livre: a família é a dela */
   for (const f of A_SALA_DO_MESTRE.familias) {
     if (!f.livre) continue;

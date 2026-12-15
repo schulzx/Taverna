@@ -294,6 +294,12 @@ function formasDoNome(nome, { comArtigo, minuscula, plural: forcaPlural, fem: fo
     fem, plural,
   };
 }
+/* 14/12 (Pacote AP, a 32.ª, os miúdos da Sala): a coisa com o artigo do gênero dela («porta» → «a porta», «baú» →
+   «o baú»), pela mesma régua (GENERO_DA_PALAVRA); o nome que já traz artigo fica como está */
+export function oNomeComArtigo(nome) {
+  const s = txt(nome);
+  return s ? formasDoNome(s, { comArtigo: true }).o : "";
+}
 const encher = (tpl, f) => String(tpl).replace(/\{(o|os|do|dos|ao|pelo|no)\}/g, (m, k) => f[k] || "").replace(/\s+/g, " ").trim();
 const gen = (tpl, ela) => String(tpl).replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (m, a, b) => (ela ? b : a));
 const vars = (tpl, v) => String(tpl).replace(/\{(\w+)\}/g, (m, k) => (v[k] != null ? String(v[k]) : m));

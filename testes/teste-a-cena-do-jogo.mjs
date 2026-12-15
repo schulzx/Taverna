@@ -161,6 +161,12 @@ sec("2. cada linha da derivação, com um retrato que a acende e um que não");
     && !cenaDoJogo(com({ lugar: { nome: "Taverna do Javali" }, clima: "nublado" })).cena.estados.includes("ceu_encoberto"));
   t("na masmorra, a porta só está trancada na sala de enigma por abrir", estadosDe(cenaDoJogo(com({ masmorra: MASMORRA({ tipo: "enigma" }) })), "coisas", "porta").includes("trancado")
     && !estadosDe(cenaDoJogo(com({ masmorra: MASMORRA({ tipo: "enigma", resolvida: true }) })), "coisas", "porta").includes("trancado"));
+  /* 14/12 (Pacote AP3, a 32.ª): na estrada não há porta — o lugar de onde o herói saiu continuava no retrato e a porta
+     dele ficava em cena; o par: o mesmo retrato fora da estrada tem a porta trancada; e a tranca que a quest declara
+     continua na estrada */
+  t("na estrada não há porta; o mesmo retrato parado tem a porta trancada", !cenaDoJogo(com({ jornada: true })).coisas.some((c) => c.nome === "porta")
+    && estadosDe(cenaDoJogo(com({ jornada: false })), "coisas", "porta").includes("trancado")
+    && estadosDe(cenaDoJogo(com({ jornada: true, quest: { trancado: ["o cofre"] } })), "coisas", "o cofre").includes("trancado"));
   t("a porta é sempre a primeira coisa (é a que a régua lê como «a coisa» da ação)", cenaDoJogo(com({ achado: true, clima: "chuva", quest: { trancado: ["o cofre"] } })).coisas[0].nome === "porta");
   t("o segredo da sala que é perigo é armadilha, não achado", (() => { const c = cenaDoJogo(com({ masmorra: MASMORRA({ tipo: "combate", segredo: { perigo: true, revelado: false } }) })); return estadosDe(c, "coisas", "a sala").includes("armadilhado") && !c.coisas.some((x) => x.estados.includes("ha_algo_escondido")); })());
   t("o companheiro sem a vida no retrato não está caído (caidosDoGrupo leria 0)", !estadosDe(cenaDoJogo(com({ grupo: [{ nome: "Tobias" }] })), "pessoas", "Tobias").includes("moribunda"));

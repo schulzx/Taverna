@@ -119,6 +119,7 @@ try {
     let e = await ler(pag, ESTADO_DA_SALA);
     conf(`${mundo.estado}: a porta abre a Sala, e a linha da pena vira «A cena espera»`, r === "ok" && e.aberta && e.espera && e.bilhetes[0] === "fala");
     const porFamilia = {};
+    let digitadas = 0;
     const igual = async (rotulo) => {
       await M.dorme(400);
       const s = await ler(pag, LER_SAVE);
@@ -160,6 +161,35 @@ try {
       /* volta às seis, se a mão ficou aberta */
       await pag.avaliar(`(()=>{const b=[...document.querySelectorAll("[data-sala-do-mestre] [data-atalho]")].find(x=>x.getAttribute("data-atalho")===${JSON.stringify(W.atalhos.asSeis)});if(b)b.click();return 1})()`);
       await M.dorme(200);
+      /* 14/12 (Pacote AP3, a 32.ª): a linha da mão, DIGITADA (em minúsculas, sem a pontuação), dá a mesma resposta que
+         o clique — o mesmo bilhete, o mesmo texto, e nenhum pedido leve (a-sala-do-mestre.js#aLinhaDaMao). Na 32.ª «O que
+         se vende aqui?» clicada dava o mercado e digitada ia à fila leve. A linha conferida é a ÚLTIMA pronta da mão: na
+         de «O dado» é a regra fixa (as primeiras podem ser ações da página, que digitadas são jogada — de propósito), e
+         a cortada em «…» não se escreve inteira; clica-se nela de novo e depois escreve-se, para comparar o mesmo par */
+      if (temMao) {
+        const abrir = async () => { await pag.avaliar(CLICAR(`[data-sala-do-mestre] [data-atalho="${fam.rotulo}"]`)); await M.dorme(300); };
+        const asSeis = async () => { await pag.avaliar(`(()=>{const b=[...document.querySelectorAll("[data-sala-do-mestre] [data-atalho]")].find(x=>x.getAttribute("data-atalho")===${JSON.stringify(W.atalhos.asSeis)});if(b)b.click();return 1})()`); await M.dorme(200); };
+        await abrir();
+        const nC = (await ler(pag, ESTADO_DA_SALA)).bilhetes.length;
+        const alvo = await pag.avaliar(`(()=>{const ls=[...document.querySelectorAll("[data-sala-do-mestre] [data-linha-da-mao]")].filter(b=>!${JSON.stringify(livres)}.includes(b.innerText.trim())&&!/…$/.test(b.innerText.trim()));const b=ls[ls.length-1];if(!b)return "";const t=b.innerText.trim();b.click();return t})()`);
+        if (alvo) {
+          const eC = await esperarBilhetes(pag, nC + 2);
+          const clicada = { tipo: eC.bilhetes[eC.bilhetes.length - 1], texto: String(eC.ultimo || "").replace(/\s+/g, " ").trim() };
+          await asSeis();
+          const n1 = (await ler(pag, ESTADO_DA_SALA)).bilhetes.length;
+          const leves1 = pedidosLeves(infra).length;
+          const escrita = String(alvo).toLowerCase().replace(/[?!.,;:]/g, "").trim();
+          await pag.avaliar(ESCREVER("[data-sala-do-mestre] textarea", escrita));
+          await M.dorme(150);
+          await pag.avaliar(CLICAR(`[data-sala-do-mestre] button[aria-label="${W.campo.enviar}"]`));
+          const e2 = await esperarBilhetes(pag, n1 + 2);
+          digitadas++;
+          const digitada = { tipo: e2.bilhetes[e2.bilhetes.length - 1], texto: String(e2.ultimo || "").replace(/\s+/g, " ").trim() };
+          conf(`${mundo.estado}: «${fam.rotulo}» digitada = clicada («${escrita}»)`, digitada.tipo === clicada.tipo && digitada.texto === clicada.texto && digitada.tipo !== "folheando" && pedidosLeves(infra).length === leves1, JSON.stringify({ clicada, digitada, leves: pedidosLeves(infra).length - leves1 }).slice(0, 500));
+          await igual(fam.rotulo + " · digitada · " + escrita);
+        } else conf(`${mundo.estado}: «${fam.rotulo}» tem uma linha pronta inteira para digitar`, false);
+        await asSeis();
+      }
     }
     /* a pergunta livre: a fila leve, respondida pelo Narrador de mentira */
     {
@@ -209,7 +239,8 @@ try {
     }
     const s2 = await ler(pag, LER_SAVE);
     conf(`${mundo.estado}: o pedido do turno seguinte é o mesmo de quem nunca abriu a Sala`, !!pedidoSemSala && limpo(pedidoSemSala) === limpo(pedidoComSala), !pedidoSemSala ? "sem pedido de referência" : `${String(pedidoSemSala).length} × ${String(pedidoComSala || "").length} letras`);
-    conf(`${mundo.estado}: a conversa foi gravada no campo salaDoMestre (8 trocas)`, !!(s2.sala && Array.isArray(s2.sala.trocas) && s2.sala.trocas.length === 8), JSON.stringify(s2.sala && s2.sala.trocas && s2.sala.trocas.length));
+    /* Pacote AP3: e cada linha da mão conferida (acima) são duas trocas a mais — clicada de novo e digitada */
+    conf(`${mundo.estado}: a conversa foi gravada no campo salaDoMestre (${8 + 2 * digitadas} trocas)`, !!(s2.sala && Array.isArray(s2.sala.trocas) && s2.sala.trocas.length === 8 + 2 * digitadas), JSON.stringify(s2.sala && s2.sala.trocas && s2.sala.trocas.length));
     conf(`${mundo.estado}: o pedido do turno não leva a conversa`, !String(pedidoComSala || "").includes(mundo.livre) && !String(pedidoComSala || "").includes(JOGADA_NA_SALA));
     resumo.push({ mundo: mundo.estado, porFamilia });
   }

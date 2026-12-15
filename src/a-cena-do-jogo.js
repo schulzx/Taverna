@@ -333,8 +333,10 @@ export const DERIVACAO_DA_CENA = Object.freeze([
   L("assustada", "criatura", "a condição amedrontado, ou o bicho que se rendeu", (x) => x.rendido === true || temCondicao(x, R_.condicaoDoMedo)),
   L("territorial", "criatura", "a besta do confronto da quest, com o herói no covil dela (a-quest-manda.js: confronto)", (x) => x.doCovil === true),
   /* coisa — a porta primeiro: é «a coisa» que a régua lê */
-  L("trancado", "coisa", "fora da masmorra, a tranca que o mundo deriva de toda porta (desafios.js: trancaDe); na masmorra, só a sala de enigma por abrir; e o que a etapa da quest declara trancado",
-    (R) => [...((R.mm ? salaDe(R, "enigma") : true) ? ["porta"] : []), ...nomesDaQuest(R, "trancado")]),
+  /* 14/12 (Pacote AP, a 32.ª): na estrada não há porta — a do lugar de onde o herói saiu ficava em cena («Como está a
+     porta?» a caminho do Andar 2, e a régua lia uma tranca no meio do caminho) */
+  L("trancado", "coisa", "fora da masmorra e fora da estrada, a tranca que o mundo deriva de toda porta (desafios.js: trancaDe); na masmorra, só a sala de enigma por abrir; e o que a etapa da quest declara trancado",
+    (R) => [...((R.mm ? salaDe(R, "enigma") : !R.jornada) ? ["porta"] : []), ...nomesDaQuest(R, "trancado")]),
   L("vigiado", "coisa", "o que a etapa da quest declara vigiado (o mundo ainda não guarda a ronda)", (R) => nomesDaQuest(R, "vigiado")),
   L("armadilhado", "coisa", "a sala de armadilha da masmorra que não disparou, ou o segredo da sala que é perigo e não foi visto (masmorras.js)",
     (R) => ((R.sala && R.sala.tipo === "armadilha" && R.sala.resolvida !== true && !R.sala.disparou) || (segredoDaSala(R) && segredoDaSala(R).perigo) ? ["a sala"] : [])),
