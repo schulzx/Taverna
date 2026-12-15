@@ -300,6 +300,39 @@ export function oChipForaDaPauta(chip, pauta) {
   return nomes.filter((n) => !p.includes(norm(n)) && !naForma(n));
 }
 
+/* 15/12 (a conferência do décimo segundo passo), E O MOTIVO: o que uma frase espera (`pauta`) ou proíbe (`semPauta`)
+   na pauta pode citar uma pessoa de epíteto pelo nome inteiro («Ingrid da Foz, o Último Paladino»), e a pauta que vai
+   à rede a escreve como «Ingrid da Foz (o Último Paladino)» ou «… (o Último Paladino; papel)». A régua lê o trecho
+   nas duas formas: assim a espera não cai pela forma, e a proibição não deixa de morder por ela. `nomes` é a gente
+   que o turno conhece (o chip, quem o ouvido leu, os nomes que a própria frase declara). → o trecho está na pauta? */
+export function oTrechoNaPauta(pauta, trecho, nomes = []) {
+  const p = norm(pauta), alvo = norm(trecho);
+  if (!alvo) return false;
+  if (p.includes(alvo)) return true;
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let fonte = esc(alvo), mudou = false;
+  for (const n of [...new Set((Array.isArray(nomes) ? nomes : []).map((x) => String(x || "").trim()).filter(Boolean))].sort((a, b) => b.length - a.length)) {
+    const e = oEpitetoDe(n);
+    if (!e || !alvo.includes(norm(n))) continue;
+    const de = esc(norm(n));
+    if (!fonte.includes(de)) continue;
+    fonte = fonte.split(de).join(esc(norm(e.base)) + " \\(" + esc(norm(e.epiteto)) + "(?:; [^()]*)?\\)");
+    mudou = true;
+  }
+  return mudou ? new RegExp(fonte).test(p) : false;
+}
+/* os nomes que o turno conhece, para a régua acima: o chip «Em cena», quem o ouvido leu e o que a frase declara */
+export function osNomesDoTurno(r, f) {
+  const c = String((r && r.chipAntes) || "").replace(/^Em cena:\s*/, "").replace(/\.\s*Abrir\.?\s*$/, "");
+  const nomes = [];
+  for (const parte of c.split(/, | e /).map((x) => x.trim()).filter(Boolean)) {
+    if (nomes.length && /^(o|a|os|as)\s/.test(parte)) nomes[nomes.length - 1] += ", " + parte; else nomes.push(parte);
+  }
+  if (r && r.ouvido && r.ouvido.quem) nomes.push(String(r.ouvido.quem));
+  for (const x of [...(Array.isArray(f && f.pauta) ? f.pauta : []), ...(Array.isArray(f && f.semPauta) ? f.semPauta : [])]) if (oEpitetoDe(x)) nomes.push(String(x));
+  return nomes;
+}
+
 /* o julgamento de uma frase */
 export function comparar(f, r) {
   const lista = Array.isArray(f.tipo) ? f.tipo : [f.tipo];
@@ -334,8 +367,10 @@ export function comparar(f, r) {
      Narrador de mentira recebeu no turno medido (o fato da posse, o fecho da mão, a reação que espera). A
      pauta é a do último pedido do Narrador no turno, como o modelo a leria. Só o lote que o declara o usa. */
   const pautaLida = norm(String(r.pauta || ""));
-  const faltamNaPauta = (Array.isArray(f.pauta) ? f.pauta : []).filter((s) => !pautaLida.includes(norm(s)));
-  const sobramNaPauta = (Array.isArray(f.semPauta) ? f.semPauta : []).filter((s) => pautaLida.includes(norm(s)));
+  /* 15/12: o trecho é lido também na forma que o Narrador recebe o nome de epíteto (oTrechoNaPauta, acima) */
+  const nomesDoTurno = osNomesDoTurno(r, f);
+  const faltamNaPauta = (Array.isArray(f.pauta) ? f.pauta : []).filter((s) => !oTrechoNaPauta(pautaLida, s, nomesDoTurno));
+  const sobramNaPauta = (Array.isArray(f.semPauta) ? f.semPauta : []).filter((s) => oTrechoNaPauta(pautaLida, s, nomesDoTurno));
   for (const s of faltamNaPauta) motivos.push(`pauta: esperava «${s}» na pauta do Narrador`);
   for (const s of sobramNaPauta) motivos.push(`pauta: «${s}» não podia estar na pauta do Narrador`);
   /* 05/12 (Pacote AA do lote da 21.ª): `cena` / `semCena` — o mesmo, no bloco «QUEM ESTÁ EM CENA» do pedido (a lista
