@@ -118,6 +118,8 @@ sessão do portão (a 31.ª).**
 
 **14/12:** o décimo primeiro passo fecha com quatro pacotes (`lote-da-21a.md`): nomes iguais na pauta, a Sala que sabe o que a tela mostra, a entrega de moeda ou item que se confirma (o pedido de 12/12, agora completo) e **uma cobrança por frase**, um defeito antigo de moeda que a bancada nova achou (a carta da quest e a entrega cobravam a mesma frase). **Os convites continuam esperando a 32.ª.**
 
+**15/12:** o décimo segundo passo fecha as três falhas da 32.ª (`lote-da-21a.md`): o elenco da cidade vai ao Narrador com o lugar de cada um (era daqui que a prosa tirava gente e uma regra falsa do portal), o nome com vírgula é uma pessoa só, e a pergunta pronta escrita na Sala vale o clique. O ator no turno continua fora: a pauta chega cheia em turno calmo e corta o coração da história (42 de 42 turnos medidos); o pacote AQ cuida disso. **Os convites esperam a 33.ª.**
+
 **Saem da porta, por decisão de 01/12** (correm com o beta): a divergência zero entre prosa e bolsa
 (a ficha não mente; a prosa pode enfeitar), o dado «onde um mestre real pediria», os três números da
 chegada (P0-5), a porta de convites (P0-4: o teto global já protege o gasto de um beta por link) e o

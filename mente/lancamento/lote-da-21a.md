@@ -346,3 +346,24 @@ quadro da quest «pagar a quem sabe» e a entrega de moeda: «dou cinco» tirava
 moeda que sai por frase passa a ter um dono só. A AT2 (o ator no turno) não sobe com este passo: vai na
 versão seguinte, depois da 32.ª. O portão da 32.ª ganha um ponto: num lugar com quest em curso, a moeda dada
 por frase sai uma vez só, e a linha diz o saldo da ficha.
+
+## O décimo segundo passo (15/12, depois da 32.ª sessão)
+
+A 32.ª (`mestre-vivo-sessao-32.md`) passou no portão e deixou três falhas da mesma família: o sistema sabia e o
+Narrador (ou a Sala) não recebia.
+
+| pacote | a classe | o conserto |
+|---|---|---|
+| **AP1** (`89086a8`) | o elenco da cidade ia ao pedido sem lugar, e a prosa tirava dali quem estava longe | o bloco agrupa por lugar, pela conta de presença da pauta |
+| **AP2** (`36e2868`) | o epíteto com vírgula lido como dois seres | ao Narrador o nome vai como uma entrada só; uma linha de um turno em NÃO PODE |
+| **AP3** (`148be23`) | a pergunta pronta, digitada, ia à fila leve | a frase igual a uma linha da mão do estado é o clique nela |
+
+**O que não entrou:** o ator no turno (AT2, AT2b, AT2c num ramo à parte, `cb3179b`). Três medidas, 0 de 15 jogadas
+no Narrador. A causa é a pauta cheia em turno calmo, e virou o pacote **AQ — a pauta que cabe**: um instrumento
+que mede o corte (`867d5a2`) e a retirada de três repetições (`0a129fd`), escritos e ainda não provados. A
+medida: em 96 turnos calmos o coração da história ficou de fora em 42 de 42, o rumo em 45 de 96. Tirar repetição
+não basta (o veto seguinte da fila toma o espaço). A etapa seguinte dá à história um orçamento próprio na pauta,
+separado do dos vetos. O ator entra com ela.
+
+**O portão da 33.ª:** a prosa não põe na cena quem o bloco diz estar em outro lugar; o epíteto não vira outro
+ser; a pergunta digitada na Sala dá a resposta da clicada.
