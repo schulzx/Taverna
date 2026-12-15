@@ -86,7 +86,7 @@ import { envelopeDaGuilda } from "../guildas.js";
 import { estruturaPorId, garantirHistoria } from "../historia.js";
 import { paraPauta as interpreteParaPauta, jaMeViuAntes, marcarMovimento } from "../interprete.js";
 import { garantirForma, leiParaPauta } from "../lei-da-forma.js";
-import { aConferenciaDaPauta, linhasSemACoisa, oRegistroDaPauta } from "../a-pauta-que-nao-se-contradiz.js";
+import { aConferenciaDaPauta, linhasSemACoisa, oRegistroDaPauta, aPautaSemRepeticao } from "../a-pauta-que-nao-se-contradiz.js";
 import { aLinhaDoNomeUnico } from "../o-nome-ao-narrador.js";
 import { oLugarDoInimigoDaLei } from "../a-luta-que-a-lei-abre.js";
 import { nomeDaMoeda } from "../lexico.js";
@@ -1671,17 +1671,27 @@ export function aPautaDoTurno(estado, entrada, portas) {
        oferta da coisa que o fato negou, quem a tela oferece fora da lista de quem está. Repara calada (o fato e a
        presença única ganham) e deixa o registro no console — a bancada o lê em todo turno de todo caso. Sem a
        presença do App (o /api/turno), a do motor: quem age aqui e o grupo, e quem ela sabe longe. */
+    let ctxDaConferencia = null;
     try {
       const grupoAK = aCompanhiaDe($ref.personagem || $render.personagem || {}).map((g) => ({ nome: g && g.nome })).filter((g) => g.nome);
       const ctxAK = presencaAK
         ? { aqui: [...grupoAK, ...presencaAK.aqui], fora: presencaAK.fora, conhecidos: presencaAK.conhecidos }
         : { aqui: [...grupoAK, ...(quem ? quemAgeAqui(quem) : [])], fora: quem ? (quem.longe || []) : [], conhecidos: Object.values($ref.npcs || {}).filter((n) => n && n.nome).map((n) => ({ nome: n.nome })) };
+      ctxDaConferencia = ctxAK;
       const conf = aConferenciaDaPauta(p, { ...ctxAK, oferece: inimigoDaLeiAK ? [inimigoDaLeiAK] : [], nega: negaDoTurno });
       if (conf.contradicoes.length) {
         p = garantirPauta(conf.pauta);
         try { console.info(oRegistroDaPauta(conf.contradicoes)); } catch { /* sem console */ }
       }
     } catch (e) { calou("AK · a conferência da pauta", e); }
+    /* 15/12 (Pacote AQ do lote da 21.ª, «a pauta que cabe»): O MESMO FATO NÃO VAI DUAS VEZES
+       (a-pauta-que-nao-se-contradiz.js#aPautaSemRepeticao) — depois da conferência, com a mesma gente: o veto da ficha
+       que repete o fecho da mão, o item da EM CENA que a lista de quem está já diz, a linha de quem não está que a
+       lista de quem não está já diz. Calado: só sai a repetição, e a linha que fica chega ao texto. */
+    try {
+      const sr = aPautaSemRepeticao(p, ctxDaConferencia || {});
+      if (sr.repetidos.length) p = garantirPauta(sr.pauta);
+    } catch (e) { calou("AQ · a pauta sem repetição", e); }
     /* 04/12 (Pacote S, S1): o nome que a quest esconde (o elenco: `escondido`) não sai por linha nenhuma — a EM
        CENA lia o nome da mesa da luta e o ACABOU DE dizia o papel; agora toda linha diz como o herói o conhece */
     try {

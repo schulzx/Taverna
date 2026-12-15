@@ -52,12 +52,18 @@
        que a presença única só faz com duas pessoas) são dúvida: o texto não diz de quem é a ocorrência, e na dúvida
        nada sai (o falso positivo custa a cena). A identidade (`id`), quando vem, separa e junta as pessoas.
 
+   O MESMO FATO NÃO VAI DUAS VEZES (15/12/2026, Pacote AQ do lote da 21.ª, «a pauta que cabe»): aPautaSemRepeticao,
+   lá embaixo, com o porquê e a medida.
+
    PURO E DETERMINÍSTICO. Lixo e null não estouram (a pauta volta como veio). Provado em
    testes/teste-a-pauta-que-nao-se-contradiz.mjs; ligado no motor (motor/pauta-do-turno.js, no fim de
    aPautaDoTurno, dentro de calou) e conferido na bancada em todo turno de todo caso.
    ============================================================ */
 import { O_VETO_DA_CENA } from "./quem-esta-aqui.js";
-import { A_GENTE_DA_HISTORIA_LONGE, QUEM_NAO_ESTA } from "./a-ficha-da-cena.js";
+import { A_GENTE_DA_HISTORIA_LONGE, QUEM_NAO_ESTA, A_FICHA_DA_CENA } from "./a-ficha-da-cena.js";
+import { A_MAO_DO_TURNO } from "./a-mao-do-turno.js";
+import { EM_CENA_TRATO } from "./em-cena.js";
+import { oCorteDaPauta } from "./pauta.js";
 
 const ehObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -396,5 +402,160 @@ export function aConferenciaDaPauta(pauta, ctx) {
       }
     }
     return { contradicoes: achados, pauta: achados.length ? p : pauta };
+  } catch { return vazio; }
+}
+
+/* ============================================================
+   A PAUTA NÃO DIZ O MESMO FATO DUAS VEZES (15/12/2026, Pacote AQ do lote da 21.ª, «a pauta que cabe»)
+
+   A pauta de um turno tem teto (pauta.js, TETO_DA_PAUTA) e corta pela prio. Num turno calmo de conversa ela chegava
+   cheia só com o que tem prio até ~2,25, e ficava de fora o que conduz a história. Medido em Node sobre os 32 estados
+   da bancada, três turnos calmos cada (testes/medir-o-corte-da-pauta.mjs), o rumo ficava de fora em 45 de 96 turnos e
+   o fecho em 39, o coração em todos os 42 que o tinham; e a pauta dizia o mesmo fato duas vezes, por órgãos
+   diferentes, todo turno com o Mestre vivo:
+     · `mao` — A MÃO (de ferro: a-mao-do-turno.js) abre por «nada mudou de mão» (ou «além do FATO, nada muda de
+       mão»), e o NÃO PODE da ficha da cena (a-ficha-da-cena.js#A_FICHA_DA_CENA.mao) dizia de novo «dar-me coisa,
+       tirar-me moedas … além do que já foi registrado»: 96 de 96 turnos calmos, 88 caracteres. O que o fecho da mão
+       não diz é o preço, e é só isso que fica (`maoSemAMao`);
+     · `emCena` — a linha EM CENA (2,477) punha quem está à vista, e o veto da cena (quem-esta-aqui.js#O_VETO_DA_CENA,
+       no NÃO PODE) já dizia «aqui estão só: …» com as mesmas pessoas e os mesmos rótulos («Kael (moço da casa)»; «com
+       você» é o «comigo» da lista). Sai da EM CENA o item que a lista diz igual (ou com mais); o resto da linha (o
+       bicho, o que está à venda, o chão, os nomes à mão) fica;
+     · `ausente` — a linha «Freya aparecer ou falar aqui: está noutro lugar» (a gente da história longe; quem a frase
+       chamou e não está) e, no mesmo NÃO PODE, «…; não estão aqui: Freya Filho da Névoa (em Andar 1)». Em 109 das
+       5.579 pautas gravadas pelas bancadas até hoje as duas vinham juntas. Sai a linha que só repete, quando toda a
+       gente dela está na lista de quem não está e ela não diz lugar que a lista não diga.
+
+   A REGRA DA DECISÃO (da pessoa, 15/12): nenhum veto perde conteúdo — o que sai é a repetição; se duas linhas dizem o
+   mesmo, fica uma, na prio da mais alta (o fecho da mão é de ferro; o veto da cena vem antes da EM CENA e antes da
+   linha dos ausentes no NÃO PODE). E a linha que fica tem de CHEGAR: a EM CENA e a linha dos ausentes só cedem o
+   item se o veto da cena entra no texto mesmo com a cabeça mais longa (turno 99999, a régua de pauta.js#cederNaCena);
+   se o veto da cena não entra, nada sai. A decisão é da estrutura do turno (o fecho da mão na secção dela, as listas
+   pelos moldes dos donos, a pessoa pela identidade do catálogo de cima), nunca de palavra da sessão. A linha do veto
+   da cena não é tocada.
+
+     aPautaSemRepeticao(pauta, ctx) → { repetidos: [{ tipo, secao, ... }], pauta }
+       ctx — o mesmo da conferência (aqui, fora, conhecidos), para a pessoa da linha dos ausentes ser a da lista.
+   ============================================================ */
+export const A_PAUTA_SEM_REPETICAO = Object.freeze({
+  mao: Object.freeze({ secao: "mao", fechos: Object.freeze(Object.values(A_MAO_DO_TURNO.mao)), veto: A_FICHA_DA_CENA.mao, fica: A_FICHA_DA_CENA.maoSemAMao }),
+  emCena: Object.freeze({
+    secao: "emCena",
+    /* os separadores da linha (em-cena.js#linhaDe): os grupos por «; », os itens por « · », nunca dentro de parênteses;
+       o grupo com «: » fora dos parênteses tem cabeça («à venda…:», «no chão:», «a quem não tem nome:») e não é gente */
+    grupos: "; ", itens: " · ", cabeca: ": ",
+    /* o trato de quem anda comigo: a EM CENA diz «com você», a lista do veto diz «comigo» */
+    trato: Object.freeze([` (${EM_CENA_TRATO.comigo})`, ` (${O_VETO_DA_CENA.doGrupo})`]),
+  }),
+  ausente: Object.freeze({ semLugar: "noutro lugar", esta: Object.freeze(["está ", "estão "]) }),
+  /* a cabeça mais longa que o turno pode ter: a linha que fica tem de entrar com ela */
+  turnoMaisLongo: 99999,
+  tipos: Object.freeze({
+    maoDuasVezes: "o fecho da mão e o veto da ficha da cena dizem que nada muda de mão",
+    emCenaNaLista: "a pessoa da EM CENA já está, igual, na lista de quem está do veto da cena",
+    ausenteNaLista: "a linha de quem não está repete a lista de quem não está do veto da cena",
+  }),
+});
+
+/* corta em partes no separador, fora dos parênteses */
+function partesFora(linha, sep) {
+  const out = [];
+  let ini = 0, fundo = 0;
+  for (let k = 0; k < linha.length; k++) {
+    const ch = linha[k];
+    if (ch === "(") fundo++;
+    else if (ch === ")") fundo = Math.max(0, fundo - 1);
+    else if (!fundo && linha.startsWith(sep, k)) { out.push(linha.slice(ini, k)); ini = k + sep.length; k += sep.length - 1; }
+  }
+  out.push(linha.slice(ini));
+  return out;
+}
+
+/* a linha do veto da cena e o índice dela no NÃO PODE, ou null */
+function oVetoDaCenaNa(p) {
+  const T = A_PAUTA_QUE_NAO_SE_CONTRADIZ;
+  const ls = Array.isArray(p[T.veto.secao]) ? p[T.veto.secao] : [];
+  const i = ls.findIndex((l) => typeof l === "string" && l.startsWith(T.veto.abre));
+  return i >= 0 ? { i, linha: ls[i] } : null;
+}
+
+/* o veto da cena entra no texto com a cabeça mais longa? */
+function oVetoChega(p, linha) {
+  try {
+    const c = oCorteDaPauta(p, { turno: A_PAUTA_SEM_REPETICAO.turnoMaisLongo });
+    return c.cand.some((x) => x.secao === A_PAUTA_QUE_NAO_SE_CONTRADIZ.veto.secao && x.texto === linha && x.dentro);
+  } catch { return false; }
+}
+
+export function aPautaSemRepeticao(pauta, ctx) {
+  const T = A_PAUTA_QUE_NAO_SE_CONTRADIZ, R = A_PAUTA_SEM_REPETICAO;
+  const vazio = { repetidos: [], pauta };
+  try {
+    if (!ehObj(pauta)) return vazio;
+    const c = ehObj(ctx) ? ctx : {};
+    const achados = [];
+    const p = {};
+    for (const [k, v] of Object.entries(pauta)) p[k] = Array.isArray(v) ? [...v] : v;
+
+    /* 1. a mão: o fecho de ferro já diz que nada muda de mão — do veto da ficha fica o preço */
+    const fecho = Array.isArray(p[R.mao.secao]) ? p[R.mao.secao][0] : null;
+    if (typeof fecho === "string" && R.mao.fechos.includes(fecho) && Array.isArray(p[T.veto.secao]) && p[T.veto.secao].includes(R.mao.veto)) {
+      p[T.veto.secao] = p[T.veto.secao].map((l) => (l === R.mao.veto ? R.mao.fica : l)).filter((l, i, a) => a.indexOf(l) === i);
+      achados.push({ tipo: "maoDuasVezes", secao: T.veto.secao });
+    }
+
+    /* o veto da cena, e só se ele chega ao texto */
+    const veto = oVetoDaCenaNa(p);
+    if (!veto || !oVetoChega(p, veto.linha)) return { repetidos: achados, pauta: achados.length ? p : pauta };
+    const listas = listasDaLinha(T.veto.secao, veto.linha);
+
+    /* 2. a EM CENA: sai o item que a lista de quem está diz igual */
+    const aqui = listas.find((L) => L.lado === "aqui" && !L.ninguem);
+    const itensAqui = aqui ? (itensDe(veto.linha, aqui.a, aqui.b, aqui.modo) || []).map((it) => veto.linha.slice(it.s, it.fim).trim()).filter(Boolean) : [];
+    const comTrato = (x) => (x.endsWith(R.emCena.trato[0]) ? x.slice(0, -R.emCena.trato[0].length) + R.emCena.trato[1] : x);
+    if (itensAqui.length && Array.isArray(p[R.emCena.secao])) {
+      const nova = [];
+      for (const linha of p[R.emCena.secao]) {
+        if (typeof linha !== "string") { nova.push(linha); continue; }
+        const grupos = partesFora(linha, R.emCena.grupos).map((g) => {
+          if (partesFora(g, R.emCena.cabeca).length > 1) return g;
+          const fica = partesFora(g, R.emCena.itens).filter((it) => {
+            const ja = itensAqui.includes(comTrato(it.trim()));
+            if (ja) achados.push({ tipo: "emCenaNaLista", secao: R.emCena.secao, item: it.trim() });
+            return !ja;
+          });
+          return fica.join(R.emCena.itens);
+        }).filter((g) => g.trim());
+        const l = grupos.join(R.emCena.grupos);
+        if (l.trim()) nova.push(l);
+      }
+      if (nova.length) p[R.emCena.secao] = nova; else delete p[R.emCena.secao];
+    }
+
+    /* 3. a linha dos ausentes: sai se toda a gente dela está na lista de quem não está, e ela não diz lugar a mais */
+    const fora = listas.find((L) => L.lado === "fora");
+    const pessoas = catalogo([["aqui", c.aqui], ["fora", c.fora], ["conhecido", c.conhecidos]]);
+    if (fora && pessoas.length) {
+      const naLista = quemApareceNaLista(veto.linha, fora, pessoas).filter((o) => !o.pe.duvida).map((o) => o.pe);
+      const trechoFora = plano(veto.linha.slice(fora.a, fora.b));
+      p[T.veto.secao] = p[T.veto.secao].filter((linha, j) => {
+        if (j <= veto.i || typeof linha !== "string") return true;
+        const L = listasDaLinha(T.veto.secao, linha).find((x) => x.lado === "fora" && x.linhaInteira);
+        if (!L) return true;
+        const itens = itensDe(linha, L.a, L.b, L.modo) || [];
+        const quem = quemApareceNaLista(linha, L, pessoas);
+        if (!itens.length || quem.length !== itens.length || quem.some((o) => o.pe.duvida || !naLista.includes(o.pe))) return true;
+        /* o lugar que a linha diz: «está noutro lugar» não diz nenhum; «está na Forja» tem de estar na lista */
+        const cauda = linha.slice(L.b);
+        const dois = cauda.indexOf(": ");
+        const onde = dois >= 0 ? cauda.slice(dois + 2).trim() : "";
+        const semEsta = R.ausente.esta.reduce((a, e) => (a.startsWith(e) ? a.slice(e.length) : a), onde);
+        const diz = !onde || onde.includes(R.ausente.semLugar) || trechoFora.includes(plano(semEsta).trim());
+        if (!diz) return true;
+        achados.push({ tipo: "ausenteNaLista", secao: T.veto.secao, quem: quem.map((o) => o.pe.nome) });
+        return false;
+      });
+    }
+    return { repetidos: achados, pauta: achados.length ? p : pauta };
   } catch { return vazio; }
 }

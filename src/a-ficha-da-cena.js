@@ -71,6 +71,10 @@ export const A_FICHA_DA_CENA = Object.freeze({
   familiasDaCoisa: Object.freeze(["forcar", "travessia", "furtar"]),
   doGrupo: "comigo",
   mao: "dar-me coisa, tirar-me moedas ou dizer preço além do que já foi registrado",
+  /* 15/12 (Pacote AQ, «a pauta que cabe»): o que sobra do veto da mão quando o fecho da mão (A MÃO, de ferro:
+     a-mao-do-turno.js) já está na pauta do mesmo turno — «nada muda de mão» ele já diz; o preço não. A troca é da
+     conferência (a-pauta-que-nao-se-contradiz.js#aPautaSemRepeticao); `mao` termina por esta, e a suíte o confere */
+  maoSemAMao: "dizer preço além do que já foi registrado",
   /* 21/11 (§24): A COISA VIROU VETO. Ia em ACABOU DE («Eu mexo em «…», e
      em nenhuma outra coisa.»), prio 3 — e, medida contra as 158 pautas
      gravadas fora da luta (registo-s5 e s6-s7), o teto a cortava em 69
