@@ -120,6 +120,8 @@ sessão do portão (a 31.ª).**
 
 **15/12:** o décimo segundo passo fecha as três falhas da 32.ª (`lote-da-21a.md`): o elenco da cidade vai ao Narrador com o lugar de cada um (era daqui que a prosa tirava gente e uma regra falsa do portal), o nome com vírgula é uma pessoa só, e a pergunta pronta escrita na Sala vale o clique. O ator no turno continua fora: a pauta chega cheia em turno calmo e corta o coração da história (42 de 42 turnos medidos); o pacote AQ cuida disso. **Os convites esperam a 33.ª.**
 
+**16/12:** o décimo terceiro passo fecha o achado da 33.ª (a procura enganava quando dois têm o mesmo nome e um está na sala) e a pauta que não cabia: a história ganhou orçamento próprio (rumo, fecho e coração chegam ao Narrador em todos os turnos calmos medidos), o resgate nunca fura o teto do pedido, e a jogada do ator chega (10 de 10). **Os convites esperam a 34.ª.**
+
 **Saem da porta, por decisão de 01/12** (correm com o beta): a divergência zero entre prosa e bolsa
 (a ficha não mente; a prosa pode enfeitar), o dado «onde um mestre real pediria», os três números da
 chegada (P0-5), a porta de convites (P0-4: o teto global já protege o gasto de um beta por link) e o

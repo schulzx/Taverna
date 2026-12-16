@@ -367,3 +367,20 @@ separado do dos vetos. O ator entra com ela.
 
 **O portão da 33.ª:** a prosa não põe na cena quem o bloco diz estar em outro lugar; o epíteto não vira outro
 ser; a pergunta digitada na Sala dá a resposta da clicada.
+
+## O décimo terceiro passo (16/12, depois da 33.ª sessão)
+
+A 33.ª (`mestre-vivo-sessao-33.md`) passou no portão e deixou um achado do portão do beta (a procura mandou o
+jogador a 1250 km com o procurado na sala). O passo junta esse conserto com a pauta que não cabia.
+
+| pacote | a classe | o conserto |
+|---|---|---|
+| **AR** (`2e48f56`) | o nome dito lido contra uma presença que não tinha o guardião; a procura contradizia a pauta | quem está presente ganha de quem está longe pelo mesmo nome, em todo leitor da frase; a conferência lê o aviso da procura |
+| **AQ** (`e8f3053` · `d413428` · `2715c71` · `4cc447c`) | a fila de vetos calava a direção da cena | a pauta tem duas fases: a lei (1400) e o resgate da história (700) |
+| **AS1** (`8e2b226`) | o resgate podia furar o teto do pedido | o resgate é o que cabe no que sobra do pedido, por construção |
+| **AS2** (`6a04d48`) | o ator agia e o Narrador não sabia | a jogada é história, e a primeira do resgate: 10 de 10 turnos |
+
+Medido em 96 turnos calmos: rumo 57 → 96, fecho 54 → 96, coração 3 → 42 de 42.
+
+**O portão da 34.ª:** a procura pelo nome repetido acha quem está na sala; rumo, fecho e coração chegam ao
+Narrador em turno calmo; a jogada do ator aparece na prosa.
