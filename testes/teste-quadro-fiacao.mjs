@@ -40,7 +40,7 @@ import { nucleoDaCampanha } from "../src/nucleo.js";
 import { chefesDoMundo } from "../src/mundo-base.js";
 import { anotarOLivro } from "../src/motor/livro-do-turno.js";
 import { CAMPOS } from "../src/estado.js";
-import { porNaPauta, textoDaPauta, cederNaCena, SECOES, SECOES_QUE_CEDEM, TETO_DA_PAUTA } from "../src/pauta.js";
+import { porNaPauta, textoDaPauta, textoDaLei, cederNaCena, SECOES, SECOES_QUE_CEDEM, TETO_DA_PAUTA } from "../src/pauta.js";
 import { aPautaDoTurno, REFS_DA_PAUTA } from "../src/motor/pauta-do-turno.js";
 import { hashSemente, rng } from "../src/semente.js";
 
@@ -239,7 +239,7 @@ sec("§8 a pauta: O CASO e o veto saem do motor da pauta, com o estado do App");
   t("o veto vai à secção dele (e a naoPode da cena fica como estava)", !!pauta && esperado.naoPode.length > 0 && J(pauta.vetoDoCaso) === J(esperado.naoPode)
     && !(pauta.naoPode || []).some((v) => esperado.naoPode.includes(v)), J(pauta && pauta.vetoDoCaso));
   const txt = textoDaPauta(pauta, { turno: 1 });
-  t("e o texto da pauta mostra-o dentro do teto", txt.includes("O CASO") && txt.length <= TETO_DA_PAUTA, String(txt.length));
+  t("e o texto da pauta mostra-o dentro do teto", txt.includes("O CASO") && textoDaLei(pauta, { turno: 1 }).length <= TETO_DA_PAUTA, String(txt.length));
   const antiga = aPautaDoTurno({ ...E, espinha: { ...E.espinha, esqueleto: null }, render: { personagem: E.personagem, mundo: { semente } } }, { frase: "olho à volta" }, {});
   t("a campanha antiga (sem esqueleto): nenhuma linha, nenhum veto novo", !(antiga.pauta.quadro || []).length && !(antiga.pauta.vetoDoCaso || []).length);
 }
@@ -305,7 +305,8 @@ for (const luta of [false, true]) {
     if (qp.linha) c.comLinha++;
     if (qp.linha && tc.includes(qp.linha)) c.entra++;
     if (qp.naoPode.every((v) => tc.includes(v))) c.vetoDoCaso++;
-    if (tc.length <= TETO_DA_PAUTA) c.teto++;
+    /* MOVIDA (15/12, Pacote AQ, etapa B — a história tem orçamento próprio), E O MOTIVO: a pauta passou a ter duas partes, a lei no TETO_DA_PAUTA (1400) e o resgate da história (rumo, fecho, coração) num orçamento à parte (pauta.js#A_HISTORIA_RESGATADA); o texto pode passar de 1400 pelo que a história resgatou. A asserção do teto passa a guardar a parte da lei (pauta.js#textoDaLei), que continua em 1400; o resto do que ela confere lê o texto inteiro, como antes. */
+    if (textoDaLei(com, { turno: i + 1 }).length <= TETO_DA_PAUTA) c.teto++;
     const perdeu = (id) => (sem[id] || []).some((l) => ts.includes(l) && !tc.includes(l));
     if ((sem.naoPode || []).some((l) => ts.includes(l) && !tc.includes(l))) c.veto++;
     for (const id of ["desfecho", "rumo", "fecho", "masmorra", "coracao"]) if (perdeu(id)) c[id]++;

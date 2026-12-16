@@ -48,6 +48,9 @@ const M = aMedidaDoCorte(turnos);
   const torre = aPautaCalma(A_MEDIDA_DA_PAUTA.torre, A_MEDIDA_DA_PAUTA.frases[0]);
   t("o turno calmo da Torre é montado e passa do teto (é o caso medido três vezes)", torre && oCorteDaPauta(torre, { turno: 20 }).cand.some((x) => !x.dentro));
   t("as secções que conduzem a história são candidatas e a medida conta quantas entram", A_MEDIDA_DA_PAUTA.conduzem.every((id) => M.porSecao[id] && Number.isFinite(M.conduzem[id])));
+  /* 15/12 (etapa B, pauta.js#A_HISTORIA_RESGATADA): a meta do orçamento da história — rumo, fecho e coração em
+     ≥ 90% dos turnos calmos em que são candidatos (antes do orçamento: 57/96, 54/96, 3/42) */
+  t("rumo, fecho e coração entram em ≥ 90% dos turnos calmos em que são candidatos", A_MEDIDA_DA_PAUTA.conduzem.every((id) => M.conduzem[id] >= 0.9 * M.porSecao[id].candidata), M.conduzem);
 }
 
 console.info = _info;

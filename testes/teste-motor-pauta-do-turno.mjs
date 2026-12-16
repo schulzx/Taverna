@@ -26,7 +26,7 @@ import { lerODourado, correrOsCasos, casosDaPauta, fotoGuardada, mesmaFoto, osMo
 import { aPautaDoTurno, REFS_DA_PAUTA, RENDER_DA_PAUTA, PAUTA_DE_UM_TURNO, juntarNaPautaDeUmTurno } from "../src/motor/pauta-do-turno.js";
 import { textoDaPauta } from "../src/pauta.js";
 import { CAMPOS_DO_SERVIDOR } from "../src/motor/eco-do-turno.js";
-import { SECOES, TETO_DA_PAUTA } from "../src/pauta.js";
+import { SECOES, TETO_DA_PAUTA, A_HISTORIA_RESGATADA } from "../src/pauta.js";
 import { semearACasa, rng, hashSemente } from "../src/semente.js";
 import { morderEmParalelo } from "./mordidas-em-paralelo.mjs";
 import { semCena, soACena, soOsNomesCalaram } from "./s4c-normal.mjs";
@@ -188,7 +188,12 @@ t(`toda secção da pauta aparece em ≥5 casos, salvo ${FALTAM.join(", ")} (que
 t(`ENTRETANTO em ${vivos.foraDeCena || 0} casos e O QUE VOLTA em ${vivos.volta || 0}, todos dos de cobertura; a FORMA em ${vivos.forma || 0}`,
   vivos.foraDeCena >= 5 && vivos.volta >= 5 && !vivos.forma && PECA.slice(0, N_CASOS).every((f) => !(f.pautaObj || {}).foraDeCena && !(f.pautaObj || {}).volta));
 t(`o pushMsgs (o aliado que vai embora) em ${comPush} casos, a ficha em ${comFicha}, o calou em ${comCalou}`, comPush >= 4 && comFicha >= 4 && comCalou >= 5);
-t("o texto nunca passa do teto da pauta (TETO_DA_PAUTA, que não mexeu: 1400)", TETO_DA_PAUTA === 1400 && D.fotos.every((f) => f.tam <= TETO_DA_PAUTA));
+/* MOVIDA (15/12, Pacote AQ, etapa B — a história tem orçamento próprio), E O MOTIVO: a pauta passou a ter duas partes, a lei
+   no TETO_DA_PAUTA e o resgate da história (rumo, fecho, coração) num orçamento à parte (pauta.js#A_HISTORIA_RESGATADA); o
+   texto do dourado pode passar de 1400 pelo que a história resgatou. A asserção guarda a parte da lei (pauta.js#textoDaLei),
+   que continua em 1400, em todos os casos da peça; e o texto inteiro, no teto mais o orçamento. */
+t("a parte da lei nunca passa do teto da pauta (TETO_DA_PAUTA, que não mexeu: 1400), e o texto não passa do teto mais o orçamento da história",
+  TETO_DA_PAUTA === 1400 && PECA.every((f) => f.tamLei == null || f.tamLei <= TETO_DA_PAUTA) && D.fotos.every((f) => f.tam <= TETO_DA_PAUTA + A_HISTORIA_RESGATADA.orcamento));
 
 const MORDIDAS_DO_RECORTE = [
   ["o sino que não se apaga", `p = porNaPauta(p, "momento", sinoDoTurnoRef.current); sinoDoTurnoRef.current = "";`, `p = porNaPauta(p, "momento", sinoDoTurnoRef.current);`],

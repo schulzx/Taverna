@@ -7,7 +7,7 @@ import {
   garantirEspaco, consultarGeografo, linhaDoLugar, quemNaoChega, paraPauta, GEOGRAFO_PROMPT,
 } from "../src/geografo.js";
 import {
-  SECOES, TETO_DA_PAUTA, secaoPorId, garantirPauta, porNaPauta, pautaVazia,
+  SECOES, TETO_DA_PAUTA, textoDaLei, secaoPorId, garantirPauta, porNaPauta, pautaVazia,
   textoDaPauta, tamanhoCruDaPauta, PAUTA_PROMPT,
 } from "../src/pauta.js";
 import { TIPOS_DE_LUGAR } from "../src/lexico.js";
@@ -176,7 +176,8 @@ sec("7) O ORÇAMENTO DA PAUTA MORDE");
   const t = textoDaPauta(p);
   console.log(`  cru ${cru} · cortado ${t.length} · teto ${TETO_DA_PAUTA}`);
   ok(cru > TETO_DA_PAUTA * 2, "a pauta crua estourava o teto com folga");
-  ok(t.length <= TETO_DA_PAUTA, "e o texto cabe no orçamento");
+  /* MOVIDA (15/12, Pacote AQ, etapa B — a história tem orçamento próprio), E O MOTIVO: a pauta passou a ter duas partes, a lei no TETO_DA_PAUTA (1400) e o resgate da história (rumo, fecho, coração) num orçamento à parte (pauta.js#A_HISTORIA_RESGATADA); o texto pode passar de 1400 pelo que a história resgatou. A asserção do teto passa a guardar a parte da lei (pauta.js#textoDaLei), que continua em 1400; o resto do que ela confere lê o texto inteiro, como antes. */
+  ok(textoDaLei(p).length <= TETO_DA_PAUTA, "e o texto cabe no orçamento");
   /* e o corte é por PRIORIDADE: o que nunca cai continua lá */
   ok(t.includes("onde-0"), "a primeira linha de ONDE sobrevive");
   ok(t.includes("naoPode-0"), "e a primeira do veto também");
@@ -190,7 +191,9 @@ sec("7) O ORÇAMENTO DA PAUTA MORDE");
      desfecho + NÃO PODE) e saem num bloco só — a ordem de leitura mede-se
      por rótulo, uma vez cada um, na ordem da lista. */
   const rotulos = SECOES.map((s) => s.rotulo).filter((r, i, a) => a.indexOf(r) === i);
-  const pos = rotulos.map((r) => corpo2.indexOf("\n" + r)).map((i, k) => (k === 0 && corpo2.startsWith(rotulos[0]) ? 0 : i)).filter((i) => i >= 0);
+  /* MOVIDA (15/12, Pacote AQ, etapa B), E O MOTIVO: com o resgate da história, QUEM CARREGA (o coração) entra nesta pauta de estresse, e «QUEM» é o começo dele (e de QUEM É): a régua achava o rótulo pelo prefixo e lia o lugar do vizinho. Mede-se pelo rótulo inteiro, como textoDaPauta o escreve (o rótulo em nove colunas e um espaço); a intenção — a ordem de leitura é a da lista — fica. */
+  const rot = (r) => r.padEnd(9) + " ";
+  const pos = rotulos.map((r) => corpo2.indexOf("\n" + rot(r))).map((i, k) => (k === 0 && corpo2.startsWith(rot(rotulos[0])) ? 0 : i)).filter((i) => i >= 0);
   ok(pos.every((v, i, a) => i === 0 || v > a[i - 1]), "e o texto sai na ordem de leitura, não na ordem do corte");
 }
 

@@ -763,9 +763,33 @@ export const AS_LINHAS_QUE_ADIANTAM = Object.freeze([O_PASSO_ADIANTA, QUEM_ESTA_
    candidata com a secção, a prio e o custo (o texto + 14), e se entrou. Existe para a medida
    (testes/medir-o-corte-da-pauta.mjs) contar o que o teto corta pelo MESMO corte que vai ao Narrador — a
    régua da medida é a do jogo, e não uma cópia dela. `textoDaPauta` só monta o texto a partir daqui.
-   → { cabeca, cand: [{ secao, ordem, i, prio, texto, custo, dentro }], gasto, teto } */
+   → { cabeca, cand: [{ secao, ordem, i, prio, texto, custo, dentro, resgatada }], gasto, teto, resgate, orcamento }
+   `gasto` é o da lei (fase 1, ≤ teto); `resgate` é o da história (fase 2, ≤ orcamento). */
 export const CUSTO_POR_LINHA = 14;
-export function oCorteDaPauta(p, { teto = TETO_DA_PAUTA, turno = 0 } = {}) {
+
+/* ---------------- A HISTÓRIA TEM ORÇAMENTO PRÓPRIO ----------------
+   (15/12/2026, Pacote AQ, etapa B, «a pauta que cabe») Tudo competia nos 1400 do TETO_DA_PAUTA, e num turno calmo
+   a fila de vetos (NÃO PODE, prio 2 e seguintes) enchia a pauta antes de chegar a vez do que conduz a cena. Medido
+   em 96 turnos calmos dos estados da bancada (testes/medir-o-corte-da-pauta.mjs): o rumo ficava de fora em 39, o
+   fecho em 42 e o coração em 39 dos 42 em que era candidato — a lei calava a direção da história.
+
+   O corte passa a ter duas fases:
+     1. A LEI — o corte de sempre, no teto de sempre, pela prio. O que entrava continua a entrar, letra por letra;
+        nada aqui muda veto, fato ou linha de lei, e com o orçamento em zero a pauta é a de antes.
+     2. O RESGATE — as linhas das secções de história que a fase 1 cortou ganham uma segunda chance, por ordem de
+        prio e com o mesmo custo por linha, dentro de um orçamento à parte. Entram no texto no lugar de sempre da
+        secção delas. Um veto cortado na fase 1 NÃO é resgatado: o resgate é só da história.
+   O orçamento é o menor, entre 300, 400, 520 e 700, que põe rumo, fecho e coração em ≥ 90% dos turnos calmos em
+   que são candidatos. Medido (rumo · fecho · coração, turnos em que entrou): 0 → 57/96 · 54/96 · 3/42;
+   300 → 72 · 90 · 12; 400 → 96 · 75 · 15; 520 → 96 · 96 · 21; 700 → 96 · 96 · 42. O coração é a linha longa (a
+   pessoa que importa e o que ela carrega), e só 700 o põe. O pior pedido cresce no máximo isto, e o teto de 82
+   mil é sagrado (o-teto-do-pedido.js, guardado por teste-o-teto-e-os-miudos): o maior foi de 81.324 a 81.836. */
+export const A_HISTORIA_RESGATADA = Object.freeze({
+  secoes: Object.freeze(["rumo", "fecho", "coracao"]),
+  orcamento: 700,
+});
+
+export function oCorteDaPauta(p, { teto = TETO_DA_PAUTA, turno = 0, historia = A_HISTORIA_RESGATADA.orcamento } = {}) {
   const pauta = garantirPauta(p);
   /* v9.115: A REGRA SAI DO COMENTÁRIO E VAI PARA O PROMPT.
 
@@ -809,13 +833,27 @@ export function oCorteDaPauta(p, { teto = TETO_DA_PAUTA, turno = 0 } = {}) {
     });
   }
   cand.sort((a, b) => a.prio - b.prio);
+  /* fase 1: a lei, no teto */
   let gasto = cabeca.length;
   for (const c of cand) {
     c.custo = c.texto.length + CUSTO_POR_LINHA;
     c.dentro = gasto + c.custo <= teto;
+    c.resgatada = false;
     if (c.dentro) gasto += c.custo;
   }
-  return { cabeca, cand, gasto, teto };
+  /* fase 2: o resgate da história, no orçamento à parte (A_HISTORIA_RESGATADA) */
+  const orcamento = Math.max(0, Number(historia) || 0);
+  let resgate = 0;
+  if (orcamento > 0) {
+    for (const c of cand) {
+      if (c.dentro || !A_HISTORIA_RESGATADA.secoes.includes(c.secao)) continue;
+      if (resgate + c.custo > orcamento) continue;
+      c.dentro = true;
+      c.resgatada = true;
+      resgate += c.custo;
+    }
+  }
+  return { cabeca, cand, gasto, teto, resgate, orcamento };
 }
 
 /* ---------------- O TEXTO ----------------
@@ -838,6 +876,13 @@ export function textoDaPauta(p, opcoes = {}) {
   const partes = blocos.map((b) => `${b.rotulo.padEnd(9)} ${b.linhas.join("\n" + " ".repeat(10))}`);
   if (!partes.length) return "";
   return `${cabeca}\n${partes.join("\n")}`;
+}
+
+/* A PARTE DA LEI (15/12/2026, Pacote AQ, etapa B): o texto do corte sem o resgate da história
+   (A_HISTORIA_RESGATADA). É o que o TETO_DA_PAUTA guarda — a lei continua em 1400 —, e é por ele que as
+   suítes medem o teto; o que vai ao Narrador é textoDaPauta, com a história resgatada. */
+export function textoDaLei(p, opcoes = {}) {
+  return textoDaPauta(p, { ...(opcoes || {}), historia: 0 });
 }
 
 /* Quanto a Pauta ocuparia inteira, sem corte. Existe para a sonda poder

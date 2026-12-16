@@ -17,7 +17,7 @@
    praça muda são os que o defeito vendia errado. */
 import { lerODourado, correrAPeca, fotoDaPauta, casosDaPauta, fotoGuardada, mesmaFoto, osModulos, osPadroes, N_CASOS, N_DA_PAUTA } from "./pauta-bloco.mjs";
 import { aPautaDoTurno, oEstadoDaPauta, REFS_DA_PAUTA, RENDER_DA_PAUTA } from "../src/motor/pauta-do-turno.js";
-import { textoDaPauta } from "../src/pauta.js";
+import { textoDaPauta, textoDaLei } from "../src/pauta.js";
 
 let ok = 0, mal = 0;
 const t = (nome, cond, extra = "") => { if (cond) { ok++; console.log("  ok  " + nome); } else { mal++; console.log("  XX  " + nome + (extra ? " — " + extra : "")); } };
@@ -80,7 +80,8 @@ t(`${batem}/${N_DA_PAUTA} iguais ao dourado, com a banca velha no render (o App 
 
 sec("3 · o defeito: com a banca do último render, a praça é a de antes");
 /* o que vai ao Narrador é o texto da pauta (com teto): é ele que se compara */
-const linhas = (r) => (r.p ? textoDaPauta(r.p, { turno: 1 }).split("\n") : []);
+/* MOVIDA (15/12, Pacote AQ, etapa B), E O MOTIVO: o texto ao Narrador ganhou o resgate da história num orçamento à parte (pauta.js#A_HISTORIA_RESGATADA), e a linha de história resgatada muda quando a lei muda o que corta — sem nada da praça. A régua desta secção é a praça na parte da lei (pauta.js#textoDaLei), que é onde a praça mora; a intenção — o render velho cala a praça — fica. */
+const linhas = (r) => (r.p ? textoDaLei(r.p, { turno: 1 }).split("\n") : []);
 const mudouOObjeto = antes.map((r, j) => (JSON.stringify(r.p) !== JSON.stringify(agora[j].p) ? j : -1)).filter((j) => j >= 0);
 const mudam = mudouOObjeto.filter((j) => linhas(antes[j]).join("\n") !== linhas(agora[j]).join("\n"));
 t(`o render velho muda a pauta em ${mudouOObjeto.length} dos ${N_DA_PAUTA} casos, e o texto ao Narrador em ${mudam.length}`, mudam.length > 0 && mudam.length <= mudouOObjeto.length);

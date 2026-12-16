@@ -18,7 +18,7 @@ import { O_CONFERENTE, conferirAProsa, conferirOBalanco,quemFicaCalado, linhaDoR
 import { A_FICHA_DA_CENA, fichaDaCenaNaPauta, nomesDoAchado, O_NOME_DO_ACHADO } from "../src/a-ficha-da-cena.js";
 import { podarOAusente, PODA_DO_AUSENTE } from "../src/motor/poda-do-ausente.js";
 import { oInventadoDaProsa, MEMORIA_DO_INVENTADO } from "../src/motor/memoria-do-inventado.js";
-import { textoDaPauta, porNaPauta, TETO_DA_PAUTA } from "../src/pauta.js";
+import { textoDaPauta, textoDaLei, porNaPauta, TETO_DA_PAUTA } from "../src/pauta.js";
 
 let falhas = 0;
 const t = (nome, cond, extra) => { if (cond) console.log("  ok:", nome); else { falhas++; console.log("  FALHA:", nome, extra != null ? `→ ${extra}` : ""); } };
@@ -228,7 +228,8 @@ sec("11. a ficha da cena: a coisa no NÃO PODE, o alvo, os calados");
       n++;
       if (ps.naoPode.every((l) => tx.includes(l))) chegou++;
       if (tx.includes(pa.naoPode[1])) chegouCoisa++;
-      if (tx.length > TETO_DA_PAUTA) chegou = -9999;
+      /* MOVIDA (15/12, Pacote AQ, etapa B — a história tem orçamento próprio), E O MOTIVO: a pauta passou a ter duas partes, a lei no TETO_DA_PAUTA (1400) e o resgate da história (rumo, fecho, coração) num orçamento à parte (pauta.js#A_HISTORIA_RESGATADA); o texto pode passar de 1400 pelo que a história resgatou. A asserção do teto passa a guardar a parte da lei (pauta.js#textoDaLei), que continua em 1400; o resto do que ela confere lê o texto inteiro, como antes. */
+      if (textoDaLei(p, { turno: 40 }).length > TETO_DA_PAUTA) chegou = -9999;
     }
   }
   console.log(`  (pautas gravadas fora da luta: ${n}; a ficha inteira chega em ${chegou}; a coisa em ${chegouCoisa})`);

@@ -26,7 +26,7 @@ import {
 } from "../src/desafios.js";
 import { envelopeDoTeste } from "../src/testes.js";
 import { SITUACOES, apostas, situacaoPorId } from "../src/mesa-posta.js";
-import { SECOES, textoDaPauta, porNaPauta, TETO_DA_PAUTA } from "../src/pauta.js";
+import { SECOES, textoDaPauta, textoDaLei, porNaPauta, TETO_DA_PAUTA } from "../src/pauta.js";
 
 let ok = 0, mal = 0;
 const t = (nome, cond, extra = "") => {
@@ -314,7 +314,8 @@ sec("10. A Aposta — três versões, e o teto");
   const com2 = porNaPauta(cheia, "mesa", "Se " + a.sePassa, "Se " + a.seFalha);
   const com3 = porNaPauta(cheia, "mesa", "Se " + a.sePassa, "Se " + a.seFalha, "Se " + a.noMeio);
   const tx2 = textoDaPauta(com2), tx3 = textoDaPauta(com3);
-  t("a pauta cheia continua no teto", tx2.length <= TETO_DA_PAUTA && tx3.length <= TETO_DA_PAUTA, `${tx2.length} / ${tx3.length}`);
+  /* MOVIDA (15/12, Pacote AQ, etapa B — a história tem orçamento próprio), E O MOTIVO: a pauta passou a ter duas partes, a lei no TETO_DA_PAUTA (1400) e o resgate da história (rumo, fecho, coração) num orçamento à parte (pauta.js#A_HISTORIA_RESGATADA); o texto pode passar de 1400 pelo que a história resgatou. A asserção do teto passa a guardar a parte da lei (pauta.js#textoDaLei), que continua em 1400; o resto do que ela confere lê o texto inteiro, como antes. */
+  t("a pauta cheia continua no teto", textoDaLei(com2).length <= TETO_DA_PAUTA && textoDaLei(com3).length <= TETO_DA_PAUTA, `${tx2.length} / ${tx3.length}`);
   const prio = Object.fromEntries(SECOES.map((s) => [s.id, s.prio]));
   const empurradas = [];
   for (const s of SECOES) {

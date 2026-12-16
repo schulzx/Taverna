@@ -11,7 +11,7 @@ import {
 } from "../src/elenco.js";
 import { PROPOSITOS, indoleDe } from "../src/indole.js";
 import { criarNPC, firmarLaco } from "../src/npcs.js";
-import { SECOES, porNaPauta, textoDaPauta, TETO_DA_PAUTA } from "../src/pauta.js";
+import { SECOES, porNaPauta, textoDaPauta, textoDaLei, TETO_DA_PAUTA } from "../src/pauta.js";
 import { gerarGeografia } from "../src/geografia.js";
 import { estenderEspinha } from "../src/saga.js";
 import { guildasDoMundo } from "../src/guildas.js";
@@ -134,7 +134,8 @@ sec("5. a linha da pauta, só quando toca a cena");
   let cheia = {};
   for (const s of SECOES) cheia = porNaPauta(cheia, s.id, `${s.id} linha ` + "x".repeat(110));
   const com = textoDaPauta(porNaPauta(cheia, "foraDeCena", linha));
-  t("a pauta cheia continua no teto", com.length <= TETO_DA_PAUTA);
+  /* MOVIDA (15/12, Pacote AQ, etapa B — a história tem orçamento próprio), E O MOTIVO: a pauta passou a ter duas partes, a lei no TETO_DA_PAUTA (1400) e o resgate da história (rumo, fecho, coração) num orçamento à parte (pauta.js#A_HISTORIA_RESGATADA); o texto pode passar de 1400 pelo que a história resgatou. A asserção do teto passa a guardar a parte da lei (pauta.js#textoDaLei), que continua em 1400; o resto do que ela confere lê o texto inteiro, como antes. */
+  t("a pauta cheia continua no teto", textoDaLei(porNaPauta(cheia, "foraDeCena", linha)).length <= TETO_DA_PAUTA);
   t("e a linha nunca passa de 180 caracteres", dias(200).e.feitos.every((x) => `há 2 dias: ${x.o}`.length <= 180));
 }
 

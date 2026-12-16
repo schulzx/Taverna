@@ -27,7 +27,7 @@ import { GRUPOS_DE_RACA } from "../src/lexico.js";
 import { locaisDaCidade } from "../src/mundo-base.js";
 import { envelopeDoComercio } from "../src/comercio.js";
 import { paraPauta as geografoParaPauta } from "../src/geografo.js";
-import { SECOES, porNaPauta, textoDaPauta, TETO_DA_PAUTA } from "../src/pauta.js";
+import { SECOES, porNaPauta, textoDaPauta, textoDaLei, TETO_DA_PAUTA } from "../src/pauta.js";
 import { CASOS } from "./sonda-da-mesa-casos.mjs";
 
 let ok = 0, mal = 0;
@@ -265,7 +265,7 @@ sec("5. o teto: a cidade não empurra quem vale mais");
   const r = pauta(c, { frase: pergunta(14), dia: 35, minuto: 12 * 60 + 5 });
   const com = porNaPauta(porNaPauta(cheia, "cidade", r.cidade), "pergunta", r.pergunta);
   const tx0 = textoDaPauta(cheia), tx1 = textoDaPauta(com);
-  t(`a pauta cheia continua no teto (${tx0.length} → ${tx1.length} de ${TETO_DA_PAUTA})`, tx1.length <= TETO_DA_PAUTA);
+  t(`a pauta cheia continua no teto (${tx0.length} → ${tx1.length} de ${TETO_DA_PAUTA})`, textoDaLei(com).length <= TETO_DA_PAUTA);
   const empurradas = { cidade: [], pergunta: [] };
   for (const s of SECOES) {
     if (["cidade", "pergunta"].includes(s.id)) continue;

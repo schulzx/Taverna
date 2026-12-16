@@ -43,7 +43,7 @@ import { hashSemente, rng } from "../src/semente.js";
 import * as P from "../src/pauta.js";
 import { aplicarEscolha, envelopeDoGolpeFinal, golpeFinalNaPauta, TETO_DA_CENA_DO_JOGADOR } from "../src/golpe-final.js";
 
-const { textoDaPauta, porNaPauta, garantirPauta, SECOES, TETO_DA_PAUTA } = P;
+const { textoDaPauta, textoDaLei, porNaPauta, garantirPauta, SECOES, TETO_DA_PAUTA } = P;
 const AQUI = dirname(fileURLToPath(import.meta.url));
 
 let ok = 0, mal = 0;
@@ -110,7 +110,8 @@ for (const [m, s] of Object.entries(SESSAO)) {
   t(`${m}: a frase escrita chega inteira (${s.frase.length} caracteres)`, com.includes(s.frase), `pauta ${com.length}`);
   t(`${m}: o fato também`, com.includes(env.acabou[0]));
   t(`${m}: e o lugar (a 1.ª linha do ONDE) fica`, com.includes(s.onde[0]));
-  t(`${m}: dentro do teto (${com.length}/${TETO_DA_PAUTA})`, com.length <= TETO_DA_PAUTA && TETO_DA_PAUTA === 1400);
+  /* MOVIDA (15/12, Pacote AQ, etapa B — a história tem orçamento próprio), E O MOTIVO: a pauta passou a ter duas partes, a lei no TETO_DA_PAUTA (1400) e o resgate da história (rumo, fecho, coração) num orçamento à parte (pauta.js#A_HISTORIA_RESGATADA); o texto pode passar de 1400 pelo que a história resgatou. A asserção do teto passa a guardar a parte da lei (pauta.js#textoDaLei), que continua em 1400; o resto do que ela confere lê o texto inteiro, como antes. */
+  t(`${m}: dentro do teto (${com.length}/${TETO_DA_PAUTA})`, textoDaLei(golpeFinalNaPauta(pautaDaSessao(s), env), { turno: s.turno }).length <= TETO_DA_PAUTA && TETO_DA_PAUTA === 1400);
   /* poupando: o veto de quem caiu chega junto */
   const envP = envDe(s, s.frase, "nao_letal");
   const comP = textoDaPauta(golpeFinalNaPauta(pautaDaSessao(s), envP), { turno: s.turno });
@@ -131,7 +132,7 @@ sec("2. O TETO DA CENA DO JOGADOR — 240 caracteres chegam inteiros");
   for (const [m, s] of Object.entries(SESSAO)) for (const escolha of ["letal", "nao_letal"]) {
     const env = envDe(s, frase, escolha);
     const txt = textoDaPauta(golpeFinalNaPauta(pautaDaSessao(s), env), { turno: s.turno });
-    t(`${m}, ${escolha}: os 240 chegam sem corte nem reticências`, txt.includes(`“${frase}”`) && env.naoPode.every((v) => txt.includes(v)) && txt.length <= TETO_DA_PAUTA);
+    t(`${m}, ${escolha}: os 240 chegam sem corte nem reticências`, txt.includes(`“${frase}”`) && env.naoPode.every((v) => txt.includes(v)) && textoDaLei(golpeFinalNaPauta(pautaDaSessao(s), env), { turno: s.turno }).length <= TETO_DA_PAUTA);
   }
 }
 
@@ -193,7 +194,8 @@ for (const ligado of [false, true]) {
     if (junto.acabou.filter((l) => !/nas palavras do jogador/.test(l)).every((l) => txt.includes(l))) fato++;
     if (junto.naoPode.every((l) => txt.includes(l))) veto++;
     if (txt.includes(onde0)) lugar++;
-    if (txt.length <= TETO_DA_PAUTA) teto++;
+    /* MOVIDA (15/12, Pacote AQ, etapa B — a história tem orçamento próprio), E O MOTIVO: a pauta passou a ter duas partes, a lei no TETO_DA_PAUTA (1400) e o resgate da história (rumo, fecho, coração) num orçamento à parte (pauta.js#A_HISTORIA_RESGATADA); o texto pode passar de 1400 pelo que a história resgatou. A asserção do teto passa a guardar a parte da lei (pauta.js#textoDaLei), que continua em 1400; o resto do que ela confere lê o texto inteiro, como antes. */
+    if (textoDaLei(p, { turno: i + 1 }).length <= TETO_DA_PAUTA) teto++;
     if (!txt.includes(economia)) semEconomia++;
   }
   const como = ligado ? "com a fiação nova (economia cede)" : "com o App de hoje (economia no ONDE)";
@@ -241,7 +243,7 @@ sec("4. O FERRO, na tabela");
      existe aqui. Nas 500 lutas semeadas (seção 3), com 1 em 4 trazendo a
      queda do companheiro, nenhum fato cede. */
   t(`pior dos piores: o lugar, a 1.ª frase, o 1.º fato e os dois vetos (${txt.length}/${TETO_DA_PAUTA})`,
-    txt.includes("onde linha ") && txt.includes(e1.acabou[1]) && [e1.acabou[0], ...env.naoPode].every((l) => txt.includes(l)) && txt.length <= TETO_DA_PAUTA);
+    txt.includes("onde linha ") && txt.includes(e1.acabou[1]) && [e1.acabou[0], ...env.naoPode].every((l) => txt.includes(l)) && textoDaLei(golpeFinalNaPauta(cheia, env)).length <= TETO_DA_PAUTA);
   console.log(`      (o 2.º fato ${txt.includes(e2.acabou[0]) ? "entra" : "cede"}; a 2.ª frase ${txt.includes(e2.acabou[1]) ? "entra" : "cede"})`);
 }
 

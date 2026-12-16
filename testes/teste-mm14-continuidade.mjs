@@ -14,7 +14,7 @@
      laço aplica `revideNoCampo` à cópia que publica.
    · Nº 3 — voltar a uma sala limpa refazia a luta (T34). Agora
      `entrarNaSala` diz `jaLimpa` e `voltarASalaLimpa` entrega a cena. */
-import { SECOES, porNaPauta, textoDaPauta, garantirPauta, TETO_DA_PAUTA, PRIO_DE_FERRO, cederNaCena } from "../src/pauta.js";
+import { SECOES, porNaPauta, textoDaPauta, textoDaLei, garantirPauta, TETO_DA_PAUTA, PRIO_DE_FERRO, cederNaCena } from "../src/pauta.js";
 import { paraPauta } from "../src/geografo.js";
 import { aplicarEscolha, envelopeDoGolpeFinal, golpeFinalNaPauta, TETO_DA_CENA_DO_JOGADOR } from "../src/golpe-final.js";
 import { revideNoCampo } from "../src/reacoes.js";
@@ -98,7 +98,8 @@ sec("2. Nº 4 — a frase da sessão chega ao Narrador");
     const txt = textoDaPauta(golpeFinalNaPauta(turnoDeLuta(), env), { turno: 1 });
     t(`${turno}: o fato E a frase escrita chegam (${nome})`,
       txt.includes(`${HEROI} deu o golpe final em ${nome}`) && txt.includes(trecho(FRASES[turno])));
-    t(`${turno}: e a pauta continua dentro do teto (${txt.length}/${TETO_DA_PAUTA})`, txt.length <= TETO_DA_PAUTA);
+    /* MOVIDA (15/12, Pacote AQ, etapa B — a história tem orçamento próprio), E O MOTIVO: a pauta passou a ter duas partes, a lei no TETO_DA_PAUTA (1400) e o resgate da história (rumo, fecho, coração) num orçamento à parte (pauta.js#A_HISTORIA_RESGATADA); o texto pode passar de 1400 pelo que a história resgatou. A asserção do teto passa a guardar a parte da lei (pauta.js#textoDaLei), que continua em 1400; o resto do que ela confere lê o texto inteiro, como antes. */
+    t(`${turno}: e a pauta continua dentro do teto (${txt.length}/${TETO_DA_PAUTA})`, textoDaLei(golpeFinalNaPauta(turnoDeLuta(), env), { turno: 1 }).length <= TETO_DA_PAUTA);
   }
 
   /* T39 — "nem a linha ACABOU veio": outras coisas do turno (o propósito,
@@ -144,7 +145,7 @@ sec("3. Nº 4 — a pauta cheia, e o preço dentro do teto");
     const e = envelopeDoGolpeFinal({ alvo: a, escolha, heroi: HEROI, comoFez: longa });
     const tx = textoDaPauta(golpeFinalNaPauta(cheia, e));
     t(`pauta cheia, ${escolha}: o fato, a cena no teto e o veto entram (${tx.length}/${TETO_DA_PAUTA})`,
-      longa.length > TETO_DA_CENA_DO_JOGADOR && e.acabou.every((l) => tx.includes(l)) && e.naoPode.every((l) => tx.includes(l)) && tx.length <= TETO_DA_PAUTA);
+      longa.length > TETO_DA_CENA_DO_JOGADOR && e.acabou.every((l) => tx.includes(l)) && e.naoPode.every((l) => tx.includes(l)) && textoDaLei(golpeFinalNaPauta(cheia, e)).length <= TETO_DA_PAUTA);
   }
   /* O PIOR CASO DE TODOS, e o que cede nele. Pauta cheia, nome de 36
      letras, herói de 21, poupar (o fato mais longo, com a hora do
@@ -157,7 +158,8 @@ sec("3. Nº 4 — a pauta cheia, e o preço dentro do teto");
   const com = textoDaPauta(golpeFinalNaPauta(cheia, env));
   const sem = textoDaPauta(cheia);
   t("pior de todos: o fato do poupado e o veto entram", com.includes(env.acabou[0]) && com.includes(env.naoPode[0]));
-  t("pior de todos: a pauta continua dentro do teto (que não se mexeu)", com.length <= TETO_DA_PAUTA && TETO_DA_PAUTA === 1400, `${com.length}`);
+  /* MOVIDA (15/12, Pacote AQ, etapa B — a história tem orçamento próprio), E O MOTIVO: a pauta passou a ter duas partes, a lei no TETO_DA_PAUTA (1400) e o resgate da história (rumo, fecho, coração) num orçamento à parte (pauta.js#A_HISTORIA_RESGATADA); o texto pode passar de 1400 pelo que a história resgatou. A asserção do teto passa a guardar a parte da lei (pauta.js#textoDaLei), que continua em 1400; o resto do que ela confere lê o texto inteiro, como antes. */
+  t("pior de todos: a pauta continua dentro do teto (que não se mexeu)", textoDaLei(golpeFinalNaPauta(cheia, env)).length <= TETO_DA_PAUTA && TETO_DA_PAUTA === 1400, `${com.length}`);
   console.log(`      (pior de todos: fato ${env.acabou[0].length}, cena ${env.acabou[1].length} — a cena ${com.includes(env.acabou[1]) ? "entra" : "cede"})`);
   /* O PREÇO, escrito: o que sai para o desfecho inteiro entrar (fato, cena
      no teto e veto do poupado), contra a mesma pauta sem golpe nenhum.

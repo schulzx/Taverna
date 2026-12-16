@@ -28,7 +28,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { aPautaDoTurno } from "../src/motor/pauta-do-turno.js";
-import { oCorteDaPauta, SECOES, TETO_DA_PAUTA, CUSTO_POR_LINHA } from "../src/pauta.js";
+import { oCorteDaPauta, SECOES, TETO_DA_PAUTA, CUSTO_POR_LINHA, A_HISTORIA_RESGATADA } from "../src/pauta.js";
 import { aMaoDoTurno, oRetratoDaMao } from "../src/a-mao-do-turno.js";
 import { A_FICHA_DA_CENA } from "../src/a-ficha-da-cena.js";
 import { semearACasa } from "../src/semente.js";
@@ -128,11 +128,15 @@ export function aFolga(pauta, turno, prio = MD.folgaAntesDe) {
 export function aMedidaDoCorte(turnos) {
   const porSecao = {};
   const folgas = [];
-  let gasto = 0;
+  let gasto = 0, resgate = 0, comResgate = 0, resgateMax = 0;
   const conduzem = Object.fromEntries(MD.conduzem.map((id) => [id, 0]));
   for (const t of turnos) {
     const c = oCorteDaPauta(t.pauta, { turno: t.turno });
     gasto += c.gasto;
+    /* 15/12 (etapa B): o que a história resgatou no orçamento dela (pauta.js#A_HISTORIA_RESGATADA) */
+    resgate += c.resgate || 0;
+    if (c.resgate) comResgate++;
+    resgateMax = Math.max(resgateMax, c.resgate || 0);
     folgas.push(aFolga(t.pauta, t.turno));
     const ids = [...new Set(c.cand.map((x) => x.secao))];
     for (const id of ids) {
@@ -151,6 +155,7 @@ export function aMedidaDoCorte(turnos) {
     n: turnos.length, porSecao, gastoMedio: turnos.length ? Math.round(gasto / turnos.length) : 0,
     folga: { min: ord.length ? ord[0] : 0, mediana: ord.length ? ord[Math.floor(ord.length / 2)] : 0, cabe121: folgas.filter((f) => f >= 107 + CUSTO_POR_LINHA).length },
     conduzem,
+    resgate: { orcamento: A_HISTORIA_RESGATADA.orcamento, turnos: comResgate, medio: comResgate ? Math.round(resgate / comResgate) : 0, max: resgateMax },
   };
 }
 
@@ -163,6 +168,7 @@ export function aTabela(m, titulo) {
     if (!x) continue;
     out.push(`${s.id.padEnd(12)} ${String(x.candidata).padStart(4)} ${String(x.fora).padStart(5)} ${String(x.parcial).padStart(5)} ${String(x.linhasFora).padStart(9)}  ${String(Math.round(x.dentroChars / Math.max(1, x.candidata))).padStart(6)}`);
   }
+  if (m.resgate) out.push(`resgate da história (orçamento ${m.resgate.orcamento}): em ${m.resgate.turnos} turnos, médio ${m.resgate.medio}, máximo ${m.resgate.max}`);
   out.push("conduzem (turnos em que entrou): " + Object.entries(m.conduzem).map(([k, v]) => `${k} ${v}/${m.porSecao[k] ? m.porSecao[k].candidata : 0}`).join(" · "));
   return out.join("\n");
 }

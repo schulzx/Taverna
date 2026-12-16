@@ -26,7 +26,7 @@ import * as M from "../src/encontro-na-estrada.js";
 import { oSeuJeitoDaFrase, oLancamentoDaResolucao, A_RESOLUCAO_A_VISTA, aEscolhaQueContinua, A_ESCOLHA_CONTINUA } from "../src/motor/a-resolucao-a-vista.js";
 import { comOVeredito, lancamento, lancamentoDoTeste, NOME_DO_DESFECHO } from "../src/motor/a-bandeja.js";
 import { FAIXAS_DA_MARGEM, DIFICULDADES } from "../src/desafios.js";
-import { SECOES, TETO_DA_PAUTA, textoDaPauta, porNaPauta } from "../src/pauta.js";
+import { SECOES, TETO_DA_PAUTA, textoDaPauta, textoDaLei, porNaPauta } from "../src/pauta.js";
 import { PAUTA_DE_UM_TURNO, juntarNaPautaDeUmTurno } from "../src/motor/pauta-do-turno.js";
 import { oCartaoDianteDaFrase, oLivroDoEncontro } from "../src/o-confronto-da-quest.js";
 import { escolhasDoEncontro } from "../src/encontro-na-estrada.js";
@@ -73,11 +73,11 @@ for (const s of SECOES) {
   const n = ["mao", "balanco"].includes(s.id) ? 176 : 200;
   CHEIA = porNaPauta(CHEIA, s.id, `${s.id} linha ` + "x".repeat(n), `${s.id} outra ` + "y".repeat(n));
 }
-const naPautaCheia = (fato) => {
+const naPautaCheia = (fato, texto = textoDaPauta) => {
   let p = CHEIA;
   const um = juntarNaPautaDeUmTurno(null, fato);
   for (const s of PAUTA_DE_UM_TURNO.secoes) if (um && um[s]) p = porNaPauta(p, s, um[s]);
-  return textoDaPauta(p, { turno: 99999 });
+  return texto(p, { turno: 99999 });
 };
 
 sec("§1 a catraca da tabela inteira (escolha × desfecho)");
@@ -128,8 +128,10 @@ sec("§1 a catraca da tabela inteira (escolha × desfecho)");
     if (!f.resolucao.length || !f.resolucao[0]) { falhas.fato.push(k); continue; }
     const txt = naPautaCheia(f);
     if (!txt.includes(f.resolucao[0])) falhas.fato.push(k);
-    maior = Math.max(maior, txt.length);
-    if (txt.length > TETO_DA_PAUTA) falhas.teto.push(k + " " + txt.length);
+    /* MOVIDA (15/12, Pacote AQ, etapa B — a história tem orçamento próprio), E O MOTIVO: a pauta passou a ter duas partes, a lei no TETO_DA_PAUTA (1400) e o resgate da história (rumo, fecho, coração) num orçamento à parte (pauta.js#A_HISTORIA_RESGATADA); o texto pode passar de 1400 pelo que a história resgatou. A asserção do teto passa a guardar a parte da lei (pauta.js#textoDaLei), que continua em 1400; o resto do que ela confere lê o texto inteiro, como antes. */
+    const lei = naPautaCheia(f, textoDaLei);
+    maior = Math.max(maior, lei.length);
+    if (lei.length > TETO_DA_PAUTA) falhas.teto.push(k + " " + lei.length);
     /* nenhum veto proíbe o que o fato afirma: o do desfecho, e o de quem luta */
     const proibidos = [...P.vetos[Dd.veto].proibe, ...(Dd.luta ? P.proibe.quemLuta : [])];
     if (proibidos.some((x) => Dd.mostra.includes(x))) falhas.veto.push(k);

@@ -42,7 +42,7 @@ import { estenderEspinha } from "../src/saga.js";
 import { MOLDES } from "../src/moldes.js";
 import { guildasDoMundo } from "../src/guildas.js";
 import { elencoDoMundo } from "../src/elenco.js";
-import { SECOES, SECOES_QUE_CEDEM, TETO_DA_PAUTA, porNaPauta, textoDaPauta, secaoPorId, cederNaCena } from "../src/pauta.js";
+import { SECOES, SECOES_QUE_CEDEM, TETO_DA_PAUTA, porNaPauta, textoDaPauta, textoDaLei, secaoPorId, cederNaCena } from "../src/pauta.js";
 
 let ok = 0, mal = 0;
 const t = (nome, cond, extra = "") => {
@@ -390,7 +390,8 @@ sec("7. a linha QUEM É");
     const com = textoDaPauta(porNaPauta(cheia, "quemE", ...r.quemE));
     const sem = textoDaPauta(cheia);
     for (const id of ["naoPode", "vetoDoDesfecho", "desfecho"]) if (sem.includes(`${id} linha`) && !com.includes(`${id} linha`)) cortou++;
-    if (com.length > TETO_DA_PAUTA) cortou++;
+    /* MOVIDA (15/12, Pacote AQ, etapa B — a história tem orçamento próprio), E O MOTIVO: a pauta passou a ter duas partes, a lei no TETO_DA_PAUTA (1400) e o resgate da história (rumo, fecho, coração) num orçamento à parte (pauta.js#A_HISTORIA_RESGATADA); o texto pode passar de 1400 pelo que a história resgatou. A asserção do teto passa a guardar a parte da lei (pauta.js#textoDaLei), que continua em 1400; o resto do que ela confere lê o texto inteiro, como antes. */
+    if (textoDaLei(porNaPauta(cheia, "quemE", ...r.quemE)).length > TETO_DA_PAUTA) cortou++;
   }
   t(`${N_MUNDOS} pautas cheias: a linha QUEM É não tira veto nem desfecho, e o teto aguenta`, cortou === 0);
 }

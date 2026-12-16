@@ -40,7 +40,7 @@ import { caidosParaOLivro } from "../src/motor/luta-do-turno.js";
 import { anotarOLivro } from "../src/motor/livro-do-turno.js";
 import { PASSOS_DO_REPLAY } from "../src/sessao.js";
 import { aPautaDoTurno } from "../src/motor/pauta-do-turno.js";
-import { textoDaPauta, TETO_DA_PAUTA } from "../src/pauta.js";
+import { textoDaPauta, textoDaLei, TETO_DA_PAUTA } from "../src/pauta.js";
 import { xpDoFeito } from "../src/juiz.js";
 import { reliquiasEquipadas, podeUsarAtivo, usarAtivo, ativoDeclarado, itemDaReliquia, reliquiaPorId, danoDaReliquia } from "../src/relicas.js";
 import { fraseDaTroca } from "../src/comparar-item.js";
@@ -192,7 +192,7 @@ sec("§2 a campanha de ponta a ponta");
      (MOMENTO à frente, 2,475) no cortador. A intenção fica: a pauta do turno leva a linha do espólio no MOMENTO e o
      veto em NÃO PODE (o que a mesa entrega), e o texto cabe no teto; a ordem entre o espólio e o recado do vilão
      numa cena cheia é do cortador (pauta.js), e ficou anotada no relatório do pacote. */
-  t("e a pauta dá-a ao Narrador, no MOMENTO, com o veto em NÃO PODE, dentro do teto", (paW.momento || []).includes(an.linhas[0]) && pt.includes(LINHA_DO_ESPOLIO.naoPode) && pt.length <= TETO_DA_PAUTA, `${pt.length}`);
+  t("e a pauta dá-a ao Narrador, no MOMENTO, com o veto em NÃO PODE, dentro do teto", (paW.momento || []).includes(an.linhas[0]) && pt.includes(LINHA_DO_ESPOLIO.naoPode) && textoDaLei(paW).length <= TETO_DA_PAUTA, `${pt.length}`);
   /* DEVOLVIDA (04/12, Pacote X): a ordem que o W deixou anotada foi decidida no cortador — o que o herói acabou
      de receber passa à frente de QUEM CARREGA (pauta.js#O_ESPOLIO_ADIANTA, 2,455). A linha do espólio volta a
      chegar ao TEXTO da pauta nesta cena cheia, e não só à secção. */

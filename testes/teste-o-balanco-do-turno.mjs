@@ -21,7 +21,7 @@ import { osPassosDasQuests } from "../src/a-quest-manda.js";
 import { BIBLIOTECA_DE_QUESTS } from "../src/biblioteca-de-quests.js";
 import { SECOES, SECOES_QUE_CEDEM, cederNaCena } from "../src/pauta.js";
 import { PAUTA_DE_UM_TURNO, juntarNaPautaDeUmTurno } from "../src/motor/pauta-do-turno.js";
-import { porNaPauta, textoDaPauta, TETO_DA_PAUTA, secaoPorId } from "../src/pauta.js";
+import { porNaPauta, textoDaPauta, textoDaLei, TETO_DA_PAUTA, secaoPorId } from "../src/pauta.js";
 import { UMA_PORTA_SO } from "../src/motor/uma-porta-so.js";
 import { andarOsVetos } from "../src/motor/correcao-do-juiz.js";
 
@@ -154,7 +154,8 @@ sec("6. A PAUTA (o teto não cresce)");
     let q = p;
     for (const s0 of PAUTA_DE_UM_TURNO.secoes) if (um && um[s0]) q = porNaPauta(q, s0, um[s0]);
     const txt = textoDaPauta(q, { turno: 99999 });
-    t(`na pauta cheia, as duas primeiras linhas do balanço entram (${um0 === pior ? "o pior caso medido" : "o caso de três classes"}), e o teto não cresce (${txt.length}/${TETO_DA_PAUTA})`, (um[B.secao] || []).slice(0, 2).every((l) => txt.includes(l)) && txt.length <= TETO_DA_PAUTA);
+    /* MOVIDA (15/12, Pacote AQ, etapa B — a história tem orçamento próprio), E O MOTIVO: a pauta passou a ter duas partes, a lei no TETO_DA_PAUTA (1400) e o resgate da história (rumo, fecho, coração) num orçamento à parte (pauta.js#A_HISTORIA_RESGATADA); o texto pode passar de 1400 pelo que a história resgatou. A asserção do teto passa a guardar a parte da lei (pauta.js#textoDaLei), que continua em 1400; o resto do que ela confere lê o texto inteiro, como antes. */
+    t(`na pauta cheia, as duas primeiras linhas do balanço entram (${um0 === pior ? "o pior caso medido" : "o caso de três classes"}), e o teto não cresce (${txt.length}/${TETO_DA_PAUTA})`, (um[B.secao] || []).slice(0, 2).every((l) => txt.includes(l)) && textoDaLei(q, { turno: 99999 }).length <= TETO_DA_PAUTA);
   }
   const todas = [bal("vou para Pedra Alta"), bal("Ilsa, me conte"), bal("levo Teobaldo Junco para a Ilsa"), bal("Onde está Ilsa Marrom agora?"), bal("Morgana, me responda!")];
   t("toda linha cabe no corte; toda tela fala «você», nunca «tu»", todas.every((r0) => linhas(r0).every((l) => l.length <= B.teto.chars) && vetos(r0).every((v) => v.length <= 160) && r0.tela.every((l) => !/\btu\b|\bteu\b|\btua\b/.test(l))));
@@ -344,7 +345,7 @@ const tudoQ = (r) => [...linhas(r), ...vetos(r), ...premissa(r)].join(" | ");
     for (const s0 of PAUTA_DE_UM_TURNO.secoes) if (cheia[s0]) q = porNaPauta(q, s0, cheia[s0]);
     const txt = textoDaPauta(q, { turno: 99999 });
     const semP = textoDaPauta(porNaPauta(p, B.secao, cheia[B.secao]), { turno: 99999 });
-    t(`na pauta cheia a premissa entra inteira cedendo a decoração (o momento sai), nunca o ferro nem os vetos (${txt.length}/${TETO_DA_PAUTA})`, txt.length <= TETO_DA_PAUTA && txt.includes(cheia[B.secao][0]) && [1, 2].every((n) => txt.includes(longa(10 + n))) && premissa(p1).every((l) => txt.includes(l)) && !/^MOMENTO/m.test(txt), txt);
+    t(`na pauta cheia a premissa entra inteira cedendo a decoração (o momento sai), nunca o ferro nem os vetos (${txt.length}/${TETO_DA_PAUTA})`, textoDaLei(q, { turno: 99999 }).length <= TETO_DA_PAUTA && txt.includes(cheia[B.secao][0]) && [1, 2].every((n) => txt.includes(longa(10 + n))) && premissa(p1).every((l) => txt.includes(l)) && !/^MOMENTO/m.test(txt), txt);
     t("o par: sem a premissa, é a decoração (o momento) que ocupa o lugar", /^MOMENTO/m.test(semP), semP);
     t("o par: na luta a premissa cede inteira", !cederNaCena(q, { luta: true }).premissa);
   }

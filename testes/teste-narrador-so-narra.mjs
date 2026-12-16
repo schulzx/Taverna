@@ -347,7 +347,8 @@ sec("11. a pauta: as secções novas, o que cede, e o teto");
     };
     const tx0 = PA.textoDaPauta(PA.cederNaCena(base, cena));
     const tx1 = PA.textoDaPauta(PA.cederNaCena(com, cena));
-    if (tx1.length <= PA.TETO_DA_PAUTA) passou++;
+    /* MOVIDA (15/12, Pacote AQ, etapa B — a história tem orçamento próprio), E O MOTIVO: a pauta passou a ter duas partes, a lei no TETO_DA_PAUTA (1400) e o resgate da história (rumo, fecho, coração) num orçamento à parte (pauta.js#A_HISTORIA_RESGATADA); o texto pode passar de 1400 pelo que a história resgatou. A asserção do teto passa a guardar a parte da lei (pauta.js#textoDaLei), que continua em 1400; o resto do que ela confere lê o texto inteiro, como antes. */
+    if (PA.textoDaLei(PA.cederNaCena(com, cena)).length <= PA.TETO_DA_PAUTA) passou++;
     for (const v of [...base.naoPode, ...base.desfecho]) if (tx0.includes(v) && !tx1.includes(v)) tiraVeto++;
     if (!tx1.includes(base.onde[0])) tiraFerro++;
     if (!perg && tx1.includes(ns)) nomesEntra++;

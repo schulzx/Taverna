@@ -29,7 +29,7 @@ import { A_MAO_DO_TURNO, oRetratoDaMao, aMaoDoTurno, aPaciencia } from "../src/a
 import { A_REACAO_DA_VITIMA } from "../src/a-reacao-da-vitima.js";
 import { garantirPosses } from "../src/quem-tem-o-que.js";
 import { PAUTA_DE_UM_TURNO, juntarNaPautaDeUmTurno } from "../src/motor/pauta-do-turno.js";
-import { porNaPauta, textoDaPauta, TETO_DA_PAUTA, secaoPorId } from "../src/pauta.js";
+import { porNaPauta, textoDaPauta, textoDaLei, TETO_DA_PAUTA, secaoPorId } from "../src/pauta.js";
 import { O_VEREDITO_DA_TROCA } from "../src/o-veredito-da-troca.js";
 import { aTrocaDoOuvido, A_CENA_DO_OUVIDO } from "../src/motor/a-cena-do-ouvido.js";
 
@@ -144,13 +144,14 @@ sec("4. O LUGAR NA PAUTA (o teto não cresce)");
   for (const sec0 of PAUTA_DE_UM_TURNO.secoes) if (um && um[sec0]) comMao = porNaPauta(comMao, sec0, um[sec0]);
   const txt = textoDaPauta(comMao, { turno: 99999 });
   t("a mesma pauta cheia com a mão do turno: a mão entra", txt.includes(M.mao.fechada));
-  t("e o teto não cresce", txt.length <= TETO_DA_PAUTA);
+  /* MOVIDA (15/12, Pacote AQ, etapa B — a história tem orçamento próprio), E O MOTIVO: a pauta passou a ter duas partes, a lei no TETO_DA_PAUTA (1400) e o resgate da história (rumo, fecho, coração) num orçamento à parte (pauta.js#A_HISTORIA_RESGATADA); o texto pode passar de 1400 pelo que a história resgatou. A asserção do teto passa a guardar a parte da lei (pauta.js#textoDaLei), que continua em 1400; o resto do que ela confere lê o texto inteiro, como antes. */
+  t("e o teto não cresce", textoDaLei(comMao, { turno: 99999 }).length <= TETO_DA_PAUTA);
   const tom = [tomada("tom|x1", BENTO, { tipo: "item", nome: "Rede de pesca", quantos: 1 })];
   const conf = retrato(bolsa(1), posses({ tomadas: tom, reacoes: { v: 1, porChave: { "tom|x1": reacao("confrontar") } } }));
   const r2 = aMaoDoTurno({ um: null, antes: conf, agora: conf, turno: 12, presentes: [BENTO], nomes: NOMES });
   let p2 = p; for (const l of [["mao", r2.mao]]) p2 = porNaPauta(p2, l[0], l[1]);
   const txt2 = textoDaPauta(p2, { turno: 99999 });
-  t("na pauta cheia, a reação que espera entra com a mão", r2.mao.every((l) => txt2.includes(l)) && txt2.length <= TETO_DA_PAUTA);
+  t("na pauta cheia, a reação que espera entra com a mão", r2.mao.every((l) => txt2.includes(l)) && textoDaLei(p2, { turno: 99999 }).length <= TETO_DA_PAUTA);
   t("toda linha da mão cabe no corte", [...mao(r), ...mao(r2)].every((l) => l.length <= M.teto.chars));
 }
 

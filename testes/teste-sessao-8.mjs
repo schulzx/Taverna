@@ -52,7 +52,7 @@ sec("1. a revelação não cede à pergunta (M59–M61)");
     /* o motor decidiu a revelação (porConfronto) e o App pô-la em "coracao";
        o rodapé diz EM VIAGEM, e o App cede como fora dos muros */
     const tx = P.textoDaPauta(P.cederNaCena(P.porNaPauta(sx, "coracao", rev), { arredores: true }), { turno });
-    t(`M${c.m}: a revelação entra (${tx.length} de ${P.TETO_DA_PAUTA})`, tx.includes(rev) && tx.length <= P.TETO_DA_PAUTA);
+    t(`M${c.m}: a revelação entra (${tx.length} de ${P.TETO_DA_PAUTA})`, tx.includes(rev) && P.textoDaLei(P.cederNaCena(P.porNaPauta(sx, "coracao", rev), { arredores: true }), { turno }).length <= P.TETO_DA_PAUTA);
     const ficam = [...(sx.naoPode || []), ...(sx.pergunta || []), ...(sx.rumo || []), ...(sx.fecho || []), ...(sx.volta || []), sx.onde[0], sx.onde[1]];
     t(`M${c.m}: nenhum veto, nem o PERGUNTOU, nem o rumo, o fecho ou o lugar sai`, ficam.every((l) => tx.includes(l)), ficam.filter((l) => !tx.includes(l)).join(" | "));
   }
@@ -80,7 +80,8 @@ sec("1. a revelação não cede à pergunta (M59–M61)");
     for (const l of p.naoPode) if (sem.includes(l) && !com.includes(l)) veto++;
     for (const l of [...(p.rumo || []), ...(p.fecho || []), p.onde[0], p.onde[1]]) if (sem.includes(l) && !com.includes(l)) resto++;
     if (com.includes(fato)) entrou++;
-    if (com.length > P.TETO_DA_PAUTA) teto++;
+    /* MOVIDA (15/12, Pacote AQ, etapa B — a história tem orçamento próprio), E O MOTIVO: a pauta passou a ter duas partes, a lei no TETO_DA_PAUTA (1400) e o resgate da história (rumo, fecho, coração) num orçamento à parte (pauta.js#A_HISTORIA_RESGATADA); o texto pode passar de 1400 pelo que a história resgatou. A asserção do teto passa a guardar a parte da lei (pauta.js#textoDaLei), que continua em 1400; o resto do que ela confere lê o texto inteiro, como antes. */
+    if (P.textoDaLei(P.cederNaCena(P.porNaPauta(p, "coracao", fato), {}), { turno: 57 }).length > P.TETO_DA_PAUTA) teto++;
   }
   t("500 pautas de pergunta: o fato do coração nunca tira a resposta", perdeu === 0, `${perdeu}`);
   t("…nem veto, nem rumo, fecho ou lugar, e o teto nunca passa", veto === 0 && resto === 0 && teto === 0, `${veto}/${resto}/${teto}`);

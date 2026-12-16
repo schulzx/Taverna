@@ -14,7 +14,7 @@ import { aMorteDoAlvo } from "../src/motor/combate-do-turno.js";
 import { criarNPC, firmarLaco } from "../src/npcs.js";
 import { elencoDoMundo, garantirElencoDoSave, foraDeCenaParaPauta } from "../src/elenco.js";
 import { fichaDaCidade, ESCALA_DO_PORTE } from "../src/cidade-por-dentro.js";
-import { SECOES, porNaPauta, textoDaPauta, TETO_DA_PAUTA } from "../src/pauta.js";
+import { SECOES, porNaPauta, textoDaPauta, textoDaLei, TETO_DA_PAUTA } from "../src/pauta.js";
 import { gerarGeografia } from "../src/geografia.js";
 import { estenderEspinha } from "../src/saga.js";
 import { guildasDoMundo } from "../src/guildas.js";
@@ -181,7 +181,8 @@ sec("7. o save, o Códex e o teto da pauta");
   /* MOVIDA (03/12, Pacote D do lote da 21.ª — a resolução à vista), e o motivo: A RESOLUÇÃO (resolucao, «ACABOU DE» de ferro) é, como a MÃO e o BALANÇO, uma secção de um turno: uma linha só, a do encontro que o sistema acabou de resolver, e nunca no mesmo turno de um crime fora do encontro. Enchê-la para o estresse é uma pauta que nunca existe; a prova do lugar dela numa pauta cheia, e do teto, é teste-a-resolucao-a-vista.mjs §1. A intenção desta asserção fica de pé para todo o resto. */
   for (const s of SECOES) if (s.id !== "mao" && s.id !== "balanco" && s.id !== "resolucao") cheia = porNaPauta(cheia, s.id, `${s.id} linha ` + "x".repeat(110));
   const tx = textoDaPauta(porNaPauta(porNaPauta(cheia, "acabou", cons.linhas.acabou), "naoPode", cons.linhas.naoPode));
-  t("a pauta cheia com o crime continua no teto, e o veto entra", tx.length <= TETO_DA_PAUTA && tx.includes(cons.linhas.naoPode[0]));
+  /* MOVIDA (15/12, Pacote AQ, etapa B — a história tem orçamento próprio), E O MOTIVO: a pauta passou a ter duas partes, a lei no TETO_DA_PAUTA (1400) e o resgate da história (rumo, fecho, coração) num orçamento à parte (pauta.js#A_HISTORIA_RESGATADA); o texto pode passar de 1400 pelo que a história resgatou. A asserção do teto passa a guardar a parte da lei (pauta.js#textoDaLei), que continua em 1400; o resto do que ela confere lê o texto inteiro, como antes. */
+  t("a pauta cheia com o crime continua no teto, e o veto entra", textoDaLei(porNaPauta(porNaPauta(cheia, "acabou", cons.linhas.acabou), "naoPode", cons.linhas.naoPode)).length <= TETO_DA_PAUTA && tx.includes(cons.linhas.naoPode[0]));
   t("nenhuma linha do crime passa de 220 caracteres", [...cons.linhas.acabou, ...cons.linhas.naoPode, ...procuradoParaPauta(lei, { cidade: CIDADE.nome, dia: 12 }).naoPode].every((l) => l.length <= 220));
 }
 

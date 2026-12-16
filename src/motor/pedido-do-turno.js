@@ -99,7 +99,7 @@ import { resumoDeslocamentoPrompt } from "../movimento.js";
 import { chefesDoMundo, garantirBase, locaisDaCidade, oQueExisteAqui, resumoChefesPrompt, resumoDaqui } from "../mundo-base.js";
 import { afrouxarLaco, criarNPC, firmarLaco, garantirLaco, resumoNPCsParaPrompt, romperLaco } from "../npcs.js";
 import { garantirCoracaoDoSave, nucleoDaCampanha } from "../nucleo.js";
-import { cederNaCena, porNaPauta, textoDaPauta, TETO_DA_PAUTA } from "../pauta.js";
+import { cederNaCena, porNaPauta, textoDaPauta, TETO_DA_PAUTA, oCorteDaPauta } from "../pauta.js";
 import { comOsNomesAoNarrador } from "../o-nome-ao-narrador.js";
 import { oBoatoDaChegada, oBoatoQueChegou, oVetoDoBoato } from "../boatos.js";
 import { resumoPericiasPrompt } from "../pericias.js";
@@ -988,7 +988,10 @@ export function oPedidoDoTurno(estado, entrada, portas) {
       const t0 = textoDaPauta(pp, { turno: turnoP });
       try {
         nomesDoTurno = osNomesDoTurno();
-        const passa = nomesAoNarrador(t0, nomesDoTurno).length - TETO_DA_PAUTA;
+        /* 15/12 (Pacote AQ, etapa B): a pauta pode passar do TETO_DA_PAUTA pelo que a história resgatou no orçamento
+           dela (pauta.js#A_HISTORIA_RESGATADA); a folga dos nomes conta sobre a lei mais esse resgate, e com o
+           orçamento em zero é a conta de antes */
+        const passa = nomesAoNarrador(t0, nomesDoTurno).length - (TETO_DA_PAUTA + oCorteDaPauta(pp, { turno: turnoP }).resgate);
         if (passa > 0) return textoDaPauta(pp, { turno: turnoP, teto: TETO_DA_PAUTA - passa });
       } catch (e) { calou("AP · a pauta com os nomes ao Narrador", e); }
       return t0;

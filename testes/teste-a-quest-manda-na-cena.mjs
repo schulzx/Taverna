@@ -25,7 +25,7 @@ import { osPassosDasQuests } from "../src/a-quest-manda.js";
 import { osQuadrosDoEstado } from "../src/quadro-da-quest.js";
 import { aMesaDasQuests, QUESTS_DO_TURNO } from "../src/motor/quests-do-turno.js";
 import { aPautaDoTurno } from "../src/motor/pauta-do-turno.js";
-import { textoDaPauta, TETO_DA_PAUTA } from "../src/pauta.js";
+import { textoDaPauta, textoDaLei, TETO_DA_PAUTA } from "../src/pauta.js";
 import { oFiguranteDaCena, oElencoFechado, O_FIGURANTE_DA_CENA, O_ELENCO_FECHADO } from "../src/motor/o-figurante.js";
 import { criarNPC } from "../src/npcs.js";
 import { anotarOLivro } from "../src/motor/livro-do-turno.js";
@@ -420,7 +420,8 @@ sec("7. O PIOR CASO CABE NO TETO, E A PONTE E O VETO ENTRAM");
   const tx = textoDaPauta(r.pauta, { turno: 99999 });
   const veto = (r.pauta.naoPode || []).find((v) => v.startsWith(O_VETO_DA_CENA.abre)) || "";
   console.log(`      pauta: ${tx.length} de ${TETO_DA_PAUTA}; veto da cena: ${veto.length}; RUMO: ${(r.pauta.rumo || [""])[0].length}`);
-  t("cabe no teto", tx.length <= TETO_DA_PAUTA);
+  /* MOVIDA (15/12, Pacote AQ, etapa B — a história tem orçamento próprio), E O MOTIVO: a pauta passou a ter duas partes, a lei no TETO_DA_PAUTA (1400) e o resgate da história (rumo, fecho, coração) num orçamento à parte (pauta.js#A_HISTORIA_RESGATADA); o texto pode passar de 1400 pelo que a história resgatou. A asserção do teto passa a guardar a parte da lei (pauta.js#textoDaLei), que continua em 1400; o resto do que ela confere lê o texto inteiro, como antes. */
+  t("cabe no teto", textoDaLei(r.pauta, { turno: 99999 }).length <= TETO_DA_PAUTA);
   t("o veto da cena chega ao texto, com os nomes do elenco", !!veto && tx.includes(veto) && veto.includes("Mordecai Nightingale"), veto);
   t("o RUMO com a ponte chega ao texto", tx.includes("aponta para: A Capela do Afogado"));
   t("e nenhum veto que já chegava deixou de chegar", (r.pauta.naoPode || []).filter((v) => v !== veto).every((v) => tx.includes(v)), (r.pauta.naoPode || []).filter((v) => !tx.includes(v)).join(" | "));

@@ -44,7 +44,7 @@
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { estadoNoTurno } from "../src/sessao.js";
-import { textoDaPauta } from "../src/pauta.js";
+import { textoDaPauta, textoDaLei } from "../src/pauta.js";
 import { semearACasa } from "../src/semente.js";
 import { mapaDaCriacao, mapaDaCampanhaNova, espinhaNaRegiao } from "../src/regiao.js";
 import { estenderEspinha } from "../src/saga.js";
@@ -309,7 +309,9 @@ export function fotoDaPauta(f) {
   try { texto = f.p ? textoDaPauta(f.p, { turno: f.turno }) : null; } catch (e) { texto = "∅" + String(e && e.message); }
   return { texto, pauta: sha(f.p), refs: fotoDosRefs(f.valores), portas: f.log.portas, erro: f.erro, faltas: [...new Set(f.log.faltas)],
     /* fora da comparação: o que a suíte ainda quer olhar */
-    pautaObj: f.p, ret: f.ret || null, aplicados: (f.log.aplicar || []).flat() };
+    pautaObj: f.p, ret: f.ret || null, aplicados: (f.log.aplicar || []).flat(),
+    /* 15/12 (Pacote AQ, etapa B): o tamanho da parte da lei (pauta.js#textoDaLei), a que o TETO_DA_PAUTA guarda */
+    tamLei: (() => { try { return f.p ? textoDaLei(f.p, { turno: f.turno }).length : null; } catch { return null; } })() };
 }
 /* a foto que o dourado guarda: o texto por impressão digital (e inteiro nos primeiros), os refs juntos */
 export function fotoGuardada(foto, i) {
