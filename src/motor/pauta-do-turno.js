@@ -87,6 +87,9 @@ import { estruturaPorId, garantirHistoria } from "../historia.js";
 import { paraPauta as interpreteParaPauta, jaMeViuAntes, marcarMovimento } from "../interprete.js";
 import { garantirForma, leiParaPauta } from "../lei-da-forma.js";
 import { aConferenciaDaPauta, linhasSemACoisa, oRegistroDaPauta, aPautaSemRepeticao } from "../a-pauta-que-nao-se-contradiz.js";
+/* 15/12 (Pacote AR): o envelope da procura na conferência */
+import { aProcuraNaConferencia } from "../a-pauta-que-nao-se-contradiz.js";
+import { semQuemEstaAquiNasLinhas } from "../a-pauta-que-nao-se-contradiz.js";
 import { aLinhaDoNomeUnico } from "../o-nome-ao-narrador.js";
 import { oLugarDoInimigoDaLei } from "../a-luta-que-a-lei-abre.js";
 import { nomeDaMoeda } from "../lexico.js";
@@ -1371,7 +1374,10 @@ export function aPautaDoTurno(estado, entrada, portas) {
              sai, e a figura que ela trazia colada passa para a linha do MOMENTO (o-balanco-do-turno.js#oPassoUmaVez) */
           let premissaUm = linhasDe(um.premissa);
           if (premissaUm.length && Array.isArray(p.momento)) { try { const u = oPassoUmaVez(p.momento, premissaUm, FICA_NA_PERGUNTA.inicio.momento); premissaUm = u.premissa; p = { ...p, momento: u.momento }; } catch (e) { calou("o passo uma vez só", e); } }
-          for (const sec of PAUTA_DE_UM_TURNO.secoes) { const l = sec === "premissa" ? premissaUm : linhasDe(um[sec]); if (l.length) p = porNaPauta(p, sec, l); }
+          for (const sec of PAUTA_DE_UM_TURNO.secoes) { let l = sec === "premissa" ? premissaUm : linhasDe(um[sec]);
+            /* 15/12 (Pacote AR): a linha foi escrita antes do passo — quem ela dava por longe e agora está aqui sai */
+            if (sec === "naoPode" && l.length) try { l = semQuemEstaAquiNasLinhas(l, { aqui: presencaAK ? presencaAK.aqui : quemAgeAqui(quem), oferece: inimigoDaLeiAK ? [inimigoDaLeiAK] : [] }); } catch (e) { calou("AR · a linha de um turno e quem está", e); }
+            if (l.length) p = porNaPauta(p, sec, l); }
           /* 03/12 (Pacote K): o veto do mesmo turno que proibiria o que o fato manda dizer sai (o servo que
              «não diz quem manda», no turno em que uma escolha revela gente do vilão) */
           const tira = linhasDe(um[PAUTA_DE_UM_TURNO.tira]);
@@ -1692,6 +1698,21 @@ export function aPautaDoTurno(estado, entrada, portas) {
       const sr = aPautaSemRepeticao(p, ctxDaConferencia || {});
       if (sr.repetidos.length) p = garantirPauta(sr.pauta);
     } catch (e) { calou("AQ · a pauta sem repetição", e); }
+    /* 15/12 (Pacote AR, a 33.ª): O ENVELOPE DA PROCURA NA CONFERÊNCIA. «Kolvar NÃO está aqui» ia na nota do turno, ao lado de
+       «aqui estão só: …, Kolvar Cinza-Antiga (…; guarda este andar)», e a conferência só lia a pauta. O nome que a procura
+       diz não estar aqui e por quem alguém presente (a presença única, quem a lei põe aqui) responde: o envelope sai da
+       nota, e o registro vai ao console como o das outras contradições (a-pauta-que-nao-se-contradiz.js) */
+    try {
+      const prAR = $E.procuraDoTurno;
+      if (prAR && typeof $ref.nota === "string" && $ref.nota) {
+        const aquiAR = presencaAK ? presencaAK.aqui : (quem ? quemAgeAqui(quem) : []);
+        const cAR = aProcuraNaConferencia(prAR, $ref.nota, { aqui: aquiAR, oferece: inimigoDaLeiAK ? [inimigoDaLeiAK] : [] });
+        if (cAR.contradicoes.length) {
+          $ref.nota = cAR.nota;
+          try { console.info(oRegistroDaPauta(cAR.contradicoes)); } catch { /* sem console */ }
+        }
+      }
+    } catch (e) { calou("AR · a procura na conferência", e); }
     /* 04/12 (Pacote S, S1): o nome que a quest esconde (o elenco: `escondido`) não sai por linha nenhuma — a EM
        CENA lia o nome da mesa da luta e o ACABOU DE dizia o papel; agora toda linha diz como o herói o conhece */
     try {

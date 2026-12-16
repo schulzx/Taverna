@@ -64,6 +64,9 @@ import { A_GENTE_DA_HISTORIA_LONGE, QUEM_NAO_ESTA, A_FICHA_DA_CENA } from "./a-f
 import { A_MAO_DO_TURNO } from "./a-mao-do-turno.js";
 import { EM_CENA_TRATO } from "./em-cena.js";
 import { oCorteDaPauta } from "./pauta.js";
+/* 15/12 (Pacote AR): o nome dito e quem está aqui — a régua de quemONomeDiz, e o que a procura diz que não está */
+import { quemONomeDiz } from "./quem-esta-aqui.js";
+import { aProcuraDizQueNaoEsta } from "./procura.js";
 
 const ehObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -370,12 +373,14 @@ export function aConferenciaDaPauta(pauta, ctx) {
         if (pe.duvida) continue;
         if (v.L.lado === "fora" && presente(pe)) { achados.push({ tipo: "aquiNaListaDeFora", quem: pe.nome, secao: v.sec }); tirar(v); feito = true; break; }
         if (v.L.lado === "aqui" && !presente(pe) && pe.lados.has("fora")) { achados.push({ tipo: "foraNaListaDeAqui", quem: pe.nome, secao: v.sec }); tirar(v); feito = true; break; }
-        if (v.L.lado === "aqui" && aquiNaPauta.has(pe.chave) && foraNaPauta.has(pe.chave) && !presente(pe)) { achados.push({ tipo: "presenteEAusente", quem: pe.nome, secao: v.sec }); tirar(v); feito = true; break; }
-      }
+        if (v.L.lado === "aqui" && aquiNaPauta.has(pe.chave) && foraNaPauta.has(pe.chave) && !presente(pe)) { achados.push({ tipo: "presenteEAusente", quem: pe.nome, secao: v.sec }); tirar(v); feito = true; break; }      }
       if (feito) continue;
       /* o mesmo nome dos dois lados, sem a presença dizer de quem é: a lista de quem não está ganha (o mais seguro) */
       const dos2 = vistos.find((v) => !v.pe.duvida && v.L.lado === "aqui" && aquiNaPauta.has(v.pe.chave) && foraNaPauta.has(v.pe.chave));
       if (dos2) { achados.push({ tipo: "presenteEAusente", quem: dos2.pe.nome, secao: dos2.sec }); tirar(dos2); continue; }
+      /* 15/12 (Pacote AR): na lista de quem não está, o nome pelo qual quem está aqui também responde */
+      const ar = oAusenteQueOPresenteResponde(p, pessoas);
+      if (ar) { achados.push({ tipo: O_NOME_DITO_E_QUEM_ESTA.tipo, quem: ar.quem, secao: ar.sec }); tirar(ar); continue; }
       break;
     }
     /* 3. a lista exclusiva, inteira, com quem a presença única põe aqui e quem a tela oferece aqui */
@@ -558,4 +563,104 @@ export function aPautaSemRepeticao(pauta, ctx) {
     }
     return { repetidos: achados, pauta: achados.length ? p : pauta };
   } catch { return vazio; }
+}
+
+/* ============================================================
+   O NOME DITO E QUEM ESTÁ AQUI (15/12/2026, Pacote AR do lote da 21.ª, a 33.ª sessão)
+
+   No Balcão do Degrau, com o guardião na sala, o mesmo pedido levou ao Narrador «aqui estão só: …, Kolvar Cinza-Antiga
+   (a Chave Viva; guarda este andar)» e «[PROCURA — RESOLVIDA PELO SISTEMA] Kolvar NÃO está aqui…». Pela identidade
+   eram duas pessoas (o «Kolvar» da espinha estava mesmo longe); pelo nome DITO eram uma só — e a regra de mesa
+   (quem-esta-aqui.js#quemONomeDiz) diz que, para o mesmo nome dito, quem está ganha de quem não está. O Narrador lê
+   «Kolvar» e vê o guardião. Duas metades:
+     · numa lista de quem não está (o veto da cena, a linha de quem não está), o ITEM cujo nome dito responde por
+       alguém que a presença única põe aqui (ou a tela oferece) sai — o presente ganha. O homônimo EXATO (a mesma
+       chave dos dois lados) continua a ser dúvida e não sai (13/12, Pacote AN);
+     · o envelope da procura não é secção da pauta (vai na nota do turno): aProcuraNaConferencia o confere contra a
+       mesma presença, e tira-o da nota quando o nome que ele diz não estar aqui responde por quem está.
+
+     aProcuraNaConferencia(procura, nota, ctx) → { contradicoes, nota }
+       procura — { nome, desfecho, outroSitio?, envelope } (o resultado de procura.js#procurarPessoa, com o envelope
+                 que foi à nota); ctx — { aqui: [nome | { nome }], oferece: [{ nome }] }.
+   Puro; lixo e null devolvem a nota como veio. Provado em testes/teste-o-nome-dito-e-quem-esta-aqui.mjs.
+   ============================================================ */
+export const O_NOME_DITO_E_QUEM_ESTA = Object.freeze({
+  tipo: "ausenteQueOPresenteResponde",
+  rotulo: "na lista de quem não está (ou no envelope da procura), um nome pelo qual quem está aqui também responde",
+  secaoDaProcura: "procura",
+});
+/* quem, dos presentes, responde pelo nome dito — "" se ninguém (dois presentes: o primeiro deles, a dúvida é «qual?») */
+function oPresenteQueResponde(dito, presentes) {
+  try {
+    const nomes = arr(presentes).map(nomeDe).filter(Boolean);
+    if (!str(dito).trim() || !nomes.length) return "";
+    const r = quemONomeDiz(str(dito), { aqui: nomes });
+    if (r.estado === "aqui") return str(r.nome);
+    if (r.estado === "qual") return str(arr(r.opcoes)[0]);
+    return "";
+  } catch { return ""; }
+}
+/* o primeiro item de uma lista «fora» da pauta cujo nome dito responde por um presente (e não é o nome de um presente) */
+function oAusenteQueOPresenteResponde(p, pessoas) {
+  const presentes = arr(pessoas).filter((pe) => !pe.duvida && !pe.lados.has("fora") && (pe.lados.has("aqui") || pe.lados.has("oferece")));
+  if (!presentes.length) return null;
+  const chaves = new Set(presentes.map((pe) => pe.chave));
+  for (const [sec, linhas] of Object.entries(p)) {
+    if (!Array.isArray(linhas)) continue;
+    for (let i = 0; i < linhas.length; i++) {
+      const linha = linhas[i];
+      if (typeof linha !== "string") continue;
+      for (const L of listasDaLinha(sec, linha)) {
+        if (L.lado !== "fora") continue;
+        for (const item of itensDe(linha, L.a, L.b, L.modo) || []) {
+          const dito = linha.slice(item.s, item.nomeFim).trim();
+          const chave = plano(dito.split(",")[0]).trim().replace(/\s+/g, " ");
+          if (!chave || chaves.has(chave)) continue;
+          if (oPresenteQueResponde(dito, presentes.map((pe) => pe.nome))) return { sec, i, L, item, quem: dito };
+        }
+      }
+    }
+  }
+  return null;
+}
+export function aProcuraNaConferencia(procura, nota, ctx) {
+  const n = str(nota);
+  const vazio = { contradicoes: [], nota: n };
+  try {
+    const r = ehObj(procura) ? procura : null;
+    const env = r ? str(r.envelope) : "";
+    if (!r || !env || !n.includes(env) || !aProcuraDizQueNaoEsta(r)) return vazio;
+    const c = ehObj(ctx) ? ctx : {};
+    const quem = oPresenteQueResponde(str(r.nome), [...arr(c.aqui), ...arr(c.oferece)]);
+    if (!quem) return vazio;
+    const k = n.indexOf(env);
+    /* o envelope sai com a quebra de linha que o juntava aos vizinhos; o resto da nota fica como estava */
+    const limpa = [n.slice(0, k).replace(/\n$/, ""), n.slice(k + env.length).replace(/^\n/, "")].filter(Boolean).join("\n");
+    return { contradicoes: [{ tipo: O_NOME_DITO_E_QUEM_ESTA.tipo, quem: str(r.nome), presente: quem, secao: O_NOME_DITO_E_QUEM_ESTA.secaoDaProcura }], nota: limpa };
+  } catch { return vazio; }
+}
+
+/* A LINHA DE UM TURNO E A PRESENÇA DE AGORA (15/12, Pacote AR). O canal de um turno (motor/pauta-do-turno.js,
+   PAUTA_DE_UM_TURNO) guarda linhas escritas ANTES do passo — a gente da história que estava longe quando a frase foi
+   lida na estrada («Mercy aparecer ou falar aqui: está noutro lugar») chegava à pauta da chegada, onde «Mercy Quintus»
+   está. A linha é conferida com a presença de AGORA: o item de quem não está cujo nome dito responde por quem está sai
+   (a linha inteira, se era dele só). O mesmo critério da conferência (oAusenteQueOPresenteResponde).
+     semQuemEstaAquiNasLinhas(linhas, ctx) → as linhas; ctx — { aqui: [nome | { nome }], oferece: [{ nome }] } */
+export function semQuemEstaAquiNasLinhas(linhas, ctx) {
+  const L0 = arr(linhas);
+  try {
+    const c = ehObj(ctx) ? ctx : {};
+    const pessoas = catalogo([["aqui", c.aqui], ["oferece", c.oferece]]);
+    if (!pessoas.length || !L0.length) return L0;
+    const sec = A_PAUTA_QUE_NAO_SE_CONTRADIZ.veto.secao;
+    let p = { [sec]: [...L0] };
+    for (let volta = 0; volta < 40; volta++) {
+      const ar = oAusenteQueOPresenteResponde(p, pessoas);
+      if (!ar) break;
+      const linha = p[sec][ar.i];
+      const nova = ar.L.linhaInteira ? "" : tirarOItem(linha, ar.L, ar.item);
+      p = { [sec]: p[sec].map((l, j) => (j === ar.i ? nova : l)).filter((l) => str(l).trim()) };
+    }
+    return p[sec].length === L0.length && p[sec].every((l, j) => l === L0[j]) ? L0 : p[sec];
+  } catch { return L0; }
 }

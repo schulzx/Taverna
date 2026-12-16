@@ -209,7 +209,7 @@ import { celulaEm, celulaDaJornada, celulaDaCidade, celulasNaRota, linhaDaCelula
 /* v9.165: a LEI DA FORMA — o porteiro do molde. A trava antes da partida,
    a chave na morte do guardião, a cena criada pelo sistema quando abre. */
 import { garantirForma, travaDaPartida, chaveDaQueda, envelopeDaPassagem, envelopeDaTrava, falaDaTrava } from "./lei-da-forma.js";
-import { oInimigoDaLei, oInimigoQueAFraseEnfrenta, oEncontroDaLei, aEscolhaDaFraseQueAbriu, aQuedaNoEncontroDaLei, aIdaPassaNaFrente } from "./a-luta-que-a-lei-abre.js";
+import { oInimigoDaLei, oInimigoQueAFraseEnfrenta, oEncontroDaLei, aEscolhaDaFraseQueAbriu, aQuedaNoEncontroDaLei, aIdaPassaNaFrente, oLugarDoInimigoDaLei } from "./a-luta-que-a-lei-abre.js";
 import { ondeEstaOPasso } from "./onde-esta-o-passo.js";
 import { pontoDoLugar, tiposPedidos, garantirLugar, definirLugar, lugarPedido, ehAPropriaCidade, comEm, comDe, comA, linhaDeLugar, contrair, aFraseMandaIr } from "./lugar.js";
 import { comodosDoLocal, camaDoLocal, COMODOS_PROMPT } from "./comodos.js";
@@ -322,7 +322,7 @@ import { aTrocaDoOuvido, oRegistroDoOuvido, osPratosDaCasa } from "./motor/a-cen
 import { aPortaUnica, UMA_PORTA_SO, oPrecoQueODadoDeixou, oFatoDoPreco } from "./motor/uma-porta-so.js";
 import { oPedidoDaLeitora, perguntarALeitora } from "./a-leitora.js";
 import { aPessoaDoPasso } from "./motor/a-pessoa-do-passo.js";
-import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, ondeDaCena, falasDoMestreAqui, aPresencaUnica, comRotuloDoHomonimo, quemATelaPoeEmCena, osSitiosConhecidos, aListaQueATelaMostra, aListaDoLugar } from "./quem-esta-aqui.js";
+import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, ondeDaCena, falasDoMestreAqui, aPresencaUnica, comRotuloDoHomonimo, quemATelaPoeEmCena, osSitiosConhecidos, aListaQueATelaMostra, aListaDoLugar, aPresencaComALei } from "./quem-esta-aqui.js";
 import { osAusentes, podarOAusente, PODA_DO_AUSENTE } from "./motor/poda-do-ausente.js";
 import { oBalancoDoTurno, oRetratoDoMundo, guardarParaDepoisDaFala, comODepoisDaFala } from "./motor/o-balanco-do-turno.js";
 import { aFalaAntesDasLinhas, aFalaEsperada } from "./motor/o-balanco-do-turno.js";
@@ -5921,6 +5921,9 @@ export default function Taverna() {
      por código, podada por peso. */
   const registroRef = useRef([]);
   const notaRef = useRef("");
+  /* 15/12 (Pacote AR): o que a procura deste turno respondeu, com o envelope que foi à nota — a conferência da pauta o
+     confere contra quem está (a-pauta-que-nao-se-contradiz.js#aProcuraNaConferencia). Bilhete: o save não o guarda */
+  const procuraDoTurnoRef = useRef(null);
   /* v9.45: o que o herói fez de mãos desde o último turno de verdade. Não é
      estado de jogo — é uma fila de recibos que espera o próximo `enviar`. */
   const oficinaRef = useRef(criarOficina());
@@ -12050,7 +12053,7 @@ export default function Taverna() {
        a chegada) e antes do pedido, o confronto que abre aqui pousa já e o fato dele vai na pauta deste
        envio — a mesma porta da estrada, onde o encontro vai na narração do trecho. */
     try { if (confrontoNaChegadaRef.current) confrontoNaChegadaRef.current(); } catch (e) { calou("o confronto na chegada", e); }
-    const { saida: { pauta, nota, combateAntes, corpo, novoHist, base } } = oPedidoDoTurno({ ...estadoDoPedido(), /* identidade · etapa 3: idem */ porId: mestreVivoLigado() === true, /* Pacote AK */ presencaUnica: presencaParaAPauta() }, { frase: conteudo, persAtual, histBase, oficina, doCompasso, formaDaCena, daFrente, daVirada, daTrama, pedidoEsc, fioEsc }, { calou, pushMsgs, setNpcs, setPersonagem, aplicar: aplicarDoPedido });
+    const { saida: { pauta, nota, combateAntes, corpo, novoHist, base } } = oPedidoDoTurno({ ...estadoDoPedido(), /* identidade · etapa 3: idem */ porId: mestreVivoLigado() === true, /* Pacote AK */ presencaUnica: presencaParaAPauta(), /* Pacote AR */ procuraDoTurno: procuraDoTurnoRef.current }, { frase: conteudo, persAtual, histBase, oficina, doCompasso, formaDaCena, daFrente, daVirada, daTrama, pedidoEsc, fioEsc }, { calou, pushMsgs, setNpcs, setPersonagem, aplicar: aplicarDoPedido });
     /* O NARRADOR ATOR (etapa 2, 03/11: src/motor/pedido-do-ator.js): no modo
        `ator` o pedido é o do ator — o ofício, as duas últimas trocas e a
        ficha do turno, montada da nota e do estado do fim da montagem —, e a
@@ -15398,7 +15401,7 @@ export default function Taverna() {
          `procurarAlguem` — a porta do desafio só abria quando o CATÁLOGO via
          um desafio. Este sinal abre-a (turno.js) para a procura de gente que o
          jogo conhece, e `adjudicarAcao` corre a procura antes do catálogo. */
-      ehProcuraDeGente: ler(() => procuraDeGente(acao, { nucleo: nucleoAgora(), nomes: nomesConhecidos(), perto: pessoasDaCena() })),
+      ehProcuraDeGente: ler(() => procuraDeGente(acao, { nucleo: nucleoAgora(), nomes: nomesConhecidos(), perto: comALeiAqui(pessoasDaCena()) })),
       /* 21/11 (o-mestre-vivo.md §25): com o Mestre vivo, gritar por alguém
          («Magnus! Você está aí?») é chamar, não perguntar à sorte */
       ehPerguntaAoMundo: ler(() => ehPerguntaAoMundo(acao, { fichas: () => fichasDoOraculo(acao) }) && !(mestreVivoLigado() && !!oNomeChamado(acao))),
@@ -20212,7 +20215,15 @@ export default function Taverna() {
       return { aus: r.aus || [], conhecidos: r.conhecidos || [], protegidos: r.protegidos || [] };
     } catch (e) { calou("quem o sistema sabe noutro lugar", e); return { aus: [], conhecidos: [], protegidos: [] }; }
   };
-  const presentesDaTela = () => { try { return (presencaAgora("tela").tela || []).map((x) => x.nome); } catch (e) { calou("quem a tela põe em cena", e); return []; } };
+  /* 15/12 (Pacote AR, a 33.ª): quem a lei põe à frente do herói aqui (o guardião do andar: o botão «Enfrentar» na tela) é
+     presença para quem lê a frase — a MESMA conta da pauta (motor/pauta-do-turno.js, oLugarDoInimigoDaLei). «Procuro
+     Kolvar», com «Kolvar Cinza-Antiga, a Chave Viva» na sala e um «Kolvar» da espinha a 1250 km, achou o de longe: a
+     procura, o ouvido e a linha de quem não está liam uma presença sem ele (quem-esta-aqui.js#aPresencaComALei) */
+  const aLeiAquiAgora = () => {
+    try { return oLugarDoInimigoDaLei({ ...mundoDaBase(), forma: formaRef.current }, { cidade: cidadeAtualRef.current || "", naEstrada: !!jornadaRef.current, emLuta: !!combateRef.current, naMasmorra: !!(masmorraRef.current && !masmorraRef.current.encerrada) }); } catch (e) { calou("AR · quem a lei põe aqui", e); return null; }
+  };
+  const comALeiAqui = (lista) => { try { return aPresencaComALei(lista, aLeiAquiAgora()); } catch (e) { calou("AR · a presença com quem a lei põe aqui", e); return Array.isArray(lista) ? lista : []; } };
+  const presentesDaTela = () => { try { return comALeiAqui((presencaAgora("tela").tela || []).map((x) => x.nome)).map((x) => (x && typeof x === "object" ? x.nome : x)); } catch (e) { calou("quem a tela põe em cena", e); return []; } };
   const quemNaoEstaDaFrase = (acao, cena) => {
     let aus = [], conhecidos = [], protegidos = [];
     try {
@@ -20376,6 +20387,8 @@ export default function Taverna() {
         }
       } catch (e) { calou("o ouvido · a presença única", e); }
     }
+    /* 15/12 (Pacote AR): quem a lei põe aqui (o guardião) está entre quem o ouvido ouve */
+    try { pessoas = comALeiAqui(pessoas); } catch (e) { calou("o ouvido · quem a lei põe aqui", e); }
     try { chao = pertoDaqui(chaoRef.current, null, RAIO_EXAME).filter((x) => x && x.nome).map((x) => ({ id: x.id, nome: x.nome })); } catch (e) { calou("o ouvido · o chão", e); chao = []; }
     /* a conversa: a frase anterior e a última fala do Mestre (o «ele/ela» de uma mesa) */
     try { anteriores = { jogador: fraseAnteriorDoJogador(mensagensRef.current), mestre: falasDoMestre(mensagensRef.current, 1)[0] || "" }; } catch (e) { calou("o ouvido · a conversa", e); anteriores = {}; }
@@ -21008,6 +21021,8 @@ export default function Taverna() {
       if (m.feito) continue;
       if (m.quem) out.push(m.quem);
     }
+    /* 15/12 (Pacote AR): e quem a lei põe aqui (o guardião do andar) */
+    try { const lei = aLeiAquiAgora(); if (lei && lei.nome) out.push(lei.nome); } catch (e) { calou("AR · quem a lei põe aqui, entre os conhecidos", e); }
     return [...new Set(out)];
   };
 
@@ -21034,7 +21049,8 @@ export default function Taverna() {
        (procura.js, papelProcurado), e o papel ganha ao nome dito */
     let pp = null;
     try { pp = papelProcurado(acao, nucleoAgora()); } catch (e) { calou("quem se procura pelo papel", e); pp = null; }
-    const perto = [...((personagemRef.current || personagem || {}).grupo || []), ...(pessoasDaCena() || [])];
+    /* 15/12 (Pacote AR): quem a lei põe aqui está perto (o mesmo nome dito: quem está ganha de quem está longe) */
+    const perto = comALeiAqui([...((personagemRef.current || personagem || {}).grupo || []), ...(pessoasDaCena() || [])]);
     /* F2d: quem tem página (pelo nome, ou pela página tocada no Códice) e o
        mundo não acha está onde o herói o viu (fichas.js, procuraNaMemoria) */
     let dm = null;
@@ -21057,7 +21073,7 @@ export default function Taverna() {
       cidadeAtual: cidadeAtualRef.current,
       lugarAtual: (lugarRef.current && lugarRef.current.nome) || "",
       mapa: mapaRef.current,
-      presentes: pessoasDaCena(),
+      presentes: comALeiAqui(pessoasDaCena()),
       /* 22/11 (a décima segunda sessão, T18 e T59): «🔎 Morgane está aqui — Casa do Calafate» dito
          no Pátio, e «🔎 Joric está aqui — Ponta Quebrada» na estrada. Quem a conta única de
          presença sabe noutro sítio (osAusentes sobre quemEstaAqui) está lá */
@@ -21068,7 +21084,9 @@ export default function Taverna() {
     });
     if (!r || procuraPedeDado(r)) return false;
     pushMsgs([{ autor: "jogador", texto: acao }, { autor: "sistema", texto: linhaDaProcura(r) }]);
-    notaRef.current = `${notaRef.current ? notaRef.current + "\n" : ""}${envelopeDaProcura(r)}`;
+    const envProcura = envelopeDaProcura(r);
+    notaRef.current = `${notaRef.current ? notaRef.current + "\n" : ""}${envProcura}`;
+    try { procuraDoTurnoRef.current = { nome: r.nome, desfecho: r.desfecho, outroSitio: r.outroSitio === true, envelope: envProcura }; } catch (e) { calou("AR · a procura do turno", e); }
     enviar(acao, fichaViva() || personagem);
     return true;
   };

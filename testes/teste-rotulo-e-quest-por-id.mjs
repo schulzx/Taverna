@@ -235,7 +235,9 @@ sec("§9 a fiação: o App leva a chave, e a porta única pergunta e fecha pelo 
   t("o prelúdio leva porId (a chave do Mestre vivo)", /oPreludioDoTurno\(\{ \.\.\.estadoDoPreludio\(\),[^}]*porId: mestreVivoLigado\(\) === true \}/.test(app));
   /* MOVIDA (08/12, Pacote AK, a 30.ª): depois de porId o pedido leva a presença única (`presencaUnica`, com que a pauta
      faz a lista de quem está e se confere); a intenção é a mesma: o pedido leva porId. */
-  t("o pedido leva porId", /oPedidoDoTurno\(\{ \.\.\.estadoDoPedido\(\),[^}]*porId: mestreVivoLigado\(\) === true(?:, \/\* Pacote AK \*\/ presencaUnica: presencaParaAPauta\(\))? \}/.test(app));
+  /* 15/12 (Pacote AR): e o pedido leva também a procura do turno (a conferência confere o envelope dela) — a régua aceita
+     o campo a mais; a intenção não muda: o pedido leva porId. */
+  t("o pedido leva porId", /oPedidoDoTurno\(\{ \.\.\.estadoDoPedido\(\),[^}]*porId: mestreVivoLigado\(\) === true(?:, \/\* Pacote AK \*\/ presencaUnica: presencaParaAPauta\(\))?(?:, \/\* Pacote AR \*\/ procuraDoTurno: procuraDoTurnoRef\.current)? \}/.test(app));
   const base = app.slice(app.indexOf("const baseDoNome = (sobre = {}) =>"), app.indexOf("const baseDoNome = (sobre = {}) =>") + 4000);
   t("o contexto do nome (baseDoNome) devolve porId pela chave", /porId = mestreVivoLigado\(\) === true/.test(base) && /heroi: [^\n]*, porId \};/.test(base));
   t("o EM CENA da tela passa por comRotuloDoHomonimo atrás da chave", /contextoDeQuemEsta\([^\n]*mestreVivoLigado\(\) \? comRotuloDoHomonimo\(q\) : q/.test(app) && /import \{[^}]*comRotuloDoHomonimo[^}]*\} from "\.\/quem-esta-aqui\.js"/.test(app));

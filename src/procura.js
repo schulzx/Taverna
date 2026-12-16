@@ -125,8 +125,11 @@ export function nomeProcurado(texto, nomes = [], opcoes = {}) {
     /* o nome inteiro, ou um pedaço dele — a mesa chama Ione Vantel de Ione,
        e uma procura que só casasse com o nome completo perderia todas as
        frases reais. Mas nunca o pedaço que vem depois de uma partícula. */
-    const pal = nn.split(/\s+/);
-    const pedacos = [nn, ...pal.filter((x, i) => x.length >= ALCUNHA_DE_LUGAR.pedacoMinimo && !(i > 0 && ALCUNHA_DE_LUGAR.particulas.includes(pal[i - 1])))];
+    /* 15/12 (Pacote AR, a 33.ª): o nome com aposto («Kolvar Cinza-Antiga, a Chave Viva») também se diz pela base
+       (o nome antes da vírgula), e a palavra não leva a vírgula colada («cinza-antiga,» nunca casava) */
+    const pal = nn.split(/\s+/).map((w) => w.replace(/[^a-z0-9-]+/g, ""));
+    const base = nn.split(",")[0].trim();
+    const pedacos = [nn, ...(base && base !== nn ? [base] : []), ...pal.filter((x, i) => x.length >= ALCUNHA_DE_LUGAR.pedacoMinimo && !(i > 0 && ALCUNHA_DE_LUGAR.particulas.includes(pal[i - 1])))];
     for (const p of pedacos) {
       const rx = new RegExp(`(^|[^a-z0-9])${p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`, "g");
       /* 8.ª sessão (M8): "Deixo Ursa" não procura Ursa (PROCURA_NAO_E_AQUI) */
@@ -316,6 +319,10 @@ function procurarPeloNome(nome, ctx = {}) {
 
   const sit = base ? situacaoDe(base, nome) : SITUACOES.livre;
   const casa = (x) => x && norm(x).includes(alvo);
+  /* 15/12 (Pacote AR, a 33.ª): em cada degrau, quem se chama EXATAMENTE assim antes de quem só tem o nome dentro do
+     seu — o `find` pegava o primeiro da lista, e a ordem da lista decidia a pessoa */
+  const nomeDeX = (x) => (x && typeof x === "object" ? x.nome : x);
+  const achar = (lista) => { const l = (lista || []).filter(Boolean); return l.find((x) => norm(nomeDeX(x)) === alvo) || l.find((x) => casa(nomeDeX(x))) || null; };
   /* quem nao aparece so porque voce entrou e olhou em volta */
   const escondida = (x) => x === SITUACOES.escondida || x === SITUACOES.cativa;
 
@@ -325,9 +332,15 @@ function procurarPeloNome(nome, ctx = {}) {
     return { nome, onde: "no seu grupo", situacao: sit, desfecho: "no_grupo" };
   }
 
-  /* 2 — presente na cena */
-  if ((presentes || []).some((p) => casa(p && (p.nome || p)))) {
-    return { nome, onde: lugarAtual || cidadeAtual, situacao: sit, desfecho: escondida(sit) ? "aqui_escondida" : "aqui" };
+  /* 2 — presente na cena. 15/12 (Pacote AR, a 33.ª): PARA O MESMO NOME DITO, QUEM ESTÁ AQUI GANHA DE QUEM ESTÁ LONGE —
+     este degrau vem antes do longe, do elenco e da espinha, e quem chama põe em `presentes` toda a presença (a cena e
+     quem a lei põe aqui: o guardião do andar). A resposta diz o nome de QUEM está, e não o do homônimo de longe
+     («Kolvar» dito, com «Kolvar Cinza-Antiga, a Chave Viva» na sala: é ele, e a linha o diz inteiro) */
+  const presente = achar((presentes || []).filter((p) => p && (typeof p === "string" || typeof p.nome === "string")));
+  if (presente) {
+    const nomeP = String(nomeDeX(presente) || "").trim() || nome;
+    const sitP = nomeP === nome ? sit : base ? situacaoDe(base, nomeP) : SITUACOES.livre;
+    return { nome: nomeP, onde: lugarAtual || cidadeAtual, situacao: sitP, desfecho: escondida(sitP) ? "aqui_escondida" : "aqui" };
   }
 
   /* 3 — morta. Vem antes do resto porque nenhuma outra resposta importa
@@ -344,14 +357,14 @@ function procurarPeloNome(nome, ctx = {}) {
      nesta cidade» como «está aqui». Quem a conta única de presença (`longe`:
      osAusentes, poda-do-ausente.js, sobre quemEstaAqui) sabe noutro sítio está
      lá — e a resposta diz onde. */
-  const longeAgora = (Array.isArray(ctx && ctx.longe) ? ctx.longe : []).find((x) => x && !x.morto && (norm(x.nome) === alvo || casa(x.nome)));
+  const longeAgora = achar((Array.isArray(ctx && ctx.longe) ? ctx.longe : []).filter((x) => x && !x.morto));
   if (longeAgora) {
     const onde = String(longeAgora.onde || "").trim();
     return { nome: String(longeAgora.nome), onde, situacao: sit, desfecho: "noutro_lugar", ...(onde ? rumoPara(mapa, onde, origem) : {}) };
   }
 
   /* 4 — no elenco: o jogo sabe quem é e onde foi vista pela última vez */
-  const noElenco = Object.values(npcs || {}).find((x) => casa(x && x.nome));
+  const noElenco = achar(Object.values(npcs || {}).filter((x) => x && typeof x.nome === "string"));
   if (noElenco) {
     const aqui = casa(noElenco.local) || norm(noElenco.local) === norm(cidadeAtual) || norm(noElenco.local) === norm(lugarAtual);
     if (aqui || !noElenco.local) {
@@ -361,7 +374,7 @@ function procurarPeloNome(nome, ctx = {}) {
   }
 
   /* 5 — gente da base desta cidade: existe aqui e ainda não foi apresentada */
-  const daBase = (genteDaqui || []).find((p) => casa(p && p.nome));
+  const daBase = achar((genteDaqui || []).filter((p) => p && typeof p.nome === "string"));
   if (daBase) {
     /* a situacao manda mesmo aqui: a sonda achou uma CATIVA "sem
        dificuldade", porque este degrau devolvia `aqui` sem olhar o estado.
@@ -489,6 +502,17 @@ export function linhaDaProcura(r0) {
     case "morta": return `☠ ${r.nome} morreu${r.onde ? ` — ${r.onde}` : ""}.`;
     default: return `🔎 Ninguém com o nome de ${r.nome} passou por aqui.`;
   }
+}
+
+/* O QUE A PROCURA DIZ DE QUEM NÃO ESTÁ AQUI (15/12, Pacote AR, a 33.ª). O envelope da procura não é secção da pauta (vai
+   na nota do turno), e a conferência da pauta não o via: «Kolvar NÃO está aqui» foi ao Narrador no mesmo pedido que
+   «aqui estão só: …, Kolvar Cinza-Antiga (…; guarda este andar)». Os desfechos que dizem que a pessoa NÃO está neste
+   lugar — e o «aqui» noutro sítio da cidade — são os que a conferência confere contra quem está
+   (a-pauta-que-nao-se-contradiz.js#aProcuraNaConferencia). */
+export const PROCURA_QUE_NAO_ESTA = Object.freeze({ desfechos: Object.freeze(["noutro_lugar", "ninguem", "morta"]), outroSitio: "aqui" });
+export function aProcuraDizQueNaoEsta(r) {
+  if (!r || typeof r !== "object") return false;
+  return PROCURA_QUE_NAO_ESTA.desfechos.includes(r.desfecho) || (r.desfecho === PROCURA_QUE_NAO_ESTA.outroSitio && r.outroSitio === true);
 }
 
 /* Só a procura ESCONDIDA precisa de dado: as outras quatro são o mundo

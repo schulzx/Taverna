@@ -738,7 +738,10 @@ export function oVetoDaCena(e) {
   const bs = arr(x.bancas).map(str).map((s) => s.trim()).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i);
   const atende = bs.length ? V.atende.replace("{lista}", bs.slice(0, V.maxBancas).join(", ") + (bs.length > V.maxBancas ? "…" : "")) : "";
   const aqui = arr(x.aqui).map(str).map((s) => s.trim()).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i);
-  const fora = arr(x.naoEstao).filter((y) => ehObj(y) && nomeDe(y)).slice(0, V.maxFora);
+  /* 15/12 (Pacote AR, a 33.ª): quem não está e tem um nome pelo qual alguém daqui também responde não entra em «não
+     estão aqui» — para o mesmo nome dito, quem está ganha (semONomeDeQuemEsta, abaixo) */
+  const tiraRotulo0 = (r) => { const m = r.match(/^(.*?) \((?:[^()]|\([^()]*\))*\)$/); return m ? m[1] : r; };
+  const fora = semONomeDeQuemEsta(arr(x.naoEstao).filter((y) => ehObj(y) && nomeDe(y)), arr(x.aqui).map(str).map((s) => tiraRotulo0(s.trim())).filter(Boolean)).slice(0, V.maxFora);
   /* quem ficou no mesmo lugar vai junto: «Ivarr, Ceridwen (no Mercado de Cordas)» */
   const grupos = [];
   for (const y of fora) {
@@ -812,8 +815,10 @@ export function aFraseCita(frase, pessoa) {
    que a ficha e o elenco da cena trazem em `ctx.cena`: «Eira (passante)», «quem atende O Cálice Torto»).
    Sem a chave, a linha de sempre. */
 export function linhaDeQuemNaoEsta(q, ctx) {
-  const nao = naoEstaoAqui(q, ctx);
   const c = ehObj(ctx) ? ctx : {};
+  /* 15/12 (Pacote AR): sem quem tem o nome de alguém daqui (o grupo, quem age aqui) — o veto da cena confere de novo
+     com os rótulos e quem a lei põe aqui */
+  const nao = semONomeDeQuemEsta(naoEstaoAqui(q, ctx), [...arr(ehObj(q) ? q.grupo : []), ...quemAgeAqui(q)].map(nomeDe).filter(Boolean));
   if (!nao.length && !c.unico) return "";
   const T = QUEM_ESTA_AQUI_TABELA.naoEstao;
   const ondes = [...new Set(nao.map((y) => y.onde).filter(Boolean))];
@@ -1265,4 +1270,49 @@ export function falasDoMestreAqui(msgs, onde, n = 2) {
   const aqui = str(onde);
   return arr(msgs).filter((m) => ehObj(m) && m.autor === "mestre" && typeof m.texto === "string" && m.texto.trim())
     .slice(-n).filter((m) => !aqui || typeof m.onde !== "string" || m.onde === aqui).map((m) => m.texto);
+}
+
+/* ============================================================
+   QUEM A LEI PÕE AQUI É PRESENÇA PARA QUEM LÊ A FRASE (15/12/2026, Pacote AR, a 33.ª sessão)
+
+   No Balcão do Degrau, com o guardião do andar na sala, «Procuro Kolvar…» deu «🧭 Kolvar está na Boca, em Andar 55
+   — 1250 km ao norte»: o mundo tinha um «Kolvar» longe (da espinha) e «Kolvar Cinza-Antiga, a Chave Viva» aqui. A
+   pauta punha o guardião em «aqui estão só» (motor/pauta-do-turno.js, oLugarDoInimigoDaLei) e a Sala do Mestre
+   também; a procura, o ouvido e a linha de quem não está liam a presença do App, que não o tinha. A regra de mesa
+   (quemONomeDiz: para o mesmo nome dito, quem está ganha de quem não está) só vale se quem está estiver na lista.
+
+     aPresencaComALei(lista, lei) → a lista com quem a lei põe aqui ({ nome, rotulo }, a-luta-que-a-lei-abre.js#
+       oLugarDoInimigoDaLei), uma vez só: quem já está na lista com o mesmo nome (com ou sem o aposto) não entra de
+       novo. Entra como { nome, papel: o rótulo, deOnde: "lei" }. Sem lei, a lista como veio.
+   ============================================================ */
+export const A_PRESENCA_COM_A_LEI = Object.freeze({ deOnde: "lei" });
+export function aPresencaComALei(lista, lei) {
+  const L = arr(lista);
+  try {
+    const nome = ehObj(lei) ? str(lei.nome).trim() : "";
+    if (!nome) return L;
+    if (L.some((x) => mesmo(nomeDe(x), nome))) return L;
+    return [...L, Object.freeze({ nome, papel: str(lei.rotulo).trim(), deOnde: A_PRESENCA_COM_A_LEI.deOnde })];
+  } catch { return L; }
+}
+
+/* semONomeDeQuemEsta(fora, presentes) → `fora` sem quem tem um nome pelo qual alguém de `presentes` também responde
+   (quemONomeDiz: «Mercy» longe com «Mercy Quintus» aqui; «Kolvar» longe com «Kolvar Cinza-Antiga, a Chave Viva» aqui).
+   O homônimo EXATO (as mesmas palavras dos dois lados) fica: o texto não diz qual dos dois é, e na dúvida nada sai
+   (13/12, Pacote AN). O nome que só o de longe tem («Kolvar do Cais») também fica. Lixo: a lista como veio. */
+export function semONomeDeQuemEsta(fora, presentes) {
+  const F = arr(fora);
+  try {
+    const abreAtende = O_VETO_DA_CENA.atende.split("{")[0];
+    const P = arr(presentes).map(nomeDe).map((s) => s.trim()).filter((s) => s && !s.startsWith(abreAtende));
+    if (!P.length || !F.length) return F;
+    const chave = (n) => palavrasDoNomeDito(n).join(" ");
+    const chaves = new Set(P.map(chave));
+    return F.filter((y) => {
+      const n = nomeDe(y);
+      if (!n || chaves.has(chave(n))) return true;
+      const r = quemONomeDiz(n, { aqui: P });
+      return !(r.estado === "aqui" || r.estado === "qual");
+    });
+  } catch { return F; }
 }

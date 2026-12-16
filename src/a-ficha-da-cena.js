@@ -40,7 +40,7 @@ import { CHAVE_FINA_PELO_ALVO } from "./desafios.js";
 import { pechinchar, PECHINCHA_GANHO } from "./comercio.js";
 import { nomeiaACoisa } from "./economia.js";
 import { MANTIMENTO_NA_FRASE } from "./bolsa-da-frase.js";
-import { oNomeDito, quemONomeDiz, foraDeQuemEsta } from "./quem-esta-aqui.js";
+import { oNomeDito, quemONomeDiz, foraDeQuemEsta, semONomeDeQuemEsta } from "./quem-esta-aqui.js";
 import { papelCurto } from "./nomes.js";
 
 const obj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
@@ -341,7 +341,11 @@ export function pautaDosAusentesDaHistoria(ausentes, daHistoria, fora, presentes
       if (!obj(a) || a.morto || !txt(a.nome)) continue;
       const p = primeiro(a.nome);
       if ((!nomes.has(p) && !a.sitio) || jaVetado.has(p) || longe.some((x) => primeiro(x.nome) === p)) continue;
-      longe.push({ nome: txt(a.nome).split(/[\s,()]+/).filter(Boolean)[0] || txt(a.nome), onde: a.sitio ? txt(a.onde) : "" });
+      const dito = txt(a.nome).split(/[\s,()]+/).filter(Boolean)[0] || txt(a.nome);
+      /* 15/12 (Pacote AR, a 33.ª): a linha diz o PRIMEIRO nome, e por ele responde quem está aqui («Mercy» longe, com
+         «Mercy Quintus» na cena) — para o mesmo nome dito, quem está ganha: a linha não o dá como ausente */
+      if (Array.isArray(presentes) && presentes.length && !semONomeDeQuemEsta([{ nome: dito }], presentes.map((x) => (obj(x) ? txt(x.nome) : txt(x)))).length) continue;
+      longe.push({ nome: dito, onde: a.sitio ? txt(a.onde) : "" });
     }
     if (!longe.length) return null;
     const lista = longe.slice(0, G.teto);

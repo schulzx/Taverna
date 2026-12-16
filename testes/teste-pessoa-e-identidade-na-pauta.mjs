@@ -59,11 +59,20 @@ function soItensInteiros(linha, nomes) {
 
 sec("§1 AN1 — o prefixo: o ausente de nome curto, o presente de nome longo");
 {
-  const linha = veto(["Odo (comigo)", "Hal o Mudo (trocador)", "Bram do Vau (barqueiro)"], [{ nome: "Bram", onde: "na Lanterna Fria" }], ["A Lanterna Fria"]);
+  /* 15/12 (Pacote AR, a 33.ª): ASSERÇÕES MOVIDAS. Diziam «nenhuma contradição, a linha volta intacta» com «não estão aqui:
+     Bram» ao lado de «Bram do Vau» presente. O que AN provou continua de pé — «Bram» ausente nunca é ocorrência DENTRO
+     de «Bram do Vau», e nada se corta no meio de um nome (3). Mudou a leitura do item «Bram» na lista de quem não está:
+     pelo nome DITO, «Bram» responde por Bram do Vau, que está aqui, e para o mesmo nome dito quem está ganha de quem
+     está longe (quemONomeDiz). A 33.ª mostrou o custo do outro lado: «Kolvar NÃO está aqui» ao lado de «aqui estão só:
+     …, Kolvar Cinza-Antiga» e o Narrador sem saber de quem se falava. Agora a fonte (o veto da cena) já não escreve o
+     item (1), e a conferência, se outra fonte o escrever, vê a contradição `ausenteQueOPresenteResponde` e tira o item
+     inteiro de quem não está (2). */
+  const daFonte = veto(["Odo (comigo)", "Hal o Mudo (trocador)", "Bram do Vau (barqueiro)"], [{ nome: "Bram", onde: "na Lanterna Fria" }], ["A Lanterna Fria"]);
+  const linha = veto(["Odo (comigo)", "Hal o Mudo (trocador)", "Bram do Vau (barqueiro)"], [], ["A Lanterna Fria"]) + V.naoEstao.replace("{lista}", "Bram (na Lanterna Fria)");
   const ctx = { aqui: ["Odo", "Hal o Mudo", "Bram do Vau"], fora: ["Bram"] };
   const r = aConferenciaDaPauta({ naoPode: [linha] }, ctx);
-  t("1. «Bram» ausente não é ocorrência dentro de «Bram do Vau»: nenhuma contradição", r.contradicoes.length === 0, JSON.stringify(r.contradicoes));
-  t("2. …e a linha volta intacta (o mesmo objeto)", r.pauta.naoPode[0] === linha);
+  t("1. a fonte: o veto da cena não põe «Bram» em «não estão aqui» com «Bram do Vau» aqui, e o nome dele fica inteiro", !daFonte.includes(ABRE_FORA) && daFonte.includes("Bram do Vau (barqueiro)"), daFonte);
+  t("2. a rede: «Bram» ausente não é ocorrência dentro de «Bram do Vau»; a única contradição é a do nome dito, e sai o item «Bram (na Lanterna Fria)» inteiro", tipos(r).length === 1 && tipos(r)[0] === "ausenteQueOPresenteResponde" && r.contradicoes[0].quem === "Bram" && !r.pauta.naoPode[0].includes("na Lanterna Fria") && r.pauta.naoPode[0].includes("Bram do Vau (barqueiro)"), JSON.stringify(r));
   t("3. …e todo item da lista é um nome inteiro", soItensInteiros(r.pauta.naoPode[0], ["Odo", "Hal o Mudo", "Bram do Vau"]).length === 0);
   /* o par: o ausente de nome curto como item próprio na lista de quem está — sai inteiro, com o rótulo */
   const comEle = veto(["Odo (comigo)", "Bram (pescador)", "Bram do Vau (barqueiro)"], [{ nome: "Bram", onde: "na Lanterna Fria" }]);
