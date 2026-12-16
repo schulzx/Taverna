@@ -59,3 +59,20 @@ export function tamanhoDoPedido(pedido) {
   };
   return JSON.stringify(corpo).length;
 }
+
+/* ---------------- O RESGATE CABE NO PEDIDO ----------------
+   (16/12/2026, Pacote AS, etapa 1) A pauta tem duas fases (pauta.js#oCorteDaPauta): a lei, no TETO_DA_PAUTA, e o
+   resgate da história, num orçamento à parte (A_HISTORIA_RESGATADA). O resgate somava ao pedido sem olhar para o
+   teto dele, e arrastava mais do que a linha resgatada: o coração que nomeia o chefe abre a lista dos chefes
+   inteira (mundo-base.js#resumoChefesPrompt, pelos sinais do turno). Medido no AQ: o pior pedido passou de 81.324 a
+   81.836, e um pedido isolado cresceu 954 com 700 de orçamento — o teto de pé por sorte do caso medido.
+
+   A regra, pela classe: O QUE A HISTÓRIA RESGATA É O QUE CABE NO QUE SOBRA DO PEDIDO. O pedido monta-se com o
+   orçamento inteiro e mede-se como a rede o leva (tamanhoDoPedido), com tudo o que o resgate arrastou; se passa do
+   teto, monta-se de novo com o orçamento encolhido pelo excesso, e a última volta é sem resgate nenhum. As portas
+   do App só recebem as escritas da volta que fica; a sorte de todas as voltas é a mesma (motor/pedido-do-turno.js).
+     voltas: quantas montagens no máximo; a última é sempre com o orçamento em zero (a pauta da lei, à letra). */
+export const O_RESGATE_NO_PEDIDO = Object.freeze({
+  voltas: 3,
+  porque: "o resgate da história nunca fura o teto do pedido: encolhe pelo excesso medido, e na última volta é zero",
+});

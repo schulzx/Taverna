@@ -88,7 +88,7 @@ import { resumoMagiasPrompt, temCaderno } from "../magias.js";
 import { resumoDiplomacia, resumoMapaParaPrompt } from "../mapa.js";
 import { aquiDoTurno, calaNaMasmorra, cenaNaMasmorra } from "../masmorra-sem-cidade.js";
 import { calaNaLuta, calaNaLutaDaEstrada, cidadeDaRelevancia } from "../a-luta-na-estrada.js";
-import { TETO_DO_PEDIDO, tamanhoDoPedido } from "../o-teto-do-pedido.js";
+import { TETO_DO_PEDIDO, tamanhoDoPedido, O_RESGATE_NO_PEDIDO } from "../o-teto-do-pedido.js";
 import { mapasAVenda, mercadoresDaCidade, resumoMercadoPrompt } from "../mercado.js";
 import { ativas as missoesAtivas, resumoMissoesPrompt, tipoDef as tipoMissao } from "../missoes.js";
 import { MOLDE_PADRAO, moldePorId, resumoMoldePrompt } from "../moldes.js";
@@ -99,7 +99,7 @@ import { resumoDeslocamentoPrompt } from "../movimento.js";
 import { chefesDoMundo, garantirBase, locaisDaCidade, oQueExisteAqui, resumoChefesPrompt, resumoDaqui } from "../mundo-base.js";
 import { afrouxarLaco, criarNPC, firmarLaco, garantirLaco, resumoNPCsParaPrompt, romperLaco } from "../npcs.js";
 import { garantirCoracaoDoSave, nucleoDaCampanha } from "../nucleo.js";
-import { cederNaCena, porNaPauta, textoDaPauta, TETO_DA_PAUTA, oCorteDaPauta } from "../pauta.js";
+import { cederNaCena, porNaPauta, textoDaPauta, TETO_DA_PAUTA, oCorteDaPauta, A_HISTORIA_RESGATADA } from "../pauta.js";
 import { comOsNomesAoNarrador } from "../o-nome-ao-narrador.js";
 import { oBoatoDaChegada, oBoatoQueChegou, oVetoDoBoato } from "../boatos.js";
 import { resumoPericiasPrompt } from "../pericias.js";
@@ -120,7 +120,7 @@ import { resumoTracosPrompt } from "../tracos.js";
 import { linhaDaViagem, pausarViagem, resumoViagemPrompt, trechoAtual } from "../viagem.js";
 import { resumoVilaoPrompt } from "../vilao.js";
 import { VINCULO_INICIAL, linhaDoVinculo } from "../vinculos.js";
-import { comSorte } from "../semente.js";
+import { comSorte, trocarACasa } from "../semente.js";
 import { aPautaDoTurno, oEstadoDaPauta } from "./pauta-do-turno.js";
 import { aCompanhiaDe } from "../o-acompanhante.js";
 
@@ -236,9 +236,52 @@ export function oEstadoDoPedido(refs, render) {
 
 /* ============================================================
    O PEDIDO DO TURNO
-   oPedidoDoTurno(estado, entrada, portas) → { pedido, saida, escritas }
+   oPedidoDoTurno(estado, entrada, portas) → { pedido, saida, escritas, resgate }
    ============================================================ */
-export function oPedidoDoTurno(estado, entrada, portas) {
+/* 16/12/2026 (Pacote AS, etapa 1): O RESGATE CABE NO PEDIDO (o-teto-do-pedido.js#O_RESGATE_NO_PEDIDO). A montagem
+   corre com o orçamento inteiro da história (pauta.js#A_HISTORIA_RESGATADA) e mede o pedido como a rede o leva —
+   com tudo o que o resgate arrastou, a linha e o que ela abre noutros blocos (a lista dos chefes). Passou do teto:
+   monta de novo com o orçamento encolhido pelo excesso, e a última volta é sem resgate (a pauta da lei, à letra).
+   É garantia, e não medida: nenhum pedido passa do teto por causa do resgate; se sem ele já passava, o resgate é
+   zero e o resto é o de sempre (a sentinela avisa).
+   Duas coisas fazem as voltas serem uma só para quem está fora: as portas do App recebem só as chamadas da volta
+   que fica (as outras esperam numa fila e são esquecidas; também quando estoura, a da volta que estourou chega), e
+   a sorte é uma fita — a primeira volta grava o que tirou da sorte, as seguintes tocam a mesma fita, e a sorte de
+   fora anda o que andaria com uma volta só. No turno comum (cabe à primeira) é uma montagem, como antes.
+   «resgate»: { orcamento, gasto, voltas } — o orçamento com que a pauta foi cortada, o que a história gastou nele,
+   e quantas montagens houve. «opcoes.historia» é o orçamento de partida (a suíte mede o pedido sem resgate com 0);
+   sem ele, o da tabela. */
+const AS_PORTAS_DO_PEDIDO = Object.freeze(["calou", "pushMsgs", "setNpcs", "setPersonagem", "aplicar"]);
+export function oPedidoDoTurno(estado, entrada, portas, opcoes = null) {
+  const $P = portas && typeof portas === "object" ? portas : {};
+  const $in = entrada && typeof entrada === "object" ? entrada : null;
+  const base = $in && typeof $in.sorte === "function" ? $in.sorte : trocarACasa();
+  const fita = [];
+  const tocador = () => { let i = 0; return () => { if (i < fita.length) return fita[i++]; const v = base(); fita.push(v); i++; return v; }; };
+  const voltas = Math.max(1, Number(O_RESGATE_NO_PEDIDO.voltas) || 1);
+  const partida = opcoes && typeof opcoes === "object" && opcoes.historia != null ? opcoes.historia : A_HISTORIA_RESGATADA.orcamento;
+  let historia = Math.max(0, Number(partida) || 0);
+  for (let volta = 1; ; volta++) {
+    const fila = [];
+    const espera = {};
+    for (const n of AS_PORTAS_DO_PEDIDO) if (typeof $P[n] === "function") espera[n] = (...a) => { fila.push([n, a]); };
+    const soltar = () => { for (const [n, a] of fila) $P[n](...a); };
+    const ent = $in ? { ...$in, sorte: undefined } : $in;
+    let r;
+    try { r = comSorte(tocador(), () => montarOPedido(estado, ent, espera, historia)); } catch (e) { soltar(); throw e; }
+    let tam = 0;
+    try { tam = tamanhoDoPedido(r.pedido); } catch { tam = 0; }
+    const excesso = tam - TETO_DO_PEDIDO.chars;
+    if (excesso <= 0 || historia <= 0 || r.resgate <= 0 || volta >= voltas) {
+      soltar();
+      return { pedido: r.pedido, saida: r.saida, escritas: r.escritas, resgate: { orcamento: historia, gasto: r.resgate, voltas: volta } };
+    }
+    /* encolhe pelo excesso; a última volta é sempre sem resgate */
+    historia = volta + 1 >= voltas ? 0 : Math.max(0, Math.min(historia, r.resgate) - excesso);
+  }
+}
+
+function montarOPedido(estado, entrada, portas, historia) {
   const $E = estado && typeof estado === "object" ? estado : {};
   const $P = portas && typeof portas === "object" ? portas : {};
   const $in = entrada && typeof entrada === "object" ? entrada : {};
@@ -985,14 +1028,16 @@ export function oPedidoDoTurno(estado, entrada, portas) {
     const pauta = (() => {
       const pp = comAMao(comOBoato(pautaDoTurno(conteudo), conteudo));
       const turnoP = $ref.turnoDeRegistro + 1;
-      const t0 = textoDaPauta(pp, { turno: turnoP });
+      const corteH = oCorteDaPauta(pp, { turno: turnoP, historia });
+      resgateDoTurno = corteH.resgate;
+      const t0 = textoDaPauta(pp, { turno: turnoP, historia });
       try {
         nomesDoTurno = osNomesDoTurno();
         /* 15/12 (Pacote AQ, etapa B): a pauta pode passar do TETO_DA_PAUTA pelo que a história resgatou no orçamento
            dela (pauta.js#A_HISTORIA_RESGATADA); a folga dos nomes conta sobre a lei mais esse resgate, e com o
            orçamento em zero é a conta de antes */
-        const passa = nomesAoNarrador(t0, nomesDoTurno).length - (TETO_DA_PAUTA + oCorteDaPauta(pp, { turno: turnoP }).resgate);
-        if (passa > 0) return textoDaPauta(pp, { turno: turnoP, teto: TETO_DA_PAUTA - passa });
+        const passa = nomesAoNarrador(t0, nomesDoTurno).length - (TETO_DA_PAUTA + corteH.resgate);
+        if (passa > 0) { const c2 = oCorteDaPauta(pp, { turno: turnoP, teto: TETO_DA_PAUTA - passa, historia }); resgateDoTurno = c2.resgate; return textoDaPauta(pp, { turno: turnoP, teto: TETO_DA_PAUTA - passa, historia }); }
       } catch (e) { calou("AP · a pauta com os nomes ao Narrador", e); }
       return t0;
     })(); try { const b = oBoatoQueChegou(boatoDoTurno, pauta); boatoDoTurno = null; if (b) { $ref.canone = b.canone; if (b.npcs !== $ref.npcs) { $ref.npcs = b.npcs; setNpcs(b.npcs); } } } catch (e) { calou("o boato da chegada", e); } try { const q = $ref.quemE || {}; const pq = q.pendente; if (pq) $ref.quemE = pauta.includes(pq.linha) ? { ultimas: { ...(q.ultimas || {}), [pq.quem]: pq.turno }, cenas: { ...(q.cenas || {}), [pq.quem]: (Number((q.cenas || {})[pq.quem]) || 0) + 1 }, pendente: null } : { ...q, pendente: null }; } catch (e) { calou("o ritmo do QUEM É", e); } try { confirmarCoracao(pauta); } catch (e) { calou("confirmar o coração", e); } try { const np = $ref.nomesPendentes; $ref.nomesPendentes = null; if (np && np.linha && pauta.includes(np.linha)) $ref.nomesOferecidos = np.nomes; } catch (e) { calou("confirmar os nomes à mão", e); } /* E1: o teto corta a linha dos nomes num turno cheio, e o Narrador ainda tem os da véspera na história (a prova viva: Alba da Pedra, oferecida no turno 7, usada no 8 com a linha cortada) — os oferecidos ficam até a linha voltar com outros */ /* MM-C C2: a batida só conta se coube */ /* MM-C C1: a ficha só conta se chegou ao texto */
@@ -1268,6 +1313,8 @@ export function oPedidoDoTurno(estado, entrada, portas) {
     return { base, combateAntes, corpo, nota, novoHist, pauta, nomesAoNarrador: nomesDoTurno };
   };
   let saida;
+  /* AS, etapa 1: o que a história resgatou nesta montagem (oPedidoDoTurno decide se a montagem fica) */
+  let resgateDoTurno = 0;
   try { saida = comSorte($in.sorte, montar); } finally { descarregar(); }
   /* O PEDIDO À REDE, como `chamarMestre` o arruma: a janela ancorada e a
      ordem do cache; se a arrumação estourar, vai como vinha. */
@@ -1280,5 +1327,5 @@ export function oPedidoDoTurno(estado, entrada, portas) {
      pedido que passa do teto segue como está (nada se corta às cegas no
      turno), e o aviso vai pelo calou — para a telemetria, nunca para a tela. */
   try { const tam = tamanhoDoPedido(final); if (tam > TETO_DO_PEDIDO.chars) calou("o pedido passou do teto", new Error(`${tam} > ${TETO_DO_PEDIDO.chars}`)); } catch (e) { calou("a sentinela do teto", e); }
-  return { pedido: final, saida, escritas };
+  return { pedido: final, saida, escritas, resgate: resgateDoTurno };
 }

@@ -23,6 +23,8 @@
      node testes/medir-o-corte-da-pauta.mjs                 a tabela dos dois conjuntos
      node testes/medir-o-corte-da-pauta.mjs --so bancada    um conjunto só
      node testes/medir-o-corte-da-pauta.mjs --json saida.json
+     node testes/medir-o-corte-da-pauta.mjs --pedido        e o pedido inteiro de cada turno calmo da bancada: em
+                                                            quantos o teto do pedido encolheu o resgate (Pacote AS)
    É MEDIDA, não portão. A suíte da classe (teste-a-pauta-que-cabe.mjs) lê a mesma medida e guarda o mínimo. */
 import fs from "node:fs";
 import path from "node:path";
@@ -32,6 +34,8 @@ import { oCorteDaPauta, SECOES, TETO_DA_PAUTA, CUSTO_POR_LINHA, A_HISTORIA_RESGA
 import { aMaoDoTurno, oRetratoDaMao } from "../src/a-mao-do-turno.js";
 import { A_FICHA_DA_CENA } from "../src/a-ficha-da-cena.js";
 import { semearACasa } from "../src/semente.js";
+import { oPedidoDoTurno } from "../src/motor/pedido-do-turno.js";
+import { tamanhoDoPedido } from "../src/o-teto-do-pedido.js";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const copia = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
@@ -69,17 +73,37 @@ export function osEstadosDaBancada() {
 function oSave(nome) {
   const j = JSON.parse(fs.readFileSync(path.join(AQUI, "bancada-da-troca", "estados", nome + ".json"), "utf8"));
   const ls = j.ls || {};
-  const chave = Object.keys(ls).find((k) => /save/.test(k));
+  /* 16/12 (Pacote AS): o save é o do jogo, e não o diário da sessão («taverna_save_v1_sessao», que só traz o mundo e
+     os turnos) — em 14 dos 32 estados a primeira chave com «save» era a da sessão, e o turno calmo media uma
+     campanha sem herói, sem lugar e sem gente */
+  const chaves = Object.keys(ls).filter((k) => /save/.test(k));
+  const chave = chaves.find((k) => !/_sessao$/.test(k)) || chaves[0];
   return chave ? JSON.parse(ls[chave]) : null;
+}
+
+/* o estado de um turno calmo num estado da bancada */
+function oEstadoCalmo(nome, frase) {
+  const s = oSave(nome);
+  if (!s) return null;
+  const est = Object.fromEntries(Object.entries(s).filter(([, v]) => v != null));
+  return { ...est, porId: true, ultimaAcao: frase, turnoDeRegistro: MD.turno, pautaDeUmTurno: oCanalCalmo(),
+    render: { personagem: est.personagem, mundo: est.mundo, nomeCampanha: est.nomeCampanha, mercado: est.mercado, governos: est.governos } };
+}
+
+/* (16/12, Pacote AS) o pedido inteiro de um turno calmo, pela peça do jogo: o tamanho e o resgate com que saiu
+   (motor/pedido-do-turno.js — o resgate da história encolhe se o pedido passa do teto) */
+export function oPedidoCalmo(nome, frase) {
+  const estado = oEstadoCalmo(nome, frase);
+  if (!estado) return null;
+  semearACasa(`medida|${nome}|${frase}`);
+  const r = oPedidoDoTurno(estado, { frase }, {});
+  return { tamanho: tamanhoDoPedido(r.pedido), resgate: r.resgate };
 }
 
 /* a pauta (em dados, antes do corte) de um turno calmo num estado da bancada */
 export function aPautaCalma(nome, frase) {
-  const s = oSave(nome);
-  if (!s) return null;
-  const est = Object.fromEntries(Object.entries(s).filter(([, v]) => v != null));
-  const estado = { ...est, porId: true, ultimaAcao: frase, turnoDeRegistro: MD.turno, pautaDeUmTurno: oCanalCalmo(),
-    render: { personagem: est.personagem, mundo: est.mundo, nomeCampanha: est.nomeCampanha, mercado: est.mercado, governos: est.governos } };
+  const estado = oEstadoCalmo(nome, frase);
+  if (!estado) return null;
   semearACasa(`medida|${nome}|${frase}`);
   const r = aPautaDoTurno(estado, { frase }, { calou: () => {}, aplicar: () => {}, pushMsgs: () => {}, setPersonagem: () => {} });
   return r && r.pauta ? r.pauta : null;
@@ -188,6 +212,23 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       tudo.torre = aMedidaDoCorte(torre);
       console.log(aTabela(tudo.torre, `a Torre calma (${MD.torre})`));
     }
+  }
+  if (args.includes("--pedido")) {
+    const info = console.info;
+    console.info = () => {};
+    let n = 0, encolheu = 0, maior = 0, erros = 0;
+    try {
+      for (const nome of osEstadosDaBancada()) for (const frase of MD.frases) {
+        let r = null;
+        try { r = oPedidoCalmo(nome, frase); } catch { erros++; }
+        if (!r) continue;
+        n++;
+        if (r.resgate.voltas > 1) encolheu++;
+        maior = Math.max(maior, r.tamanho);
+      }
+    } finally { console.info = info; }
+    tudo.pedido = { n, encolheu, maior, erros };
+    console.log(`\n## o pedido dos turnos calmos da bancada — ${n} turnos · o teto do pedido encolheu o resgate em ${encolheu} · o maior pedido ${maior}${erros ? ` · ${erros} estouraram` : ""}`);
   }
   if (op("--json")) fs.writeFileSync(op("--json"), JSON.stringify(tudo, null, 1));
 }

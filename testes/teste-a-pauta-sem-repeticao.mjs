@@ -144,7 +144,12 @@ sec("5. O motor: os turnos calmos dos estados da bancada");
   /* A META (o número): a medida da etapa 1, antes 51/96 rumo, 57/96 fecho, 0/42 coração; a folga mediana antes de 2,484 era 26 */
   const m = aMedidaDoCorte(turnos);
   const soma = m.conduzem.rumo + m.conduzem.fecho + m.conduzem.coracao;
-  t(`o rumo, o fecho e o coração entram em ${soma} turnos (eram 108); a folga mediana é ${m.folga.mediana} (era 26)`, soma >= 114 && m.folga.mediana >= 49, m.conduzem);
+  /* MOVIDA (16/12, Pacote AS), E O MOTIVO: a medida lia, em 14 dos 32 estados da bancada, o diário da sessão
+     («taverna_save_v1_sessao», só o mundo e os turnos) no lugar do save do jogo, e media turnos sem herói, sem lugar e
+     sem gente — pautas vazias que folgavam. Com o save certo (medir-o-corte-da-pauta.mjs#oSave) a folga mediana é 44,
+     e o coração é candidato em 48 turnos (eram 42). A intenção fica: a pauta sem repetição deixa folga acima da de
+     antes (26), e as três que conduzem entram em mais turnos que os 108 de antes */
+  t(`o rumo, o fecho e o coração entram em ${soma} turnos (eram 108); a folga mediana é ${m.folga.mediana} (era 26)`, soma >= 114 && m.folga.mediana >= 44, m.conduzem);
 }
 
 console.info = _info;
