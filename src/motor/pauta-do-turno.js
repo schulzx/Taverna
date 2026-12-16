@@ -278,14 +278,18 @@ export const REFS_DA_PAUTA = Object.freeze({
    (quem-esta-aqui.js#ondeDaCena) em que a `cena` foi escrita: a cena do turno da frase que só abriu um cartão (ou que
    o jogador reescreveu) viajava até o turno seguinte, e na partida de Forte do Rei a pauta disse «aqui estão só:
    Kolvar (comigo), Kael (moço da casa)…» já na estrada. Quem está é de um lugar: escrita noutro, não vale (aCenaDoLugar) */
-export const PAUTA_DE_UM_TURNO = Object.freeze({ secoes: Object.freeze(["fato", "acabou", "naoPode", "maoFechada", "mao", "balanco", "resolucao", "premissa"]), tira: "semVeto", cena: "cena", camposDaCena: Object.freeze(["aqui", "bancas", "nomes"]), nega: "nega", onde: "onde" });
+/* 14/12 (etapa AT2, a vez do ator): e `vez` — não é secção: o nome de quem agiu por conta própria neste turno
+   (a-vez-do-ator.js#aVezDoAtor). O fato da jogada vai em ACABOU DE, e a linha de A GENTE da mesma pessoa sai: a jogada
+   SUBSTITUI a vontade derivada, não soma (o teto da pauta não cresce).
+   AT2b (14/12): e a secção `jogada` (pauta.js#SECOES, «ACABOU DE» com prio própria), onde o fato da jogada vai */
+export const PAUTA_DE_UM_TURNO = Object.freeze({ secoes: Object.freeze(["fato", "acabou", "jogada", "naoPode","maoFechada", "mao", "balanco", "resolucao", "premissa"]), tira: "semVeto", cena: "cena", camposDaCena: Object.freeze(["aqui", "bancas", "nomes"]), nega: "nega", onde: "onde", vez: "vez" });
 const linhasDe = (x) => (Array.isArray(x) ? x : typeof x === "string" && x.trim() ? [x] : []).filter((l) => typeof l === "string" && l.trim());
 export function juntarNaPautaDeUmTurno(atual, mais) {
   const a = atual && typeof atual === "object" && !Array.isArray(atual) ? atual : {};
   const m = mais && typeof mais === "object" && !Array.isArray(mais) ? mais : {};
   const out = {};
-  for (const sec of [...PAUTA_DE_UM_TURNO.secoes, PAUTA_DE_UM_TURNO.tira, PAUTA_DE_UM_TURNO.nega]) {
-    const l = [...linhasDe(a[sec]), ...linhasDe(m[sec])].filter((v, i, x) => sec !== PAUTA_DE_UM_TURNO.nega || x.indexOf(v) === i);
+  for (const sec of [...PAUTA_DE_UM_TURNO.secoes, PAUTA_DE_UM_TURNO.tira, PAUTA_DE_UM_TURNO.nega, PAUTA_DE_UM_TURNO.vez]) {
+    const l = [...linhasDe(a[sec]), ...linhasDe(m[sec])].filter((v, i, x) => (sec !== PAUTA_DE_UM_TURNO.nega && sec !== PAUTA_DE_UM_TURNO.vez) || x.indexOf(v) === i);
     if (l.length) out[sec] = l;
   }
   /* o lugar da cena: o de quem escreveu a cena por último; a cena de outro lugar não se junta à deste */
@@ -1006,6 +1010,10 @@ export function aPautaDoTurno(estado, entrada, portas) {
       ...contextoDeQuemEsta(vale("EM CENA · o rótulo do homônimo", () => comRotuloDoHomonimo(q), q)),
     };
   };
+  /* 14/12 (etapa AT2b): quem agiu por conta própria neste turno (o canal de um turno, `vez`), os nomes de quem está e o
+     dono da ficha de QUEM É — o que a vez do ator precisa para, no fim da montagem, trocar a descrição parada da
+     pessoa pela jogada sem tirar veto, fato nem a ordem do turno (a-vez-do-ator.js#aPautaComAVez). Sai em `vez`. */
+  let aVezNaPauta = null;
   const pautaDoTurno = (acaoDoTurno = "") => {
     let p = garantirPauta(null);
     /* as peças, fase B: a cena fechada da peça, vinda pelo canal de um turno
@@ -1339,6 +1347,18 @@ export function aPautaDoTurno(estado, entrada, portas) {
           linhasDaGente = (Array.isArray(r.linhas) ? r.linhas : []).filter((l, i) => { const n = semA(marcas[i] && marcas[i].nome); return !n || estao.has(n) || [...estao].some((e) => n.startsWith(e + " ")); });
         }
       } catch (e) { calou("AK · a gente de quem está", e); linhasDaGente = r.linhas; }
+      /* 14/12 (etapa AT2): quem agiu por conta própria neste turno (o canal de um turno, `vez`) tem o fato da jogada na
+         secção dela; a linha dele em A GENTE sai — a jogada substitui a vontade derivada, e a pauta não cresce.
+         AT2b: a troca já não se faz aqui, e sim no fim da montagem (pedido-do-turno.js, aPautaComAVez), porque só lá se
+         sabe se a jogada cabe sem tirar veto, fato nem a ordem do turno — e se não cabe, a linha da gente fica.
+         Aqui só se guarda quem agiu e os nomes de quem está (as marcas do Intérprete, a presença, o grupo) */
+      try {
+        const vezAT2 = $ref.pautaDeUmTurno ? linhasDe($ref.pautaDeUmTurno[PAUTA_DE_UM_TURNO.vez]).map((n) => n.trim()) : [];
+        if (vezAT2.length) {
+          const nomesAT2 = [...(Array.isArray(r.marcas) ? r.marcas.map((m) => m && m.nome) : []), ...(presencaAK && Array.isArray(presencaAK.aqui) ? presencaAK.aqui.map((x) => x && x.nome) : []), ...aCompanhiaDe($ref.personagem || $render.personagem || {}).map((g) => g && g.nome)];
+          aVezNaPauta = { nomes: vezAT2, conhecidos: nomesAT2.filter((n) => typeof n === "string" && n.trim()), quemE: "" };
+        }
+      } catch (e) { calou("AT2 · a vez do ator no lugar da gente", e); }
       p = porNaPauta(p, "gente", linhasDaGente);
       if (!$ref.interprete) for (const m of r.marcas) $ref.elencoMem = marcarMovimento($ref.elencoMem, m.nome, m.id, m.gesto);
       p = porNaPauta(p, "fala", envelopeDasFalas($ref.falasDoTurno));
@@ -1488,7 +1508,9 @@ export function aPautaDoTurno(estado, entrada, portas) {
       try { duraveis = linhasDoQuemE($ref.factos); } catch (e2) { duraveis = []; }
       const r = quemEParaPauta(nucleo, { duraveis, emCena: nucleoEmCena(nucleo, duraveis.map((d) => d.nome)), ato: ($ref.historia || {}).etapa || 0, ultimoAto: Math.max(0, (esp.atos || []).length - 1), turno: turnoQ, ultimas: q.ultimas, cenas: q.cenas, fio: esp.fio || null, jaCarrega: quemCarrega, ...elencoDoCoracao(), espinha: esp, cidade: cidadeDoCoracao() }); /* 13/10 (v9.461): quem a historia sabe longe nao leva a ficha */
       p = porNaPauta(p, "quemE", ...(r.quemE || []));
-      $ref.quemE = { ...q, pendente: r.quem && r.quemE && r.quemE[0] ? { quem: r.quem, turno: turnoQ, linha: r.quemE[0] } : null };
+      /* 14/12 (AT2b): o dono da ficha (a pessoa inteira: o nome do núcleo) — se é quem agiu, a jogada toma o lugar dela */
+      if (aVezNaPauta) aVezNaPauta = { ...aVezNaPauta, quemE: r.quem || "" };
+      $ref.quemE ={ ...q, pendente: r.quem && r.quemE && r.quemE[0] ? { quem: r.quem, turno: turnoQ, linha: r.quemE[0] } : null };
     } catch (e) { calou("quemEParaPauta", e); } try { p = porNaPauta(p, "foraDeCena", foraDeCenaParaPauta($ref.elenco, { dia: $ref.dia, cidade: $ref.cidadeAtual, npcs: $ref.npcs, emCena: (() => { try { const c = ($ref.mensagens || []).filter((m) => m && m.autor === "mestre").slice(-2).map((m) => m.texto).join(" "); return Object.keys($ref.npcs || {}).filter((nm) => c.includes(nm)); } catch (e2) { return []; } })() }).foraDeCena); } catch (e) { calou("foraDeCenaParaPauta", e); }
     p = porNaPauta(p, "antes", arquivistaParaPauta($ref.registro, {
       onde: linhaDoLugarDaMesa(),
@@ -2195,5 +2217,5 @@ export function aPautaDoTurno(estado, entrada, portas) {
   const sorte = entrada && typeof entrada === "object" ? entrada.sorte : undefined;
   let pauta;
   try { pauta = comSorte(sorte, () => pautaDoTurno(frase)); } finally { descarregar(); }
-  return { pauta, escritas, presenca: presencaDoTurno };
+  return { pauta, escritas, presenca: presencaDoTurno, vez: aVezNaPauta };
 }

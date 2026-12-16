@@ -132,12 +132,19 @@ async function medir(pag, infra, f) {
      essas linhas de todos os turnos do caso (os do «antes», o medido e os do «depois») e uma contradição derruba o
      caso (julgar.mjs#aPautaContraAPauta). Universal: os casos antigos passam a provar isto também. */
   const contradicoesDaPauta = [];
+  /* 14/12 (etapa AT2, a vez do ator): as linhas «[a vez] {turno, quem, jogada, porque}» de todos os turnos do caso —
+     quem agiu por conta própria e por que os outros calaram (a proporção de turnos com jogada à vista sai daqui) */
+  const vezes = [];
+  const vezesNaPauta = [];
   let cursorDaPauta = pag.consoleLog.length;
   const colherAPauta = (rotulo) => {
     const L = pag.consoleLog;
     if (cursorDaPauta > L.length) cursorDaPauta = 0;
     for (let i = cursorDaPauta; i < L.length; i++) {
       const t = String((L[i] && L[i].texto) || "");
+      if (t.startsWith("[a vez]")) { try { vezes.push({ rotulo, ...JSON.parse(t.slice("[a vez]".length)) }); } catch { /* a linha ilegível não conta */ } continue; }
+      /* AT2b (14/12): «[a vez na pauta] {turno, entrou, cedeu, segurou}» — o que saiu no lugar da jogada, ou o que a segurou */
+      if (t.startsWith("[a vez na pauta]")) { try { vezesNaPauta.push({ rotulo, ...JSON.parse(t.slice("[a vez na pauta]".length)) }); } catch { /* a linha ilegível não conta */ } continue; }
       if (!t.startsWith("[a pauta]")) continue;
       try { for (const c of JSON.parse(t.slice("[a pauta]".length)).contradicoes || []) contradicoesDaPauta.push({ rotulo, ...c }); } catch { contradicoesDaPauta.push({ rotulo, tipo: "ilegivel" }); }
     }
@@ -261,6 +268,8 @@ async function medir(pag, infra, f) {
   await conferirATela("depois da fila do fim do turno", r.fichaFila);
   colherAPauta("depois");
   r.contradicoesDaPauta = contradicoesDaPauta;
+  r.vezes = vezes;
+  r.vezesNaPauta = vezesNaPauta;
   r.telas = telas;
   r.fichaFinal = r.fichaFila;
   r.fichaDoEstado = fichaDoEstado;

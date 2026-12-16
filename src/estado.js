@@ -110,6 +110,7 @@ export const CAMPOS = Object.freeze([
   /* depois do `quadro`, e não do `factos`: as suítes do livro e do quadro leem «factos, saber, quadro» à letra no retrato */
   C("pessoas", "memoria", "qualquer"),  // 23/11 (identidade, etapa 1): o que o catálogo de pessoas não deriva — fusões e homônimos (quem-e-quem.js, garantirPessoas); aditivo, save antigo = null (tudo se deriva)
   C("posses", "memoria", "qualquer"),   // 23/11 (identidade e posse, etapa 6): o registro de posse e de dívida de quem não é o herói (quem-tem-o-que.js, garantirPosses); aditivo, save antigo = null (a posse de todos se deriva)
+  C("atores", "memoria", "qualquer"),   // 14/12 (etapa AT2): o que cada pessoa com ficha sabe, a última coisa que fez por conta própria e a disposição que um feito mudou (o-ator.js, garantirAtores); aditivo, save antigo = {} (todo ator nasce da ficha)
   C("coracao", "coracao", "qualquer"),
   C("vilaoAgiu", "historia", "numero"),
   C("canone", "memoria", "objeto"),

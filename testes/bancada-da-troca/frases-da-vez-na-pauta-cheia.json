@@ -1,0 +1,9 @@
+{
+  "sobre": "14/12 (etapa AT2b, a vez do ator na pauta cheia). Outros mundos que não os três da AT2 (casa-clara, guardiao, homonimos-balcao): a taverna cheia de Rio do Martelo com a gente da quest em cena (lampada: Lavinia no grupo), Forte do Rei em terras abertas (forte-do-rei: Kolvar no grupo), Rio escura no primeiro passo da quest do pão (pao: Greta no grupo, dois Varek na cidade) e a praça de Monte das Velas com a escolta (monte: Halvard no grupo). Turnos de conversa e de olhar, que deixam a vez a quem está em cena; o que se mede é a proporção dos turnos em que alguém quis agir e a jogada chegou ao Narrador (as linhas «[a vez]» e «[a vez na pauta]» de r.vezes e r.vezesNaPauta), e o que cedeu no lugar dela. Toda frase é julgada também pela conferência da pauta.",
+  "frases": [
+    { "id": "VB01", "estado": "lampada", "antes": ["Olho o salão com calma.", "Fico ouvindo a conversa das mesas."], "frase": "Comento com a Lavinia que a taverna está cheia hoje.", "tipo": ["nada", "pergunta", "nega", "cartao", "dado"], "ficha": null },
+    { "id": "VB02", "estado": "forte-do-rei", "antes": ["Olho a sala com calma.", "Fico ouvindo o movimento da casa."], "frase": "Comento com o Kolvar que a estrada vai ser longa.", "tipo": ["nada", "pergunta", "nega", "cartao", "dado"], "ficha": null },
+    { "id": "VB03", "estado": "pao", "antes": ["Olho a rua com calma.", "Fico ouvindo o movimento da cidade."], "frase": "Olho em volta: quem está aqui comigo?", "tipo": ["nada", "pergunta", "nega", "cartao", "dado"], "ficha": null },
+    { "id": "VB04", "estado": "monte", "antes": ["Olho a praça com calma.", "Fico ouvindo o movimento da praça."], "frase": "Comento com o Halvard que o sino tocou cedo hoje.", "tipo": ["nada", "pergunta", "nega", "cartao", "dado"], "ficha": null }
+  ]
+}

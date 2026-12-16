@@ -1035,6 +1035,7 @@ export const NASCERAM_DEPOIS_DA_GRAVACAO = Object.freeze({
   confrontosAlertas: "as bestas que me venceram e seguem alerta (o-confronto-da-quest.js, S7c, 17/11): as sessões gravadas antes delas não as levam, e o replay não as inventa",
   pessoas: "o que o catálogo de pessoas não deriva — fusões e homônimos (quem-e-quem.js, identidade · etapa 1, 23/11): as sessões gravadas antes dele não o levam, e o replay não o inventa",
   posses: "o registro de posse e de dívida (quem-tem-o-que.js, identidade e posse · etapa 6, 23/11): as sessões gravadas antes dele não o levam, e o replay não o inventa",
+  atores: "o que cada pessoa com ficha sabe e fez por conta própria (o-ator.js, a-vez-do-ator.js, etapa AT2, 14/12): as sessões gravadas antes dele não o levam, e o replay não o inventa",
 });
 
 /* fora da régua: o que não é jogo, ou o que só a tela escreve */

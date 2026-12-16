@@ -101,6 +101,7 @@ import { afrouxarLaco, criarNPC, firmarLaco, garantirLaco, resumoNPCsParaPrompt,
 import { garantirCoracaoDoSave, nucleoDaCampanha } from "../nucleo.js";
 import { cederNaCena, porNaPauta, textoDaPauta, TETO_DA_PAUTA, oCorteDaPauta, A_HISTORIA_RESGATADA } from "../pauta.js";
 import { comOsNomesAoNarrador } from "../o-nome-ao-narrador.js";
+import { aPautaComAVez } from "../a-vez-do-ator.js";
 import { oBoatoDaChegada, oBoatoQueChegou, oVetoDoBoato } from "../boatos.js";
 import { resumoPericiasPrompt } from "../pericias.js";
 import { precoDeCompraPara, resumoProfissaoPrompt } from "../profissoes.js";
@@ -338,6 +339,7 @@ function montarOPedido(estado, entrada, portas, historia) {
       aplicar: (x) => { Object.assign(escritas, x); if (typeof $P.aplicar === "function") $P.aplicar(x); },
     });
     presencaDaPauta = r && r.presenca ? r.presenca : null;
+    vezDaPauta = r.vez || null;
     return r.pauta;
   };
   /* 14/12 (Pacote AP, etapa 2): O NOME COM VÍRGULA É UMA PESSOA SÓ. «Kolvar Cinza-Antiga, a Chave Viva» chegava ao
@@ -355,6 +357,19 @@ function montarOPedido(estado, entrada, portas, historia) {
     return ns;
   };
   const nomesAoNarrador = (texto, nomes) => { try { return comOsNomesAoNarrador(texto, nomes); } catch (e) { calou("AP · o nome ao Narrador", e); return texto; } };
+  /* 14/12 (etapa AT2b): A JOGADA NA PAUTA CHEIA. Depois de tudo o que entra na pauta em dados (a mão, o boato), e antes
+     do texto: a jogada de quem agiu por conta própria toma o lugar da linha dela em A GENTE e da ficha dela em QUEM É,
+     e só fica se não tira veto, fato nem a ordem do turno (a-vez-do-ator.js#aPautaComAVez). O registro «[a vez na
+     pauta]» diz o que cedeu à jogada, ou o que a segurou (a bancada lê). */
+  let vezDaPauta = null;
+  const comAVez = (p, turno) => {
+    if (!vezDaPauta) return p;
+    try {
+      const r = aPautaComAVez(p, vezDaPauta, { turno, historia }); /* AS, etapa 2: com o orçamento da história com que a pauta vai ser cortada */
+      try { console.info("[a vez na pauta] " + JSON.stringify({ turno, entrou: r.entrou, cedeu: r.cedeu.map((c) => c.secao), segurou: r.segurou, ...(r.entrou ? {} : { falta: r.falta, ocupam: r.ocupam }) })); } catch { /* o registro do console nunca custa o turno */ }
+      return r.pauta;
+    } catch (e) { calou("AT2b · a jogada na pauta cheia", e); return p; } finally { vezDaPauta = null; }
+  };
 
   /* ---------------- A FICHA VIVA (v9.41) ----------------
      O espelho acima só é atualizado por um efeito — ou seja, na renderização
@@ -1026,8 +1041,8 @@ function montarOPedido(estado, entrada, portas, historia) {
        pauta corta-se com essa folga, para a que vai à rede caber no TETO_DA_PAUTA */
     let nomesDoTurno = [];
     const pauta = (() => {
-      const pp = comAMao(comOBoato(pautaDoTurno(conteudo), conteudo));
       const turnoP = $ref.turnoDeRegistro + 1;
+      const pp = comAVez(comAMao(comOBoato(pautaDoTurno(conteudo), conteudo)), turnoP);
       const corteH = oCorteDaPauta(pp, { turno: turnoP, historia });
       resgateDoTurno = corteH.resgate;
       const t0 = textoDaPauta(pp, { turno: turnoP, historia });

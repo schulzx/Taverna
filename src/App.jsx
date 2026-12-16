@@ -484,6 +484,9 @@ import { aplicarPoder } from "./poder-de-classe.js";
 import { empilhar, firmarEfeito, efeitoDeBuff, efeitoDeMagia, quebrarConcentracao, notaDosBuffs } from "./efeitos.js";
 import { carimbarALuta } from "./motor/carimbo-da-luta.js";
 import { REFS_DA_PAUTA, juntarNaPautaDeUmTurno, PAUTA_DE_UM_TURNO } from "./motor/pauta-do-turno.js";
+/* 14/12 (etapa AT2): a vez do ator — o companheiro e a gente da quest agem por conta própria, em código */
+import { garantirAtores } from "./o-ator.js";
+import { aVezDoAtor, osLacosPorId, osFeitosDoTurno, aNoticiaDosFeitos, aTelaDaOferta, A_VEZ_DO_ATOR } from "./a-vez-do-ator.js";
 /* CB lote 2 (10/11): o turno deles contado em passos, o golpe da habilidade na
    mesa, a economia da vez e a linha do caminho */
 import { passosDoTurno, duracaoDosPassos, golpeDaHabilidade } from "./turno-contado.js";
@@ -6086,6 +6089,8 @@ export default function Taverna() {
   const pessoasRef = useRef(null);                            // 23/11: o que o catálogo de pessoas não deriva (campo `pessoas` do save; quem-e-quem.js)
   const pagasDoTurnoRef = useRef([]);                         // 24/11 (identidade e posse · etapa 7): as chaves das transações deste turno em que a moeda do herói mudou (a cobrança da prosa as consulta)
   const leituraDaVitimaRef = useRef(null);                    // 25/11: a leitura do ouvido deste turno (negada? a quem?) — a recusa da cobrança do silêncio
+  const atoresRef = useRef(null);                             // 14/12 (etapa AT2): o campo `atores` do save (o-ator.js, garantirAtores) — o que cada pessoa sabe e fez por conta própria
+  const possesDaVezRef = useRef(null);                        // 14/12 (etapa AT2): o registro de posse na vez anterior — o que mudou desde lá são os feitos (só memória)
   const possesRef = useRef(null);                             // 23/11 (identidade e posse · etapa 6): o registro de posse e dívida (campo `posses` do save; quem-tem-o-que.js)
   const [quadroAberto, setQuadroAberto] = useState(false);
   const [questDoQuadro, setQuestDoQuadro] = useState(null); /* a quest que o Diário pediu: sobrepõe-se à da vez enquanto a gaveta está aberta */
@@ -9689,7 +9694,7 @@ export default function Taverna() {
          lê este literal e falha se um campo nascer aqui sem nascer lá. */
       versao: ESTADO_VERSAO,
       nomeCampanha: nomeVivo, mundo, personagem, mensagens: mensagensRef.current, historico,
-      combate: combateRef.current, registro: registroRef.current, fimSemSaida: fimSemSaidaRef.current, cativeiro: cativeiroRef.current, cobradas: cobradasRef.current, ultimaCobranca: ultimaCobrancaRef.current, formasCobradas: formasCobradasRef.current, elencoMem: elencoMemRef.current, elenco: elencoSaveRef.current, lei: leiRef.current, aliados: aliadosRef.current, memoria: memoriaRef.current, factos: factosRef.current, saber: saberRef.current, quadro: quadroRef.current, pessoas: pessoasRef.current, posses: possesRef.current, coracao: coracaoRef.current, vilaoAgiu: vilaoAgiuRef.current, canone: canoneRef.current, npcs: npcsRef.current, acampado: acampadoRef.current, sitio: sitioRef.current,
+      combate: combateRef.current, registro: registroRef.current, fimSemSaida: fimSemSaidaRef.current, cativeiro: cativeiroRef.current, cobradas: cobradasRef.current, ultimaCobranca: ultimaCobrancaRef.current, formasCobradas: formasCobradasRef.current, elencoMem: elencoMemRef.current, elenco: elencoSaveRef.current, lei: leiRef.current, aliados: aliadosRef.current, memoria: memoriaRef.current, factos: factosRef.current, saber: saberRef.current, quadro: quadroRef.current, pessoas: pessoasRef.current, posses: possesRef.current, atores: atoresRef.current, coracao: coracaoRef.current, vilaoAgiu: vilaoAgiuRef.current, canone: canoneRef.current, npcs: npcsRef.current, acampado: acampadoRef.current, sitio: sitioRef.current,
       mapa: mapaRef.current, faccaoJogador: faccaoJogadorRef.current, cidadeAtual: cidadeAtualRef.current, guilda: guildaRef.current, clima: climaRef.current,
       conquistas: conqRef.current, contadores: contRef.current, tituloAtivo: tituloAtivoRef.current, descobertas: descobRef.current,
       masmorra: masmorraRef.current, raid: raidRef.current, cacadasFeitas: cacadasFeitasRef.current, tramasFeitas: tramasFeitasRef.current, intencoesFeitas: intencoesFeitasRef.current, mural: muralRef.current, decretos: decretosRef.current, dia: diaRef.current, reino: reinoRef.current, governos: governosRef.current, tomando: tomandoRef.current, diplomacia: diplomaciaRef.current, minuto: minutoRef.current, acordouAbs: acordouAbsRef.current, nemesis: nemesisRef.current, famaPatamar: famaPatamarRef.current, correio: correioRef.current, jornada: jornadaRef.current, lugar: lugarRef.current, eventos: eventosRef.current, relogios: relogiosRef.current, diaLuta: diaLutaRef.current, divindade: divindadeRef.current,
@@ -11867,6 +11872,8 @@ export default function Taverna() {
     /* 05/12 (Pacote AB, AB1): uma ficha por turno — o argumento só semeia a viva, antes da foto (semearAViva); daqui em diante `persAtual` é null e todo passo lê a viva; o diário da ficha vê cada escrita do turno, e a conta dele corre no fim */
     const fichaDaEntrada = semearAViva(persAtual); persAtual = null; let diarioDaFicha = null, turnoInteiroDaFicha = false; try { diarioDaFicha = personagemRef.abrirODiario(); } catch (e) { calou("AB · o diário da ficha", e); }
     const aceiteDesteTurno = aceiteDoTurnoRef.current; aceiteDoTurnoRef.current = null;
+    /* 14/12 (etapa AT2): o lugar da cena quando a frase partiu — o turno que mudou de lugar é do jogador */
+    let ondeNoEnvioAT2 = ""; try { ondeNoEnvioAT2 = ondeDaCenaAgora(); } catch (e) { calou("AT2 · onde no envio", e); }
     /* MM15 (3): A FOTO DO ENVIO — antes de qualquer coisa que este turno
        ainda vai mexer. Se o Mestre calar mais adiante, é a este instante que o desfeito volta
        quando não há foto do início; a foto do
@@ -12053,7 +12060,79 @@ export default function Taverna() {
        a chegada) e antes do pedido, o confronto que abre aqui pousa já e o fato dele vai na pauta deste
        envio — a mesma porta da estrada, onde o encontro vai na narração do trecho. */
     try { if (confrontoNaChegadaRef.current) confrontoNaChegadaRef.current(); } catch (e) { calou("o confronto na chegada", e); }
+    /* 14/12 (etapa AT2, mente/lancamento/os-atores-e-a-sala-do-mestre.md): A VEZ DO ATOR. Depois de tudo o que o sistema
+       aplicou neste envio e antes do pedido: a notícia do que o herói fez desde a vez anterior corre (a-vez-do-ator.js#
+       osFeitosDoTurno, aNoticiaDosFeitos), e no máximo UMA pessoa — o companheiro ou a gente da quest em curso, à vista —
+       declara o que faz por conta própria, julgada pelas portas do sistema (aVezDoAtor). O fato vai em ACABOU DE e
+       substitui a linha dela em A GENTE (o canal de um turno, `vez`); a oferta ao herói abre o cartão de sempre (o
+       escambo), e nada muda de mão sem o clique. Sem IA, sem bloco no prompt; só com o Mestre vivo. */
+    let vezAT2 = null;
+    if (mestreVivoLigado()) {
+      try {
+        const PV = presencaAgora() || {};
+        const pV = fichaViva() || personagem || {};
+        const catV = PV.catalogo && PV.catalogo.porId ? PV.catalogo.porId : {};
+        const nomesV = Object.fromEntries(Object.keys(catV).map((id) => [id, (catV[id] && catV[id].nome) || ""]));
+        let lacosV = [];
+        try { lacosV = osLacosPorId((elencoDoMundo(sementeMundo(), mapaRef.current, contextoDoElenco()) || {}).lacos || [], PV.catalogo); } catch (e) { calou("AT2 · os laços por id", e); lacosV = []; }
+        const presentesV = [...(PV.aqui || []), ...(PV.grupo || [])].map((x) => x && x.id).filter(Boolean);
+        /* os feitos desde a vez anterior: o que o registro de posse ganhou (o que se tomou, o que se deu) */
+        const feitosV = osFeitosDoTurno({ antes: possesDaVezRef.current || {}, agora: possesRef.current || {}, nomes: nomesV, turno: turnoDeRegistroRef.current + 1, dia: diaRef.current });
+        const cidadeDeV = Object.fromEntries(Object.keys(catV).filter((id) => catV[id] && catV[id].cidade).map((id) => [id, catV[id].cidade]));
+        const fichasV = {};
+        for (const x of [...(PV.aqui || []), ...(PV.grupo || [])]) {
+          if (!x || !x.id || fichasV[x.id]) continue;
+          const c = catV[x.id] || {};
+          const reg = (npcsRef.current || {})[c.chave || x.nome] || null;
+          const membro = (Array.isArray(pV.grupo) ? pV.grupo : []).find((g) => g && g.nome === x.nome) || null;
+          fichasV[x.id] = { nome: x.nome, fonte: c.fonte || "", relacao: (reg && reg.relacao) || "", ...(membro && Number.isFinite(Number(membro.vinculo)) ? { vinculo: Number(membro.vinculo) } : {}) };
+        }
+        let atoresV = feitosV.length ? aNoticiaDosFeitos(atoresRef.current, feitosV, { presentes: presentesV, lacos: lacosV, cidade: cidadeAtualRef.current || "", cidadeDe: cidadeDeV, fichas: fichasV }) : atoresRef.current;
+        /* o que o turno já decidiu: a frase lida pelo ouvido, o cartão, o dado, a luta, o lugar que mudou */
+        const ovV = ouvidoDoTurnoRef.current;
+        const lidaV = ovV && String(ovV.frase || "").trim() === String(conteudo || "").trim() ? ovV : null;
+        const lV = lidaV && lidaV.leitura ? lidaV.leitura : null;
+        const daFraseV = !String(conteudo || "").trimStart().startsWith("[");
+        /* com quem o jogador falou: o id do ouvido, se é de quem está; senão o nome inteiro de uma pessoa só (aqui ou no grupo); quem não se acha é «outro» (ninguém toma a palavra) */
+        const todosV = [...(PV.aqui || []), ...(PV.grupo || [])].filter((x) => x && x.id);
+        const pNomeV = lV && lV.quem ? todosV.filter((x) => x.nome === lV.quem) : [];
+        const quemV = !lV || !(lV.quemId || lV.quem) ? "" : todosV.some((x) => x.id === lV.quemId) ? lV.quemId : pNomeV.length === 1 ? pNomeV[0].id : "?";
+        let doPassoV = [];
+        try { doPassoV = aPessoaDoPasso(estadoDoPedido()) || []; } catch (e) { calou("AT2 · a pessoa do passo", e); doPassoV = []; }
+        let posseV = {};
+        try { posseV = aPosseAgora(pV) || {}; } catch (e) { calou("AT2 · a posse", e); posseV = {}; }
+        const rV = aVezDoAtor({
+          atores: atoresV, presenca: { aqui: PV.aqui || [], grupo: PV.grupo || [] }, doPasso: doPassoV, fichas: fichasV, lacos: lacosV,
+          sinais: { numero: turnoDeRegistroRef.current + 1, familia: !daFraseV ? "agir" : lV ? lV.familia : (lidaV ? "agir" : ""), mudouOLugar: ondeNoEnvioAT2 !== ondeDaCenaAgora(), cartao: !!(lidaV && lidaV.cartao) || !!encontroPendenteRef.current, pergunta: !!(lidaV && lidaV.caminho === "pergunta"), dado: !!testeDoTurnoRef.current, luta: !!combateRef.current || !!encontroPendenteRef.current, falouCom: quemV },
+          cena: { pedido: lV && lV.familia === "trocar" && lV.subtipo === "pedir" && quemV ? { a: quemV, sobre: lV.coisa || "" } : null, pergunta: lV && lV.pergunta && quemV ? { a: quemV, sobre: lV.coisa || "" } : null },
+          posses: posseV.posses || null, ficha: pV, posse: posseV, semente: sementeMundo(), dia: diaRef.current,
+        });
+        atoresRef.current = rV.atores;
+        possesDaVezRef.current = possesRef.current;
+        if (rV.pauta) { porNaPautaDoTurno(rV.pauta); vezAT2 = { rV, feitos: feitosV.length }; }
+        else { try { console.info("[a vez] " + JSON.stringify({ turno: turnoDeRegistroRef.current + 1, quem: rV.quem, jogada: rV.jogada ? rV.jogada.jogada : "", porque: rV.porque, feitos: feitosV.length, cartao: false })); } catch (e) { /* o registro do console nunca custa o turno */ } }
+        salvar({ atores: atoresRef.current });
+      } catch (e) { calou("Mestre vivo · a vez do ator (AT2)", e); }
+    }
     const { saida: { pauta, nota, combateAntes, corpo, novoHist, base } } = oPedidoDoTurno({ ...estadoDoPedido(), /* identidade · etapa 3: idem */ porId: mestreVivoLigado() === true, /* Pacote AK */ presencaUnica: presencaParaAPauta(), /* Pacote AR */ procuraDoTurno: procuraDoTurnoRef.current }, { frase: conteudo, persAtual, histBase, oficina, doCompasso, formaDaCena, daFrente, daVirada, daTrama, pedidoEsc, fioEsc }, { calou, pushMsgs, setNpcs, setPersonagem, aplicar: aplicarDoPedido });
+    /* 14/12 (etapa AT2): A JOGADA QUE O NARRADOR NÃO VIU NÃO ACONTECEU. O fato da vez vai em ACABOU DE, e o teto da pauta
+       corta-o quando a pauta está cheia (o passo, os vetos e a mão vêm antes). Só com o fato na pauta a jogada fica no
+       save e a oferta abre o cartão; sem ele, o save volta ao de antes da jogada (com a notícia), e o ritmo não se gasta.
+       AT2b (14/12): o fato vai na secção própria (A_VEZ_DO_ATOR.secao, «ACABOU DE» com prio logo à frente do QUEM É), no
+       lugar da gente e da ficha de quem agiu, e cede quando tiraria veto, fato ou a ordem do turno (aPautaComAVez) */
+    if (vezAT2) {
+      try {
+        const rV = vezAT2.rV;
+        const coube = typeof pauta === "string" && (rV.pauta[A_VEZ_DO_ATOR.secao] || []).length > 0 && rV.pauta[A_VEZ_DO_ATOR.secao].every((l) => pauta.includes(l));
+        if (!coube) { atoresRef.current = rV.semAJogada || atoresRef.current; salvar({ atores: atoresRef.current }); }
+        else if (rV.cartao && rV.cartao.leitura && rV.cartao.leitura.escambo) {
+          const eV = rV.cartao.leitura.escambo;
+          const cV = aPropostaDaFrase({ frase: A_PROPOSTA_DA_FRASE.verbo.escambo.replace("{I}", eV.da).replace("{O}", eV.por), ...rV.cartao.leitura }, estadoDoPedido());
+          if (cV) { setPropostaDaFrase({ ...cV, dados: {}, doAtor: { transacoes: rV.cartao.transacoes, quem: rV.cartao.quem, nome: rV.cartao.nome, oferta: rV.cartao.oferta } }); setPropostaAberta(false); }
+        }
+        try { console.info("[a vez] " + JSON.stringify({ turno: turnoDeRegistroRef.current + 1, quem: rV.quem, jogada: rV.jogada ? rV.jogada.jogada : "", porque: coube ? "" : "naoCoube", feitos: vezAT2.feitos, cartao: coube && !!rV.cartao })); } catch (e) { /* o registro do console nunca custa o turno */ }
+      } catch (e) { calou("AT2 · a vez do ator depois da pauta", e); }
+    }
     /* O NARRADOR ATOR (etapa 2, 03/11: src/motor/pedido-do-ator.js): no modo
        `ator` o pedido é o do ator — o ofício, as duas últimas trocas e a
        ficha do turno, montada da nota e do estado do fim da montagem —, e a
@@ -12926,7 +13005,7 @@ export default function Taverna() {
         noiteRef.current = null; torneioRef.current = null; vereditoRef.current = null;
       } catch (e) { calou("BQ7c · os motores da campanha nova", e); }
     }
-    if (!cap) factosRef.current = garantirFactos(null); if (!cap) { try { quadroRef.current = garantirQuadro(null); quadroVistoRef.current = null; } catch (e) { calou("o quadro da campanha nova", e); } } if (!cap) pessoasRef.current = null; if (!cap) possesRef.current = null; /* BQ2: o livro de factos é da campanha; um capítulo novo guarda-o */
+    if (!cap) factosRef.current = garantirFactos(null); if (!cap) { try { quadroRef.current = garantirQuadro(null); quadroVistoRef.current = null; } catch (e) { calou("o quadro da campanha nova", e); } } if (!cap) pessoasRef.current = null; if (!cap) possesRef.current = null; if (!cap) { atoresRef.current = null; possesDaVezRef.current = null; } /* BQ2: o livro de factos é da campanha; um capítulo novo guarda-o */
     if (!cap) memoriaRef.current = garantirMemoriaDoSave(null); /* F2d: a memória com rosto é da campanha; um capítulo novo guarda-a, como o registo */
     /* MM-C C1: o coração e o ritmo da linha QUEM É começam do zero */
     try { coracaoRef.current = garantirCoracaoDoSave(null); quemERef.current = { ultimas: {}, cenas: {} }; nucleoCacheRef.current = null; subtramasCacheRef.current = null; coracaoRitmoRef.current = { ultimas: {} }; coracaoPendenteRef.current = null; coracaoFalaRef.current = null; fogueiraRef.current = null; setFogueira(null); setManhaDaFogueira(null); fogueiraEstourouRef.current = false; } catch (e) { calou("o coração da campanha nova", e); }
@@ -13283,7 +13362,7 @@ export default function Taverna() {
          recarga, todas as contas que já cobrou. */
       cobradasRef.current = Array.isArray(sv.cobradas) ? sv.cobradas.map(String).slice(-200) : [];
       ultimaCobrancaRef.current = Number.isFinite(sv.ultimaCobranca) ? sv.ultimaCobranca : -99;
-      formasCobradasRef.current = Array.isArray(sv.formasCobradas) ? sv.formasCobradas.map(String).slice(-6) : []; elencoMemRef.current = garantirElenco(sv.elencoMem); elencoSaveRef.current = garantirElencoDoSave(sv.elenco); try { memoriaRef.current = garantirMemoriaDoSave(sv.memoria); } catch (e) { calou("a memória do save", e); memoriaRef.current = garantirMemoriaDoSave(null); } try { factosRef.current = garantirFactos(sv.factos); } catch (e) { calou("o livro de factos do save", e); factosRef.current = garantirFactos(null); } try { pessoasRef.current = garantirPessoas(sv.pessoas); } catch (e) { calou("as pessoas do save", e); pessoasRef.current = null; } try { possesRef.current = garantirPosses(sv.posses); } catch (e) { calou("as posses do save", e); possesRef.current = null; } try { quadroRef.current = garantirQuadro(sv.quadro); quadroVistoRef.current = null; } catch (e) { calou("o quadro do save", e); quadroRef.current = garantirQuadro(null); } try { coracaoRef.current = garantirCoracaoDoSave(sv.coracao); quemERef.current = { ultimas: {}, cenas: {} }; nucleoCacheRef.current = null; subtramasCacheRef.current = null; coracaoRitmoRef.current = { ultimas: {} }; coracaoPendenteRef.current = null; coracaoFalaRef.current = null; fogueiraRef.current = null; setFogueira(null); setManhaDaFogueira(null); fogueiraEstourouRef.current = false; } catch (e) { calou("o coração do save", e); coracaoRef.current = garantirCoracaoDoSave(null); } leiRef.current = garantirLei(sv.lei); saberRef.current = garantirSaber(sv.saber); aliadosRef.current = garantirAliados(sv.aliados); vilaoAgiuRef.current = Number.isFinite(sv.vilaoAgiu) ? sv.vilaoAgiu : -99; turnoContRef.current = 0;
+      formasCobradasRef.current = Array.isArray(sv.formasCobradas) ? sv.formasCobradas.map(String).slice(-6) : []; elencoMemRef.current = garantirElenco(sv.elencoMem); elencoSaveRef.current = garantirElencoDoSave(sv.elenco); try { memoriaRef.current = garantirMemoriaDoSave(sv.memoria); } catch (e) { calou("a memória do save", e); memoriaRef.current = garantirMemoriaDoSave(null); } try { factosRef.current = garantirFactos(sv.factos); } catch (e) { calou("o livro de factos do save", e); factosRef.current = garantirFactos(null); } try { pessoasRef.current = garantirPessoas(sv.pessoas); } catch (e) { calou("as pessoas do save", e); pessoasRef.current = null; } try { possesRef.current = garantirPosses(sv.posses); } catch (e) { calou("as posses do save", e); possesRef.current = null; } try { atoresRef.current = garantirAtores(sv.atores); possesDaVezRef.current = possesRef.current; } catch (e) { calou("AT2 · os atores do save", e); atoresRef.current = null; possesDaVezRef.current = null; } try { quadroRef.current = garantirQuadro(sv.quadro); quadroVistoRef.current = null; } catch (e) { calou("o quadro do save", e); quadroRef.current = garantirQuadro(null); } try { coracaoRef.current = garantirCoracaoDoSave(sv.coracao); quemERef.current = { ultimas: {}, cenas: {} }; nucleoCacheRef.current = null; subtramasCacheRef.current = null; coracaoRitmoRef.current = { ultimas: {} }; coracaoPendenteRef.current = null; coracaoFalaRef.current = null; fogueiraRef.current = null; setFogueira(null); setManhaDaFogueira(null); fogueiraEstourouRef.current = false; } catch (e) { calou("o coração do save", e); coracaoRef.current = garantirCoracaoDoSave(null); } leiRef.current = garantirLei(sv.lei); saberRef.current = garantirSaber(sv.saber); aliadosRef.current = garantirAliados(sv.aliados); vilaoAgiuRef.current = Number.isFinite(sv.vilaoAgiu) ? sv.vilaoAgiu : -99; turnoContRef.current = 0;
       turnoDeRegistroRef.current = registroRef.current.length ? registroRef.current[registroRef.current.length - 1].t : 0;
       canoneRef.current = sv.canone && typeof sv.canone === "object" ? sv.canone : {};
       /* MM8c-1: normaliza relógios (Date.now() antigos) e retoma o contador
@@ -30238,12 +30317,28 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
     try { if (mestreVivoLigado()) porNaPautaDoTurno(oFatoDaTrocaFeita({ tipo: "pagamento", total })); } catch (e) { calou("Mestre vivo · o fato do pagamento", e); }
     return true;
   };
+  /* 14/12 (etapa AT2): A OFERTA DE QUEM ESTÁ EM CENA. O cartão (o escambo de sempre) mostrou os dois lados; o clique aplica as
+     transações que a vez do ator já provou contra a posse (a-vez-do-ator.js#oJulgamentoDaJogada), pela mesma porta da posse
+     (aplicarNaPosse): a ficha, o registro e a linha da tela mudam juntos. Se a posse mudou entre a oferta e o clique, nada
+     muda de mão, e a tela diz isso. */
+  const confirmarAOfertaDoAtor = (p) => {
+    try {
+      const d = p && p.doAtor;
+      if (!d || !Array.isArray(d.transacoes) || !d.transacoes.length) return;
+      const ficha = fichaViva() || personagem;
+      const res = aplicarNaPosse("a oferta de quem está em cena", d.transacoes, ficha, { aceito: true });
+      if (res && res.ok && res.ficha) { const np = mudarFicha(res.ficha); try { salvar({ personagem: np, posses: possesRef.current }); } catch (e) { calou("AT2 · a oferta · gravar", e); } }
+      pushMsgs([{ autor: "sistema", texto: aTelaDaOferta(res, d.oferta, d.nome) }]);
+    } catch (e) { calou("AT2 · a oferta de quem está em cena", e); }
+  };
   const confirmarAProposta = (minutosEscolhidos) => {
     const p = propostaDaFrase;
     if (!p || carregando || rolagem || p.impedido) return;
     setPropostaDaFrase(null); setPropostaAberta(false);
     /* 23/11: o cartão da porta única (o preço do sistema) aplica pela releitura com a chave */
     if (p.porta) { confirmarOCartaoDaPorta(p); return; }
+    /* 14/12 (etapa AT2): a oferta de quem está em cena aplica as transações que o cartão mostrou */
+    if (p.doAtor) { confirmarAOfertaDoAtor(p); return; }
     /* CB3: o pedido do sinal não manda frase — o d20 rola aqui e lê o sinal */
     try {
       const ep = encontroPendenteRef.current;
@@ -30308,6 +30403,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       if (p && p.pedido && ep && ep.fase === "sinal" && ep.pedido && p.chave === ep.pedido.chave) { lerOSinal(true); return; }
     } catch (e) { calou("o sinal: agora não", e); }
     if (p && p.pedido) return;
+    if (p && p.doAtor) return; /* 14/12 (etapa AT2): a oferta de outra pessoa recusada não é frase minha */
     try { if (p && p.frase) { setEntrada(p.frase); setCampoFocado(true); } } catch (e) { calou("a frase volta ao campo", e); }
   };
 

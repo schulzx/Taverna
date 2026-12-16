@@ -77,7 +77,15 @@ sec("1. Nº 4 — a seção do desfecho");
      agora depois de tudo. */
   t("prioridade de ferro — corta depois de tudo, e antes dela só a 1.ª linha do ONDE",
     d && d.prio === PRIO_DE_FERRO && SECOES.every((s) => s.id === d.id || s.id === "vetoDoDesfecho" || s.prio > d.prio) && d.prio < SECOES.find((s) => s.id === "acabou").prio);
-  t("e na leitura vem logo depois de ACABOU DE", idx("desfecho") === idx("acabou") + 1);
+  /* MOVIDA em 14/12 (etapa AT2b): entre ACABOU e o DESFECHO nasceu a secção da jogada (a vez do ator), com o MESMO
+     rótulo «ACABOU DE» — secções vizinhas de rótulo igual saem num bloco só. A intenção não muda: na leitura, o
+     DESFECHO vem logo depois do bloco ACABOU DE; só que esse bloco agora pode ter duas secções. */
+  t("e na leitura vem logo depois de ACABOU DE", (() => {
+    const rotAcabou = SECOES[idx("acabou")].rotulo;
+    let i = idx("acabou") + 1;
+    while (i < SECOES.length && SECOES[i].rotulo === rotAcabou) i++;
+    return idx("desfecho") === i;
+  })());
 }
 
 /* ============================================================ */

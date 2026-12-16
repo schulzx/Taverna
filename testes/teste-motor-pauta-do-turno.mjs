@@ -24,6 +24,7 @@
    ============================================================ */
 import { lerODourado, correrOsCasos, casosDaPauta, fotoGuardada, mesmaFoto, osModulos, osPadroes, N_CASOS, N_GRAVADOS, N_DA_PAUTA, N_COBERTURA } from "./pauta-bloco.mjs";
 import { aPautaDoTurno, REFS_DA_PAUTA, RENDER_DA_PAUTA, PAUTA_DE_UM_TURNO, juntarNaPautaDeUmTurno } from "../src/motor/pauta-do-turno.js";
+import { aPautaComAVez } from "../src/a-vez-do-ator.js";
 import { textoDaPauta } from "../src/pauta.js";
 import { CAMPOS_DO_SERVIDOR } from "../src/motor/eco-do-turno.js";
 import { SECOES, TETO_DA_PAUTA, A_HISTORIA_RESGATADA } from "../src/pauta.js";
@@ -181,7 +182,10 @@ for (const f of PECA) for (const s of Object.keys(f.pautaObj || {})) vivos[s] = 
    se escrevem com o esqueleto das quests da biblioteca (como O CASO, `quadro`), e nenhum dos casos gravados o
    tem; o dourado fica byte a byte o de antes. A prova dela é teste-a-quest-ate-o-fim.mjs (§4) e
    teste-quadro-fiacao.mjs (§8, O CASO não sai por ela). */
-const FALTAM = ["forma", "boato", "quadro", "vetoDoCaso", "nomes", "ultimaVez", "fato", "maoFechada", "mao", "balanco", "resolucao", "premissa", "fecha"];
+/* MOVIDA (14/12, etapa AT2b): e A JOGADA (jogada) — o fato de quem agiu por conta própria só se escreve pelo canal
+   de um turno, e quem o põe é o envio do App com a chave do Mestre vivo (aVezDoAtor); nenhum dos casos gravados o
+   tem, e o dourado fica byte a byte o de antes. A prova dela é teste-a-vez-do-ator.mjs (§7 e §10). */
+const FALTAM = ["forma", "boato", "quadro", "vetoDoCaso", "nomes", "ultimaVez", "fato", "maoFechada", "mao", "balanco", "resolucao", "premissa", "fecha", "jogada"];
 const POUCOS = SECOES.map((s) => s.id).filter((s) => !FALTAM.includes(s) && !(vivos[s] >= 5));
 t(`toda secção da pauta aparece em ≥5 casos, salvo ${FALTAM.join(", ")} (que nenhum sítio da pauta escreve)${POUCOS.length ? " — poucos: " + POUCOS.join(",") : ""}`, POUCOS.length === 0,
   SECOES.map((s) => `${s.id} ${vivos[s.id] || 0}`).join(" · "));
@@ -340,7 +344,10 @@ sec("9. O canal de um turno (CB lote 2) — o encontro já não vai emprestado p
   /* MOVIDA (03/12, Pacote H do lote da 21.ª): e a premissa da quest (premissa, A HISTÓRIA) — o começo do gancho, o
      passo de agora e quem é quem, sem ferro. A intenção continua: só secções que a pauta já tem (SECOES), nenhum
      bloco estático */
-  t("as secções do canal são as que a pauta tem para isto (o fato da troca, ACABOU DE, NÃO PODE, o mundo fechado, a mão, o balanço, a resolução e a premissa)", JSON.stringify(PAUTA_DE_UM_TURNO.secoes) === JSON.stringify(["fato", "acabou", "naoPode", "maoFechada", "mao", "balanco", "resolucao", "premissa"]) && PAUTA_DE_UM_TURNO.secoes.every((x) => SECOES.some((s) => s.id === x)));
+  /* MOVIDA (14/12, etapa AT2b): e a jogada (jogada, rótulo ACABOU DE) — o fato de quem agiu por conta própria, que em
+     ACABOU DE (prio 3) o teto cortava em todo turno dos saves reais. A intenção continua: só secções que a pauta já tem
+     (SECOES), nenhum bloco estático */
+  t("as secções do canal são as que a pauta tem para isto (o fato da troca, ACABOU DE, a jogada, NÃO PODE, o mundo fechado, a mão, o balanço, a resolução e a premissa)", JSON.stringify(PAUTA_DE_UM_TURNO.secoes) === JSON.stringify(["fato", "acabou", "jogada", "naoPode", "maoFechada", "mao", "balanco", "resolucao", "premissa"]) && PAUTA_DE_UM_TURNO.secoes.every((x) => SECOES.some((s) => s.id === x)));
   const j = juntarNaPautaDeUmTurno({ acabou: ["o lobo uivou"] }, { acabou: "a ponte rangeu", naoPode: ["não abra luta"], outra: ["fica de fora"] });
   t("juntar soma ao que já lá estava, sem apagar, e só as duas secções", JSON.stringify(j) === JSON.stringify({ acabou: ["o lobo uivou", "a ponte rangeu"], naoPode: ["não abra luta"] }));
   t("juntar nada dá nada, e o lixo não estoura", juntarNaPautaDeUmTurno(null, null) === null && juntarNaPautaDeUmTurno([], "x") === null && juntarNaPautaDeUmTurno({ acabou: [3, "", null] }, {}) === null);
@@ -352,6 +359,39 @@ sec("9. O canal de um turno (CB lote 2) — o encontro já não vai emprestado p
   t("o que o canal traz chega à pauta (ACABOU DE e NÃO PODE)", txt.includes("Um vulto grande cruzou a estrada") && txt.includes("não abra luta: o jogador ainda escolhe"));
   t("e o canal é limpo depois de lido (escreve null)", Object.prototype.hasOwnProperty.call(com.escritas, "pautaDeUmTurno") && com.escritas.pautaDeUmTurno === null);
   t("sem canal, a pauta é a de sempre e o campo não se escreve", !Object.prototype.hasOwnProperty.call(sem.escritas, "pautaDeUmTurno"));
+  /* 14/12 (etapa AT2, a vez do ator): `vez` no canal — quem agiu por conta própria neste turno. O fato vai em ACABOU DE,
+     e a linha dessa pessoa em A GENTE sai (a jogada substitui a vontade derivada); as outras ficam. Pela peça, em todo
+     caso gravado que tem A GENTE: o nome é o de quem a linha começa (o maior prefixo que a tira).
+     AT2b (14/12), asserção movida: a peça já não tira a linha — devolve `vez` (quem agiu, os nomes de quem está, o dono
+     da ficha), e a troca se faz no fim da montagem (aPautaComAVez), porque só lá se sabe se a jogada cabe sem tirar
+     veto. A intenção fica, provada pela peça mais a troca: sem teto (a troca, e não o corte), sai a linha de quem agiu
+     e só ela, e o nome que não está não tira nada. O fato vai na secção da jogada. */
+  t("o canal leva `vez`, que não é secção (nunca vira texto)", PAUTA_DE_UM_TURNO.vez === "vez" && !SECOES.some((x) => x.id === "vez"));
+  {
+    let provados = 0, errados = [];
+    for (const k of CASOS) {
+      const run = (um) => { semearACasa("vez"); return aPautaDoTurno({ ...JSON.parse(JSON.stringify(k.estado)), ...(um ? { pautaDeUmTurno: um } : {}), render: k.render }, { frase: k.frase }, {}); };
+      let s0 = null; try { s0 = run(null); } catch { continue; } /* o caso que só corre com as portas do bloco (o torneio) fica para as provas dele */
+      const g0 = (s0.pauta && Array.isArray(s0.pauta.gente)) ? s0.pauta.gente : [];
+      if (!g0.length) continue;
+      const alvo = g0[0], palavras = alvo.split(" ");
+      let achou = null;
+      for (let n = 1; n <= Math.min(4, palavras.length - 1) && !achou; n++) {
+        const nome = palavras.slice(0, n).join(" ");
+        const r0 = run({ jogada: [nome + " puxa conversa comigo por conta própria."], vez: [nome] });
+        const r = { ...r0, pauta: aPautaComAVez(r0.pauta, r0.vez, { teto: 1e9 }).pauta };
+        const g = (r.pauta && r.pauta.gente) || [];
+        if (!g.includes(alvo)) achou = { nome, g, r, r0 };
+      }
+      if (!achou) { errados.push(k.frase); continue; }
+      const outros = g0.filter((l) => l !== alvo && !l.startsWith(achou.nome + " "));
+      const ninguem0 = run({ jogada: ["Fulano Inexistente puxa conversa comigo por conta própria."], vez: ["Fulano Inexistente"] });
+      const ninguem = { pauta: aPautaComAVez(ninguem0.pauta, ninguem0.vez, { teto: 1e9 }).pauta };
+      const ok1 = outros.every((l) => achou.g.includes(l)) && JSON.stringify((ninguem.pauta && ninguem.pauta.gente) || []) === JSON.stringify(g0) && (achou.r.pauta.jogada || []).some((l) => /puxa conversa comigo/.test(l)) && JSON.stringify(s0.pauta.gente) === JSON.stringify(achou.r0 ? achou.r0.pauta.gente : s0.pauta.gente);
+      if (ok1) provados++; else errados.push(k.frase);
+    }
+    t(`a linha de A GENTE de quem agiu sai, as outras ficam, e o nome que não está não tira nada (${provados} casos com A GENTE)`, provados > 0 && !errados.length, errados);
+  }
   t("é bilhete: viaja com a frase, só a pauta o lê, e o save não o guarda", CAMPOS_DO_SERVIDOR.pautaDeUmTurno && CAMPOS_DO_SERVIDOR.pautaDeUmTurno.via === "bilhete" && REFS_DA_PAUTA.pautaDeUmTurno.salvo === false && REFS_DA_PAUTA.pautaDeUmTurno.escreve === true);
 }
 

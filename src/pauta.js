@@ -326,6 +326,16 @@ export const SECOES = [
   { id: "preco", rotulo: "O PREÇO", prio: 6.5, o: "o que se bebe e come na rua, ao preço daqui" },
   { id: "antes", rotulo: "ANTES", prio: 8, o: "o que já aconteceu aqui" },
   { id: "acabou", rotulo: "ACABOU DE", prio: 3, o: "o que o sistema resolveu agora" },
+  /* 14/12 (etapa AT2b, a vez do ator na pauta cheia): A JOGADA — o que uma pessoa em cena faz por conta própria neste
+     turno (a-vez-do-ator.js#aVezDoAtor), pelo canal de um turno. Na AT2 ia em ACABOU DE (prio 3) e, nos três saves
+     reais da bancada, com a pauta a 1330–1358 de 1400, não coube em nenhum dos 11 turnos em que alguém quis agir.
+     Secção própria, com o rótulo de ACABOU DE e logo depois dele (secções vizinhas de rótulo igual saem num bloco
+     só: o Narrador lê o que lia). A prio começa logo à frente do QUEM É (2,485): o que a pessoa faz agora vale mais
+     do que o que a ficha diz dela, e a jogada SUBSTITUI a linha dela em QUEM É e em A GENTE
+     (a-vez-do-ator.js#aPautaComAVez). E nunca tira veto, fato nem a ordem do turno: a conferência compara a pauta
+     com e sem a jogada (A_JOGADA_NAO_TIRA), e se uma dessas linhas sairia, é a jogada que cede. Na luta ninguém
+     tem a vez (o turno da luta é do jogador), e a secção nem nasce. */
+  { id: "jogada", rotulo: "ACABOU DE", prio: 2.484, o: "o que alguém em cena fez agora por conta própria, decidido pelo sistema" },
   /* MM14: O DESFECHO — quem saiu da luta neste turno, e COMO o jogador
      escreveu que saiu. Morava em ACABOU (prio 3), com a cena do jogador na
      segunda linha (3,1), e a sessão de prova (MM11) mostrou o preço: 3 em 3
@@ -758,6 +768,30 @@ export const O_ESPOLIO_ADIANTA = Object.freeze({ secao: "momento", inicio: "O QU
 export const O_ACHADO_ADIANTA = Object.freeze({ secao: "momento", inicio: "O QUE O HERÓI ACHOU: ", prio: 2.456, linhas: 1 });
 export const AS_LINHAS_QUE_ADIANTAM = Object.freeze([O_PASSO_ADIANTA, QUEM_ESTA_A_FRENTE_ADIANTA, A_ESCOLHA_ABERTA_ADIANTA, O_ESPOLIO_ADIANTA, O_ACHADO_ADIANTA]);
 
+/* O QUE A JOGADA NUNCA TIRA (14/12, etapa AT2b). A jogada de quem age por conta própria (secção `jogada`) passa à
+   frente da ficha e da decoração, e cede a tudo o que é veto, fato ou a ordem do turno: se, com ela dentro, sair da
+   pauta uma linha destas que estava dentro sem ela, a jogada não entra (a-vez-do-ator.js#aPautaComAVez — e o save
+   volta ao de antes dela). `secoes`: toda linha delas (os cinco blocos de NÃO PODE, o fato, a resolução, a mão, o
+   balanço, o desfecho, o rumo, o fecho, a premissa, quem está). `primeiras`: só as N primeiras linhas da secção (o
+   lugar de ONDE; as duas da frente do MOMENTO, `frente`). `adiantam`: e toda linha que adianta
+   (AS_LINHAS_QUE_ADIANTAM: o passo, quem está à frente, a escolha aberta, o espólio, o achado). O resto — EM CENA,
+   NOMES À MÃO, O CASO, a economia, a cauda do ONDE, O QUE FECHA, o boato, o que volta, QUEM CARREGA, A GENTE, a
+   cor — pode ceder à jogada. */
+export const A_JOGADA_NAO_TIRA = Object.freeze({
+  secoes: Object.freeze(["vetoDoDesfecho", "naoPode", "vetoDoJuiz", "vetoDoCaso", "maoFechada", "fato", "resolucao", "mao", "balanco", "desfecho", "rumo", "fecho", "premissa", "quem"]),
+  primeiras: Object.freeze({ onde: 1, momento: 2 }),
+  adiantam: true,
+});
+/* a linha candidata `c` (de oCorteDaPauta) é das que a jogada nunca tira? */
+export function aJogadaNaoTira(c) {
+  if (!c || typeof c !== "object") return false;
+  const T = A_JOGADA_NAO_TIRA;
+  if (T.secoes.includes(c.secao)) return true;
+  if (T.adiantam && c.adianta) return true;
+  const n = T.primeiras[c.secao];
+  return Number.isFinite(n) && Number(c.i) < n;
+}
+
 /* ---------------- O CORTE ----------------
    (15/12/2026, Pacote AQ, «a pauta que cabe») O que `textoDaPauta` decide, em dados: a cabeça, cada linha
    candidata com a secção, a prio e o custo (o texto + 14), e se entrou. Existe para a medida
@@ -784,8 +818,14 @@ export const CUSTO_POR_LINHA = 14;
    300 → 72 · 90 · 12; 400 → 96 · 75 · 15; 520 → 96 · 96 · 21; 700 → 96 · 96 · 42. O coração é a linha longa (a
    pessoa que importa e o que ela carrega), e só 700 o põe. O pior pedido cresce no máximo isto, e o teto de 82
    mil é sagrado (o-teto-do-pedido.js, guardado por teste-o-teto-e-os-miudos): o maior foi de 81.324 a 81.836. */
+/* (16/12/2026, Pacote AS, etapa 2) A JOGADA DO ATOR ENTRA NA HISTÓRIA, E É A PRIMEIRA. O que uma pessoa em cena fez
+   por conta própria neste turno (secção «jogada», a-vez-do-ator.js) é o que acontece agora: se o ator agiu e o
+   Narrador não soube, a prosa perde um fato do sistema. Cortada pela lei, ela é resgatada antes do rumo, do fecho e
+   do coração («antes»); o orçamento não sobe. E o resgate nunca fura o teto do pedido (o-teto-do-pedido.js#
+   O_RESGATE_NO_PEDIDO). */
 export const A_HISTORIA_RESGATADA = Object.freeze({
-  secoes: Object.freeze(["rumo", "fecho", "coracao"]),
+  secoes: Object.freeze(["jogada", "rumo", "fecho", "coracao"]),
+  antes: Object.freeze(["jogada"]),
   orcamento: 700,
 });
 
@@ -829,7 +869,7 @@ export function oCorteDaPauta(p, { teto = TETO_DA_PAUTA, turno = 0, historia = A
       /* 04/12 (Pacote R): a linha do passo aberto passa à frente dos vetos genéricos (O_PASSO_ADIANTA) */
       const adianta = AS_LINHAS_QUE_ADIANTAM.find((a) => s.id === a.secao && (adiantou.get(a) || 0) < a.linhas && typeof t === "string" && t.startsWith(a.inicio)) || null;
       if (adianta) adiantou.set(adianta, (adiantou.get(adianta) || 0) + 1);
-      cand.push({ secao: s.id, ordem: SECOES.indexOf(s), i, prio: adianta ? adianta.prio : prioDaLinha(s, i), texto: t });
+      cand.push({ secao: s.id, ordem: SECOES.indexOf(s), i, prio: adianta ? adianta.prio : prioDaLinha(s, i), texto: t, adianta: !!adianta });
     });
   }
   cand.sort((a, b) => a.prio - b.prio);
@@ -845,7 +885,10 @@ export function oCorteDaPauta(p, { teto = TETO_DA_PAUTA, turno = 0, historia = A
   const orcamento = Math.max(0, Number(historia) || 0);
   let resgate = 0;
   if (orcamento > 0) {
-    for (const c of cand) {
+    /* AS, etapa 2: as secções de A_HISTORIA_RESGATADA.antes são resgatadas primeiro (a jogada do ator: o que acontece
+       neste turno); o resto, pela prio, como sempre (a ordenação é estável, e o cand já vem pela prio) */
+    const vez = (c) => (A_HISTORIA_RESGATADA.antes.includes(c.secao) ? 0 : 1);
+    for (const c of [...cand].sort((a, b) => vez(a) - vez(b))) {
       if (c.dentro || !A_HISTORIA_RESGATADA.secoes.includes(c.secao)) continue;
       if (resgate + c.custo > orcamento) continue;
       c.dentro = true;
@@ -853,7 +896,9 @@ export function oCorteDaPauta(p, { teto = TETO_DA_PAUTA, turno = 0, historia = A
       resgate += c.custo;
     }
   }
-  return { cabeca, cand, gasto, teto, resgate, orcamento };
+  /* `dentro` (o conjunto das que entram, lei e resgate) e `pauta`: a forma com que a vez do ator compara duas montagens
+     (a-vez-do-ator.js#aPautaComAVez, AT2b) */
+  return { pauta, cabeca, cand, dentro: new Set(cand.filter((c) => c.dentro)), gasto, teto, resgate, orcamento };
 }
 
 /* ---------------- O TEXTO ----------------
