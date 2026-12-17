@@ -1,0 +1,433 @@
+/* A BANCADA DA SALA A DOIS (SA1 · 17/12/2026) — dois aparelhos, a rota de verdade, nenhuma IA paga.
+
+   A suíte `teste-sala` prova o módulo puro; ninguém nunca tinha jogado a sala com
+   dois aparelhos. Esta bancada joga: sobe
+     · o Redis de mentira (`redis.mjs`, em memória, conta idas e comandos);
+     · a API local (`api.mjs`): `/api/sala` é a ROTA DE VERDADE (`api/sala.js`, com
+       o portão) contra esse Redis, e o resto de `/api` é o Narrador de mentira;
+     · o `vite dev` com `TAVERNA_API` nela, e um Edge sem janela com um CONTEXTO por
+       aparelho (`navegador.mjs`) — dois `localStorage`, dois `BroadcastChannel`:
+       os dois só se falam pela rota, como dois celulares.
+   E segue o roteiro (`roteiro.json`): criar, entrar, código errado, sala cheia, as
+   fichas, os turnos (os dois, só um, o convidado primeiro, juntos), a luta, a
+   compra do convidado, a mesa parada, vinte turnos, recarregar e sair.
+
+   O QUE MEDE, a cada turno: os dois veem a MESMA narração (o Narrador de mentira
+   devolve uma marca única por turno, «T<n>·<id>») e o MESMO estado (a ficha
+   desenhada: nome, moedas, vida, bolsa, grupo); quanto o convidado espera, da
+   frase dele à narração na tela dele; quantas idas à rota e comandos de Redis
+   (parado e jogando, por minuto); o tamanho do mundo que viaja.
+
+   Uso: node testes/bancada-da-sala/bancada.mjs [--quieto] [--json arquivo] [--roteiro arquivo]
+        [--so id,id] [--porta-base 5600] [--cdp 9600]
+   Sai com código 1 se algum momento falhar. As portas: vite = base, API = base+1,
+   Narrador = base+2, Redis = base+3. */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { subirApiLocal } from "./api.mjs";
+import { subirNavegador, dorme } from "./navegador.mjs";
+import { AJUDANTE, ABRIR_A_PORTA } from "./pagina.mjs";
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+const opcao = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
+const QUIETO = args.includes("--quieto");
+const BASE = Number(opcao("--porta-base")) || 5600;
+const CDP = Number(opcao("--cdp")) || 9600;
+const ROTEIRO = JSON.parse(fs.readFileSync(opcao("--roteiro") || path.join(AQUI, "roteiro.json"), "utf8"));
+const SO = opcao("--so") ? new Set(opcao("--so").split(",")) : null;
+const diz = (...x) => { if (!QUIETO) console.log(...x); };
+const t0 = Date.now();
+
+/* ---------------- os ajudantes ---------------- */
+async function esperar(fn, { ms = 30000, passo = 400 } = {}) {
+  const fim = Date.now() + ms;
+  let v;
+  while (Date.now() < fim) {
+    try { v = await fn(); if (v) return v; } catch { /* a página pode estar a recarregar */ }
+    await dorme(passo);
+  }
+  return v || null;
+}
+const B = (p, expr) => p.avaliar(`window.__B?(${expr}):null`);
+const fase = (p) => B(p, "__B.fase()");
+const clicar = (p, t, exato = false) => B(p, `__B.clicar(${JSON.stringify(t)},{exato:${exato}})`);
+const texto = (p) => B(p, "__B.texto()");
+const ficha = (p) => B(p, "__B.ficha()");
+const marcas = (p) => B(p, "__B.marcas()");
+
+async function irAoMenu(p) {
+  await p.avaliar(ABRIR_A_PORTA);
+  for (let i = 0; i < 12; i++) {
+    const f = await fase(p);
+    if (f === "menu") return true;
+    /* a chegada leva ao menu pelo «arquivo»; a porta é aberta de novo antes de o menu desenhar */
+    for (const t of ["Arquivo", "Mais opções", "Menu", "Voltar ao menu", "voltar ao menu"]) { if ((await clicar(p, t)) === "clicou") break; }
+    await dorme(700);
+  }
+  return (await fase(p)) === "menu";
+}
+
+async function abrirAparelho(nav, nome, { ls = null } = {}) {
+  const p = await nav.aparelho(nome);
+  await p.scriptNoCarregar(AJUDANTE);
+  await p.navegar(`http://127.0.0.1:${BASE}/package.json`);
+  await p.avaliar(`(()=>{localStorage.clear();sessionStorage.clear();const e=${JSON.stringify(ls || {})};for(const k of Object.keys(e))localStorage.setItem(k,e[k]);return 1})()`);
+  await p.navegar(`http://127.0.0.1:${BASE}/`);
+  await esperar(async () => (await fase(p)) !== null && (await texto(p)).length > 20, { ms: 90000 });
+  await p.avaliar(ABRIR_A_PORTA);
+  return p;
+}
+
+/* a ficha da criação: nome, sobrenome, conceito, sexo, e os pontos todos */
+async function montarFicha(p, f) {
+  await esperar(async () => (await fase(p)) === "personagem", { ms: 30000 });
+  await B(p, `__B.preencher('input[placeholder="ex.: Ume"]',${JSON.stringify(f.nome)})`);
+  await B(p, `__B.preencher('input[placeholder="ex.: das Fendas"]',${JSON.stringify(f.sobrenome)})`);
+  await B(p, `__B.preencher('input[placeholder^="Escreva uma breve frase"]',${JSON.stringify(f.conceito)})`);
+  await clicar(p, f.sexo, true);
+  for (let i = 0; i < 60; i++) {
+    const r = await p.avaliar(`(()=>{const b=Array.from(document.querySelectorAll("button")).find(b=>/ENTRAR NA TAVERNA/.test(b.innerText));if(b&&!b.disabled)return "pronto";const mais=Array.from(document.querySelectorAll("button")).filter(b=>b.innerText.trim()==="+"&&!b.disabled);if(!mais.length)return "sem +";mais[${i}%mais.length].click();return "mais"})()`);
+    if (r === "pronto") break;
+    await dorme(80);
+  }
+  return clicar(p, "ENTRAR NA TAVERNA");
+}
+
+/* ---------------- a medida ---------------- */
+const contagem = { marca: 0 };
+function novaMarca() { contagem.marca++; return `«T${contagem.marca}·${Math.random().toString(36).slice(2, 6)}»`; }
+
+/* o estado comparável dos dois lados. O convidado vê o mundo do anfitrião; a ficha
+   desenhada é a do herói do save, e o grupo traz o outro. */
+async function estadoDosDois(A, C) {
+  const [fa, fc] = await Promise.all([ficha(A), ficha(C)]);
+  const chave = (f) => (f ? JSON.stringify({ nome: f.nome, moedas: f.moedas, vida: f.vida, inv: f.inv, grupo: f.grupo }) : "sem ficha");
+  return { iguais: !!fa && !!fc && chave(fa) === chave(fc), anfitriao: fa, convidado: fc };
+}
+
+/* UM TURNO A DOIS: a marca entra na fila do Narrador de mentira, cada um escreve na
+   ordem, e espera-se a marca na tela dos dois */
+async function jogarTurno(ctx, { ordem = ["anfitriao", "convidado"], anfitriao = null, convidado = null, espera = 60000 } = {}) {
+  const { A, C, api } = ctx;
+  const marca = novaMarca();
+  api.narrador.fila.push(`${marca} A cena anda um passo, e os dois a veem andar.`);
+  const pag = { anfitriao: A, convidado: C };
+  const frase = { anfitriao, convidado };
+  const envio = {};
+  const quem = ordem === "juntos" ? ["anfitriao", "convidado"] : ordem;
+  if (ordem === "juntos") {
+    await Promise.all(quem.filter((q) => frase[q]).map(async (q) => { envio[q] = { t: Date.now(), r: await B(pag[q], `__B.agir(${JSON.stringify(frase[q])})`) }; }));
+  } else {
+    for (const q of quem) {
+      if (!frase[q]) continue;
+      envio[q] = { t: Date.now(), r: await B(pag[q], `__B.agir(${JSON.stringify(frase[q])})`) };
+      await dorme(1500);
+    }
+  }
+  const viu = {};
+  await Promise.all(["anfitriao", "convidado"].map(async (q) => {
+    const ok = await esperar(async () => ((await marcas(pag[q])) || []).includes(marca), { ms: espera, passo: 300 });
+    viu[q] = ok ? Date.now() : null;
+  }));
+  /* a narração chegou; o estado assenta (o autosave e a publicação) */
+  await dorme(2500);
+  const est = await estadoDosDois(A, C);
+  const esperaConvidado = envio.convidado && viu.convidado ? viu.convidado - envio.convidado.t : null;
+  /* a marca ficou na fila (ninguém pediu ao Narrador): o turno não partiu */
+  const sobrou = api.narrador.fila.indexOf(`${marca} A cena anda um passo, e os dois a veem andar.`);
+  if (sobrou >= 0) api.narrador.fila.splice(sobrou, 1);
+  return { marca, envio, viuAnfitriao: !!viu.anfitriao, viuConvidado: !!viu.convidado, esperaConvidado, estado: est, partiu: sobrou < 0 };
+}
+
+function custoDesde(ctx, desde) {
+  const idas = ctx.api.idas.filter((x) => x.t >= desde.t);
+  const min = Math.max(1 / 60, (Date.now() - desde.t) / 60000);
+  const porAcao = {};
+  for (const x of idas) porAcao[x.acao] = (porAcao[x.acao] || 0) + 1;
+  return {
+    minutos: +min.toFixed(2),
+    idasPorMinuto: +(idas.length / min).toFixed(1),
+    comandosPorMinuto: +((ctx.api.redis.conta.comandos - desde.comandos) / min).toFixed(1),
+    idasAoUpstashPorMinuto: +((ctx.api.redis.conta.idas - desde.idasRedis) / min).toFixed(1),
+    porAcao,
+    recusas: idas.filter((x) => x.status >= 400).map((x) => x.acao + ":" + x.status).slice(0, 8),
+    bytesSaidaPorMinuto: Math.round(idas.reduce((s, x) => s + x.saida, 0) / min),
+  };
+}
+const marco = (ctx) => ({ t: Date.now(), comandos: ctx.api.redis.conta.comandos, idasRedis: ctx.api.redis.conta.idas });
+const tamanhoDoMundo = (ctx) => { for (const [k, v] of ctx.api.redis.kv) if (/:mundo$/.test(k)) return typeof v === "string" ? v.length : 0; return 0; };
+
+/* ---------------- os momentos ---------------- */
+const MOMENTOS = {
+  async criar(ctx) {
+    const { A } = ctx;
+    if (!(await irAoMenu(A))) return { ok: false, viu: "o anfitrião não chegou ao menu (" + (await fase(A)) + ")" };
+    await clicar(A, "Criar uma sala");
+    const cod = await esperar(() => B(A, "__B.codigo()"), { ms: 15000 });
+    ctx.codigo = cod;
+    const canal = await esperar(async () => /SALA NA INTERNET/.test(await texto(A)) ? "rede" : null, { ms: 15000 });
+    return { ok: !!cod && canal === "rede", viu: `código ${cod || "—"}; canal ${canal || "não ligou à rede"}` };
+  },
+  async "codigo-errado"(ctx, m) {
+    const { C } = ctx;
+    if (!(await irAoMenu(C))) return { ok: false, viu: "o convidado não chegou ao menu" };
+    await clicar(C, "Entrar com código");
+    await esperar(async () => (await fase(C)) === "entrar", { ms: 10000 });
+    await B(C, `__B.preencher('input[placeholder="ABC123"]',${JSON.stringify(m.codigo)})`);
+    await clicar(C, "ENTRAR", true);
+    await dorme(m.espera || 12000);
+    const t = await texto(C);
+    const linha = (t.match(/(Sentando à mesa…|[^.]*não existe[^.]*|[^.]*ninguém respondeu[^.]*|[^.]*não respondeu[^.]*|[^.]*nenhuma sala[^.]*)/i) || [""])[0];
+    /* passou: a tela diz, em até ~12 s, que ninguém está do outro lado — e há saída */
+    const preso = /Sentando à mesa…/.test(t) && !/não existe|ninguém|nenhuma sala|não respondeu/i.test(t.replace(/O ponto de encontro na internet não respondeu/, ""));
+    const saida = (await clicar(C, "voltar ao menu")) === "clicou" || (await clicar(C, "sair")) === "clicou" || (await clicar(C, "Sair da sala")) === "clicou";
+    await dorme(800);
+    return { ok: !preso && saida, viu: `depois de ${Math.round((m.espera || 12000) / 1000)} s: «${linha || t.slice(0, 120)}»; saída ${saida ? "sim" : "não"}` };
+  },
+  async entrar(ctx) {
+    const { A, C } = ctx;
+    if ((await fase(C)) !== "menu" && !(await irAoMenu(C))) return { ok: false, viu: "o convidado não voltou ao menu" };
+    await clicar(C, "Entrar com código");
+    await esperar(async () => (await fase(C)) === "entrar", { ms: 10000 });
+    await B(C, `__B.preencher('input[placeholder="ABC123"]',${JSON.stringify(ctx.codigo)})`);
+    const ti = Date.now();
+    await clicar(C, "ENTRAR", true);
+    const naA = await esperar(async () => /Os dois sentaram/.test(await texto(A)), { ms: 30000 });
+    const naC = await esperar(async () => /anfitrião está criando o mundo/.test(await texto(C)), { ms: 30000 });
+    return { ok: !!naA && !!naC, viu: `o anfitrião vê os dois sentados: ${naA ? "sim" : "não"}; o convidado vê a espera do mundo: ${naC ? "sim" : "não"}`, espera: Date.now() - ti };
+  },
+  async terceiro(ctx, m) {
+    const X = await abrirAparelho(ctx.nav, "terceiro");
+    ctx.X = X;
+    await irAoMenu(X);
+    await clicar(X, "Entrar com código");
+    await esperar(async () => (await fase(X)) === "entrar", { ms: 10000 });
+    await B(X, `__B.preencher('input[placeholder="ABC123"]',${JSON.stringify(ctx.codigo)})`);
+    await clicar(X, "ENTRAR", true);
+    const cheia = await esperar(async () => /sala está cheia/i.test(await texto(X)), { ms: m.espera || 12000 });
+    const t = await texto(X);
+    /* e os dois de dentro continuam os dois */
+    const aindaDois = /Os dois sentaram/.test(await texto(ctx.A));
+    await X.fecharAba();
+    return { ok: !!cheia && aindaDois, viu: cheia ? "o terceiro lê «a sala está cheia»" : `o terceiro vê: «${(t.match(/Sentando à mesa…|[^.]{0,80}cheia[^.]{0,40}/) || [t.slice(0, 100)])[0]}»; os dois de dentro seguem: ${aindaDois ? "sim" : "não"}` };
+  },
+  async fichas(ctx) {
+    const { A, C } = ctx;
+    const R = ROTEIRO;
+    await clicar(A, "CRIAR O MUNDO");
+    await esperar(async () => (await fase(A)) === "mundo", { ms: 15000 });
+    await B(A, `__B.preencher('input[placeholder="A Maré de Ferro"]',${JSON.stringify(R.mundo.nome)})`);
+    await clicar(A, R.mundo.genero);
+    await dorme(300);
+    await clicar(A, "FORJAR ESTE MUNDO");
+    /* o léxico do Narrador de mentira não chega: a leitura desiste e o mundo segue genérico */
+    const montarA = await esperar(async () => (await clicar(A, "MONTAR O PERSONAGEM")) === "clicou", { ms: 120000, passo: 1000 });
+    if (!montarA) return { ok: false, viu: "o anfitrião não chegou a montar o personagem: «" + (await texto(A)).slice(0, 160) + "»" };
+    await montarFicha(A, R.fichas.anfitriao);
+    const montarC = await esperar(async () => (await clicar(C, "MONTAR O PERSONAGEM")) === "clicou", { ms: 60000, passo: 800 });
+    if (!montarC) return { ok: false, viu: "o convidado não chegou a montar: «" + (await texto(C)).slice(0, 160) + "»" };
+    const ti = Date.now();
+    await montarFicha(C, R.fichas.convidado);
+    const jogoA = await esperar(async () => (await fase(A)) === "jogo", { ms: 90000, passo: 800 });
+    const jogoC = await esperar(async () => (await fase(C)) === "jogo", { ms: 90000, passo: 800 });
+    await dorme(4000);
+    const est = await estadoDosDois(A, C);
+    const nomeC = est.convidado && est.convidado.nome;
+    const grupoA = est.anfitriao ? est.anfitriao.grupo.map((g) => g.nome).join(",") : "";
+    return {
+      ok: !!jogoA && !!jogoC && est.iguais,
+      viu: `os dois na cena: anfitrião ${jogoA ? "sim" : "não"}, convidado ${jogoC ? "sim" : "não"} (${Math.round((Date.now() - ti) / 1000)} s); a ficha que o convidado vê como SUA é «${nomeC || "—"}»; o grupo do anfitrião: ${grupoA || "—"}`,
+      estadoIgual: est.iguais,
+    };
+  },
+  async turno(ctx, m) {
+    const r = await jogarTurno(ctx, m);
+    ctx.turnos.push(r);
+    return { ok: r.viuAnfitriao && r.viuConvidado && r.estado.iguais, viu: `narração nos dois: ${r.viuAnfitriao ? "A" : "-"}${r.viuConvidado ? "C" : "-"}; estado igual: ${r.estado.iguais ? "sim" : "não"}; envio ${JSON.stringify(Object.fromEntries(Object.entries(r.envio).map(([k, v]) => [k, v.r])))}`, esperaConvidado: r.esperaConvidado };
+  },
+  async "so-um"(ctx, m) {
+    const { A, C } = ctx;
+    const pag = { anfitriao: A, convidado: C };
+    const outro = m.quem === "anfitriao" ? "convidado" : "anfitriao";
+    const marca = novaMarca();
+    ctx.api.narrador.fila.push(`${marca} Só um falou, e a cena esperou o outro.`);
+    await B(pag[m.quem], `__B.agir(${JSON.stringify(m.frase)})`);
+    await dorme(m.espera || 15000);
+    const partiu = !ctx.api.narrador.fila.includes(`${marca} Só um falou, e a cena esperou o outro.`);
+    const tq = await texto(pag[m.quem]);
+    const to = await texto(pag[outro]);
+    /* o que cada um lê enquanto espera: a faixa da vez diz quem já escreveu */
+    const faixa = /escrevendo|Esperando|esperando|ainda não escreveu|falta/i;
+    const outroSabe = faixa.test(to) && to.includes(m.frase.slice(0, 20));
+    const quemSabe = faixa.test(tq);
+    /* e o turno se completa quando o outro escreve */
+    await B(pag[outro], `__B.agir(${JSON.stringify(m.depois)})`);
+    const chegou = await esperar(async () => ((await marcas(A)) || []).includes(marca) && ((await marcas(C)) || []).includes(marca), { ms: 60000 });
+    return { ok: !partiu && outroSabe && quemSabe && !!chegou, viu: `em ${Math.round((m.espera || 15000) / 1000)} s o turno ${partiu ? "PARTIU sem o outro" : "esperou"}; quem escreveu vê a espera: ${quemSabe ? "sim" : "não"}; o outro lê a frase dele: ${outroSabe ? "sim" : "não"}; completou-se depois: ${chegou ? "sim" : "não"}. Não há saída se o outro não escrever (sem «passar a vez»).` };
+  },
+  async luta(ctx, m) {
+    const r = await jogarTurno(ctx, { ordem: ["anfitriao", "convidado"], anfitriao: m.anfitriao, convidado: m.convidado });
+    ctx.turnos.push(r);
+    const emLuta = async (p) => p.avaliar(`!!document.querySelector('[data-batalha],[data-momento="rolagem"],[aria-label*="Iniciativa"],[aria-label*="iniciativa"]')||/INICIATIVA|Rodada [0-9]/.test(document.body.innerText)`);
+    const [la, lc] = await Promise.all([emLuta(ctx.A), emLuta(ctx.C)]);
+    return { ok: r.viuAnfitriao && r.viuConvidado && r.estado.iguais && la === lc, viu: `narração nos dois: ${r.viuAnfitriao ? "A" : "-"}${r.viuConvidado ? "C" : "-"}; luta aberta: anfitrião ${la ? "sim" : "não"}, convidado ${lc ? "sim" : "não"}; estado igual: ${r.estado.iguais ? "sim" : "não"}`, esperaConvidado: r.esperaConvidado };
+  },
+  async compra(ctx, m) {
+    const antes = await estadoDosDois(ctx.A, ctx.C);
+    const r = await jogarTurno(ctx, { ordem: ["convidado", "anfitriao"], convidado: m.convidado, anfitriao: m.anfitriao });
+    ctx.turnos.push(r);
+    const cartao = async (p) => p.avaliar(`Array.from(document.querySelectorAll("[data-momento]")).map(e=>e.getAttribute("data-momento")+":"+e.innerText.replace(/\\s+/g," ").slice(0,60)).join(" | ")`);
+    const [ca, cc] = await Promise.all([cartao(ctx.A), cartao(ctx.C)]);
+    const d = r.estado;
+    const moedasHeroi = (x) => (x && x.anfitriao ? x.anfitriao.moedas : null);
+    const bento = (x) => (x && x.anfitriao ? (x.anfitriao.grupo.find((g) => g.deJogador) || {}) : {});
+    const mudouHeroi = moedasHeroi(antes) !== moedasHeroi(d);
+    const mudouBento = bento(antes).moedas !== bento(d).moedas;
+    /* passou: se alguém pagou, pagou o convidado; e o cartão (se houver) aparece para quem comprou */
+    const ok = r.viuAnfitriao && r.viuConvidado && d.iguais && !(mudouHeroi && !mudouBento) && !(ca && !cc);
+    return { ok, viu: `moedas do herói do anfitrião ${moedasHeroi(antes)}→${moedasHeroi(d)}; do companheiro do convidado ${bento(antes).moedas}→${bento(d).moedas}; cartão na tela do anfitrião: «${ca || "nenhum"}»; na do convidado: «${cc || "nenhum"}»` };
+  },
+  async parado(ctx, m) {
+    const ini = marco(ctx);
+    await dorme(m.espera || 60000);
+    const c = custoDesde(ctx, ini);
+    ctx.numeros.parado = c;
+    return { ok: true, viu: `parados ${c.minutos} min: ${c.idasPorMinuto} idas/min à rota, ${c.comandosPorMinuto} comandos/min no Redis (${c.idasAoUpstashPorMinuto} idas/min ao Upstash)`, custo: c };
+  },
+  async vinte(ctx, m) {
+    const ini = marco(ctx);
+    const res = [];
+    const mundoAntes = tamanhoDoMundo(ctx);
+    for (let i = 0; i < (m.n || 20); i++) {
+      const r = await jogarTurno(ctx, { anfitriao: `${m.anfitriao} (${i + 1})`, convidado: `${m.convidado} (${i + 1})` });
+      ctx.turnos.push(r);
+      res.push(r);
+      if (!r.viuAnfitriao && !r.viuConvidado) break;
+    }
+    const c = custoDesde(ctx, ini);
+    ctx.numeros.jogando = c;
+    const mundo = tamanhoDoMundo(ctx);
+    const saveA = await B(ctx.A, "__B.saveTam()");
+    const ok = res.length === (m.n || 20) && res.every((r) => r.viuAnfitriao && r.viuConvidado && r.estado.iguais) && mundo < 900 * 1024;
+    const esperas = res.map((r) => r.esperaConvidado).filter((x) => x != null).sort((a, b) => a - b);
+    ctx.numeros.mundo = { antes: mundoAntes, depois: mundo, porTurno: res.length ? Math.round((mundo - mundoAntes) / res.length) : 0, saveDoAnfitriao: saveA };
+    return {
+      ok,
+      viu: `${res.filter((r) => r.viuAnfitriao && r.viuConvidado).length}/${res.length} turnos com a narração nos dois; estado igual em ${res.filter((r) => r.estado.iguais).length}; o mundo na rota ${Math.round(mundoAntes / 1024)}→${Math.round(mundo / 1024)} KB (teto 900); jogando: ${c.idasPorMinuto} idas/min, ${c.comandosPorMinuto} comandos/min; recusas: ${c.recusas.join(", ") || "nenhuma"}`,
+      esperaMediana: esperas.length ? esperas[Math.floor(esperas.length / 2)] : null,
+    };
+  },
+  async recarregar(ctx, m) {
+    const p = m.quem === "anfitriao" ? ctx.A : ctx.C;
+    await p.recarregar();
+    await dorme(3000);
+    for (const t of ["Continuar", "CONTINUAR"]) if ((await clicar(p, t)) === "clicou") break;
+    const volta = await esperar(async () => (await fase(p)) === "jogo", { ms: 30000, passo: 800 });
+    await dorme(2000);
+    const r = await jogarTurno(ctx, { anfitriao: "Respiro fundo e sigo", convidado: "Sigo junto", espera: 45000 });
+    ctx.turnos.push(r);
+    return { ok: !!volta && r.viuAnfitriao && r.viuConvidado && r.estado.iguais, viu: `depois de recarregar, ${m.quem} ${volta ? "volta à cena" : "NÃO volta à cena (" + (await fase(p)) + ")"}; o turno seguinte chega aos dois: ${r.viuAnfitriao ? "A" : "-"}${r.viuConvidado ? "C" : "-"}; estado igual: ${r.estado.iguais ? "sim" : "não"}` };
+  },
+  async "sair-e-voltar"(ctx) {
+    const { nav, A } = ctx;
+    const ctxId = ctx.C.browserContextId;
+    await ctx.C.fecharAba();
+    await dorme(8000);
+    const tA = await texto(A);
+    const avisou = /saiu da sala|caiu|se desligou|perdeu a ligação/i.test(tA);
+    /* volta: aba nova no MESMO aparelho (o mesmo localStorage), e o código de novo */
+    const C2 = await nav.aparelhoNoContexto(ctxId, "convidado-de-volta");
+    ctx.C = C2;
+    await C2.scriptNoCarregar(AJUDANTE);
+    await C2.navegar(`http://127.0.0.1:${BASE}/`);
+    await esperar(async () => (await fase(C2)) !== null && (await texto(C2)).length > 20, { ms: 90000 });
+    await irAoMenu(C2);
+    await clicar(C2, "Entrar com código");
+    await esperar(async () => (await fase(C2)) === "entrar", { ms: 10000 });
+    await B(C2, `__B.preencher('input[placeholder="ABC123"]',${JSON.stringify(ctx.codigo)})`);
+    await clicar(C2, "ENTRAR", true);
+    const volta = await esperar(async () => (await fase(C2)) === "jogo", { ms: 40000, passo: 800 });
+    const tC = volta ? "" : await texto(C2);
+    let r = null;
+    if (volta) { r = await jogarTurno(ctx, { anfitriao: "Espero o Bento voltar", convidado: "Voltei, sigo com a Lia", espera: 45000 }); ctx.turnos.push(r); }
+    return { ok: avisou && !!volta && !!r && r.viuAnfitriao && r.viuConvidado, viu: `o anfitrião soube que ele saiu: ${avisou ? "sim" : "não"}; voltou à cena com o código: ${volta ? "sim" : "não — «" + (tC.match(/[^.]{0,60}cheia[^.]{0,30}|Sentando à mesa…/) || [tC.slice(0, 100)])[0] + "»"}${r ? `; turno depois: ${r.viuAnfitriao ? "A" : "-"}${r.viuConvidado ? "C" : "-"}` : ""}` };
+  },
+  async "anfitriao-sai"(ctx, m) {
+    const { C } = ctx;
+    await ctx.A.fecharAba();
+    await dorme(m.espera || 30000);
+    const t = await texto(C);
+    const avisou = /anfitrião saiu|anfitrião caiu|anfitrião se desligou|perdeu a ligação|anfitrião não responde/i.test(t);
+    return { ok: avisou, viu: avisou ? "o convidado lê que o anfitrião saiu" : `em ${Math.round((m.espera || 30000) / 1000)} s o convidado não lê nada sobre o anfitrião; a tela segue «${(await fase(C))}»` };
+  },
+  async "campanha-do-convidado"(ctx) {
+    const antes = ctx.campanhaAntes;
+    const depois = await B(ctx.C, "__B.saves()");
+    const k = Object.keys(antes || {})[0];
+    const a = antes && k ? antes[k] : null;
+    const d = depois && k ? depois[k] : null;
+    const ok = !!a && !!d && a.heroi === d.heroi && a.tam === d.tam;
+    return { ok, viu: a ? `antes: «${a.heroi}» (${Math.round(a.tam / 1024)} KB); depois: «${d ? d.heroi : "—"}» (${d ? Math.round(d.tam / 1024) : 0} KB)` : "sem campanha de partida" };
+  },
+};
+
+/* ---------------- a corrida ---------------- */
+const api = await subirApiLocal({ porta: BASE + 1, portaNarrador: BASE + 2, portaRedis: BASE + 3, log: diz });
+const nav = await subirNavegador({ portaVite: BASE, portaCdp: CDP, alvoApi: api.url, log: diz });
+const notas = [];
+const ctx = { api, nav, turnos: [], numeros: {} };
+let codigoSaida = 0;
+try {
+  /* a campanha solo do convidado, de partida: um save real da bancada da troca */
+  let lsConvidado = null;
+  if (ROTEIRO.campanhaDoConvidado) {
+    const e = JSON.parse(fs.readFileSync(path.join(AQUI, "..", "bancada-da-troca", "estados", ROTEIRO.campanhaDoConvidado + ".json"), "utf8"));
+    lsConvidado = Object.fromEntries(Object.entries(e.ls || {}).filter(([k]) => /^taverna_save/.test(k)));
+  }
+  ctx.A = await abrirAparelho(nav, "anfitriao");
+  ctx.C = await abrirAparelho(nav, "convidado", { ls: lsConvidado });
+  ctx.campanhaAntes = await B(ctx.C, "__B.saves()");
+  const inicio = marco(ctx);
+  for (const m of ROTEIRO.momentos) {
+    if (SO && !SO.has(m.id)) continue;
+    const f = MOMENTOS[m.tipo];
+    const ti = Date.now();
+    let r;
+    try { r = f ? await f(ctx, m) : { ok: false, viu: "tipo sem jogada: " + m.tipo }; }
+    catch (e) { r = { ok: false, viu: "estourou: " + String(e && e.message).slice(0, 200) }; }
+    const nota = { id: m.id, nome: m.nome, ok: !!r.ok, viu: r.viu, segundos: Math.round((Date.now() - ti) / 1000), ...Object.fromEntries(Object.entries(r).filter(([k]) => !["ok", "viu"].includes(k))) };
+    notas.push(nota);
+    diz(`${nota.ok ? "  ok " : "  XX "} ${m.id.padEnd(22)} ${nota.viu}`);
+  }
+  ctx.numeros.sessao = custoDesde(ctx, inicio);
+  const erros = [ctx.A, ctx.C].filter(Boolean).flatMap((p) => p.consoleLog.filter((c) => c.tipo === "excecao" || c.tipo === "error").map((c) => p.nome + ": " + c.texto.slice(0, 160)));
+  ctx.numeros.errosNoConsole = erros.length;
+  ctx.numeros.primeirosErros = [...new Set(erros)].slice(0, 6);
+} finally {
+  await nav.parar().catch(() => {});
+  await api.parar().catch(() => {});
+}
+const passou = notas.filter((n) => n.ok).length;
+const turnos = ctx.turnos;
+const esperas = turnos.map((r) => r.esperaConvidado).filter((x) => x != null).sort((a, b) => a - b);
+const resumo = {
+  quando: new Date().toISOString(), minutos: +((Date.now() - t0) / 60000).toFixed(1),
+  notas: `${passou}/${notas.length}`,
+  momentos: notas,
+  numeros: {
+    ...ctx.numeros,
+    turnos: turnos.length,
+    turnosComNarracaoNosDois: turnos.filter((r) => r.viuAnfitriao && r.viuConvidado).length,
+    turnosComEstadoIgual: turnos.filter((r) => r.estado.iguais).length,
+    esperaDoConvidadoMs: esperas.length ? { mediana: esperas[Math.floor(esperas.length / 2)], max: esperas[esperas.length - 1] } : null,
+    redis: { comandos: api.redis.conta.comandos, idas: api.redis.conta.idas, porComando: api.redis.conta.porComando, porPrefixo: api.redis.conta.porPrefixo },
+    rota: { idas: api.idas.length, porAcao: api.idas.reduce((o, x) => ((o[x.acao] = (o[x.acao] || 0) + 1), o), {}), recusas: api.idas.filter((x) => x.status >= 400).length },
+  },
+};
+console.log(`\nbancada da sala: ${resumo.notas} momentos passaram · ${turnos.length} turnos · narração nos dois em ${resumo.numeros.turnosComNarracaoNosDois} · estado igual em ${resumo.numeros.turnosComEstadoIgual}`);
+if (!QUIETO) console.log(JSON.stringify(resumo.numeros, null, 1));
+if (opcao("--json")) fs.writeFileSync(opcao("--json"), JSON.stringify(resumo, null, 1));
+if (passou < notas.length) codigoSaida = 1;
+process.exit(codigoSaida);

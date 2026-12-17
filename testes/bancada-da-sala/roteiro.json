@@ -1,0 +1,29 @@
+{
+  "sobre": "O roteiro da sala a dois (SA1, 17/12/2026). Cada momento tem um tipo, que a bancada sabe jogar, e os textos que ele usa. A ordem importa: os momentos que derrubam a sala (recarregar, sair) vêm por último.",
+  "mundo": { "nome": "A Ponte das Duas Margens", "genero": "Fantasia" },
+  "fichas": {
+    "anfitriao": { "nome": "Lia", "sobrenome": "da Ponte", "conceito": "cartógrafa que perdeu o mapa de casa", "sexo": "Mulher" },
+    "convidado": { "nome": "Bento", "sobrenome": "Quatro-Ventos", "conceito": "ferreiro que fugiu de uma dívida", "sexo": "Homem" }
+  },
+  "campanhaDoConvidado": "casa-clara",
+  "momentos": [
+    { "id": "criar", "tipo": "criar", "nome": "o anfitrião cria a sala" },
+    { "id": "codigo-errado", "tipo": "codigo-errado", "nome": "o convidado digita um código que não existe", "codigo": "ZZZZZZ", "espera": 12000 },
+    { "id": "entrar", "tipo": "entrar", "nome": "o convidado entra com o código" },
+    { "id": "cheia", "tipo": "terceiro", "nome": "um terceiro tenta entrar na sala cheia", "espera": 12000 },
+    { "id": "fichas", "tipo": "fichas", "nome": "o mundo nasce e cada um senta a sua ficha" },
+    { "id": "dois-agem", "tipo": "turno", "nome": "turno em que os dois agem", "ordem": ["anfitriao", "convidado"], "anfitriao": "Olho em volta e procuro a saída da praça", "convidado": "Sigo a Lia de perto, de olho nos telhados" },
+    { "id": "so-um", "tipo": "so-um", "nome": "turno em que só um age", "quem": "anfitriao", "frase": "Pergunto ao primeiro passante onde fica a estalagem", "espera": 15000, "depois": "Fico calado, só observando" },
+    { "id": "convidado-primeiro", "tipo": "turno", "nome": "o convidado age antes do anfitrião", "ordem": ["convidado", "anfitriao"], "convidado": "Vou na frente e abro caminho pela multidão", "anfitriao": "Vou atrás do Bento, segurando a bolsa" },
+    { "id": "juntos", "tipo": "turno", "nome": "os dois enviam quase ao mesmo tempo", "ordem": "juntos", "anfitriao": "Paro para ouvir o pregoeiro", "convidado": "Encosto na parede e descanso as pernas" },
+    { "id": "luta", "tipo": "luta", "nome": "uma luta com os dois", "anfitriao": "Saco a arma e ataco o bandido que vem para cima de nós", "convidado": "Ataco o bandido pelo flanco com o martelo" },
+    { "id": "compra", "tipo": "compra", "nome": "uma compra feita pelo convidado", "convidado": "Compro uma corda no mercador mais próximo", "anfitriao": "Espero o Bento terminar a compra" },
+    { "id": "parado", "tipo": "parado", "nome": "a mesa parada: o custo de esperar", "espera": 60000 },
+    { "id": "vinte", "tipo": "vinte", "nome": "vinte turnos seguidos (o save cresce)", "n": 20, "anfitriao": "Sigo pela estrada e anoto o caminho no caderno", "convidado": "Vou junto, contando os marcos da estrada" },
+    { "id": "convidado-recarrega", "tipo": "recarregar", "nome": "o convidado recarrega a página no meio", "quem": "convidado" },
+    { "id": "convidado-sai-volta", "tipo": "sair-e-voltar", "nome": "o convidado fecha a aba e volta com o código" },
+    { "id": "anfitriao-recarrega", "tipo": "recarregar", "nome": "o anfitrião recarrega a página no meio", "quem": "anfitriao" },
+    { "id": "anfitriao-sai", "tipo": "anfitriao-sai", "nome": "o anfitrião sai: o que o convidado vê", "espera": 30000 },
+    { "id": "campanha-do-convidado", "tipo": "campanha-do-convidado", "nome": "a campanha solo do convidado sobrevive à sala" }
+  ]
+}
