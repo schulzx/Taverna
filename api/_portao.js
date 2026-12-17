@@ -33,6 +33,11 @@
    acredita ser mais forte do que é vira o motivo de ninguém olhar de
    novo para ela.
    ============================================================ */
+/* CT1 (17/12): o árbitro do direito de jogar — a regra em
+   src/o-direito-de-jogar.js, a sessão e o leitor do direito em
+   api/_conta.js. Atrás de `O_ARBITRO.variavel`, que nasce DESLIGADA. */
+import { PLANOS_DE_JOGO, planoVigente, vereditoDoTurno, textoDoDireito } from "../src/o-direito-de-jogar.js";
+import { conferirASessao, verificadorDaCasa, leitorDoRedis, lerODireito } from "./_conta.js";
 
 /* ---------------- A ORIGEM ----------------
    `VERCEL_URL` é o domínio deste deploy, posto pela própria Vercel.
@@ -294,6 +299,144 @@ export async function consultarACasa(req, opcoes) {
   }
 }
 
+/* ---------------- O ÁRBITRO DO DIREITO DE JOGAR (CT1, 17/12) ----------------
+   A planta (mente/lancamento/a-conta-a-assinatura-e-a-sala.md): grátis
+   limitado + assinatura, e o servidor é o árbitro. Com a chave LIGADA, as
+   rotas que gastam IA deixam de contar 500 chamadas por endereço e passam a
+   contar pelo DIREITO de quem pede:
+   · com sessão válida (api/_conta.js), POR CONTA, com o teto do plano
+     vigente — o plano sai do registro que o leitor do direito devolve, e
+     nunca do que o navegador manda;
+   · sem sessão, ou com sessão ruim (que não derruba o turno), POR ENDEREÇO,
+     com o teto do visitante.
+   A unidade é a CHAMADA (o porquê está no cabeçalho do módulo da regra).
+   O orçamento do dia da casa continua o mesmo, no mesmo pipeline. As rotas
+   que não gastam IA (sala, voz) ficam exatamente como hoje.
+
+   A CHAVE NASCE DESLIGADA. Sem a variável, ou com qualquer valor que não
+   seja "1", o portão é o de antes, letra por letra — as suítes do portão
+   provam isso sem asserção movida. Ligar é decisão de quem rege, no dia do
+   lançamento. A variável é lida a cada chamada (uma instância quente da
+   Vercel não guarda o valor velho).
+
+   A CONTA É FEITA ANTES DA REDE (`INCR` e só depois a comparação, como a
+   licença): vinte pedidos em paralelo não passam por baixo do teto. A
+   recusa só fica no contador que a causou — os outros devolvem o que
+   somaram. E O TURNO QUE O PROVEDOR NÃO ENTREGOU SE DEVOLVE
+   (`devolverODireito`), como `devolverOUso` faz com a licença. */
+export const O_ARBITRO = Object.freeze({
+  variavel: "DIREITO_DE_JOGAR",
+  ligado: "1",
+  prefixoDoDia: "direito-dia",
+  prefixoDoMes: "direito-mes",
+  /* o dia UTC com folga, como as outras chaves do dia; o mês com folga */
+  validadeDoDiaSeg: 60 * 60 * 26,
+  validadeDoMesSeg: 60 * 60 * 24 * 32,
+});
+
+export const RECUSAS_DO_DIREITO = Object.freeze({
+  /* o `erro` começa por "Limite diário alcançado", como a casa cheia, e
+     pelo mesmo motivo: o jogo em cache, que não conhece o campo, cai na
+     linha do teto do dia (sem botão de insistir, com a hora da virada) */
+  dia: Object.freeze({ status: 429, motivo: "direito_do_dia", erro: "Limite diário alcançado. " }),
+  mes: Object.freeze({ status: 429, motivo: "direito_do_mes", erro: "Limite diário alcançado. " }),
+});
+
+export function arbitroLigado() {
+  return String(process.env[O_ARBITRO.variavel] || "").trim() === O_ARBITRO.ligado;
+}
+
+const esteMes = (agora) => hoje(agora).slice(0, 7);
+
+/* O DIREITO: a conta do árbitro. `o.direito` (opcional, para a suíte):
+   `{ verificador, leitor }`; sem eles, os da casa. Devolve o mesmo feitio
+   de `dentroDoTeto`, mais `direito`. Nunca lança. */
+export async function dentroDoDireito(req, opcoes) {
+  const o = opcoes && typeof opcoes === "object" ? opcoes : {};
+  const d = o.direito && typeof o.direito === "object" ? o.direito : {};
+  const fazerFetch = typeof o.fetch === "function" ? o.fetch : fetch;
+  const agora = o.agora == null ? Date.now() : Number(o.agora);
+  const tetoDia = tetoGlobalDoDia();
+  const { url, token } = credenciais();
+  const visitante = PLANOS_DE_JOGO.visitante;
+  const semMedida = {
+    ok: true, usos: 0, teto: visitante.chamadasPorDia, medido: false, motivo: "",
+    dia: { usos: 0, teto: tetoDia, contado: false },
+    direito: { plano: visitante.id, porConta: false, contadores: [] },
+  };
+  /* sem Redis não há contador nenhum — o mesmo lado seguro do teto */
+  if (!url || !token) return semMedida;
+  let conta = null, vig = { plano: visitante.id };
+  try {
+    const sessao = await conferirASessao(req, { verificador: typeof d.verificador === "function" ? d.verificador : verificadorDaCasa(), agora });
+    conta = sessao.conta;
+    if (conta) {
+      const leitor = typeof d.leitor === "function" ? d.leitor : leitorDoRedis({ url, token, buscar: fazerFetch });
+      vig = planoVigente({ temConta: true, registro: await lerODireito(conta, leitor), agora });
+    }
+  } catch { conta = null; vig = { plano: visitante.id }; }
+  const plano = PLANOS_DE_JOGO[vig.plano] || visitante;
+  const quem = conta ? `c:${conta}` : `e:${quemE(req)}`;
+  const chaveDia = `${O_ARBITRO.prefixoDoDia}:${hoje(agora)}:${quem}`;
+  const chaveMes = `${O_ARBITRO.prefixoDoMes}:${esteMes(agora)}:${quem}`;
+  const chaveDaCasa = `${ORCAMENTO_DO_DIA.prefixo}:${hoje(agora)}`;
+  const contaOMes = plano.chamadasPorMes != null;
+  const comandos = [["INCR", chaveDia], ["EXPIRE", chaveDia, O_ARBITRO.validadeDoDiaSeg]];
+  if (contaOMes) comandos.push(["INCR", chaveMes], ["EXPIRE", chaveMes, O_ARBITRO.validadeDoMesSeg]);
+  comandos.push(["INCR", chaveDaCasa], ["EXPIRE", chaveDaCasa, ORCAMENTO_DO_DIA.validadeSeg]);
+  try {
+    const dados = await pipeline(fazerFetch, comandos);
+    if (!dados) return semMedida;
+    const ler = (i) => Number(dados[i] && dados[i].result) || 0;
+    const usos = ler(0);
+    const usosMes = contaOMes ? ler(2) : 0;
+    const usosDia = ler(contaOMes ? 4 : 2);
+    const v = vereditoDoTurno(plano, { hoje: usos - 1, mes: usosMes - 1 });
+    const casaOk = usosDia <= tetoDia;
+    const ok = v.pode && casaOk;
+    /* a recusa só fica no contador que a causou */
+    const estornos = [];
+    if (!ok) {
+      if (casaOk) estornos.push(chaveDaCasa);
+      if (v.motivo !== "dia") estornos.push(chaveDia);
+      if (contaOMes && v.motivo !== "mes") estornos.push(chaveMes);
+      try { await pipeline(fazerFetch, estornos.map((k) => ["DECR", k])); } catch { /* fica um a mais; não derruba nada */ }
+    }
+    const contadores = [[chaveDia, O_ARBITRO.validadeDoDiaSeg], ...(contaOMes ? [[chaveMes, O_ARBITRO.validadeDoMesSeg]] : [])];
+    /* a casa cheia fala primeiro, como no teto de sempre */
+    const motivo = !casaOk ? RECUSAS_DO_PORTAO.casaCheia.motivo : !v.pode ? RECUSAS_DO_DIREITO[v.motivo].motivo : "";
+    return {
+      ok, usos, teto: plano.chamadasPorDia, medido: true, motivo,
+      dia: { usos: usosDia, teto: tetoDia, contado: true },
+      direito: { plano: plano.id, porConta: !!conta, veredito: v, contadores: ok ? contadores : [] },
+    };
+  } catch {
+    return semMedida;
+  }
+}
+
+/* DEVOLVER O DIREITO: o turno que o provedor não entregou volta ao contador
+   de quem pediu (o dia e o mês; a casa não — a chamada foi feita). Recebe o
+   que `deixarEntrar` devolveu. Com a chave desligada não há `direito` na
+   entrada, e isto não faz nada. Nunca lança; devolve quantos contadores
+   desceram. */
+export async function devolverODireito(entrada, opcoes) {
+  const e = entrada && typeof entrada === "object" ? entrada : {};
+  const o = opcoes && typeof opcoes === "object" ? opcoes : {};
+  const contadores = e.ok && e.direito && Array.isArray(e.direito.contadores) ? e.direito.contadores : [];
+  const validos = contadores.filter((c) => Array.isArray(c) && typeof c[0] === "string"
+    && (c[0].startsWith(O_ARBITRO.prefixoDoDia + ":") || c[0].startsWith(O_ARBITRO.prefixoDoMes + ":")));
+  if (!validos.length) return 0;
+  const { url, token } = credenciais();
+  if (!url || !token) return 0;
+  try {
+    const cmds = [];
+    for (const [k, validade] of validos) cmds.push(["DECR", k], ["EXPIRE", k, Number(validade) || O_ARBITRO.validadeDoDiaSeg]);
+    const dados = await pipeline(typeof o.fetch === "function" ? o.fetch : fetch, cmds);
+    return dados ? validos.length : 0;
+  } catch { return 0; }
+}
+
 /* ---------------- A PORTA ----------------
    Uma chamada só, para as rotas não repetirem a ordem das travas — e a
    ordem importa: a origem é barata e local, o teto custa uma ida ao
@@ -318,6 +461,20 @@ export async function deixarEntrar(req, opcoes) {
       motivo: o.motivo,
       origem: String((req.headers || {}).origin || "(nenhuma)"),
     };
+  }
+  /* CT1: com o árbitro ligado, quem gasta IA é contado pelo direito. Com
+     ele desligado, nada abaixo desta linha muda. */
+  if (arbitroLigado() && gastaIA(opcoes && typeof opcoes === "object" ? opcoes.rota : undefined)) {
+    const d = await dentroDoDireito(req, opcoes);
+    if (!d.ok) {
+      if (d.motivo === RECUSAS_DO_PORTAO.casaCheia.motivo) {
+        const c = RECUSAS_DO_PORTAO.casaCheia;
+        return { ok: false, status: c.status, erro: c.erro, motivo: c.motivo };
+      }
+      const r = RECUSAS_DO_DIREITO[d.direito.veredito.motivo] || RECUSAS_DO_DIREITO.dia;
+      return { ok: false, status: r.status, erro: r.erro + textoDoDireito(d.direito.veredito), motivo: r.motivo };
+    }
+    return { ok: true, usos: d.usos, teto: d.teto, direito: d.direito };
   }
   const t = await dentroDoTeto(req, opcoes);
   if (!t.ok) {
