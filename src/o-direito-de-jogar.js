@@ -2,7 +2,7 @@
    O DIREITO DE JOGAR (pacote CT1, 17/12/2026) — Taverna
 
    A pessoa decidiu (17/12): grátis limitado + assinatura; entrar por link
-   de e-mail e Google; só quem cria a sala a dois precisa assinar. A planta
+   de e-mail e por uma conta de fora (o nome dela mora em `api/`); só quem cria a sala a dois precisa assinar. A planta
    é `mente/lancamento/a-conta-a-assinatura-e-a-sala.md`, e a primeira lei
    dela é esta: O DIREITO DE JOGAR É CÓDIGO, E O SERVIDOR É O ÁRBITRO. Uma
    tabela diz o que cada plano pode; este módulo dá o veredito; o portão
@@ -123,8 +123,23 @@ export function planoVigente(entrada) {
    servidor conta), `turnos` no que o jogador lê. `motivo`: "" quando pode,
    "dia" quando o dia acabou, "mes" quando o mês acabou. Plano que não se lê
    vale o visitante — o menor. */
+/* a linha de plano lida: a da tabela pelo id, ou uma linha com o mesmo
+   feitio (a pessoa ainda vai decidir o teto do mês, e a suíte ensaia a
+   conta com ele antes de a tabela o ter). Linha torta vale o visitante. */
+const tetoValido = (x, aceitaNulo) => (aceitaNulo && x === null) || (Number.isInteger(x) && x >= 0);
+function linhaDoPlano(plano) {
+  if (ehObjeto(plano)) {
+    const base = planoPorId(plano.id);
+    if (base && tetoValido(plano.chamadasPorDia, false) && tetoValido(plano.chamadasPorMes, true)) {
+      return { ...base, chamadasPorDia: plano.chamadasPorDia, chamadasPorMes: plano.chamadasPorMes };
+    }
+    return base || PLANOS_DE_JOGO.visitante;
+  }
+  return planoPorId(plano) || PLANOS_DE_JOGO.visitante;
+}
+
 export function vereditoDoTurno(plano, usadas) {
-  const p = (ehObjeto(plano) && planoPorId(plano.id)) || planoPorId(plano) || PLANOS_DE_JOGO.visitante;
+  const p = linhaDoPlano(plano);
   const u = ehObjeto(usadas) ? usadas : {};
   const hoje = inteiroNaoNegativo(u.hoje), mes = inteiroNaoNegativo(u.mes);
   const restaDia = Math.max(0, p.chamadasPorDia - hoje);
