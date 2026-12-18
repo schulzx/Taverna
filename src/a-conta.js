@@ -247,7 +247,7 @@ export const PALAVRAS_DO_LIMITE = Object.freeze({
   perto: "Restam {n} turnos à mesa hoje. O dia vira às {hora}.",
   pertoTelefone: "Restam {n} turnos hoje. O dia vira às {hora}.",
   pertoUm: "Resta 1 turno hoje. O dia vira às {hora}.",
-  ver: "ver", verRotulo: "ver a conta",
+  ver: "ver",
   fechou: "O MESTRE FECHOU O LIVRO POR HOJE",
   jogouOsDeHoje: "Você jogou os {teto} turnos de hoje.",
   aMesaReabre: "A mesa reabre {quando} às {hora}, {contagem}.",
@@ -727,7 +727,7 @@ export function vistaDoLimite(entrada) {
     const n = Math.max(0, inteiro(r.restamHoje) || 0);
     if (n > AVISO_DO_FIM.turnosRestantes) return null;
     const modelo = n <= 1 ? W.pertoUm : e.telefone ? W.pertoTelefone : W.perto;
-    return { tipo: "perto", texto: trocar(modelo, { n, hora }), ver: W.ver, verRotulo: W.verRotulo };
+    return { tipo: "perto", texto: trocar(modelo, { n, hora }), ver: W.ver };
   }
   if (r.momento !== "acabou") return null;
   const quando = hojeOuAmanha(r.viraEm, e.agora, e.fusoMin), cont = contagemAte(r.viraEm, e.agora);

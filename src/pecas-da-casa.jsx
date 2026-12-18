@@ -27,7 +27,7 @@ import React from "react";
 import { createPortal } from "react-dom";
 import { T, ESCUDO_DO_MESTRE, FOLHA_DA_CASA, PECAS_DA_CASA, CAMPO_DE_PAPEL, LIMITE_DO_DIA, MARCA_DE_TERCEIRO, MATERIAIS_DOS_OBJETOS, SOMBRA_DA_MESA, CARTA_DO_HEROI, CSS_DA_CASA, alfa } from "./estilo.js";
 import { letraDaMesa } from "./mesa-do-mestre.js";
-import { Lacre } from "./pecas-da-mesa.jsx";
+import { Lacre, NotaDoMestre } from "./pecas-da-mesa.jsx";
 import { FolhaDeCouro } from "./ui.jsx";
 import { BotaoDaMesa, CartaDoHeroi } from "./painel-chegada.jsx";
 
@@ -189,10 +189,10 @@ export function GDoGoogle() {
     </svg>
   );
 }
-export function BotaoDoGoogle({ rotulo = "", aoTocar = null, refBotao = null }) {
+export function BotaoDoGoogle({ rotulo = "", aoTocar = null, refBotao = null, foco = false }) {
   const G = MARCA_DE_TERCEIRO.google;
   return (
-    <button ref={refBotao} type="button" onClick={aoTocar || undefined} className="tv-mesa-foco" data-casa-foco="google"
+    <button ref={refBotao} type="button" onClick={aoTocar || undefined} className="tv-mesa-foco" data-casa-foco={foco ? "google" : undefined}
       style={{ width: "100%", height: G.alto, borderRadius: G.raio, background: G.fundo, border: `${G.aro}px solid ${G.contorno}`, color: G.texto, cursor: "pointer",
         display: "flex", alignItems: "center", justifyContent: "center", gap: G.depoisDoG, padding: `0 ${G.depoisDoTexto}px 0 ${G.antesDoG}px`,
         fontFamily: G.fonte, fontWeight: G.peso, fontSize: G.corpo, lineHeight: `${G.entrelinha}px` }}>
@@ -252,7 +252,7 @@ export function AcaoDaCasa({ rotulo = "", papel = "secundario", nota = "", aoToc
    tracejada e as quatro geometrias. Passou do teto, o corpo rola e o
    cabeçalho fica; no celular a folha inteira rola e arrastar o cabeçalho
    para baixo (mais de 96 px) é sair. */
-export function FolhaDaCasa({ casa = "", titulo = "", idTitulo, chave = "semConta", icone = null, saida = null, aoSair = null, telefone = false, largura = F.larguras.uma, children }) {
+export function FolhaDaCasa({ casa = "", titulo = "", idTitulo, chave = "semConta", icone = null, saida = null, aoSair = null, telefone = false, largura = F.larguras.uma, focoNoTitulo = false, semCabecalho = false, children }) {
   const E = ESCUDO_DO_MESTRE.folha;
   const enchimento = telefone ? F.enchimento.celular : F.enchimento.mesa;
   const arrasto = React.useRef(null);
@@ -270,19 +270,19 @@ export function FolhaDaCasa({ casa = "", titulo = "", idTitulo, chave = "semCont
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: F.entreIconeETitulo, padding: "10px 0 12px", borderBottom: `1px solid ${T.latao}` }}>
         {icone || <ChaveDaCasa estado={chave} lado={P.chave.noCabecalho} />}
-        <h2 id={idTitulo} tabIndex={-1} style={{ margin: 0, color: T.amberSoft, outline: "none", ...letraDaMesa(telefone ? "lugar" : "tituloObjeto"), textTransform: "uppercase" }}>{titulo}</h2>
+        <h2 id={idTitulo} tabIndex={-1} data-casa-foco={focoNoTitulo ? "titulo" : undefined} style={{ margin: 0, color: T.amberSoft, outline: "none", ...letraDaMesa(telefone ? "lugar" : "tituloObjeto"), textTransform: "uppercase" }}>{titulo}</h2>
       </div>
     </header>
   );
-  const corpo = <div className="flex flex-col" style={{ gap: F.entreBlocos, paddingTop: F.entreBlocos }}>{children}</div>;
+  const corpo = <div className="flex flex-col" style={{ gap: F.entreBlocos, paddingTop: semCabecalho ? 0 : F.entreBlocos }}>{children}</div>;
   return (
     <FolhaDeCouro largura={largura} rola={false} borda={E.borda} raio={E.raio} fio={telefone ? F.fio.celular : F.fio.mesa} costura={telefone ? F.costura.celular : F.costura.mesa}
       enchimento={enchimento} traco={5} vao={6} maxAlto={`calc(100dvh - ${telefone ? 2 * F.margemCelular : F.folgaDoTeto}px)`} estilo={{ maxWidth: "100%" }}>
       {telefone ? (
-        <div className="tv-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", position: "relative" }}>{cabecalho}{corpo}</div>
+        <div className="tv-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", position: "relative" }}>{semCabecalho ? null : cabecalho}{corpo}</div>
       ) : (
         <>
-          {cabecalho}
+          {semCabecalho ? null : cabecalho}
           <div className="tv-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", position: "relative" }}>{corpo}</div>
         </>
       )}
@@ -339,7 +339,7 @@ export function CartaoDeCampanha({ cartao = null, estreito = false, aoEscolher =
   const linhas = (
     <div className="flex flex-col" style={{ gap: 4, borderTop: `1px solid ${T.tintaDoPergaminhoDim}`, paddingTop: 8 }}>
       {cartao.linhas.map((l, i) => <LinhaDeRecibo key={i} rotulo={l.rotulo} valor={l.valor} sobre="papel" />)}
-      {cartao.maisRecente ? <NotaDaCasa sobre="papel" cor={T.tintaDoPergaminhoDim}>{W.maisRecente}</NotaDaCasa> : null}
+      {cartao.maisRecente ? <NotaDoMestre tipo="ganho">{W.maisRecente}</NotaDoMestre> : null}
       {esc && !estreito ? <span style={{ color: T.brasaNoPergaminho, ...letraDaMesa("rotulo"), textTransform: "uppercase" }}>{W.estaContinua}</span> : null}
     </div>
   );
