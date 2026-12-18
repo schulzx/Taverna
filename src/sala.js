@@ -39,9 +39,21 @@ import { sorteDaCasa } from "./semente.js";
 export const LUGARES = 2;
 
 /* Sem 0/O/1/I/5/S: o código é dito em voz alta, e um código que se
-   confunde ao ser lido é um código que não serve. */
-export const ALFABETO_DO_CODIGO = "ABCDEFGHJKLMNPQRTUVWXYZ2346789";
+   confunde ao ser lido é um código que não serve.
+
+   E sem K, W e Y desde 18/12/2026 (a sala a dois, lote F8: formas.md §«SA»
+   §16.7; a decisão de quem rege, a-sala-a-dois-o-modelo.md §8.5). A tela
+   soletra o código com uma palavra de mesa por letra («L de Lobo · P de
+   Ponte»), e essas três letras não têm palavra boa em português. Ficam 27
+   símbolos: 27^6 ≈ 387 milhões de códigos. A tabela das palavras é
+   `SOLETRAR_O_CODIGO` (a-sala-na-tela.js). */
+export const ALFABETO_DO_CODIGO = "ABCDEFGHJLMNPQRTUVXZ2346789";
 export const CODIGO_TAM = 6;
+/* As três letras que saíram continuam LIDAS: uma sala aberta antes da troca
+   vive até 24 horas, e o aparelho que a lembra (ou o amigo com o código na
+   mão) tem de continuar a entrar. Nenhum código NOVO as tem. */
+export const LETRAS_SO_LIDAS = "KWY";
+const LIDAS = ALFABETO_DO_CODIGO + LETRAS_SO_LIDAS;
 
 export function novoCodigo(rnd = sorteDaCasa) {
   let s = "";
@@ -58,12 +70,12 @@ export function novoCodigo(rnd = sorteDaCasa) {
    errado: o jogador entra numa sala que não é a do amigo e não entende por
    quê. Melhor recusar e deixar redigitar. */
 export function normalizarCodigo(c) {
-  return [...String(c || "").toUpperCase()].filter((x) => ALFABETO_DO_CODIGO.includes(x)).join("").slice(0, CODIGO_TAM);
+  return [...String(c || "").toUpperCase()].filter((x) => LIDAS.includes(x)).join("").slice(0, CODIGO_TAM);
 }
 
 export function codigoValido(c) {
   const s = String(c || "");
-  return s.length === CODIGO_TAM && [...s].every((x) => ALFABETO_DO_CODIGO.includes(x));
+  return s.length === CODIGO_TAM && [...s].every((x) => LIDAS.includes(x));
 }
 
 /* ---------------- A CATRACA ----------------

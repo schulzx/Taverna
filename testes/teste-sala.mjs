@@ -35,7 +35,10 @@ sec("1. o código: dito em voz alta, e nunca corrigido em silêncio");
      `ALFABETO_DO_CODIGO` elevado a `CODIGO_TAM` 6 = 30^6 ≈ 729 milhões de
      códigos possíveis, e 500 sorteios fazem 500·499/2 = 124.750 pares —
      124750 / 729e6 ≈ 0,017% de chance de colisão por rodada, ou cerca de
-     UMA rodada vermelha a cada 5.800. Ficou vermelha duas vezes sem
+     UMA rodada vermelha a cada 5.800. (Desde 18/12/2026, pacote ST, o
+     alfabeto tem 27 — sem K, W e Y — e são 27^6 ≈ 387 milhões; a conta
+     muda de número e não de natureza, e a prova semeada não se mexe.)
+     Ficou vermelha duas vezes sem
      reproduzir (em R2 e no meio de T2), sempre sem defeito nenhum atrás.
 
      É a lei do determinismo por semente quebrada DENTRO da própria prova:
