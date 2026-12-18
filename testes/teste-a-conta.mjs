@@ -179,7 +179,10 @@ sec("6 · a conta: visitante, grátis, assinante, cancelada");
   v = A.vistaDaConta({ email: "a@b.co", resumo: rAssin, assinatura: { renova: false }, agora: AGORA, fusoMin: BR });
   t("cancelada: até, «cancelada», volta ao grátis, «Voltar a renovar»", v.oPlano.linhas[1].valor === "cancelada" && v.oPlano.notas[0] === "Nada mais é cobrado. Depois dessa data você volta ao plano grátis: 15 turnos por dia." && v.oPlano.acoes[0].id === "voltarARenovar");
   t("um turno: o singular", A.vistaDaConta({ email: "a@b.co", resumo: resumo("gratis", 19) }).hoje.frase === "Resta 1 de 15 turnos hoje");
-  t("null não estoura: visitante", A.vistaDaConta(null).plano === "visitante" && A.vistaDaConta({ resumo: null }).hoje.frase === "Restam 15 de 15 turnos hoje");
+  /* CT2d: esta asserção dizia «Restam 15 de 15 turnos hoje» sem resumo. Mudou de
+     propósito: sem resposta do servidor a folha não sabe quanto resta, e o teto
+     cheio enganava quem já tinha jogado no dia. Sem resumo, nem frase nem fita. */
+  t("null não estoura: visitante, e sem resumo nenhuma linha «restam»", A.vistaDaConta(null).plano === "visitante" && A.vistaDaConta({ resumo: null }).hoje.frase === "" && A.vistaDaConta({ resumo: null }).hoje.fita === null);
 }
 
 sec("7 · a fita do dia");
@@ -209,9 +212,12 @@ sec("9 · o limite do dia: perto, e o pé fechado nos três casos");
   const W = A.PALAVRAS_DO_LIMITE;
   t("livre: nada", A.vistaDoLimite({ resumo: resumo("gratis", 0), agora: AGORA, fusoMin: BR }) === null);
   let v = A.vistaDoLimite({ resumo: resumo("gratis", 17), agora: AGORA, fusoMin: BR });
-  t("perto: «Restam 2 turnos à mesa hoje. O dia vira às 05:00.» e o «ver»", v.tipo === "perto" && v.texto === "Restam 2 turnos à mesa hoje. O dia vira às 05:00." && v.ver === "ver");
-  t("perto no celular: a frase curta", A.vistaDoLimite({ resumo: resumo("gratis", 17), fusoMin: BR, telefone: true }).texto === "Restam 2 turnos hoje. O dia vira às 05:00.");
-  t("perto com um: o singular", A.vistaDoLimite({ resumo: resumo("gratis", 20), fusoMin: BR }).texto === "Resta 1 turno hoje. O dia vira às 05:00.");
+  /* CT2d: a nota dizia «O dia vira às 05:00.» sem o dia; agora diz «amanhã às
+     05:00», como a folha e o pé fechado (diaEHora). As duas de baixo ganham
+     `agora`: sem relógio não há «hoje» nem «amanhã», e a nota não sai. */
+  t("perto: «Restam 2 turnos à mesa hoje. O dia vira amanhã às 05:00.» e o «ver»", v.tipo === "perto" && v.texto === "Restam 2 turnos à mesa hoje. O dia vira amanhã às 05:00." && v.ver === "ver");
+  t("perto no celular: a frase curta", A.vistaDoLimite({ resumo: resumo("gratis", 17), agora: AGORA, fusoMin: BR, telefone: true }).texto === "Restam 2 turnos hoje. O dia vira amanhã às 05:00.");
+  t("perto com um: o singular", A.vistaDoLimite({ resumo: resumo("gratis", 20), agora: AGORA, fusoMin: BR }).texto === "Resta 1 turno hoje. O dia vira amanhã às 05:00.");
   t("o «perto» é o do direito (3)", AVISO_DO_FIM.turnosRestantes === 3);
   v = A.vistaDoLimite({ resumo: resumo("visitante", 21), agora: AGORA, fusoMin: BR });
   t("acabou, visitante: o título, a frase com a hora, onde está a campanha", v.tipo === "acabou" && v.titulo === W.fechou && v.frase === "Você jogou os 15 turnos de hoje. A mesa reabre amanhã às 05:00, daqui a 11 h 20 min." && v.campanha === W.campanhaAparelho);
@@ -248,6 +254,47 @@ sec("11 · as palavras: PT-BR, e nenhuma da lista proibida (§9)");
   t("o preço lido: vírgula, e nada para o que não é preço", A.precoLido(19.9) === "19,90" && A.precoLido("19,90") === "19,90" && A.precoLido("") === "" && A.precoLido(null) === "" && A.precoLido(-1) === "" && A.precoLido("abc") === "");
   t("os planos de que a conta fala são os da tabela do direito", Object.keys(A.PALAVRAS_DA_CONTA.planos).join() === Object.keys(PLANOS_DE_JOGO).join());
   t("as fases e as aberturas, lidas de volta", A.FASES_DA_ENTRADA.length === 5 && A.ABERTA_POR.join() === "porta,limite,assinar" && A.FUSO_PADRAO === -180);
+}
+
+sec("12 · CT2d: «restam» só com o servidor, e a hora da virada dita de um jeito só");
+{
+  const LX = 0, LXV = 60, TQ = 540; /* Lisboa no inverno, Lisboa no verão, Tóquio */
+  const vira = Date.UTC(2027, 2, 11, 8); /* 05:00 de Brasília de 11/03 */
+  /* os dois lados da virada, em dois fusos */
+  t("Brasília, 17:40 do dia 10: «amanhã às 05:00»", A.diaEHora(vira, AGORA, BR) === "amanhã às 05:00");
+  t("Brasília, 02:00 do dia 11: «hoje às 05:00»", A.diaEHora(vira, Date.UTC(2027, 2, 11, 5), BR) === "hoje às 05:00");
+  t("Brasília, 04:59 do dia 11: ainda «hoje às 05:00»", A.diaEHora(vira, Date.UTC(2027, 2, 11, 7, 59), BR) === "hoje às 05:00");
+  t("Lisboa (inverno), 20:40 do dia 10: «amanhã às 08:00»", A.diaEHora(vira, AGORA, LX) === "amanhã às 08:00");
+  t("Lisboa (inverno), 00:30 do dia 11: «hoje às 08:00»", A.diaEHora(vira, Date.UTC(2027, 2, 11, 0, 30), LX) === "hoje às 08:00");
+  t("Lisboa (verão): «amanhã às 09:00»", A.diaEHora(Date.UTC(2027, 6, 11, 8), Date.UTC(2027, 6, 10, 20), LXV) === "amanhã às 09:00");
+  t("Lisboa (verão), passada a meia-noite: «hoje às 09:00»", A.diaEHora(Date.UTC(2027, 6, 11, 8), Date.UTC(2027, 6, 10, 23, 30), LXV) === "hoje às 09:00");
+  t("Tóquio: a virada cai às 17:00, «hoje» de manhã", A.diaEHora(vira, Date.UTC(2027, 2, 11, 0), TQ) === "hoje às 17:00");
+  t("sem relógio ou sem instante: nada", A.diaEHora(null, AGORA, BR) === "" && A.diaEHora(vira, null, BR) === "" && A.diaEHora("lixo", AGORA, BR) === "");
+  t("mais longe que amanhã: nada (nunca uma data errada)", A.diaEHora(vira + 3 * 864e5, AGORA, BR) === "");
+  t("a moldura mora na tabela", A.PALAVRAS_DO_TEMPO.diaEHora === "{dia} às {hora}");
+
+  /* a mesma hora nos três lugares: a folha, a nota do dia, o pé fechado */
+  for (const [nome, agora, fuso] of [["Brasília à noite", AGORA, BR], ["Brasília de madrugada", Date.UTC(2027, 2, 11, 5), BR], ["Lisboa", AGORA, LX], ["Lisboa de madrugada", Date.UTC(2027, 2, 11, 0, 30), LX]]) {
+    const rr = (ch) => resumoDoDireito({ plano: "gratis", usadas: { hoje: ch }, agora });
+    const dito = A.diaEHora(rr(0).viraEm, agora, fuso);
+    const folha = A.vistaDaConta({ email: "a@b.co", resumo: rr(8), agora, fusoMin: fuso }).hoje.vira;
+    const nota = A.vistaDoLimite({ resumo: rr(17), agora, fusoMin: fuso }).texto;
+    const pe = A.vistaDoLimite({ resumo: rr(21), temConta: true, agora, fusoMin: fuso }).frase;
+    const entrar = A.vistaDaEntrada(A.entradaNova({ abertaPor: "limite" }), { agora, fusoMin: fuso, resumo: rr(21) }).frases[1].texto;
+    t(`${nome}: «${dito}» na folha, na nota, no pé fechado e na folha de entrar`, !!dito && [folha, nota, pe, entrar].every((x) => x.includes(` ${dito}`) && (x.match(/ às /g) || []).length === 1), [folha, nota, pe, entrar].join(" | "));
+  }
+
+  /* «Restam N de M» só com dado do servidor */
+  const semServidor = A.vistaDaConta({ email: "a@b.co", resumo: null, agora: AGORA, fusoMin: BR });
+  t("com conta, antes da primeira resposta: nenhuma linha «restam», nenhuma fita", semServidor.hoje.frase === "" && semServidor.hoje.fita === null && !/Rest/.test(JSON.stringify(semServidor.hoje)));
+  t("…nem «—», nem o teto solto", !/—|15 de 15/.test(JSON.stringify(semServidor.hoje)));
+  t("…e a virada continua dita (é regra, não dado do servidor)", semServidor.hoje.vira === "O dia vira amanhã às 05:00, daqui a 11 h 20 min.");
+  t("visitante antes da resposta: o mesmo", A.vistaDaConta({ resumo: null, agora: AGORA, fusoMin: BR }).hoje.frase === "");
+  t("resumo sem número de turnos (torto): não inventa", A.vistaDaConta({ email: "a@b.co", resumo: { plano: "gratis", viraEm: vira }, agora: AGORA, fusoMin: BR }).hoje.frase === "");
+  t("resumo com restam e sem teto: não inventa o teto", A.vistaDaConta({ email: "a@b.co", resumo: { plano: "gratis", restamHoje: 4 }, agora: AGORA, fusoMin: BR }).hoje.frase === "");
+  const depois = A.vistaDaConta({ email: "a@b.co", resumo: resumo("gratis", 8), agora: AGORA, fusoMin: BR });
+  t("depois da resposta: a linha e a fita aparecem, com o número dele", depois.hoje.frase === "Restam 9 de 15 turnos hoje" && depois.hoje.fita.contas.filter((c) => !c.gasta).length === 9);
+  t("quem já jogou o dia inteiro lê zero, e não o teto", A.vistaDaConta({ email: "a@b.co", resumo: resumo("gratis", 21), agora: AGORA, fusoMin: BR }).hoje.frase === "Restam 0 de 15 turnos hoje");
 }
 
 console.log(`\na conta: ${bons} passaram, ${maus} falharam`);

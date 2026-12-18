@@ -29,7 +29,8 @@ sec("1 · a nota de perto do fim (L1)");
   const perto = r("visitante", 18);
   const el = h(L.NotaDoDia, { resumo: perto, agora: AGORA, fusoMin: BR, aoVer: () => {} });
   const html = desenha(el), tx = leia(el);
-  t("a frase da forma e «ver»", /^Restam \d+ turnos à mesa hoje\. O dia vira às 05:00\. ver$/.test(tx), tx);
+  /* CT2d: a nota passou a dizer o dia («amanhã às 05:00»), como a folha e o pé fechado */
+  t("a frase da forma e «ver»", /^Restam \d+ turnos à mesa hoje\. O dia vira (hoje|amanhã) às 05:00\. ver$/.test(tx), tx);
   t("role=status: anunciada uma vez, sem roubar o foco", /role="status"/.test(html) && !/tabindex/i.test(html));
   t("sem âmbar, sem botão principal, sem assinatura", !html.includes(AMBAR) && !/Assinar|assinatura|R\$/i.test(tx));
   t("longe do fim, nada", desenha(h(L.NotaDoDia, { resumo: r("visitante", 0), agora: AGORA, fusoMin: BR })) === "");

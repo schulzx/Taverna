@@ -123,7 +123,11 @@ sec("4. A VIRADA DO DIA, O RESUMO E OS TEXTOS");
   t("com uma chamada só, o aviso é de um turno", D.textoDoDireito(D.vereditoDoTurno("gratis", { hoje: 20 })) === D.TEXTOS_DO_DIREITO.restaUm);
   t("acabou para o visitante: convida a criar conta", D.resumoDoDireito({ plano: "visitante", usadas: { hoje: 21 }, agora: DIA }).frase === D.TEXTOS_DO_DIREITO.acabouVisitante && /conta/.test(D.TEXTOS_DO_DIREITO.acabouVisitante));
   t("acabou para o grátis: convida a assinar", D.resumoDoDireito({ plano: "gratis", usadas: { hoje: 21 }, agora: DIA }).frase === D.TEXTOS_DO_DIREITO.acabouGratis && /assina/.test(D.TEXTOS_DO_DIREITO.acabouGratis));
-  t("acabou para o assinante: volta amanhã", D.resumoDoDireito({ plano: "assinante", usadas: { hoje: 140 }, agora: DIA }).frase === D.TEXTOS_DO_DIREITO.acabouAssinante && /amanhã/.test(D.TEXTOS_DO_DIREITO.acabouAssinante));
+  /* CT2d: dizia «volta amanhã» e conferia a palavra. O servidor não sabe o fuso de
+     quem joga (às 02:00 de Brasília a mesa reabre HOJE): o texto dele deixa de
+     dizer o dia, e o dia e a hora vêm do aparelho (diaEHora, src/a-conta.js). */
+  t("acabou para o assinante: reabre quando o dia virar", D.resumoDoDireito({ plano: "assinante", usadas: { hoje: 140 }, agora: DIA }).frase === D.TEXTOS_DO_DIREITO.acabouAssinante && /quando o dia virar/.test(D.TEXTOS_DO_DIREITO.acabouAssinante));
+  t("nenhum texto do servidor diz o dia nem a hora", Object.values(D.TEXTOS_DO_DIREITO).every((x) => !/amanhã|\bàs \d|\d{1,2}:\d{2}|\d+h/.test(x)));
   t("acabou o mês: a frase do mês", D.textoDoDireito(D.vereditoDoTurno({ ...D.PLANOS_DE_JOGO.assinante, chamadasPorMes: 10 }, { hoje: 0, mes: 10 })) === D.TEXTOS_DO_DIREITO.acabouOMes);
   const futuro = DIA + 86400000 * 9;
   t("o resumo do assinante diz até quando vale", D.resumoDoDireito({ plano: "assinante", usadas: {}, agora: DIA, validoAte: futuro }).assinaturaAte === futuro);

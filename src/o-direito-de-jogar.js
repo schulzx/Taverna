@@ -196,13 +196,16 @@ export function quandoODiaVira(agora) {
 /* ---------------- OS TEXTOS (PT-BR, na voz da casa) ----------------
    Os momentos da tela. Nenhum promete preço (o preço não foi decidido) e
    nenhum diz o nome do mecanismo: dizem a mesa, o dia, a campanha. «N» é
-   trocado pelo número em `textoDoDireito`. */
+   trocado pelo número em `textoDoDireito`. Nenhum diz o dia nem a hora
+   (pacote CT2d): o servidor não sabe o fuso de quem joga, e «amanhã» às
+   02:00 de Brasília é hoje. O dia e a hora são do aparelho, por `diaEHora`
+   (src/a-conta.js), na folha, na nota do dia e no pé fechado. */
 export const TEXTOS_DO_DIREITO = Object.freeze({
   restam: "Restam N turnos à mesa hoje.",
   restaUm: "Resta um turno à mesa hoje.",
-  acabouVisitante: "A mesa encerrou os seus turnos de hoje e reabre amanhã. Crie uma conta para levar a campanha a qualquer aparelho.",
-  acabouGratis: "A mesa encerrou os seus turnos de hoje e reabre amanhã. Quem assina joga muito mais por dia.",
-  acabouAssinante: "Você jogou tudo o que a mesa aguenta num dia. Ela reabre amanhã, e a campanha fica guardada como está.",
+  acabouVisitante: "A mesa encerrou os seus turnos de hoje e reabre quando o dia virar. Crie uma conta para levar a campanha a qualquer aparelho.",
+  acabouGratis: "A mesa encerrou os seus turnos de hoje e reabre quando o dia virar. Quem assina joga muito mais por dia.",
+  acabouAssinante: "Você jogou tudo o que a mesa aguenta num dia. Ela reabre quando o dia virar, e a campanha fica guardada como está.",
   acabouOMes: "A mesa encerrou os seus turnos deste mês. A campanha fica guardada como está.",
 });
 

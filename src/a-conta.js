@@ -40,7 +40,7 @@
    (`fusoMin`: minutos a somar ao UTC; Brasília é -180). `fusoDoAparelho`
    é o único ponto que lê o relógio do aparelho, e só o painel o chama.
    ============================================================ */
-import { PLANOS_DE_JOGO, AVISO_DO_FIM, turnosDeChamadas } from "./o-direito-de-jogar.js";
+import { PLANOS_DE_JOGO, AVISO_DO_FIM, turnosDeChamadas, quandoODiaVira } from "./o-direito-de-jogar.js";
 import { LIMITE_DO_DIA } from "./estilo.js";
 
 const ehObjeto = (x) => !!x && typeof x === "object" && !Array.isArray(x);
@@ -91,6 +91,18 @@ export function hojeOuAmanha(ms, agora, fusoMin) {
   if (a === b) return PALAVRAS_DO_TEMPO.hoje;
   return dataLocal(Number(agora) + MS_DIA, fusoMin) === b ? PALAVRAS_DO_TEMPO.amanha : "";
 }
+/* «hoje às 05:00» · «amanhã às 05:00» — a hora de um instante que vem, dita
+   de um jeito só (pacote CT2d, 18/12). Quem diz a virada do dia (a folha «A
+   conta», a nota do dia, o pé fechado, «Jogar mais», a folha de entrar pelo
+   limite) e a hora em que a sala fecha leem daqui, e de nenhum outro lugar:
+   a mesma hora nunca sai com duas caras. A hora é a do aparelho (`fusoMin`);
+   a virada é às 05:00 de Brasília (VIRADA_DO_DIREITO), e quem está em
+   Lisboa lê 08:00 ou 09:00. "" sem relógio, ou mais longe que amanhã. */
+export function diaEHora(ms, agora, fusoMin) {
+  const dia = hojeOuAmanha(ms, agora, fusoMin);
+  if (!dia) return "";
+  return trocar(PALAVRAS_DO_TEMPO.diaEHora, { dia, hora: horaLocal(ms, fusoMin) });
+}
 /* «daqui a 3 h 20 min» · «daqui a 40 min» · «em instantes» (menos de 1 min) */
 export function contagemAte(ms, agora) {
   const d = instante(ms) - instante(agora);
@@ -134,6 +146,7 @@ export function guardadaHa(ms, agora, fusoMin) {
 
 export const PALAVRAS_DO_TEMPO = Object.freeze({
   hoje: "hoje", amanha: "amanhã", ontem: "ontem",
+  diaEHora: "{dia} às {hora}",
   emInstantes: "em instantes",
   horasEMinutos: "daqui a {h} h {m} min", horas: "daqui a {h} h", minutos: "daqui a {m} min",
   ultimaJogada: "{dia}, às {hora}",
@@ -151,7 +164,7 @@ export const PALAVRAS_DA_ENTRADA = Object.freeze({
   razao: "Com conta, a sua campanha vai com você para qualquer aparelho.",
   razaoAssinar: "Para assinar, a casa precisa saber de quem é a assinatura. Entre: o passo seguinte mostra o preço antes de qualquer cobrança.",
   naoMuda: "A conta não muda quanto você joga por dia.",
-  naoMudaLimite: "A conta não dá mais turnos hoje: a mesa reabre {quando} às {hora}. O que a conta faz é guardar a campanha.",
+  naoMudaLimite: "A conta não dá mais turnos hoje: a mesa reabre {quando}. O que a conta faz é guardar a campanha.",
   google: "Continuar com o Google",
   ou: "ou",
   rotuloEmail: "SEU E-MAIL", convite: "nome@exemplo.com",
@@ -197,7 +210,7 @@ export const PALAVRAS_DA_CONTA = Object.freeze({
   /* a forma só escreve o plural; com um turno, o singular da nota do dia (§7) */
   restaUm: "Resta 1 de {teto} turnos hoje",
   cadaConta: "Cada conta vale {n} turnos.",
-  oDiaVira: "O dia vira {quando} às {hora}, {contagem}.",
+  oDiaVira: "O dia vira {quando}, {contagem}.",
   planos: Object.freeze({ visitante: "Visitante", gratis: "Grátis", assinante: "Assinante" }),
   turnosPorDia: "{n} turnos por dia",
   visitanteMora: "Sem conta, a campanha mora só neste aparelho.",
@@ -244,14 +257,14 @@ export const PALAVRAS_DA_CONTA = Object.freeze({
 });
 
 export const PALAVRAS_DO_LIMITE = Object.freeze({
-  perto: "Restam {n} turnos à mesa hoje. O dia vira às {hora}.",
-  pertoTelefone: "Restam {n} turnos hoje. O dia vira às {hora}.",
-  pertoUm: "Resta 1 turno hoje. O dia vira às {hora}.",
+  perto: "Restam {n} turnos à mesa hoje. O dia vira {quando}.",
+  pertoTelefone: "Restam {n} turnos hoje. O dia vira {quando}.",
+  pertoUm: "Resta 1 turno hoje. O dia vira {quando}.",
   ver: "ver",
   fechou: "O MESTRE FECHOU O LIVRO POR HOJE",
   jogouOsDeHoje: "Você jogou os {teto} turnos de hoje.",
-  aMesaReabre: "A mesa reabre {quando} às {hora}, {contagem}.",
-  assinante: "Você jogou os {teto} turnos de hoje: é o que a mesa aguenta num dia. Ela reabre {quando} às {hora}, {contagem}.",
+  aMesaReabre: "A mesa reabre {quando}, {contagem}.",
+  assinante: "Você jogou os {teto} turnos de hoje: é o que a mesa aguenta num dia. Ela reabre {quando}, {contagem}.",
   campanhaAparelho: "A campanha está guardada neste aparelho.",
   campanhaConta: "A campanha está guardada na sua conta e neste aparelho.",
   criarConta: "Criar conta", criarContaPreco: "Guarda a campanha em qualquer aparelho. Não dá mais turnos hoje.",
@@ -260,7 +273,7 @@ export const PALAVRAS_DO_LIMITE = Object.freeze({
   /* «Jogar mais» (§7) */
   jogarMais: "JOGAR MAIS",
   jogouOsDeHojeForte: "Você jogou os {teto} turnos de hoje",
-  reabreComOuSem: "A mesa reabre {quando} às {hora}, {contagem}, com ou sem assinatura.",
+  reabreComOuSem: "A mesa reabre {quando}, {contagem}, com ou sem assinatura.",
   assinandoAgora: "Assinando agora, você continua hoje mesmo: o dia passa a ter {n} turnos, e os {teto} já jogados contam.",
 });
 
@@ -412,8 +425,8 @@ export function vistaDaEntrada(estado, contexto) {
   let segunda = W.naoMuda;
   if (x.abertaPor === "limite") {
     const r = ehObjeto(c.resumo) ? c.resumo : {};
-    const quando = hojeOuAmanha(r.viraEm, c.agora, c.fusoMin), hora = horaLocal(r.viraEm, c.fusoMin);
-    if (quando && hora) segunda = trocar(W.naoMudaLimite, { quando, hora });
+    const quando = diaEHora(r.viraEm, c.agora, c.fusoMin);
+    if (quando) segunda = trocar(W.naoMudaLimite, { quando });
   }
   const enviando = x.fase === "enviando";
   const comForma = !!emailComForma(x.email);
@@ -648,12 +661,18 @@ export function vistaDaConta(entrada) {
   const email = texto(e.email).trim();
   const plano = !email ? "visitante" : r.plano === "assinante" ? "assinante" : "gratis";
   const teto = inteiro(r.tetoHoje) != null ? inteiro(r.tetoHoje) : turnosDoPlano(plano);
-  const restam = Math.max(0, Math.min(teto, inteiro(r.restamHoje) != null ? inteiro(r.restamHoje) : teto));
-  const quando = hojeOuAmanha(r.viraEm, e.agora, e.fusoMin), hora = horaLocal(r.viraEm, e.fusoMin), cont = contagemAte(r.viraEm, e.agora);
+  /* «Restam N de M» só com o que o servidor disse (pacote CT2d): sem a
+     resposta dele nesta sessão, nem a frase nem a fita aparecem — o teto
+     cheio enganava quem já tinha jogado no dia. A hora da virada não é dado
+     do servidor, é a regra (VIRADA_DO_DIREITO): essa a folha diz sempre. */
+  const sabe = inteiro(r.restamHoje) != null && inteiro(r.tetoHoje) != null;
+  const restam = sabe ? Math.max(0, Math.min(teto, inteiro(r.restamHoje))) : null;
+  const viraEm = Number.isFinite(instante(r.viraEm)) ? r.viraEm : quandoODiaVira(e.agora);
+  const quando = diaEHora(viraEm, e.agora, e.fusoMin), cont = contagemAte(viraEm, e.agora);
   const hoje = {
-    frase: restam === 1 ? trocar(W.restaUm, { teto }) : trocar(W.restam, { n: restam, teto }),
-    fita: fitaDoDia(restam, teto),
-    vira: quando && hora ? trocar(W.oDiaVira, { quando, hora, contagem: cont }) : "",
+    frase: !sabe ? "" : restam === 1 ? trocar(W.restaUm, { teto }) : trocar(W.restam, { n: restam, teto }),
+    fita: sabe ? fitaDoDia(restam, teto) : null,
+    vira: quando ? trocar(W.oDiaVira, { quando, contagem: cont }) : "",
   };
   const ate = dataPorExtenso(r.assinaturaAte, e.fusoMin);
   const recibo = plano === "assinante" ? null : reciboDaAssinatura({ preco: e.preco, salaADois: e.salaADois, tetoHoje: teto });
@@ -753,19 +772,18 @@ export function vistaDoLimite(entrada) {
   const r = ehObjeto(e.resumo) ? e.resumo : null;
   if (!r) return null;
   const W = PALAVRAS_DO_LIMITE;
-  const hora = horaLocal(r.viraEm, e.fusoMin);
+  const quando = diaEHora(r.viraEm, e.agora, e.fusoMin), cont = contagemAte(r.viraEm, e.agora);
   if (r.momento === "perto") {
     const n = Math.max(0, inteiro(r.restamHoje) || 0);
-    if (n > AVISO_DO_FIM.turnosRestantes) return null;
+    if (n > AVISO_DO_FIM.turnosRestantes || !quando) return null;
     const modelo = n <= 1 ? W.pertoUm : e.telefone ? W.pertoTelefone : W.perto;
-    return { tipo: "perto", texto: trocar(modelo, { n, hora }), ver: W.ver };
+    return { tipo: "perto", texto: trocar(modelo, { n, quando }), ver: W.ver };
   }
   if (r.momento !== "acabou") return null;
-  const quando = hojeOuAmanha(r.viraEm, e.agora, e.fusoMin), cont = contagemAte(r.viraEm, e.agora);
   const teto = inteiro(r.tetoHoje) || 0;
   const plano = r.plano === "assinante" ? "assinante" : e.temConta === true ? "gratis" : "visitante";
-  const frase = plano === "assinante" ? trocar(W.assinante, { teto, quando, hora, contagem: cont })
-    : `${trocar(W.jogouOsDeHoje, { teto })} ${trocar(W.aMesaReabre, { quando, hora, contagem: cont })}`;
+  const frase = plano === "assinante" ? trocar(W.assinante, { teto, quando, contagem: cont })
+    : `${trocar(W.jogouOsDeHoje, { teto })} ${trocar(W.aMesaReabre, { quando, contagem: cont })}`;
   const preco = precoLido(e.preco);
   const propostas = [];
   if (plano === "visitante") propostas.push({ id: "criarConta", texto: W.criarConta, preco: W.criarContaPreco });
@@ -788,12 +806,12 @@ export function vistaDeJogarMais(entrada) {
   if (r.plano === "assinante") return null;
   const recibo = reciboDaAssinatura({ preco: e.preco, salaADois: e.salaADois, tetoHoje: teto });
   if (!recibo) return null;
-  const quando = hojeOuAmanha(r.viraEm, e.agora, e.fusoMin), hora = horaLocal(r.viraEm, e.fusoMin), cont = contagemAte(r.viraEm, e.agora);
+  const quando = diaEHora(r.viraEm, e.agora, e.fusoMin), cont = contagemAte(r.viraEm, e.agora);
   const restam = Math.max(0, inteiro(r.restamHoje) || 0);
   return {
     chave: e.temConta === true ? "comConta" : "semConta", titulo: W.jogarMais,
     forte: trocar(W.jogouOsDeHojeForte, { teto }), fita: fitaDoDia(restam, teto),
-    reabre: trocar(W.reabreComOuSem, { quando, hora, contagem: cont }),
+    reabre: trocar(W.reabreComOuSem, { quando, contagem: cont }),
     recibo, assinandoAgora: trocar(W.assinandoAgora, { n: turnosDoPlano("assinante"), teto }),
     /* o visitante passa antes pela folha de entrar, no estado 10 («PASSO 1 DE 2») */
     assinarPassaPorEntrar: e.temConta !== true,

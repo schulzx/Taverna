@@ -28,7 +28,7 @@
    `souQuemAbriu` é a única palavra do bastidor, e não sai daqui para a tela.
    ============================================================ */
 import { CODIGO_TAM, A_PORTA_DA_SALA, normalizarCodigo, codigoValido, garantirSala } from "./sala.js";
-import { horaLocal, hojeOuAmanha, fusoDoAparelho, PALAVRAS_DA_CONTA, PALAVRAS_DO_LIMITE } from "./a-conta.js";
+import { diaEHora, fusoDoAparelho, PALAVRAS_DA_CONTA, PALAVRAS_DO_LIMITE } from "./a-conta.js";
 import { PLANOS_DE_JOGO, turnosDeChamadas } from "./o-direito-de-jogar.js";
 import { noSexo } from "./criacao-da-mesa.js";
 
@@ -281,8 +281,7 @@ export function tempoDaSala(ms, passoS) {
 export function quandoFecha(fechaEm, agora, fusoMin) {
   const f = numero(fechaEm), a = numero(agora);
   if (f == null || a == null || f <= a) return "";
-  const dia = hojeOuAmanha(f, a, fusoMin);
-  return dia ? `${dia} às ${horaLocal(f, fusoMin)}` : "";
+  return diaEHora(f, a, fusoMin);
 }
 
 /* o fuso de quem joga: o que a tela recebeu, ou o do aparelho */

@@ -32,9 +32,10 @@ const F = FOLHA_DA_CASA;
 export function HojeAMesa({ hoje }) {
   return (
     <SecaoDaCasa titulo={W.hojeAMesa}>
-      <FraseDaCasa forte>{hoje.frase}</FraseDaCasa>
-      <ContaDoDia fita={hoje.fita} />
-      {hoje.fita.legenda ? <NotaDaCasa>{hoje.fita.legenda}</NotaDaCasa> : null}
+      {/* sem resposta do servidor nesta sessão, a frase e a fita não existem (CT2d) */}
+      {hoje.frase ? <FraseDaCasa forte>{hoje.frase}</FraseDaCasa> : null}
+      {hoje.fita ? <ContaDoDia fita={hoje.fita} /> : null}
+      {hoje.fita && hoje.fita.legenda ? <NotaDaCasa>{hoje.fita.legenda}</NotaDaCasa> : null}
       {hoje.vira ? <NotaDaCasa>{hoje.vira}</NotaDaCasa> : null}
     </SecaoDaCasa>
   );

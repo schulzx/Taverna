@@ -247,6 +247,34 @@ export function AcaoDaCasa({ rotulo = "", papel = "secundario", nota = "", aoToc
   );
 }
 
+/* A folha cabe no conteúdo (pacote CT2d): a parte que rola nasce da altura
+   do conteúdo (`flex: 1 1 auto`) e só rola quando a janela é mais baixa que
+   ele. A altura de uma folha que cabe sai com fração de pixel, e o navegador
+   chegava a desenhar a barra por menos de um pixel a mais (165 contra 164, a
+   1440): a barra só aparece quando a sobra passa de FOLGA_DA_ROLAGEM. */
+const FOLGA_DA_ROLAGEM = 1;
+function useRolaSoSePrecisa() {
+  const ref = React.useRef(null);
+  const [rola, setRola] = React.useState(false);
+  /* no Node (a suíte desenha em texto) não há layout: o efeito comum, sem aviso */
+  const efeito = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
+  efeito(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const medir = () => { try { setRola(el.scrollHeight - el.clientHeight > FOLGA_DA_ROLAGEM); } catch (e) { /* segue rolando */ } };
+    medir();
+    let ro = null;
+    try {
+      ro = new ResizeObserver(medir);
+      ro.observe(el);
+      for (const filho of el.children) ro.observe(filho);
+    } catch (e) { ro = null; }
+    try { window.addEventListener("resize", medir); } catch (e) { /* segue */ }
+    return () => { try { if (ro) ro.disconnect(); window.removeEventListener("resize", medir); } catch (e) { /* segue */ } };
+  });
+  return [ref, rola ? "auto" : "hidden"];
+}
+
 /* A FOLHA DA CASA (§2): a FolhaDeCouro do escudo com o cabeçalho de duas
    linhas («A CASA» · a saída; a chave + o título; a régua), a costura
    tracejada e as quatro geometrias. Passou do teto, o corpo rola e o
@@ -256,6 +284,7 @@ export function FolhaDaCasa({ casa = "", titulo = "", idTitulo, chave = "semCont
   const E = ESCUDO_DO_MESTRE.folha;
   const enchimento = telefone ? F.enchimento.celular : F.enchimento.mesa;
   const arrasto = React.useRef(null);
+  const [refRola, transborda] = useRolaSoSePrecisa();
   const aoDescer = (e) => { if (telefone) arrasto.current = e.clientY; };
   const aoMover = (e) => {
     if (arrasto.current == null) return;
@@ -279,11 +308,11 @@ export function FolhaDaCasa({ casa = "", titulo = "", idTitulo, chave = "semCont
     <FolhaDeCouro largura={largura} rola={false} borda={E.borda} raio={E.raio} fio={telefone ? F.fio.celular : F.fio.mesa} costura={telefone ? F.costura.celular : F.costura.mesa}
       enchimento={enchimento} traco={5} vao={6} maxAlto={`calc(100dvh - ${telefone ? 2 * F.margemCelular : F.folgaDoTeto}px)`} estilo={{ maxWidth: "100%" }}>
       {telefone ? (
-        <div className="tv-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", position: "relative" }}>{semCabecalho ? null : cabecalho}{corpo}</div>
+        <div ref={refRola} className="tv-scroll" style={{ flex: "1 1 auto", minHeight: 0, overflowY: transborda, position: "relative" }}>{semCabecalho ? null : cabecalho}{corpo}</div>
       ) : (
         <>
           {semCabecalho ? null : cabecalho}
-          <div className="tv-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", position: "relative" }}>{corpo}</div>
+          <div ref={refRola} className="tv-scroll" style={{ flex: "1 1 auto", minHeight: 0, overflowY: transborda, position: "relative" }}>{corpo}</div>
         </>
       )}
     </FolhaDeCouro>
