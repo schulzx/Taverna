@@ -31779,6 +31779,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
   /* o momento do dia, só com a porta aberta: «perto» (a nota) ou «acabou» (o pé fechado) */
   const momentoDoDia = (() => { try { return casa.existe && casa.resumo ? casa.resumo.momento : ""; } catch (e) { calou("CT2b · o momento do dia", e); return ""; } })();
   const peFechadoAgora = momentoDoDia === "acabou";
+  /* a linha da ligação partida não repete o pé fechado: ele é que fala do fim do dia (a frase já voltou ao campo) */
+  useEffect(() => { try { if (peFechadoAgora) setFalha(null); } catch (e) { calou("CT2b · o pé fechado cala a falha", e); } }, [peFechadoAgora, falha]);
   const propsDoEscudo = () => {
     const p = { tamanhoDoTexto, aoTamanhoDoTexto: escolherTamanhoDoTexto, rolagens: !!mostrarRolagens, aoRolagens: (v) => setMostrarRolagens(!!v),
       rolaPorMim: !!rolaPorMim, aoRolaPorMim: (v) => alternarRolaPorMim(!!v), aoGuardar: exportarSave,
@@ -33077,7 +33079,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
                   <div className="flex-1 min-w-0"><Voz quem="mestre" voz="preparando" /></div>
                 </div>
               )}
-              {falha && !carregando && !peFechadoAgora && (
+              {falha && !carregando && (
                 <div className="tv-fade flex flex-col items-center gap-1.5">
                   {/* V4 (F1 §1.2): a voz do sistema deixa a mono — a ligação partida é papel com aro de cera, na letra do Mestre */}
                   <div className="flex items-center gap-3 rounded-full pl-4 pr-2 py-2" style={{ background: T.ossoLume, border: `1px solid ${T.lacre}` }}>

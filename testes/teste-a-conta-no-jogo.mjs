@@ -161,7 +161,8 @@ sec("5 · a fiação no App");
   t("o momento do dia só com a porta aberta", /return casa\.existe && casa\.resumo \? casa\.resumo\.momento : "";/.test(APP));
   t("o pé fechado no lugar das propostas e da pena (as duas escondidas, não apagadas)", /style=\{peFechadoAgora \? \{ display: "none" \} : \{ display: "contents" \}\}/.test(APP) && /style=\{salaDaMesa\.aberta \|\| peFechadoAgora \? \{ display: "none" \} : undefined\}/.test(APP));
   t("o campo não é desmontado nem limpo pelo pé fechado (a frase fica para amanhã)", !/peFechadoAgora[^\n]*setEntrada\(""\)/.test(APP) && /<textarea ref=\{campoRef\} value=\{entrada\}/.test(APP));
-  t("a linha da ligação partida não repete o pé fechado", /\{falha && !carregando && !peFechadoAgora && \(/.test(APP));
+  /* o JSX da falha fica intacto (mm15-ligacao e check-guardado o leem por âncora): o pé fechado cala a falha pelo estado */
+  t("a linha da ligação partida não repete o pé fechado", /if \(peFechadoAgora\) setFalha\(null\);/.test(APP) && APP.includes("{falha && !carregando && ("));
   t("a virada do dia devolve o foco à linha da pena", /aoDiaVirar: \(\) => \{ try \{ if \(campoRef\.current\) campoRef\.current\.focus\(\); \}/.test(APP));
   t("trazer da conta passa pela importação, com o jogo desmontado", /importPendenteRef\.current = sv; const r = confirmarImportacao\(\);/.test(APP) && /if \(fase !== "jogo"\) return gravar\(\);\s*irMenu\(\); setTimeout\(gravar, 0\);/.test(APP));
   /* componente nunca definido dentro do render: o App não declara função-componente nova da conta */

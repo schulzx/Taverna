@@ -48,14 +48,14 @@ export function criarFioDaConta() {
   const fio = {
     sessao: null,
     direito: null,
-    porASessao(s) { fio.sessao = sessaoLida(s); },
-    porODireito(r) {
+    porASessao: (s) => { fio.sessao = sessaoLida(s); },
+    porODireito: (r) => {
       const v = r == null ? null : resumoLido(r);
       if (r != null && !v) return;
       fio.direito = v;
       for (const fn of [...ouvintes]) { try { fn(v); } catch (e) { /* segue */ } }
     },
-    ouvir(fn) { ouvintes.add(fn); return () => ouvintes.delete(fn); },
+    ouvir: (fn) => { ouvintes.add(fn); return () => ouvintes.delete(fn); },
   };
   return fio;
 }

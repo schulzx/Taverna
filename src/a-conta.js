@@ -467,8 +467,10 @@ export function novaIdentidadeDaCampanha(semente, nascidaEm) {
    só diz «esta campanha é esta»), e por isso não pesa na lei da semente.
    `cripto` entra por argumento (a suíte passa o seu; o App, o do
    navegador). Sem `crypto` nenhum (um navegador muito velho), o id sai do
-   relógio e de `Math.random` pelo mesmo hash de `novaIdentidadeDaCampanha`:
-   pior que o sorteio, e ainda assim um endereço de campanha, nunca vazio. */
+   relógio (o de parede e o fino, mais um contador) pelo mesmo hash de `novaIdentidadeDaCampanha`:
+   pior que o sorteio, e ainda assim um endereço de campanha, nunca vazio. Nunca a sorte da casa: gastá-la
+   aqui mudaria o mundo que a semente decide (check-sem-random). */
+let voltaDoRelogio = 0;
 export const SORTEIO_DA_IDENTIDADE = Object.freeze({ bytes: 16 });
 export function sortearIdentidadeDaCampanha(cripto) {
   const c = cripto === undefined ? (typeof globalThis !== "undefined" ? globalThis.crypto : null) : cripto;
@@ -480,7 +482,9 @@ export function sortearIdentidadeDaCampanha(cripto) {
       if (hex.length === SORTEIO_DA_IDENTIDADE.bytes * 2) return IDENTIDADE_DA_CAMPANHA.prefixo + hex;
     }
   } catch (e) { /* cai no relógio */ }
-  return novaIdentidadeDaCampanha(String(Math.random()), Date.now());
+  voltaDoRelogio += 1;
+  const fino = typeof performance !== "undefined" && performance && typeof performance.now === "function" ? performance.now() : 0;
+  return novaIdentidadeDaCampanha(String(fino) + "|" + voltaDoRelogio, Date.now());
 }
 /* a identidade que um save leva: a que ele já tem, ou uma nova (o save
    antigo ganha a dele na primeira gravação, e daí em diante é a mesma) */
