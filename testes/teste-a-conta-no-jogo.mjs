@@ -37,7 +37,7 @@ const empacotar = async (entrada, resolveDir, nome) => {
     stdin: { contents: entrada, resolveDir, loader: "jsx", sourcefile: nome + ".jsx" },
     bundle: true, format: "esm", platform: "node", outfile: saida, jsx: "automatic", logLevel: "silent",
     external: ["react", "react-dom", "react-dom/server", "react/jsx-runtime"],
-    loader: { ".js": "jsx", ".webp": "file", ".png": "file", ".jpg": "file", ".svg": "file" }, define: { "process.env.NODE_ENV": '"production"' },
+    /* dataurl: a arte entra no pacote e nenhum arquivo cai na pasta testes/ */ loader: { ".js": "jsx", ".webp": "dataurl", ".png": "dataurl", ".jpg": "dataurl", ".svg": "dataurl" }, define: { "process.env.NODE_ENV": '"production"' },
   });
   try { return await import(pathToFileURL(saida).href); } finally { fs.rmSync(saida, { force: true }); for (const f of fs.readdirSync(AQUI)) if (f.startsWith(path.basename(saida, ".mjs")) || /^\.tmp-conta-jogo-.*\.(webp|png|jpg|svg)$/.test(f)) { try { fs.rmSync(path.join(AQUI, f), { force: true }); } catch (e) { /* segue */ } } }
 };
