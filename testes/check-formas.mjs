@@ -360,6 +360,12 @@ const ZONAS_DE_TABELA = [
      resto da tabela já escreve T.x e MOLDURA_POR_DEGRAU, e D5b varre-a para
      que continue assim. Piso 2: é a conta dela hoje. */
   { arquivo: "src/estilo.js", tabela: "CONSTELACAO", d5a: "isenta", d5b: "VARRE", piso: 2 },
+  /* 17/12 · CT2a (formas.md §«CT» §11): a marca alheia — o botão do Google, com as
+     cores das diretrizes de marca do Google Identity (o fundo, o contorno, o texto e as
+     quatro do «G»). Não é cor da casa nem pode virar T: é a regra de outro, e por
+     isso mora numa tabela com nome, e a exceção é por ela, não por arquivo. D5b
+     varre-a (nada dela repete T). Piso 7: é a conta dela hoje. */
+  { arquivo: "src/estilo.js", tabela: "MARCA_DE_TERCEIRO", d5a: "isenta", d5b: "VARRE", piso: 7 },
   /* 29/10 · T3 §4c — a zona `TOM_DA_CENA` SAIU, como a de `LUZ_DA_CENA` em V5a. Ela
      nasceu em T3 §2 (os catorze hex do fundo do ModalCena, isentos aqui como
      material); a janela aposentou-se em §5b e a tabela passou a guardar só NOMES

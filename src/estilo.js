@@ -6098,3 +6098,96 @@ export const CSS_DA_CHEGADA = `
 .tv-pena{animation:tvPena ${POR_A_MESA.pena}ms ease-in-out infinite}
 @media (prefers-reduced-motion: reduce){.tv-pousa,.tv-desce,.tv-acende{animation:none;opacity:1;transform:none}.tv-recolhe{animation:none;opacity:0}.tv-pena{animation:none}}
 `;
+
+/* ============================================================
+   CT · A ENTRADA, A CONTA E O LIMITE DO DIA (pacote CT2a, 17/12/2026)
+   formas.md §«CT» §2, §3, §11 e §13; Figma, lote F7 (369:23748, 376:27168).
+   Nenhuma cor nova em T: as folhas são o couro do escudo, o campo e o
+   recibo são o papel da proposta. A única cor de fora é a marca alheia
+   (MARCA_DE_TERCEIRO), numa tabela com nome. Leitores: a-conta.js,
+   pecas-da-casa.jsx, os quatro painéis da conta e as suítes deles.
+   ============================================================ */
+
+/* A FOLHA DA CASA (§2): só o que o escudo não tem. A borda, o raio e o véu
+   são os de ESCUDO_DO_MESTRE. `quebra`: abaixo dela, a folha do celular. */
+export const FOLHA_DA_CASA = {
+  quebra: 1180,
+  larguras: { uma: 460, lado: 336, duas: 920, celular: 359 },
+  entre: 14,
+  margemCelular: 8,
+  enchimento: { mesa: 26, celular: 16 },
+  entreBlocos: 12,
+  fio: { mesa: 10, celular: 6 },
+  costura: { mesa: 16, celular: 10 },
+  folgaDoTeto: 48,
+  cabecalho: 44,
+  icone: 56,
+  entreIconeETitulo: 12,
+  arrastoQueFecha: 96,
+  reguaDaSecao: 0.6,
+  /* §13 · o movimento, e a saída de cada um */
+  movimento: { abre: 220, fecha: 180, sobe: 16, reduzido: 120, veu: 200, trocaDeCorpo: 160, altura: 200, nota: 220, notaSobe: 4, pe: 200 },
+};
+
+/* AS PEÇAS NOVAS (§3): as medidas de cada uma */
+export const PECAS_DA_CASA = {
+  chave: { lado: 72, noCabecalho: 56, glifo: 20, tracoDoGlifo: 1.6 },
+  carta: { largura: 72, alto: 64 },
+  recibo: { alto: 22, ponto: 1.5, traco: 1, vao: 5 },
+  proposta: { altoMin: 52 },
+  lugarDoPreco: { largura: 132, alto: 40, traco: 4 },
+  impedido: { traco: 4, vao: 4 },
+  cartao: { raio: 4, enchimento: 14, retratoLargo: 110, retratoEstreito: 72, marca: 22, aroDaMarca: 1.5, bordaLivre: 1, bordaEscolhida: 2 },
+  reciboDaAssinatura: { raio: 3, enchimento: 14 },
+  /* a linha da conta no escudo do celular (§4) */
+  linhaDoEscudo: { aro: 1.5, raio: 6, alto: 52, altoDuas: 61 },
+};
+
+/* O CAMPO DE PAPEL (§3, §11): 52 de altura, raio 3; as bordas por estado */
+export const CAMPO_DE_PAPEL = {
+  alto: 52, raio: 3, respiro: 16,
+  borda: { vazio: 1, foco: 2, escrito: 1, erro: 2, impedido: 1 },
+  tracoDoImpedido: "dashed",
+};
+
+/* O LIMITE DO DIA (§6, §7, §11): a fita de contas e a nota do dia.
+   `AVISO_DO_FIM.turnosRestantes` (o-direito-de-jogar.js) é a fonte do «perto». */
+export const LIMITE_DO_DIA = {
+  conta: 11, raio: 2, vao: 3, maxContas: 20,
+  nota: 28, acimaDasPropostas: 8,
+};
+
+/* A MARCA DE TERCEIRO: literais de marca alheia, fora de T, numa tabela com
+   nome (§11) — o varredor de cor literal aprende a exceção por esta tabela.
+   O botão do Google segue as diretrizes de marca do Google Identity, conferidas
+   na fonte em 17/12/2026 (developers.google.com/identity/branding-guidelines):
+   tema claro, fundo #FFFFFF, contorno #747775 de 1 por dentro, texto #1F1F1F,
+   letra Google Sans Medium 14/20 (a forma dizia Roboto, de memória: a fonte
+   diz Google Sans), o «G» padrão de quatro cores sem alteração de cor nem
+   proporção, 12 à esquerda do «G», 10 entre o «G» e o texto, 12 à direita do
+   texto. O texto aprovado e traduzível: «Continuar com o Google». As quatro
+   cores do «G» são as do logotipo padrão (o desenho está em pecas-da-casa.jsx). */
+export const MARCA_DE_TERCEIRO = {
+  google: {
+    fundo: "#FFFFFF", contorno: "#747775", texto: "#1F1F1F", aro: 1,
+    fonte: "'Google Sans', Roboto, Arial, sans-serif", peso: 500, corpo: 14, entrelinha: 20,
+    alto: 52, raio: 4, antesDoG: 12, depoisDoG: 10, depoisDoTexto: 12, g: 20,
+    cores: { vermelho: "#EA4335", azul: "#4285F4", amarelo: "#FBBC05", verde: "#34A853" },
+  },
+};
+
+/* a folha da casa: o foco, a entrada da folha, a troca de corpo, a nota do
+   dia e o pé fechado; cada um com a saída em prefers-reduced-motion (§13) */
+export const CSS_DA_CASA = [
+  ".tv-casa-folha{animation:tvCasaAbre " + FOLHA_DA_CASA.movimento.abre + "ms ease-out both}",
+  ".tv-casa-veu{animation:tvCasaVeu " + FOLHA_DA_CASA.movimento.veu + "ms ease-out both}",
+  ".tv-casa-corpo{animation:tvCasaCorpo " + FOLHA_DA_CASA.movimento.trocaDeCorpo + "ms ease-out both}",
+  ".tv-casa-nota{animation:tvCasaNota " + FOLHA_DA_CASA.movimento.nota + "ms ease-out both}",
+  ".tv-casa-pe{animation:tvCasaCorpo " + FOLHA_DA_CASA.movimento.pe + "ms ease-out both}",
+  "@keyframes tvCasaAbre{from{opacity:0;transform:translateY(" + FOLHA_DA_CASA.movimento.sobe + "px)}to{opacity:1;transform:none}}",
+  "@keyframes tvCasaVeu{from{opacity:0}to{opacity:1}}",
+  "@keyframes tvCasaCorpo{from{opacity:0}to{opacity:1}}",
+  "@keyframes tvCasaNota{from{opacity:0;transform:translateY(" + FOLHA_DA_CASA.movimento.notaSobe + "px)}to{opacity:1;transform:none}}",
+  "@keyframes tvCasaSoOpacidade{from{opacity:0}to{opacity:1}}",
+  "@media (prefers-reduced-motion: reduce){.tv-casa-folha,.tv-casa-nota{animation:tvCasaSoOpacidade " + FOLHA_DA_CASA.movimento.reduzido + "ms linear both}.tv-casa-veu,.tv-casa-corpo,.tv-casa-pe{animation:none}}",
+].join("\n");
