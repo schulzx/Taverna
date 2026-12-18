@@ -330,6 +330,7 @@ import { aPortaDoLugar, aJornadaDeVolta, aLeituraDaVolta, oCartaoDaPartidaInferi
 import { aTrocaDoOuvido, oRegistroDoOuvido, osPratosDaCasa } from "./motor/a-cena-do-ouvido.js";
 import { aPortaUnica, UMA_PORTA_SO, oPrecoQueODadoDeixou, oFatoDoPreco } from "./motor/uma-porta-so.js";
 import { oPedidoDaLeitora, perguntarALeitora } from "./a-leitora.js";
+import { aMarcaQueSobe, aFraseParte, aMarcaDesce } from "./a-frase-parte-uma-vez.js";
 import { aPessoaDoPasso } from "./motor/a-pessoa-do-passo.js";
 import { quemEstaAqui, contextoDeQuemEsta, quemAgeAqui, ondeDaCena, falasDoMestreAqui, aPresencaUnica, comRotuloDoHomonimo, quemATelaPoeEmCena, osSitiosConhecidos, aListaQueATelaMostra, aListaDoLugar, aPresencaComALei } from "./quem-esta-aqui.js";
 import { osAusentes, podarOAusente, PODA_DO_AUSENTE } from "./motor/poda-do-ausente.js";
@@ -6136,6 +6137,38 @@ export default function Taverna() {
   /* O OUVIDO (22/11): a leitura da frase deste turno, e a pergunta da troca à espera da resposta */
   const ouvidoDoTurnoRef = useRef(null);
   const leitoraRef = useRef(null);              // A IA LEITORA (25/11): { frase, emVoo, resposta } da última frase julgada
+  /* 18/12 (Pacote DE, a-frase-parte-uma-vez.js): A FRASE PARTE UMA VEZ SÓ. Toda porta de envio decidia pelo estado do
+     render (a frase na caixa, o carregando), que só muda no commit seguinte; um clique entre o turno partir e o React
+     pintar rodava o onClick velho e a frase partia duas vezes (a conferência de 18/12, M02). A marca é síncrona: sobe
+     quando o turno parte (subirAMarcaDaPartida, junto com o id que o render vai pintar), e desce no commit que pinta
+     esse id — o mesmo lote das mudanças do turno. A porta da mão (aPortaDoEnvioAbre) lê a marca antes de tudo. */
+  const marcaDaPartidaRef = useRef(null);
+  const contaDaMarcaRef = useRef(0);
+  const [marcaPintada, setMarcaPintada] = useState(0);
+  useLayoutEffect(() => {
+    try { if (aMarcaDesce(marcaDaPartidaRef.current, { pintada: marcaPintada, agora: Date.now() })) marcaDaPartidaRef.current = null; }
+    catch (e) { calou("DE · a marca desce", e); marcaDaPartidaRef.current = null; }
+  }, [marcaPintada]);
+  const subirAMarcaDaPartida = (frase) => {
+    try {
+      contaDaMarcaRef.current += 1;
+      const id = contaDaMarcaRef.current;
+      marcaDaPartidaRef.current = aMarcaQueSobe({ id, frase, agora: Date.now() });
+      setMarcaPintada(id);
+    } catch (e) { calou("DE · a marca sobe", e); marcaDaPartidaRef.current = null; }
+  };
+  /* a porta da mão: de pé, o clique é do render velho (o turno que ele pediria já partiu) e não faz nada; deitada, a
+     porta passa e a marca sobe — o clique que só abre um cartão também não pode correr duas vezes */
+  const aPortaDoEnvioAbre = (porta, frase) => {
+    let r = null;
+    try { r = aFraseParte(marcaDaPartidaRef.current, { agora: Date.now() }); } catch (e) { calou("DE · a porta " + porta, e); r = null; }
+    if (r && !r.parte) {
+      try { if (import.meta.env && import.meta.env.DEV) console.debug("[a frase parte uma vez] " + porta + ": " + r.motivo); } catch { /* fora do Vite */ }
+      return false;
+    }
+    subirAMarcaDaPartida(frase);
+    return true;
+  };
   const perguntaDoOuvidoRef = useRef(null);
   const portaUnicaRef = useRef(null);           // UMA PORTA SÓ (23/11): o resultado da frase, lido na proposta e executado no turno     // o canal de um turno (ACABOU DE e NÃO PODE): o encontro da estrada, e quem mais o pedir
   const crimeConfirmadoRef = useRef(false);
@@ -15007,6 +15040,7 @@ export default function Taverna() {
 
   const agir = (texto) => {
     if (salaDoMestreAbertaRef.current) return; /* SM3: a cena espera enquanto se fala com o Mestre */
+    subirAMarcaDaPartida(texto); /* DE: o turno partiu — o onClick do render velho não o manda de novo */
     /* um turno que parte por qualquer porta leva a proposta que esperava */
     try { setPropostaDaFrase(null); setPropostaAberta(false); } catch (e) { calou("a proposta sai com o turno", e); }
     /* a bandeja recolhe: o dado que estava fresco já foi visto */
@@ -29069,6 +29103,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
               aoClicar: () => {
                 try {
                   if (carregando || rolagem) return;
+                  if (!aPortaDoEnvioAbre("a porta da abertura", p.frase)) return; /* DE */
                   try { fraseDoSistemaRef.current = aFichaDoSistema("abertura", p.frase); } catch (e) { calou("S5 · a ficha da porta", e); fraseDoSistemaRef.current = null; }
                   if (proporAFrase(p.frase)) return;
                   partirOTurno(p.frase);
@@ -29091,6 +29126,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
             aoClicar: () => {
               try {
                 if (carregando || rolagem) return;
+                if (!aPortaDoEnvioAbre("o rumo", rumo.frase)) return; /* DE */
                 /* 07/12 (Pacote AG): «Enfrentar {guardião}» é do sistema — abre o encontro sem depender da leitura da frase */
                 if (rumo.acao === "guardiao" && aLutaDaLeiAgora(rumo.frase, { peloBotao: true })) return;
                 try { fraseDoSistemaRef.current = aFichaDoSistema("rumo", rumo.frase); } catch (e) { calou("S7c · a ficha do rumo", e); fraseDoSistemaRef.current = null; }
@@ -30454,6 +30490,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
     } catch (e) { calou("AT2 · a oferta de quem está em cena", e); }
   };
   const confirmarAProposta = (minutosEscolhidos) => {
+    if (!aPortaDoEnvioAbre("o cartão", propostaDaFrase && propostaDaFrase.frase)) return; /* DE */
     const p = propostaDaFrase;
     if (!p || carregando || rolagem || p.impedido) return;
     setPropostaDaFrase(null); setPropostaAberta(false);
@@ -30792,6 +30829,9 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
         }
       }
     } catch (e) { calou("a IA leitora · o envio", e); }
+    /* DE: daqui em diante a frase é consumida (a carta, a pergunta da carta, a proposta, o turno) — a volta da leitora
+       chega aqui fora de um clique, e o clique do render velho não a consome de novo */
+    subirAMarcaDaPartida(entrada);
     /* a frase que ia agir vira proposta, e o turno espera o toque */
     /* BQ7: a frase que é uma das cartas abertas abre a encruzilhada com essa
        carta escolhida e a frase entre aspas — o botão continua a confirmar.
@@ -30861,7 +30901,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       if (chamadoRef.current && !chamadoRef.current.lance && !carregando) { lancarOChamado(); return; }
       if (estadoDado === "repouso") { if (campoRef.current) campoRef.current.focus(); return; }
       if (estadoDado === "rolar") { if (!dadoRolando) setDadoRolando(true); return; }
-      if (estadoDado === "pronto") lancarODado();
+      if (estadoDado === "pronto" && aPortaDoEnvioAbre("o dado", entrada)) lancarODado();
     } catch (e) { calou("o toque no dado", e); }
   };
   /* a linha por cima do campo: o teste pendente; e, na espera, que o que se
@@ -31845,6 +31885,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
     } catch (e) { calou("BQ7 · a escolha fica para depois", e); }
   };
   const confirmarAEscolha = (opcaoId) => {
+    if (!aPortaDoEnvioAbre("a encruzilhada", opcaoId)) return; /* DE */
     try {
       const ab = escolhaAberta;
       if (!ab || !opcaoId) return;
@@ -32033,6 +32074,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
      ESCREVE a frase, e o turno parte como se o jogador a tivesse digitado:
      o Mestre responde uma vez, e o preço que se viu é o que se paga. */
   const partirPeloMapaVivo = (id, veredito) => {
+    if (!aPortaDoEnvioAbre("o mapa", id)) return; /* DE */
     try {
       const no = ((dadosMapaVivo && dadosMapaVivo.nos) || []).find((n) => n && n.id === id);
       setTelaDoMapa(null);
@@ -32342,6 +32384,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
   const andarEAtacar = (nome) => {
     try {
       if (!nome || !combateRef.current || bloqueado) return;
+      if (!aPortaDoEnvioAbre("andar e atacar", nome)) return; /* DE */
       const vd = vereditoDoGolpeAgora();
       const ja = !!(vd && (vd.aoAlcance || []).some((a) => a.nome === nome));
       if (!ja) { const pl = planoDeAndarAte(nome); if (pl) moverPara(pl.destino); }
@@ -32558,8 +32601,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       bloqueado={bloqueado && !(falaDaEntrada && !rolagem)}
       entrada={entrada}
       aoEscrever={setEntrada}
-      aoAgir={(txt) => { try { agir(txt); } catch (e) { calou("agir na batalha", e); } }}
-      aoAtacar={() => { try { declararGolpe(null); } catch (e) { calou("atacar na batalha", e); } }}
+      aoAgir={(txt) => { try { if (aPortaDoEnvioAbre("a luta", txt)) agir(txt); } catch (e) { calou("agir na batalha", e); } }}
+      aoAtacar={() => { try { if (aPortaDoEnvioAbre("o golpe", null)) declararGolpe(null); } catch (e) { calou("atacar na batalha", e); } }}
       aoMover={moverPara}
       aoFugir={() => { try { acionarFuga(); } catch (e) { calou("fugir na batalha", e); } }}
       nGolpes={ataquesPorTurno(personagem.classe, personagem.nivel || 1)}
@@ -33914,7 +33957,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
                   </div>
                   <textarea ref={campoRef} value={entrada} rows={2}
                     onChange={(e) => { setEntrada(e.target.value); if (!e.target.value.trim()) apagarORascunho(); }}
-                    onKeyDown={(e) => { if (gestoDoCampo(e) !== "mandar") return; e.preventDefault(); lancarODado(); }}
+                    onKeyDown={(e) => { if (gestoDoCampo(e) !== "mandar") return; e.preventDefault(); if (aPortaDoEnvioAbre("o Enter", entrada)) lancarODado(); }}
                     onFocus={() => { try { setCampoFocado(true); } catch (e) { calou("abrir o campo do turno", e); } }}
                     onBlur={() => { try { setCampoFocado(false); } catch (e) { calou("fechar o campo do turno", e); } }}
                     placeholder={rolagem && !carregando && !chamadoVivo ? "Role o dado ao lado…" : carregando || oMestreTecendo ? "Pode ir escrevendo…" : milagreSel ? `Como você manifesta ${milagreSel.nome}?` : habsSel.length ? `Como você usa ${habsSel.map((h) => h.nome).join(" e ")}?` : "O que você faz? Fale, aja, explore…"}
