@@ -22,6 +22,9 @@ const DINHEIRO = /◉\s*[−\-–+]\s*\d/;
 const APLICA = /agora é de|passa a você|\bVendido\b|\bComprad[oa]\b|\bVocê (devolve|recolhe|entrega|compra|vende|troca|deixa)\b|fica emprestad[oa] com|\blhe passa\b|^🤲|^🤝\s*\d+ .* para /i;
 const PERGUNTA = /^✋|Qual delas|Diga o que você dá ou pede|^A quem você|^O que você faz com|\?\s*1\.\s/;
 const DADO = /^🎯|Precisa de \d+/;
+/* a linha do oráculo (src/oraculo.js#linhaDaConsulta), e os tipos esperados que ela serve — veja tipoDaLinha */
+export const ORACULO = /^🔮\s*"/;
+export const TIPOS_QUE_O_ORACULO_SERVE = ["nada", "nega"];
 
 /* QUANTAS AÇÕES A FRASE DIZ (23/11, defeito do juiz, não do jogo): «dou uma moeda pra Prudence e compro uma
    ração do Cornelius» são duas ações, e um mestre real responde às duas — a linha da moeda e o cartão da ração.
@@ -45,6 +48,12 @@ export function tipoDaLinha(linha, ouvido) {
   if (DADO.test(l)) return "dado";
   if (PERGUNTA.test(l)) return "pergunta";
   if (DINHEIRO.test(l) || APLICA.test(l)) return "aplica";
+  /* A linha do oráculo («🔮 "pergunta" — Sim / Não, mas…») é o DADO do mundo, e não uma resposta de troca.
+     Até 18/12 ela caía na regra de baixo só quando o dado dizia «Não»: com «Sim» era «outra» (e a frase valia
+     «nada»), com «Não» era «nega». O mesmo caso mudava de tipo conforme o dado, e o dado sai de uma fila de
+     sorteios que qualquer mudança legítima no turno desloca. Foi o que derrubou o L14 na conferência da
+     v9.702 (97 de 98): o sistema fez o mesmo que na v9.701, e o dado caiu do outro lado. Tem tipo próprio. */
+  if (ORACULO.test(l)) return "oraculo";
   if (/^(🛒|🤝|⛔|◉|✋)/.test(l) || /\bnão\b|ninguém/i.test(l)) return "nega";
   return "outra";
 }
@@ -64,8 +73,9 @@ export function classificar({ linhas = [], cartoes = [], pergunta = null, ouvido
   const mudou = fichaAntes && fichaDepois && JSON.stringify(deltaDaFicha(fichaAntes, fichaDepois)) !== "{}";
   if (mudou && !respostas.some((r) => r.k === "aplica" || r.k === "cartao")) respostas.push({ k: "aplica", texto: "(só a ficha mudou, sem linha)" });
   const tem = (k) => respostas.some((r) => r.k === k);
-  const tipo = tem("cartao") ? "cartao" : tem("dado") ? "dado" : tem("pergunta") ? "pergunta" : tem("aplica") ? "aplica" : tem("nega") ? "nega" : tem("viagem") ? "viagem" : "nada";
-  const nResp = respostas.filter((r) => r.k !== "viagem").length;
+  const tipo = tem("cartao") ? "cartao" : tem("dado") ? "dado" : tem("pergunta") ? "pergunta" : tem("aplica") ? "aplica" : tem("nega") ? "nega" : tem("oraculo") ? "oraculo" : tem("viagem") ? "viagem" : "nada";
+  /* o dado do oráculo não conta como resposta de troca (antes contava só quando dizia «Não») */
+  const nResp = respostas.filter((r) => r.k !== "viagem" && r.k !== "oraculo").length;
   return { tipo, respostas, nResp, nAplica: respostas.filter((r) => r.k === "aplica").length };
 }
 
@@ -336,9 +346,12 @@ export function osNomesDoTurno(r, f) {
 /* o julgamento de uma frase */
 export function comparar(f, r) {
   const lista = Array.isArray(f.tipo) ? f.tipo : [f.tipo];
-  const tipoOk = lista.includes(r.tipo);
+  /* «oraculo» serve a quem esperava «nada» ou «nega»: é como o caso era lido antes, conforme o lado do dado.
+     Assim a nota não depende mais de como o dado cai; o que o oráculo respondeu fica contado à parte. */
+  const tipoOk = lista.includes(r.tipo) || (r.tipo === "oraculo" && TIPOS_QUE_O_ORACULO_SERVE.some((t) => lista.includes(t)));
   const obs = deltaDaFicha(r.fichaAntes, r.fichaDepois);
-  const spec = f.ficha === null ? null : f.fichaPorTipo && f.fichaPorTipo[r.tipo] !== undefined ? f.fichaPorTipo[r.tipo] : f.ficha;
+  const tipoDaFicha = r.tipo === "oraculo" ? (TIPOS_QUE_O_ORACULO_SERVE.find((t) => f.fichaPorTipo && f.fichaPorTipo[t] !== undefined && lista.includes(t)) || r.tipo) : r.tipo;
+  const spec = f.ficha === null ? null : f.fichaPorTipo && f.fichaPorTipo[tipoDaFicha] !== undefined ? f.fichaPorTipo[tipoDaFicha] : f.ficha;
   const dvFicha = spec === null ? [] : divergenciasDaFicha(spec, obs);
   const fichaOk = dvFicha.length === 0;
   const textos = [...r.linhas1, ...(r.linhas2 || [])];
@@ -447,5 +460,7 @@ export function comparar(f, r) {
   return {
     ok: !contaErrada.length && !saveForaDaTela.length && !pautaContraditoria.length && !colados.length && !chipFora.length &&!faltaDesde.length && tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !escolhaErrada && !chamouIA && !faltamNoCartao.length && !foraDeOrdem.length && !repetidas.length && !faltamNaProsa.length && !sobramNaProsa.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
     deltaTexto: textoDoDelta(obs), motivos,
+    /* contado à parte, sem derrubar a nota: quem respondeu foi o dado do oráculo */
+    peloOraculo: [...r.fase1.respostas, ...((r.fase2 && r.fase2.respostas) || [])].some((x) => x.k === "oraculo"),
   };
 }

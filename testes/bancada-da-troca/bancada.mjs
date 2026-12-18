@@ -289,6 +289,7 @@ function relatorio(rs, prova, ms) {
   const ouvidoErr = rs.filter((r) => r.julgamento.ouvido && r.julgamento.ouvido.length);
   const semOuvido = rs.filter((r) => !r.erro && !r.ouvido);
   const motivo = rs.filter((r) => r.julgamento.motivoErrado);
+  const peloOraculo = rs.filter((r) => r.julgamento.peloOraculo);
   console.log("\n==================== A BANCADA DA TROCA ====================");
   console.log(`NOTA: ${ok.length} de ${n} frases com o tipo da resposta E a ficha batendo com o esperado (${Math.round((100 * ok.length) / n)}%).`);
   console.log(`  só o tipo: ${tipoOk} de ${n}  ·  só a ficha: ${fichaOk} de ${n}`);
@@ -298,6 +299,7 @@ function relatorio(rs, prova, ms) {
   console.log(`  sem resposta nenhuma onde se esperava .. ${semResp.length}  ${lista(semResp)}`);
   console.log(`  leitura errada do ouvido ............... ${ouvidoErr.length}  ${lista(ouvidoErr)}` + (semOuvido.length ? `  (+ ${semOuvido.length} sem linha do ouvido: ${lista(semOuvido)})` : ""));
   console.log(`  motivo diferente do esperado (não derruba a nota) ${motivo.length}  ${lista(motivo)}`);
+  console.log(`  quem respondeu foi o dado do oráculo (não derruba a nota) ${peloOraculo.length}  ${lista(peloOraculo)}`);
   /* 07/12 (Pacote AF): os casos em que, em algum turno, o save ficou atrás (ou à frente) da tela */
   const saveTela = rs.filter((r) => (r.julgamento.motivos || []).some((m) => /^save×tela/.test(m)));
   console.log(`  o save não bate com a tela em algum turno ${saveTela.length}  ${lista(saveTela)}`);
@@ -315,7 +317,7 @@ function relatorio(rs, prova, ms) {
   console.log("\nDEFEITOS CONHECIDOS (sessões 16 e 17), reproduzidos na versão de hoje?");
   for (const [tag, nome, regra] of [
     ["debito-duplo", "pagamento com quantia dita debita o dobro e mostra duas linhas", (r) => r.julgamento.duploDebito],
-    ["ofensa", "ofensa, desculpa e «deixa pra lá» lidos como troca", (r) => r.ouvido && r.ouvido.familia === "trocar" || r.tipo !== "nada"],
+    ["ofensa", "ofensa, desculpa e «deixa pra lá» lidos como troca", (r) => r.ouvido && r.ouvido.familia === "trocar" || (r.tipo !== "nada" && r.tipo !== "oraculo")],
     ["coisa-pronome", "«dessa»/«desse»/«pedaço» tomados por coisa", (r) => r.ouvido && /\b(dess[ao]s?|dest[ae]s?|pedaco|pedaço)\b/i.test(String(r.ouvido.coisa || ""))],
     ["suborno-mudo", "suborno com quantia sem resposta nenhuma", (r) => r.tipo === "nada"],
   ]) {
