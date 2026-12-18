@@ -396,6 +396,11 @@ export const DEGRAU_EM_CENA = {
     lugarLonge: [
       "{aqui}, quem passa fala baixo {deOnde}: é lá que se esconde o que a história procura",
     ],
+    /* 18/12 (Pacote AU, a 34.ª): a pessoa cujo sítio é este, e que a presença DESTE turno não põe aqui — o nome
+       dela chega, ela não (a forma «está ali mesmo» diria o contrário da lista de quem está) */
+    pessoaFora: [
+      "{aqui}, quem passa diz em voz alta o nome de {quem}: não está aqui agora, e mais alguém pergunta por ele",
+    ],
   },
   vem_buscar: "{quem} vem ter com o herói {aqui}{vindo}: {motivo}",
   vem_buscarEmCena: "{quem}, ali mesmo, puxa o assunto por conta própria: {motivo}",
@@ -456,6 +461,22 @@ function estaAqui(aquiNorm, onde) {
   if (aquiNorm.includes(nome)) return true;
   const pal = nome.split(" ").filter(Boolean);
   return pal.length >= 2 && aquiNorm.includes(pal.slice(0, 2).join(" "));
+}
+/* 18/12 (Pacote AU, a 34.ª sessão): A PRESENÇA DO TURNO. O rumo decidia «já está ali» por `mostrado` (as últimas
+   falas do Mestre o nomearam) e «vem até mim» sem olhar onde a ficha põe a pessoa. No turno em que o herói foi da
+   Última Brasa ao Balcão do Degrau, Freya — nomeada na fala anterior, lá — virou «ali mesmo, puxa o assunto… já está
+   em cena», ao lado de «não estão aqui: Freya (na Última Brasa)». Nomeado não é presente: com `ctx.presentes` (a
+   mesma presença de «aqui estão só», depois da jogada que muda o lugar) só quem lá está é dito aqui; quem
+   `ctx.fora` sabe noutro lugar não chega, e o rumo usa a forma de quem está longe. Sem `presentes`, a régua de
+   antes. A mesma pessoa: o nome sem o aposto, inteiro; ou o nome de uma palavra só, primeiro nome de UM presente. */
+const chaveDe = (x) => norm(String((x && typeof x === "object" ? x.nome : x) || "").split(",")[0]);
+function naLista(nome, lista) {
+  const n = chaveDe(nome);
+  if (!n || !Array.isArray(lista)) return false;
+  const ks = lista.map(chaveDe).filter(Boolean);
+  if (ks.includes(n)) return true;
+  if (n.includes(" ")) return false;
+  return ks.filter((k) => k.split(" ")[0] === n).length === 1;
 }
 const escolher = (lista, semente) => (Array.isArray(lista) && lista.length ? lista[Math.abs(Math.floor(Number(semente) || 0)) % lista.length] : "");
 
@@ -518,8 +539,14 @@ function cenaEQuem(degrau, ctx) {
     const alvo = gentes[0];
     if (!alvo) return em("");
     const perto = estaAqui(aquiNorm, alvo.onde);
-    const emCena = alvo.tipo !== "lugar" && jaMostrado(c, alvo.nome);
-    const lista = emCena ? DEGRAU_EM_CENA.sinal.pessoaEmCena : DEGRAU_EM_CENA.sinal[(alvo.tipo === "lugar" ? "lugar" : "pessoa") + (perto ? "Aqui" : "Longe")];
+    /* com a presença do turno, a pessoa só está «aqui» (ou «em cena») se a presença a põe aqui */
+    const pessoa = alvo.tipo !== "lugar";
+    const comPresenca = pessoa && Array.isArray(c.presentes);
+    const presente = comPresenca ? naLista(alvo.nome, c.presentes) : null;
+    const emCena = pessoa && jaMostrado(c, alvo.nome) && presente !== false;
+    const lista = emCena ? DEGRAU_EM_CENA.sinal.pessoaEmCena
+      : comPresenca ? (presente ? DEGRAU_EM_CENA.sinal.pessoaAqui : perto ? DEGRAU_EM_CENA.sinal.pessoaFora : DEGRAU_EM_CENA.sinal.pessoaLonge)
+      : DEGRAU_EM_CENA.sinal[(alvo.tipo === "lugar" ? "lugar" : "pessoa") + (perto ? "Aqui" : "Longe")];
     return em(contrair(encherCena(escolher(lista, c.semente), {
       aqui, quem: alvo.nome,
       emOnde: alvo.onde ? comEm(alvo.onde) : "longe daqui",
@@ -529,6 +556,23 @@ function cenaEQuem(degrau, ctx) {
   if (d.id === "vem_buscar") {
     const quem = gentes.find((x) => x.tipo === "pessoa");
     if (!quem) return em("");
+    /* com a presença do turno: quem está aqui puxa o assunto ali mesmo; quem a ficha sabe noutro lugar não vem (a
+       chegada diria o contrário de «não estão aqui») — o rumo dá então a notícia dela, a forma de quem está longe */
+    if (Array.isArray(c.presentes)) {
+      const presente = naLista(quem.nome, c.presentes);
+      if (!presente && naLista(quem.nome, c.fora)) {
+        return em(contrair(encherCena(escolher(estaAqui(aquiNorm, quem.onde) ? DEGRAU_EM_CENA.sinal.pessoaFora : DEGRAU_EM_CENA.sinal.pessoaLonge, c.semente), {
+          aqui, quem: quem.nome, emOnde: quem.onde ? comEm(quem.onde) : "longe daqui",
+        })));
+      }
+      if (presente) {
+        const ja = jaMostrado(c, quem.nome);
+        return em(contrair(encherCena(DEGRAU_EM_CENA.vem_buscarEmCena, { aqui, quem: quem.nome, motivo: escolher(DEGRAU_EM_CENA.motivos, c.semente) })), ja);
+      }
+      /* nem aqui nem sabido noutro lugar: a chegada (vem de onde a ficha o põe), e nunca «já está em cena» */
+      const vindo0 = quem.onde && !estaAqui(aquiNorm, quem.onde) ? `, vindo ${comDe(quem.onde)}` : "";
+      return em(contrair(encherCena(DEGRAU_EM_CENA.vem_buscar, { aqui, quem: quem.nome, vindo: vindo0, motivo: escolher(DEGRAU_EM_CENA.motivos, c.semente) })), false);
+    }
     const emCena = jaMostrado(c, quem.nome);
     const vindo = quem.onde && !estaAqui(aquiNorm, quem.onde) ? `, vindo ${comDe(quem.onde)}` : "";
     return em(contrair(encherCena(emCena ? DEGRAU_EM_CENA.vem_buscarEmCena : DEGRAU_EM_CENA.vem_buscar, { aqui, quem: quem.nome, vindo, motivo: escolher(DEGRAU_EM_CENA.motivos, c.semente) })), emCena);

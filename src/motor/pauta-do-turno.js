@@ -1618,7 +1618,20 @@ export function aPautaDoTurno(estado, entrada, portas) {
                       descobrir vem antes do marco da espinha — o RUMO aponta
                       onde a busca acha (achadoDoPasso), e os dois não se
                       desmentem. Os mesmos passos do facto do sucesso. */
-                   passos: passosDoRumo },
+                   passos: passosDoRumo,
+                   /* 18/12 (Pacote AU, a 34.ª): a presença DESTE turno — a mesma de «aqui estão só / não estão aqui» (a
+                      presença única do App; sem ela, a do motor), com o grupo e quem a lei põe aqui. O rumo só diz «está
+                      aqui» de quem ela põe aqui, e não traz quem ela sabe noutro lugar (escuta.js#cenaEQuem) */
+                   ...(() => {
+                     try {
+                       const nm = (xs) => (Array.isArray(xs) ? xs : []).map((x) => (x && typeof x === "object" ? x.nome : x)).filter(Boolean);
+                       if (!presencaAK && !quem) return {};
+                       const grupoAU = aCompanhiaDe($ref.personagem || $render.personagem || {}).map((x) => x && x.nome);
+                       const presentes = [...nm(grupoAU), ...nm(presencaAK ? presencaAK.aqui : quemAgeAqui(quem)), ...(inimigoDaLeiAK ? [inimigoDaLeiAK.nome] : [])];
+                       const fora = nm(presencaAK ? presencaAK.fora : (quem && quem.longe) || []);
+                       return { presentes, fora };
+                     } catch (e3) { calou("AU · a presença no rumo", e3); return {}; }
+                   })() },
         });
         /* as peças, fase B: com a cena fechada, o rumo (a ponte para o próximo
            passo) sai — o caminho é do sistema, não da prosa */

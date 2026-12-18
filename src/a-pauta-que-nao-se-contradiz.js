@@ -67,6 +67,8 @@ import { oCorteDaPauta } from "./pauta.js";
 /* 15/12 (Pacote AR): o nome dito e quem está aqui — a régua de quemONomeDiz, e o que a procura diz que não está */
 import { quemONomeDiz } from "./quem-esta-aqui.js";
 import { aProcuraDizQueNaoEsta } from "./procura.js";
+/* 18/12 (Pacote AU, a 34.ª): as formas do rumo que põem uma pessoa aqui, lidas pelos moldes do dono */
+import { DEGRAU_EM_CENA } from "./escuta.js";
 
 const ehObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -130,8 +132,55 @@ export const A_PAUTA_QUE_NAO_SE_CONTRADIZ = Object.freeze({
     aquiNaListaDeFora: "na lista de quem não está, quem a presença única põe aqui (ou a tela oferece)",
     faltaNaListaSo: "a lista de quem está só, inteira, sem quem a tela oferece aqui",
     negadoComOferta: "o preço, o vendedor ou a oferta de uma coisa cuja venda o fato do turno recusou",
+    rumoComQuemNaoEsta: "o rumo diz aqui (ou trazendo para cá) quem a presença do turno não põe aqui",
   }),
 });
+
+/* ---------------- O RUMO AO LADO DE QUEM ESTÁ (18/12/2026, Pacote AU do lote da 21.ª, a 34.ª sessão) ----------------
+   No turno em que o herói foi da Última Brasa ao Balcão do Degrau, a mesma pauta disse «não estão aqui: Freya (na
+   Última Brasa)» e, no RUMO, «alguém vem até mim, aqui e agora: Freya, ali mesmo, puxa o assunto… já está em cena»; a
+   prosa pôs Freya no Balcão. A conferência lia as listas de gente e não o rumo. Agora lê: a cena do rumo
+   (escuta.js#DEGRAU_EM_CENA) diz uma pessoa AQUI quando o nome dela vem colado ao pedaço fixo de uma forma de quem
+   está («{quem}, ali mesmo, puxa…», «{quem}, que já está ali…», «aponta {quem} ao herói — está ali mesmo…», «o nome
+   de {quem} dito baixo…: está aqui») ou de quem CHEGA («{quem} vem ter com o herói…»). A presença ganha: a forma de
+   quem está, com quem a presença não põe aqui; a de quem chega, com quem ela sabe noutro lugar (ou a lista de quem
+   não está diz) — a cena sai do rumo, e fica a primeira metade (reagir, responder). A forma de quem está longe («um
+   viajante conta que viu {quem}…») não é tocada: citar não é estar.
+     `esta`  — as formas de quem está aqui; `chega` — as de quem chega; `cenas` — o começo da cena do rumo (o pedaço
+     antes de «{cena}» em cada degrau), onde o corte começa; `junta` — o que liga as duas metades do rumo; `cola` —
+     quantas letras do pedaço fixo bastam para o reconhecer (a forma inteira pode vir encurtada pelo teto). */
+const posQuem = (molde) => { const d = depoisDe(molde, "{quem}"); return ate(d, "{"); };
+export const O_RUMO_E_QUEM_ESTA = Object.freeze({
+  secao: "rumo",
+  esta: Object.freeze([...DEGRAU_EM_CENA.sinal.pessoaAqui, ...DEGRAU_EM_CENA.sinal.pessoaEmCena, DEGRAU_EM_CENA.vem_buscarEmCena].map(posQuem).filter((x) => x.trim())),
+  chega: Object.freeze([DEGRAU_EM_CENA.vem_buscar].map(posQuem).filter((x) => x.trim())),
+  cenas: Object.freeze(Object.values(DEGRAU_EM_CENA.rumo).filter((x) => typeof x === "string" && x.includes("{cena}")).map((x) => antesDe(x, "{cena}"))),
+  junta: "; ",
+  cola: 16,
+});
+
+/* a pessoa `pe` está dita aqui (ou chegando) na linha do rumo? → "esta" | "chega" | "" */
+function oRumoPoe(linha, pe) {
+  const R = O_RUMO_E_QUEM_ESTA;
+  const L = plano(linha);
+  for (const o of ondeAparece(linha, pe, 0, linha.length)) {
+    const resto = L.slice(o.e);
+    const cola = (peca) => resto.startsWith(plano(peca).slice(0, R.cola));
+    if (R.esta.some(cola)) return "esta";
+    if (R.chega.some(cola)) return "chega";
+  }
+  return "";
+}
+/* a linha do rumo sem a cena: do começo da cena ao fim sai, e a junta de antes também; "" se nada fica */
+function oRumoSemACena(linha) {
+  const R = O_RUMO_E_QUEM_ESTA;
+  const is = R.cenas.map((c) => linha.indexOf(c)).filter((i) => i >= 0);
+  if (!is.length) return "";
+  let a = Math.min(...is);
+  let antes = linha.slice(0, a);
+  if (antes.endsWith(R.junta)) antes = antes.slice(0, -R.junta.length);
+  return antes.trim();
+}
 
 /* ---------------- OS NOMES QUE O SISTEMA CONHECE ----------------
    Cada pessoa: as palavras do nome (antes da vírgula do aposto), o nome inteiro, o primeiro nome (quando é de uma só),
@@ -382,6 +431,28 @@ export function aConferenciaDaPauta(pauta, ctx) {
       const ar = oAusenteQueOPresenteResponde(p, pessoas);
       if (ar) { achados.push({ tipo: O_NOME_DITO_E_QUEM_ESTA.tipo, quem: ar.quem, secao: ar.sec }); tirar(ar); continue; }
       break;
+    }
+    /* 2b. (Pacote AU) o rumo ao lado de quem está: a cena que diz aqui quem a presença não põe aqui sai do rumo */
+    /* só com a presença dita (quem está aqui): sem ela, não há contra o que ler o rumo */
+    if (Array.isArray(p[O_RUMO_E_QUEM_ESTA.secao]) && arr(c.aqui).length + arr(c.oferece).length > 0) {
+      const foraNaPauta = new Set(ler().filter((v) => v.L.lado === "fora").map((v) => v.pe.chave));
+      const presenteR = (pe) => pe.lados.has("aqui") || pe.lados.has("oferece");
+      const ficam = [];
+      for (const linha of p[O_RUMO_E_QUEM_ESTA.secao]) {
+        if (typeof linha !== "string") { ficam.push(linha); continue; }
+        let nova = linha;
+        for (const pe of pessoas) {
+          if (pe.duvida || presenteR(pe)) continue;
+          const poe = oRumoPoe(nova, pe);
+          const longe = pe.lados.has("fora") || foraNaPauta.has(pe.chave);
+          if (!poe || (poe === "chega" && !longe)) continue;
+          achados.push({ tipo: "rumoComQuemNaoEsta", quem: pe.nome, secao: O_RUMO_E_QUEM_ESTA.secao });
+          nova = oRumoSemACena(nova);
+          if (!nova) break;
+        }
+        if (nova) ficam.push(nova);
+      }
+      if (ficam.length) p[O_RUMO_E_QUEM_ESTA.secao] = ficam; else delete p[O_RUMO_E_QUEM_ESTA.secao];
     }
     /* 3. a lista exclusiva, inteira, com quem a presença única põe aqui e quem a tela oferece aqui */
     const ofertas = pessoas.filter((pe) => pe.lados.has("oferece") || (pe.lados.has("aqui") && !pe.lados.has("fora")));
