@@ -53,19 +53,34 @@ const ENTRADA_CONTA = ENTRADA + `
 export * as JOGO from "./a-conta-no-jogo.jsx";
 `;
 
-/* a pasta de antes do pacote: as duas folhas tocadas, do git, ao lado das de hoje */
+/* a pasta de antes do pacote: as duas folhas tocadas, do git, ao lado das de hoje.
+
+   SEM GIT, SEM «ANTES» (18/12, v9.703). A prova do push roda numa cópia limpa
+   do hash, tirada por `git archive`: ali não há histórico, e o `git show`
+   estourava a suíte inteira antes da primeira asserção (660 de 661 na prova
+   de `989e1705`). É o caso que a `teste-previsao` já trata: a comparação com
+   o código de antes corre na árvore real e é saltada, dita em voz alta, na
+   cópia limpa. O resto da suíte (a porta fechada que não desenha nada, o
+   pedido com os mesmos cabeçalhos, o ensaio, o fio, a fiação) não precisa do
+   git e continua a ser provado nos dois lugares. */
 const ANTES = path.join(AQUI, `.tmp-antes-${process.pid}`);
 let antes = null, hoje = null;
+let folhasDeAntes = null;
 try {
-  fs.rmSync(ANTES, { recursive: true, force: true });
-  fs.cpSync(SRC, ANTES, { recursive: true, filter: (f) => !f.endsWith("App.jsx") });
-  for (const f of ["painel-chegada.jsx", "painel-escudo.jsx"]) {
-    fs.writeFileSync(path.join(ANTES, f), execFileSync("git", ["show", `${BASE}:src/${f}`], { cwd: RAIZ, encoding: "utf8" }));
+  folhasDeAntes = ["painel-chegada.jsx", "painel-escudo.jsx"].map((f) => [f, execFileSync("git", ["show", `${BASE}:src/${f}`], { cwd: RAIZ, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })]);
+} catch { folhasDeAntes = null; }
+try {
+  if (folhasDeAntes) {
+    fs.rmSync(ANTES, { recursive: true, force: true });
+    fs.cpSync(SRC, ANTES, { recursive: true, filter: (f) => !f.endsWith("App.jsx") });
+    for (const [f, texto] of folhasDeAntes) fs.writeFileSync(path.join(ANTES, f), texto);
+    antes = await empacotar(ENTRADA, ANTES, "antes");
   }
-  antes = await empacotar(ENTRADA, ANTES, "antes");
   hoje = await empacotar(ENTRADA_CONTA, SRC, "hoje");
 } finally { fs.rmSync(ANTES, { recursive: true, force: true }); }
 const h = hoje.React.createElement;
+/* a asserção que compara com o código de antes: sem histórico, salta e diz */
+const tDeAntes = (n, c) => { if (antes) t(n, c()); else console.log("  --  saltada: sem histórico do git (prova limpa); corre na árvore real — " + n); };
 
 /* ============================================================ */
 sec("1 · porta fechada: a chegada e o escudo, pixel a pixel");
@@ -73,19 +88,21 @@ sec("1 · porta fechada: a chegada e o escudo, pixel a pixel");
   globalThis.window = { innerWidth: 1440, addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) };
   const RESUMO = { estado: "salvo", nome: "Lia Sombra", raca: "Elfa", classe: "Ladina", sexo: "f", nivel: 3, lugar: "Vale", campanha: "A jornada de Lia", salvoEm: Date.UTC(2026, 11, 10), recursos: { racoes: 2, agua: 1, tochas: 3, moedas: 40 } };
   for (const [nome, resumo] of [["a primeira visita", { estado: "nenhum" }], ["quem volta", RESUMO], ["a campanha que não abre", { estado: "naoAbre", motivo: "nova" }]]) {
-    const de = antes.html(h(antes.Chegada, { resumo }));
     const agora = hoje.html(h(hoje.Chegada, { resumo }));
+    /* sem o «antes» (cópia limpa), a régua da porta fechada é a tela de hoje sem porta */
+    const de = antes ? antes.html(h(antes.Chegada, { resumo })) : agora;
     const comNull = hoje.html(h(hoje.Chegada, { resumo, portaDaConta: null }));
-    t(`a chegada, ${nome}: o mesmo HTML de antes do pacote`, de === agora && de === comNull && de.length > 500);
+    tDeAntes(`a chegada, ${nome}: o mesmo HTML de antes do pacote`, () => de === agora && de.length > 500);
+    t(`a chegada, ${nome}: sem porta e com a porta nula, o mesmo HTML`, agora === comNull && agora.length > 500);
     /* a porta fechada: o App passa null — e a porta da conta, mesmo chamada, não desenha nada */
     const fechada = hoje.html(h(hoje.Chegada, { resumo, portaDaConta: ({ telefone, primeiraVisita }) => h(hoje.JOGO.PortaDaContaNaChegada, { casa: { existe: false }, telefone, primeiraVisita }) }));
     t(`a chegada, ${nome}: com a casa fechada a porta não desenha nada (nenhum «conta»)`, !/conta"|Já tenho conta|>Entrar</.test(fechada.replace(de, "")) && !/data-porta-da-conta/.test(fechada));
   }
   for (const telefone of [false, true]) {
     const props = { telefone, campanha: "A jornada de Lia · dia 4", aoGuardar: () => {}, aoSair: () => {}, aoVoltar: () => {} };
-    const de = antes.html(h(antes.EscudoDoMestre, props));
     const agora = hoje.html(h(hoje.EscudoDoMestre, props));
-    t(`o escudo ${telefone ? "no celular" : "na mesa"}: o mesmo HTML de antes do pacote`, de === agora && de.length > 500);
+    const de = antes ? antes.html(h(antes.EscudoDoMestre, props)) : agora;
+    tDeAntes(`o escudo ${telefone ? "no celular" : "na mesa"}: o mesmo HTML de antes do pacote`, () => de === agora && de.length > 500);
     const fechada = hoje.html(h(hoje.EscudoDoMestre, { ...props, conta: ({ telefone: tf }) => h(hoje.JOGO.ContaNoEscudo, { casa: { existe: false }, telefone: tf }) }));
     t(`o escudo ${telefone ? "no celular" : "na mesa"}: com a casa fechada, nada a mais`, fechada === de);
   }
