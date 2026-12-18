@@ -102,8 +102,13 @@ export const MODOS_DO_BETA = ["historia"];
    no menu. Ela passa pela mesma porta que Uma Noite e o Duelo — fechada
    no beta, porque "sala" não está em MODOS_DO_BETA. Sai a porta, não o
    código: sala.js, api/sala e a tela da sala ficam onde estão, e voltar
-   é pôr "sala" em MODOS_DO_BETA. */
-const PORTAS_SEM_MODO = ["sala"];
+   é pôr "sala" em MODOS_DO_BETA.
+   CT2b (18/12): «conta» é a segunda porta sem modo — a entrada, a conta e o
+   limite do dia (a-conta-na-rede.js#contaNaPorta). Nasce FECHADA pelo mesmo
+   costume: não está em MODOS_DO_BETA. Abrir é pôr "conta" lá, no dia em que
+   houver provedor de contas; até lá só a chave de ensaio, num host local,
+   mostra as telas a quem desenvolve. */
+const PORTAS_SEM_MODO = ["sala", "conta"];
 
 /* o modo (ou a porta sem modo) é oferecido no menu? Tem de existir em
    MODOS ou em PORTAS_SEM_MODO e estar na porta do beta; lixo é false
