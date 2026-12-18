@@ -575,25 +575,25 @@ export function vistaDoSaguao(entrada) {
       chama: estado === "vago" || (sou && estado === "entrou") ? null : sou ? "acesa" : pres.chama,
     };
   };
-  let titulo, frase, botao;
+  let titulo, fraseDoSaguao, botao;
   if (souQuemAbriu) {
     if (!outro) {
-      titulo = W.abertaTitulo; frase = W.abertaFrase;
+      titulo = W.abertaTitulo; fraseDoSaguao = W.abertaFrase;
       botao = { id: "comecar", rotulo: W.comecar, papel: "impedido", nota: W.comecarRazaoVago };
     } else if (!outroPronto) {
-      titulo = encher(W.sentouTitulo, nomes); frase = encher(W.sentouFrase, nomes);
+      titulo = encher(W.sentouTitulo, nomes); fraseDoSaguao = encher(W.sentouFrase, nomes);
       botao = { id: "comecar", rotulo: W.comecar, papel: "impedido", nota: encher(W.comecarRazaoHeroi, nomes) };
     } else {
-      titulo = W.completaTitulo; frase = W.completaFraseAbriu;
+      titulo = W.completaTitulo; fraseDoSaguao = W.completaFraseAbriu;
       botao = { id: "comecar", rotulo: W.comecar, papel: "principal", nota: W.comecarNota };
     }
     /* quem abriu sem herói ainda: a mesma ação de quem entrou, sem a nota da graça */
     if (!euPronto) botao = { id: "montar", rotulo: W.montar, papel: "principal", nota: "" };
   } else if (!euPronto) {
-    titulo = W.voceSentouTitulo; frase = W.voceSentouFrase;
+    titulo = W.voceSentouTitulo; fraseDoSaguao = W.voceSentouFrase;
     botao = { id: "montar", rotulo: W.montar, papel: "principal", nota: W.montarNota };
   } else {
-    titulo = W.completaTitulo; frase = W.completaFraseEntrou;
+    titulo = W.completaTitulo; fraseDoSaguao = W.completaFraseEntrou;
     botao = { id: "esperando", rotulo: encher(W.esperandoComecar, nomes), papel: "impedido", nota: encher(W.esperandoComecarRazao, nomes) };
   }
   const falta = [
@@ -606,7 +606,7 @@ export function vistaDoSaguao(entrada) {
   const copiado = copiadoEm != null && agora != null && agora - copiadoEm >= 0 && agora - copiadoEm < A_PRESENCA_NA_TELA.copiadoMs;
   const quando = quandoFecha(e.fechaEm, e.agora, e.fusoMin);
   return {
-    rotulo: W.saguaoRotulo, titulo, frase, souQuemAbriu,
+    rotulo: W.saguaoRotulo, titulo, frase: fraseDoSaguao, souQuemAbriu,
     codigo: soletrarOCodigo(sala.codigo),
     copiar: { rotulo: copiado ? W.copiado : W.copiar, copiado, nota: copiado ? W.copiadoFrase : quando ? encher(W.salaAbertaAte, { quando }) : W.salaAbertaUmDia },
     lugares: [lugar(meu, "seu"), lugar(outro, "outro")],
