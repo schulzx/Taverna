@@ -256,7 +256,15 @@ await comAmbiente(LIGADO, async () => {
   t("e o contador de 500 por endereço não é tocado nas rotas de IA", ![...r.mapa.keys()].some((k) => k.startsWith("uso:")));
   /* a sala e a voz não gastam IA: o portão de sempre */
   const sala = await P.deixarEntrar(de("10.2.2.2"), { ...op, rota: "sala" });
-  t("a sala, com o árbitro ligado, é o portão de hoje (sem direito, pelo endereço)", sala.ok && !("direito" in sala) && r.mapa.get("uso:2027-03-10:10.2.2.2") === 1);
+  /* ASSERÇÃO MOVIDA (18/12, ao juntar o CT1 com o SA1): esta linha lia a chave
+     `uso:<dia>:<ip>`, a do teto de 500 que a sala dividia com o Narrador. O SA1
+     deu à sala a conta dela (`CONTAS_DO_ENDERECO.sala`), porque a espia de dois
+     aparelhos esgotava o teto do Narrador em dez minutos. A intenção é a mesma:
+     com o árbitro ligado a sala não entra no direito e conta pelo endereço; o
+     que muda é a chave onde conta, lida da tabela e não escrita aqui. */
+  const chaveDaSala = `${P.CONTAS_DO_ENDERECO.sala.prefixo}:2027-03-10:10.2.2.2`;
+  t("a sala, com o árbitro ligado, é o portão de hoje (sem direito, pelo endereço)", sala.ok && !("direito" in sala) && r.mapa.get(chaveDaSala) === 1);
+  t("e a sala não gasta o teto de 500 do Narrador", ![...r.mapa.keys()].some((k) => k.startsWith("uso:")));
   t("a voz também", (await P.deixarEntrar(de("10.2.2.2"), { ...op, rota: "voz" })).ok);
   /* a virada do dia */
   t("no dia seguinte, o visitante joga de novo", (await P.deixarEntrar(de("10.2.2.2"), { ...op, agora: DIA_SEGUINTE })).ok);
