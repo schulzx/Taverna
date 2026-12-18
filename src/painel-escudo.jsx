@@ -137,7 +137,11 @@ export function EscudoDoMestre({
   pulso = true, aoPulso = null,
   reacao = null, golpe = null, marcha = null,
   campanha = "", aoGuardar = null, aoSair = null, aoVoltar = null, refVoltar = null,
+  /* CT2b (18/12): a conta no escudo (formas.md §«CT» §4) — ({ telefone }) => nó, ou null (a porta fechada: nada muda) */
+  conta = null,
 }) {
+  let daConta = null;
+  try { daConta = typeof conta === "function" ? conta({ telefone }) : null; } catch (e) { daConta = null; }
   const cabeca = (
     <header className={telefone ? "flex items-center" : "flex flex-col items-center"} style={{ gap: telefone ? 12 : 8, textAlign: telefone ? "left" : "center" }}>
       <Lacre tamanho={telefone ? "P" : "M"} tipo="quest" rotulo="" />
@@ -171,6 +175,7 @@ export function EscudoDoMestre({
   const daCampanha = (
     <Secao titulo={W.campanha}>
       {campanha ? <p style={{ margin: 0, color: T.inkMeio, ...letraDaMesa("notaDoMestre") }}>{campanha}</p> : null}
+      {daConta && !telefone ? daConta : null}
       {aoGuardar ? <BotaoDoEscudo rotulo={W.guardar.rotulo} diz={W.guardar.diz} aoTocar={aoGuardar} /> : null}
       {telefone ? null : <BotaoDoEscudo papel="principal" rotulo={W.voltar.rotulo} diz={W.voltar.diz} aoTocar={aoVoltar} refBotao={refVoltar} />}
       {aoSair ? <BotaoDoEscudo papel="sair" rotulo={W.sair.rotulo} diz={W.sair.diz} aoTocar={aoSair} /> : null}
@@ -180,7 +185,7 @@ export function EscudoDoMestre({
     return (
       <div data-forma="telefone" className="flex flex-col" style={{ width: "100%", height: "100%", background: T.couro }}>
         <div className="tv-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: 16, margin: 8, outline: `1px solid ${alfa(T.latao, 0.7)}` }}>
-          <div className="flex flex-col" style={{ gap: 22 }}>{cabeca}{casa}{luta}{estrada}{daCampanha}</div>
+          <div className="flex flex-col" style={{ gap: 22 }}>{cabeca}{daConta}{casa}{luta}{estrada}{daCampanha}</div>
         </div>
         <div style={{ flex: "none", minHeight: E.telefone.pe, padding: "14px 16px", borderTop: `1px solid ${alfa(T.latao, 0.6)}`, background: T.couroBaixo }}>
           <BotaoDoEscudo papel="principal" rotulo={W.voltar.rotulo} aoTocar={aoVoltar} refBotao={refVoltar} />

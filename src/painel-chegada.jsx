@@ -183,7 +183,7 @@ export function CartaDoHeroi({ heroi, escala = 1, rodada = true, falar = false }
 const ROTULO = { ...letraDaMesa("rotulo"), textTransform: "uppercase", letterSpacing: ".1em" };
 
 /* 2 · A PRIMEIRA VISITA: uma ação */
-function PrimeiraVisita({ telefone, aoSentar, aoArquivo }) {
+function PrimeiraVisita({ telefone, aoSentar, aoArquivo, porta = null }) {
   const A = ABERTURA_INSTANTANEA;
   if (telefone) {
     return (
@@ -194,6 +194,7 @@ function PrimeiraVisita({ telefone, aoSentar, aoArquivo }) {
         <BotaoDaMesa principal largura="100%" onClick={aoSentar}>Sentar à mesa</BotaoDaMesa>
         <p style={{ ...letraDaMesa("notaDoMestre"), color: T.inkMeio, textAlign: "center", margin: "16px 8px 0" }}>O Mestre sorteia um mundo e um herói para você. Dá para trocar tudo antes de começar.</p>
         <div style={{ marginTop: 24 }}><Vinculo onClick={aoArquivo}>Tenho uma campanha em arquivo</Vinculo></div>
+        {porta ? <div style={{ marginTop: 8 }}>{porta}</div> : null}
       </div>
     );
   }
@@ -271,7 +272,7 @@ function PaginaDeQuemVolta({ resumo, naoAbre, aoOuvir }) {
 }
 
 /* 3 · QUEM VOLTA (e 8b · a campanha que não abre) */
-function QuemVolta({ telefone, resumo, aoContinuar, aoOuvir, aoNova, aoArquivo, aoAtualizar }) {
+function QuemVolta({ telefone, resumo, aoContinuar, aoOuvir, aoNova, aoArquivo, aoAtualizar, porta = null }) {
   const naoAbre = resumo.estado === "naoAbre";
   const heroi = naoAbre ? null : { nome: resumo.nome, raca: resumo.raca, classe: resumo.classe, sexo: resumo.sexo, semente: resumo.semente, nivel: resumo.nivel };
   const rec = resumo.recursos || {};
@@ -308,20 +309,28 @@ function QuemVolta({ telefone, resumo, aoContinuar, aoOuvir, aoNova, aoArquivo, 
           </div>
         ) : null}
       </div>
-      <div style={{ marginTop: "auto" }}><Vinculo onClick={aoArquivo}>A campanha em arquivo</Vinculo></div>
+      {porta && telefone
+        ? <div style={{ marginTop: "auto", display: "flex", justifyContent: "center", alignItems: "flex-start", gap: 24, flexWrap: "wrap" }}><Vinculo onClick={aoArquivo}>A campanha em arquivo</Vinculo>{porta}</div>
+        : <div style={{ marginTop: "auto" }}><Vinculo onClick={aoArquivo}>A campanha em arquivo</Vinculo></div>}
     </div>
   );
 }
 
 /* A CHEGADA: o estado do save decide qual das três */
-export function Chegada({ resumo, aoSentar, aoContinuar, aoOuvir, aoArquivo, aoAtualizar }) {
+/* CT2b (18/12): `portaDaConta` — ({ telefone, primeiraVisita }) => nó, ou null. A porta da conta (formas.md §«CT» §4):
+   na mesa, o canto de cima à direita (a borda direita em x 1384 a 1440, y 36); no celular, abaixo da ajuda na primeira
+   visita e ao lado de «A campanha em arquivo» para quem volta. null (a porta fechada) desenha a chegada de sempre. */
+export function Chegada({ resumo, aoSentar, aoContinuar, aoOuvir, aoArquivo, aoAtualizar, portaDaConta = null }) {
   const telefone = useTelefone();
   const r = resumo && resumo.estado ? resumo : { estado: "nenhum" };
+  let porta = null;
+  try { porta = typeof portaDaConta === "function" ? portaDaConta({ telefone, primeiraVisita: r.estado === "nenhum" }) : null; } catch (e) { porta = null; }
   return (
     <MesaDaNoite telefone={telefone}>
       {r.estado === "nenhum"
-        ? <PrimeiraVisita telefone={telefone} aoSentar={aoSentar} aoArquivo={aoArquivo} />
-        : <QuemVolta telefone={telefone} resumo={r} aoContinuar={aoContinuar} aoOuvir={aoOuvir} aoNova={aoSentar} aoArquivo={aoArquivo} aoAtualizar={aoAtualizar} />}
+        ? <PrimeiraVisita telefone={telefone} aoSentar={aoSentar} aoArquivo={aoArquivo} porta={telefone ? porta : null} />
+        : <QuemVolta telefone={telefone} resumo={r} aoContinuar={aoContinuar} aoOuvir={aoOuvir} aoNova={aoSentar} aoArquivo={aoArquivo} aoAtualizar={aoAtualizar} porta={telefone ? porta : null} />}
+      {porta && !telefone ? <div style={{ position: "absolute", top: 36, right: 56, zIndex: 2 }}>{porta}</div> : null}
     </MesaDaNoite>
   );
 }

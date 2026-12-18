@@ -292,6 +292,11 @@ import brilhoDourado from "./assets/brilho-dourado.svg";
 import marcaTaverna from "./assets/taverna-marca.webp";
 /* V5 (F3): a chegada e a criação em cartas, fora do App; a ficha sai da conta que as duas criações partilham */
 import { Chegada, PedidoDaPorta } from "./painel-chegada.jsx";
+/* CT2b (18/12), etapa 4: a conta ligada ao jogo, atrás da porta que nasce fechada (a-conta-na-rede.js#contaNaPorta).
+   Com a porta fechada o adaptador é o «sem provedor»: nenhuma porta, nenhuma folha, nenhum pedido, nenhum cabeçalho. */
+import { adaptadorDaCasa, comRede, semProvedor, cabecalhosDaSessao, direitoDaResposta, recusaDoDireito, resumoDoFim } from "./a-conta-na-rede.js";
+import { criarFioDaConta, useAContaDaCasa, PortaDaContaNaChegada, ContaNoEscudo, FolhasDaCasa, baixarCampanhaEmArquivo } from "./a-conta-no-jogo.jsx";
+import { NotaDoDia, PeFechado } from "./pe-fechado.jsx";
 import { Criacao, MesaSendoPosta } from "./painel-criacao.jsx";
 import { mundoDaMesa, nomeDaCampanhaDaMesa, escolhasDaMesa, resumoDoSave, sementeDaVisita, sementeSeguinte } from "./criacao-da-mesa.js";
 import { montarFicha } from "./ficha-da-criacao.js";
@@ -546,13 +551,22 @@ import { equiparKitInicial } from "./kit-inicial.js";
 
 /* A FICHA DO CACHE EXPLÍCITO (MM11 · 11.ª sessão): o servidor não lembra nada entre pedidos — o nome do cache do Gemini vive aqui, FORA do save (um jogo recarregado escreve outro, e o velho morre no prazo dele), e volta no turno seguinte. A conta mora em janela.js. */
 const fichaDoCacheRef = { atual: null };
+/* CT2b: a sessão (o token vai em x-taverna-sessao, só quando há) e o último resumo do direito que o servidor mandou */
+const fioDaConta = criarFioDaConta();
+const cabecalhosDaConta = () => { try { return cabecalhosDaSessao(fioDaConta.sessao); } catch (e) { return {}; } };
 async function chamarModelo(system, messages, maxTokens = 1000, formato = "texto", tarefa = "narrador", comCache = false) {
   const response = await fetch("/api/narrador", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...cabecalhosDaConta() },
     body: JSON.stringify({ system, messages, maxTokens, formato, tarefa, ...(comCache ? { cache: fichaDoCacheRef.atual || {} } : {}) }),
   });
   const data = await response.json().catch(() => ({}));
+  /* CT2b: com o árbitro desligado não há cabeçalho nem recusa do direito, e nada disto acontece */
+  try {
+    const doDireito = direitoDaResposta(response.headers);
+    if (!response.ok && recusaDoDireito(response.status, data)) fioDaConta.porODireito(resumoDoFim(doDireito, fioDaConta.direito, Date.now()));
+    else if (doDireito) fioDaConta.porODireito(doDireito);
+  } catch (e) { calou("CT2b · o direito na resposta", e); }
   /* 12.ª sessão: o Gemini que falhou antes da reserva também cobrou (o
      pensamento é saída) — o servidor manda o uso dele em `perdidos`, e a
      conta do save passa a vê-lo, com resposta ou sem ela */
@@ -31738,10 +31752,38 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
     pode: !!(fase === "jogo" && personagem && !emBatalha && !combate && !escudoAberto && !desfechoMorte), campoRef,
     aoLevar: (texto) => { try { setEntrada(String(texto || "")); } catch (e) { calou("SM3 · levar a jogada para a cena", e); } },
   });
+  /* CT2b (18/12): A CONTA DA CASA. O adaptador nasce uma vez, pela porta (fechada: sem provedor). O App só
+     entrega o que só ele tem: o save do aparelho, trazer um save para o aparelho (pelo caminho da importação, com o
+     jogo desmontado — o autossave apagaria uma injeção com a mesa montada), o arquivo e a virada do dia. */
+  const contaDaCasaRef = useRef(null);
+  if (!contaDaCasaRef.current) {
+    try { contaDaCasaRef.current = adaptadorDaCasa({ host: typeof window !== "undefined" && window.location ? window.location.hostname : "", lerChave: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } } }); }
+    catch (e) { calou("CT2b · a porta da conta", e); contaDaCasaRef.current = comRede(semProvedor()); }
+  }
+  const trazerDaConta = (sv) => {
+    try {
+      if (!sv || !sv.personagem) return false;
+      const gravar = () => { try { importPendenteRef.current = sv; const r = confirmarImportacao(); return !!(r && r.ok); } catch (e) { calou("CT2b · trazer a campanha da conta", e); return false; } };
+      if (fase !== "jogo") return gravar();
+      irMenu(); setTimeout(gravar, 0); return true;
+    } catch (e) { calou("CT2b · trazer a campanha da conta", e); return false; }
+  };
+  const casa = useAContaDaCasa({
+    adaptador: contaDaCasaRef.current, fio: fioDaConta,
+    lerOAparelho: () => { try { return saveRef.current || temSave || null; } catch (e) { calou("CT2b · o save do aparelho", e); return null; } },
+    trazerParaOAparelho: (sv) => trazerDaConta(sv),
+    baixarArquivo: (sv) => { try { return baixarCampanhaEmArquivo(sv, { versao: VERSAO, leva: LEVA }); } catch (e) { calou("CT2b · o arquivo da campanha", e); return false; } },
+    aoVoltarAoEscudo: () => { try { setEscudoAberto(true); } catch (e) { calou("CT2b · voltar ao escudo", e); } },
+    aoDiaVirar: () => { try { if (campoRef.current) campoRef.current.focus(); } catch (e) { calou("CT2b · a virada do dia", e); } },
+  });
+  /* o momento do dia, só com a porta aberta: «perto» (a nota) ou «acabou» (o pé fechado) */
+  const momentoDoDia = (() => { try { return casa.existe && casa.resumo ? casa.resumo.momento : ""; } catch (e) { calou("CT2b · o momento do dia", e); return ""; } })();
+  const peFechadoAgora = momentoDoDia === "acabou";
   const propsDoEscudo = () => {
     const p = { tamanhoDoTexto, aoTamanhoDoTexto: escolherTamanhoDoTexto, rolagens: !!mostrarRolagens, aoRolagens: (v) => setMostrarRolagens(!!v),
       rolaPorMim: !!rolaPorMim, aoRolaPorMim: (v) => alternarRolaPorMim(!!v), aoGuardar: exportarSave,
       aoSair: () => { try { setEscudoAberto(false); if (!abrirOLevantar()) irMenu(); } catch (e) { calou("V2 · sair pelo escudo", e); irMenu(); } } };
+    try { if (casa.existe) p.conta = ({ telefone }) => <ContaNoEscudo casa={casa} telefone={telefone} aoAbrir={() => setEscudoAberto(false)} />; } catch (e) { calou("CT2b · a conta no escudo", e); }
     try {
       const verbo = verboDaReacaoDoHeroi(personagem);
       p.reacao = { titulo: "Quando um golpe chega", escolhida: preferenciaReacao || "normal",
@@ -32746,10 +32788,13 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       )}
       {fase === "jogo" && personagem && !emBatalha && <VinhetaDaNoite minuto={minuto} />}
 
+      {/* CT2b: as folhas da casa — entrar, a conta, jogar mais, duas campanhas (portal no body; nada com a porta fechada) */}
+      {casa.existe ? <LimiteErro><FolhasDaCasa casa={casa} /></LimiteErro> : null}
       {/* V5 (F3): a chegada e a criação em cartas — as mesmas da porta (main.jsx) */}
       {fase === "chegada" && <div className="flex-1 min-h-0 overflow-y-auto tv-scroll flex flex-col"><Chegada resumo={(() => { try { return resumoDoSave(localStorage.getItem(espacoDoSave(MODO_PADRAO)), ESTADO_VERSAO); } catch (e) { calou("V5 · a porta vista do jogo", e); return { estado: "nenhum" }; } })()}
         aoSentar={() => { setSementeDaMesa(sementeDaVisita(Date.now())); setFase("criacao"); }} aoContinuar={() => { largarASala(); continuar(false); }} aoOuvir={() => { largarASala(); continuar(true); }}
-        aoArquivo={() => setFase("menu")} aoAtualizar={() => { try { window.location.reload(); } catch (e) { calou("V5 · atualizar a página", e); } }} /></div>}
+        aoArquivo={() => setFase("menu")} aoAtualizar={() => { try { window.location.reload(); } catch (e) { calou("V5 · atualizar a página", e); } }}
+        portaDaConta={casa.existe ? ({ telefone, primeiraVisita }) => <PortaDaContaNaChegada casa={casa} telefone={telefone} primeiraVisita={primeiraVisita} /> : null} /></div>}
       {fase === "criacao" && <div className="flex-1 min-h-0 overflow-y-auto tv-scroll flex flex-col"><Criacao semente={sementeDaMesa} aoComecar={comecarDaMesa} aoNovaSemente={() => setSementeDaMesa((x) => sementeSeguinte(x))} /></div>}
       {fase === "menu" && <div className="flex-1 min-h-0 overflow-y-auto tv-scroll flex flex-col"><TelaMenu irNovo={() => { largarASala(); modoRef.current = MODO_PADRAO; setSementeDaMesa(sementeDaVisita(Date.now())); setFase("criacao"); }} irNoite={() => { largarASala(); setFase("noite"); }} irDuelo={() => { largarASala(); setFase("duelo"); }} continuar={(r) => { largarASala(); continuar(r); }} temSave={temSave} aoLerArquivo={lerArquivoDeSave} aoConfirmarImportacao={confirmarImportacao} aoDesfazerImportacao={desfazerImportacao} aoExportar={exportarSave} criarSala={criarSalaDeDois} entrarSala={() => { souAnfitriaoRef.current = false; setSala(null); setCodigoDigitado(""); setErroDaSala(""); setFase("sala"); }} /></div>}
       {fase === "noite" && <div className="flex-1 min-h-0 overflow-y-auto tv-scroll flex flex-col"><TelaNoite concluir={(esc) => iniciarNoite(esc)} voltar={() => setFase("menu")} /></div>}
@@ -33032,7 +33077,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
                   <div className="flex-1 min-w-0"><Voz quem="mestre" voz="preparando" /></div>
                 </div>
               )}
-              {falha && !carregando && (
+              {falha && !carregando && !peFechadoAgora && (
                 <div className="tv-fade flex flex-col items-center gap-1.5">
                   {/* V4 (F1 §1.2): a voz do sistema deixa a mono — a ligação partida é papel com aro de cera, na letra do Mestre */}
                   <div className="flex items-center gap-3 rounded-full pl-4 pr-2 py-2" style={{ background: T.ossoLume, border: `1px solid ${T.lacre}` }}>
@@ -33813,13 +33858,23 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
               {!emBatalha && encontroPendente && encontroPendente.fase === "sinal" && encontroPendente.sinal
                 ? <div className="pt-2" data-momento="sinal-na-estrada"><LimiteDasFichas key="sinal-na-folha"><SinalNaFolha sinal={encontroPendente.sinal} /></LimiteDasFichas></div>
                 : null}
+              {/* CT2b · O LIMITE DO DIA (formas.md §«CT» §7): perto do fim, a nota no alto do pé; acabou, o pé fechado no
+                  lugar das propostas e da pena — a frase escrita fica no campo (escondido, não apagado) para quando a mesa reabrir */}
+              {momentoDoDia === "perto" ? <div className="pt-2"><LimiteDasFichas key="nota-do-dia"><NotaDoDia resumo={casa.resumo} telefone={!mesaLarga} aoVer={() => casa.abrir("conta")} /></LimiteDasFichas></div> : null}
+              {peFechadoAgora ? (
+                <div className="pt-2" data-pe-da-casa="fechado"><LimiteDasFichas key="pe-fechado">
+                  <PeFechado resumo={casa.resumo} temConta={!!casa.sessao} preco={null} telefone={!mesaLarga}
+                    aoCriarConta={() => casa.abrir("entrar", { abertaPor: "limite" })} aoAssinar={() => casa.abrir("jogarMais")}
+                    aoAbrirDiario={() => abrirPortaDoSistema({ aba: "diario" })} aoAbrirCodex={() => abrirPortaDoSistema({ aba: "codex" })} aoGuardarEmArquivo={exportarSave} />
+                </LimiteDasFichas></div>
+              ) : null}
               {/* SM3 · com a Sala aberta as propostas ficam impedidas (inertes, sem chão) */}
-              <div style={{ display: "contents" }} {...(salaDaMesa.aberta ? { "data-cena-espera": "", inert: "" } : {})}>
+              <div style={peFechadoAgora ? { display: "none" } : { display: "contents" }} {...(salaDaMesa.aberta ? { "data-cena-espera": "", inert: "" } : {})}>
               {!emBatalha ? momentoPorCimaDoCampo() : null}
               {!emBatalha ? encruzilhadaDaQuest() : null}
               </div>
               {salaDaMesa.aberta ? <div className="pt-2"><CenaEspera jogada={entrada} /></div> : null}
-              <div className="pt-2" style={salaDaMesa.aberta ? { display: "none" } : undefined}>
+              <div className="pt-2" style={salaDaMesa.aberta || peFechadoAgora ? { display: "none" } : undefined}>
               {linhaDoCampo || !vereditoDaFicha
                 ? (podeDesistirDoTeste && !chamadoDaRolagemAgora
                   ? <div className="flex items-center gap-2 min-w-0">
