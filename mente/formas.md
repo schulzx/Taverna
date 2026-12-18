@@ -21434,3 +21434,554 @@ Nada disto está em `ui.jsx` nem em `pecas-da-mesa.jsx` hoje. É do `SM3` (fora 
 | a pena que folheia | a pena do lance com outro texto | `PenaQueEscreve` é interna a `painel-lance.jsx` |
 | as tabelas | `PALAVRAS_DA_SALA` (§9) e `SALA_DO_MESTRE` (§10) | `PALAVRAS_DO_ESCUDO` |
 | o comportamento | «?» com a linha vazia; Esc que volta à cena antes de abrir o escudo; o foco preso e devolvido; `role="log"`; o teclado do celular por `visualViewport`; a penumbra e o véu com o teto; o pé da página inerte sem matar a rolagem; a conversa ancorada no fim | o foco preso é o da `PortaDoEscudo` |
+
+## CT · a entrada, a conta e o limite do dia (desenho, 17/12/2026 — a forma, para CT2, CT3 e AS1)
+
+A planta é `mente/lancamento/a-conta-a-assinatura-e-a-sala.md`. Esta é a etapa **CT0** (lote **F7**
+do Figma): só Figma e este arquivo, nenhum código tocado. Cobre a entrada (link por e-mail e Google,
+sem senha), a conta, o limite do dia, a escolha entre duas campanhas e as portas por onde a conta
+aparece. **O saguão da sala a dois não é deste lote.** O que não estiver escrito aqui, quem programa
+não decide: pergunta.
+
+**Onde está.** Arquivo único `e5wJUzInAssoebx5npssKc`, página **`10 · A Mesa do Mestre`** (`266:67`),
+seis seções `F7 · linha · …` abaixo de F6 (y 71016 a 78812). As imagens estão em `mente/figma/`
+(`f7-*.png`, 1x, oito arquivos, 6,4 MB). Geração de imagem por IA: **0 chamadas**; os desenhos novos
+(a chave, a carta lacrada) são vetor.
+
+| quadro | nó | imagem |
+|---|---|---|
+| 00 · as peças novas (8 componentes + o tipo Perigo do botão) | `369:23748` | `f7-00-pecas.png` |
+| MEDIDAS | `376:27168` | `f7-07-medidas.png` |
+| A1 · a porta na chegada, primeira visita — 1440 × 900 | `374:26083` | — |
+| A2 · primeira visita — 375 × 812 | `374:26119` | — |
+| A3 · quem volta, com conta — 1440 × 900 | `374:26146` | `f7-01-portas-e-entrar.png` |
+| A4 · quem volta, com conta — 375 × 812 | `374:26187` | — |
+| A5 · o escudo, folha «A campanha» com a conta — 1440 × 900 | `374:26232` | — |
+| A6 · a mesma folha, sem conta | `374:26402` | — |
+| A7 · o escudo no celular, a linha da conta | `374:26429` | `f7-01-portas-e-entrar.png` |
+| B1 · entrar, vazio — 1440 × 900 | `370:23759` | `f7-01-portas-e-entrar.png` |
+| B2 · entrar, vazio — 375 × 812 | `370:23829` | `f7-01-portas-e-entrar.png` |
+| B3 · entrar, o link foi enviado — 1440 × 900 | `370:23890` | — |
+| B4 · entrar, os dez estados da folha | `370:23964` | `f7-02-entrar-estados.png` |
+| C1 · a conta, plano grátis — 1440 × 900 | `372:24210` | `f7-03-a-conta.png` |
+| C2 · a conta, assinante — 1440 × 900 | `372:24361` | — |
+| C3 · a conta, plano grátis — 375 × 812 | `372:24516` | — |
+| C4 · a conta inteira no celular: visitante, grátis, assinante, cancelada | `372:24777` | — |
+| C5 · os vereditos: cancelar a assinatura, apagar a conta | `372:25147` | `f7-03-a-conta.png` |
+| D1 · perto do fim — 1440 × 900 | `373:25102` | — |
+| D2 · perto do fim — 375 × 812 | `373:25252` | `f7-04-o-limite-do-dia.png` |
+| D3 · acabou, visitante — 1440 × 900 | `373:25455` | `f7-04-o-limite-do-dia.png` |
+| D4 · acabou, plano grátis — 375 × 812 | `373:25626` | `f7-04-o-limite-do-dia.png` |
+| D5 · o pé fechado nos três casos, a 584 e a 331 | `373:25844` | `f7-05-o-pe-fechado-e-jogar-mais.png` |
+| D6 · «Jogar mais», o recibo — 1440 × 900 | `373:25984` | — |
+| D7 · «Jogar mais» — 375 × 812 | `373:26111` | `f7-05-o-pe-fechado-e-jogar-mais.png` |
+| E1 · duas campanhas, antes da escolha — 1440 × 900 | `374:26538` | — |
+| E2 · duas campanhas, escolhida uma: o veredito — 1440 × 900 | `374:26672` | `f7-06-duas-campanhas.png` |
+| E3 · duas campanhas — celular (375, a folha rola) | `374:26821` | `f7-06-duas-campanhas.png` |
+
+### 1 · As seis decisões, cada uma com o motivo
+
+1. **A conta é a chave da casa, e mora do lado de cá do escudo.** Conta, pagamento e limite não são
+   da história: são da casa (a taverna que guarda a sua campanha). Por isso nenhum objeto novo pousa
+   na mesa. Toda tela deste lote é uma **folha de couro do escudo** (a mesma de F1 §7, com fio e
+   costura), com «A CASA» no alto. O jogador já aprendeu que couro é «as regras da casa»; a conta
+   herda isso sem ensinar nada. O ícone é a chave (`A chave da casa`), e o link que chega por e-mail é
+   `A carta lacrada`. O rótulo de cada controle continua literal: «Entrar», «Sair desta conta».
+
+2. **A conta nunca é vendida como mais turnos.** Visitante e grátis têm o mesmo número (15). A frase
+   «A conta não muda quanto você joga por dia» está em quatro lugares: na folha de entrar, na conta do
+   visitante, no escudo sem conta e na proposta «Criar conta» do fim do dia. É o ponto «nada
+   enganoso» do briefing, e é também o que impede o padrão de *inscrição forçada* (Mathur et al.,
+   «Dark Patterns at Scale», CSCW 2019): o jogo começa sem conta, e nenhuma tela antes do primeiro
+   dado pede cadastro. A porta da conta na chegada é um vínculo no canto, do peso de «A campanha em
+   arquivo», nunca um botão. O estudo que sustenta: Budiu, «Login Walls Stop Users in Their Tracks»
+   (Nielsen Norman Group).
+
+3. **O dia vira numa hora escrita, nunca em «amanhã».** `quandoODiaVira` (CT1) é a meia-noite UTC,
+   que no horário de Brasília é **21:00**. Os textos de `TEXTOS_DO_DIREITO` dizem «reabre amanhã», e
+   isso é falso em 21 das 24 horas do dia para quem joga no Brasil (da 00:00 às 20:59 a mesa reabre
+   *hoje*). A tela imprime a hora local tirada de `viraEm` e a contagem: «A mesa reabre hoje às 21:00,
+   daqui a 3 h 20 min». É medida, não gosto: a frase da tabela erra 87,5 % do tempo.
+
+4. **O fim do dia não é um modal: é o pé da página fechado.** Quando os turnos acabam, as propostas e
+   a linha da pena dão lugar a `O pé fechado`, no mesmo lugar e no mesmo papel. Nada cobre a última
+   narração, não há véu, e o Diário, o Códex e «Guardar em arquivo» estão ali. Medido: a janela da
+   prosa fica com 402 de 446 px a 1440 (90 %) e 356 de 370 px a 375 (96 %); um modal com o véu de
+   66 % cobriria 100 %. A compra fica a um toque («Assinar» abre a folha «Jogar mais», com o recibo),
+   nunca em cima da cena. O título espelha a chegada («O Mestre já abriu o livro»): **«O Mestre fechou
+   o livro por hoje»**.
+
+5. **Todo veredito é um recibo.** Onde há dinheiro ou perda, a tela mostra linhas de recibo (rótulo,
+   pontilhado, valor): o que você tem, o que passa a ter, quando, e o que não muda. Assinar, cancelar,
+   apagar a conta e escolher entre duas campanhas usam a mesma `A linha de recibo`. O briefing pediu
+   «claro como um recibo»; a peça é literalmente essa.
+
+6. **Nenhuma campanha se perde numa escolha.** O aparelho guarda uma campanha por modo (não há
+   «outras campanhas» em `src/`), e a conta guarda uma. Quando as duas existem e são diferentes, a
+   que não continua é **baixada em arquivo neste aparelho no ato do clique**, pelo «Guardar em
+   arquivo» que já existe, e a folha diz isso antes do clique. «Decidir depois» não toca em nada.
+   Nenhuma das duas vem escolhida de fábrica: a mais recente não é necessariamente a que a pessoa
+   quer (no exemplo desenhado, a mais antiga é a de nível 5).
+
+### 2 · A folha da casa (a moldura de todas as telas do lote)
+
+É a `FolhaDeCouro` de `ui.jsx`, com os números de `ESCUDO_DO_MESTRE.folha` (borda 3, fio 10,
+costura 16, raio 6) e o véu de `ESCUDO_DO_MESTRE.veu` (0,66). O que muda é a geometria:
+
+| onde | largura | posição | enchimento | entre blocos | fio · costura |
+|---|---|---|---|---|---|
+| mesa (≥ 1180), uma folha | 460 | centrada (x 490 a 1440) | 26 | 12 | 10 · 16 |
+| mesa, a conta (duas folhas) | 460 + 336, 14 entre elas | x 315 e x 789 a 1440, cada uma centrada na vertical | 26 | 12 | 10 · 16 |
+| mesa, duas campanhas | 920 | x 260 a 1440 | 26 | 12 | 10 · 16 |
+| celular (< 1180) | 359 | (8, 8); a folha rola | 16 | 12 | 6 · 10 |
+
+- **Altura** é a do conteúdo, com teto de `janela − 48`. Passou do teto, o corpo rola e o cabeçalho
+  fica parado. No celular a folha inteira rola dentro da janela.
+- **O cabeçalho** (a gramática é a de SM §3): linha 1, 44 de altura, «A CASA» (`Mesa/rot`, Cinzel 12,
+  `inkMeio`) à esquerda e o botão de saída à direita (secundário, 44 de altura); linha 2, o ícone a
+  56 + o título (`Mesa/obj` 22 na mesa, `Mesa/lugar` 18 no celular, `amberSoft`), 12 entre eles;
+  régua de latão de 1.
+- **As seções** dentro da folha: título em `Mesa/nome` (Cinzel 13, `amberSoft`), régua de latão a
+  60 %, 8 de respiro. É a seção do escudo.
+- **Fechar:** o botão de saída, Esc, e no celular arrastar a folha para baixo a partir do cabeçalho
+  (mais de 96 px). O toque no véu **não** fecha quando há algo escrito num campo.
+- **Um âmbar por folha.** O botão principal só existe quando a ação pode acontecer. Folha sem âmbar
+  diz por quê, numa linha em itálico logo abaixo do botão impedido (a regra de F3).
+
+Alturas medidas no Figma, para conferir a implementação: entrar vazio 708 (460 e 359); link enviado
+564; a conta a 1440, grátis 819 + 494, assinante 752 + 494; a conta a 375, visitante 1106, grátis
+1267, assinante 1220, cancelada 1036; «Jogar mais» 737; duas campanhas a 920, 590 sem escolha e 705
+com o veredito; duas campanhas a 359, 1056.
+
+### 3 · As peças novas (quadro `369:23748`)
+
+Todas com variáveis de `A Mesa do Mestre (T · LUZ_DA_MESA)` ligadas. Nenhuma cor nova em `T`.
+
+| peça | nó | variantes | medidas |
+|---|---|---|---|
+| `A chave da casa` | `369:23782` | Estado = Sem conta · Com conta · Com aviso | 72 × 72 (usada a 56 no cabeçalho). Latão, contorno escuro. «Com conta» ganha a etiqueta de papel; «Com aviso» ganha a gota de âmbar |
+| `A chave (glifo)` | `369:23793` | Sobre = Feltro · Página | 20 × 20, traço 1,6. Vai à esquerda do vínculo da conta |
+| `A carta lacrada` | `369:23795` | — | 72 × 64. Envelope de papel com `O lacre` P. É o ícone de «O link foi enviado» |
+| `O campo de papel` | `369:23822` | Estado = Vazio · Foco · Escrito · Erro · Impedido | 343 × 52 (enche a largura), raio 3, fundo `ossoLume`, sombra `peça`. Borda: 1 `tintaDim` · 2 `tinta` · 1 `tintaDim` · 2 `perigoNoPergaminho` · 1 tracejada. Convite em itálico 17 `tintaDim`; texto em Spectral Medium 16 `tinta` |
+| `A proposta com preço` | `369:23851` | Estado = Repouso · Foco · Pressionada | é `A proposta` com a seta no lugar do dado; a segunda linha (o preço da ação) em itálico 14 `brasaNoPergaminho`. Quebra em até três linhas; altura mínima 52 |
+| `A linha de recibo` | `369:23863` | Sobre = Couro · Papel | 22 de altura. Rótulo Spectral Medium 16; pontilhado de 1,5 (traço 1, vão 5, ponta redonda); valor Spectral **Bold** 16, à direita |
+| `A conta do dia` | `369:23869` | Sobre = Couro · Papel × Estado = Resta · Gasta | quadrado de 11, raio 2, 3 entre eles. Resta = cheia; Gasta = só o aro |
+| `O botão do Google` | `369:23877` | Estado = Repouso · Foco | 52 de altura. Ver §5 |
+| `O botão da mesa` · **Tipo = Perigo** | `369:23879` · `369:23881` · `369:23884` (no conjunto `294:8322`) | Repouso · Foco · Pressionado | o secundário com o aro de 2 em `lacreLume`. É a forma que `painel-escudo.jsx` já desenha em «Levantar da mesa», agora na biblioteca |
+
+Duas composições (não são componentes; estão desenhadas no quadro das peças, 9 e 10):
+
+- **`O cartão de campanha`** — papel, raio 4, enchimento 14. Livre: `pergaminho`, borda 1
+  `pergaminhoBorda`, sombra `pousado`. Escolhida: `ossoLume`, borda 2 `tinta`, sombra `erguido`. O
+  retrato é `A carta do herói` (`294:8200`) encolhida (110 de largura no cartão largo, 72 no
+  estreito). À direita: de onde vem («NESTE APARELHO» · «NA SUA CONTA», `Mesa/rot`, `tintaDim`) e a
+  marca redonda de 22 (aro de 1,5; cheia quando escolhida); o nome (`Mesa/lugar` 18, `tinta`); «raça,
+  classe · nível» (`Mesa/nota`, `tintaDim`); régua; três linhas de recibo (Lugar, Dia de jogo, Última
+  jogada); `A nota do Mestre · Ganho` com «A mais recente das duas.» só na mais recente; «ESTA
+  CONTINUA» (`Mesa/rot`, `brasaNoPergaminho`) só na escolhida. O cartão inteiro é o alvo do toque. No
+  celular (estreito), o retrato e o nome ficam em cima e as linhas de recibo ocupam a largura toda.
+  **A escolha se lê por três sinais** (a marca, a frase, a borda), nunca só pela cor do chão.
+- **`O pé fechado`** — §7.
+
+### 4 · As portas (linha A)
+
+**Na chegada.** Um vínculo (`O vínculo`, 44 de altura) com `A chave (glifo)` à esquerda, 8 entre os
+dois.
+
+| quem | 1440 | 375 | texto |
+|---|---|---|---|
+| primeira visita, sem conta | canto de cima à direita (borda direita em x 1384, y 36) | centrado, abaixo da linha de ajuda (y 760) | «Já tenho conta» |
+| quem volta, sem conta | o mesmo canto | ao lado de «A campanha em arquivo», 24 entre os dois, o par centrado | «Entrar» |
+| quem volta, com conta | o mesmo canto, com o e-mail por baixo em `Mesa/nota` `inkMeio` | idem, sem o e-mail | «A conta» |
+
+«Já tenho conta» e «Entrar» abrem a folha de entrar sobre a chegada. «A conta» abre a folha da conta.
+**Nada mais na chegada fala de conta.** «Sentar à mesa» continua sendo o único âmbar.
+
+**No jogo.** Nenhum objeto novo na mesa. A conta mora dentro do escudo:
+
+- **Mesa:** na folha «A campanha», logo abaixo da linha do herói. Com conta: linha de recibo
+  «{e-mail} … {plano}», linha de recibo «Hoje … restam 9 de 15 turnos», botão secundário «A conta»,
+  e a nota «Guardada na conta há 2 minutos.». Sem conta: «Mora só neste aparelho.», a linha «Hoje …
+  restam 9 de 15 turnos», botão secundário «Entrar», e a nota «Com conta, ela vai com você para
+  qualquer aparelho. Não muda quanto se joga por dia.». A folha deixa de ter 600 fixos e passa a
+  **abraçar o conteúdo**: 632 com conta, 650 sem (cabe em 720 de altura com 35 de margem).
+- **Celular:** uma linha logo abaixo do título do escudo, antes de «A CASA»: aro de latão de 1,5,
+  raio 6, mínimo 52 de altura (61 com duas linhas), a chave à esquerda; «{e-mail}» em `Mesa/prop` e
+  «Grátis · restam 9 de 15 turnos hoje» em `Mesa/nota`. Sem conta: «Entrar» e «A campanha mora só
+  neste aparelho.». A linha inteira é o alvo.
+
+«A conta» aberta a partir do escudo **troca** as folhas do escudo pelas da conta; «Voltar» devolve ao
+escudo, e Esc também (um Esc por camada).
+
+**A terceira porta é o próprio limite** (§7): a nota do dia tem «ver», que abre a conta.
+
+### 5 · Entrar (linha B)
+
+Uma folha, sobre a chegada ou sobre a mesa (de onde foi chamada). A ordem, de cima para baixo:
+
+1. cabeçalho: «A CASA» · «Voltar» · a chave «Sem conta» · **«ENTRAR»**;
+2. a razão, numa frase (`Mesa/prop`, `ink`), e a promessa que não se faz (`Mesa/nota`, `inkMeio`);
+3. `O botão do Google`, largura toda;
+4. o divisor «ou» (régua · itálico · régua);
+5. o rótulo «SEU E-MAIL» (`Mesa/rot`, `inkMeio`) e `O campo de papel`;
+6. o botão do link;
+7. «Não existe senha: abrir o link que chega no seu e-mail é entrar.» (`Mesa/nota`);
+8. régua; o que a casa guarda (`Mesa/nota`); os dois vínculos «Termos de uso» · «Política de
+   privacidade».
+
+**O Google vem primeiro, e o âmbar é do e-mail.** O Google é um toque e não tem estado de erro
+nosso; fica em cima porque é o caminho mais curto. O âmbar da folha só acende quando o e-mail
+escrito tem forma de e-mail: antes disso o botão do link é a forma impedida (secundário, tracejado
+4-4 em `inkMeio`), com a razão por baixo. Assim a folha nunca tem dois principais.
+
+**`O botão do Google`.** O rótulo é **«Continuar com o Google»**, e não «Entrar com Google» como o
+briefing escreveu: as diretrizes de marca do Google Identity («Sign in with Google», Branding
+Guidelines) só aprovam os textos «Fazer login com o Google», «Inscrever-se com o Google» e «Continuar
+com o Google», e este é o único que serve tanto a quem cria quanto a quem volta. As mesmas diretrizes
+fixam o tema claro: fundo `#FFFFFF`, borda `#747775` de 1, texto `#1F1F1F` em Roboto Medium 14/20, o
+«G» oficial sem alteração (no Figma há um marcador tracejado de 20 no lugar dele: o arquivo oficial
+entra no código, não foi redesenhado). **Quem programa confere esses valores na fonte antes de
+fixar**; são literais de marca de terceiro e vão para uma tabela própria (§11), fora de `T`.
+
+**Os dez estados** (`370:23964`):
+
+| n | estado | o que muda |
+|---|---|---|
+| — | vazio (B1, B2) | campo com o convite «nome@exemplo.com»; botão «Receber o link» impedido, com «Escreva o seu e-mail e a casa manda o link.» |
+| 1 | e-mail escrito | o botão vira o principal: «RECEBER O LINK» |
+| 2 | e-mail incompleto | **só depois de pedir**, nunca enquanto digita. Campo em Erro; a cruz em `lacreLume` + «Esse e-mail parece incompleto. Confira o que vem depois do @.» em `Mesa/nota` `ink`. O botão continua principal |
+| 3 | enviando | campo Impedido; botão impedido com «Enviando…». Nada some do lugar |
+| 4 | o link foi enviado | a folha troca de corpo: `A carta lacrada`, **«O LINK FOI ENVIADO»**, «A casa mandou um link para» + o e-mail em negrito, «Abra o e-mail e toque no link. É só isso: você entra.», duas linhas de recibo («O link vale por … 1 hora», «Funciona … uma vez»), a nota do aparelho, «Mandar outro link» impedido com «Dá para pedir outro em 48 s.», e o vínculo «Usar outro e-mail» |
+| 5 | a espera acabou | «Mandar outro link» vira secundário; por baixo, «Não chegou? Veja também a caixa de spam.» |
+| 6 | o link venceu ou já foi usado | chave «Sem conta», **«O LINK NÃO VALE MAIS»**, «Cada link vale por 1 hora e só funciona uma vez. Este já venceu ou já foi usado.», o campo com o e-mail já escrito, principal «RECEBER OUTRO LINK», «ou», o botão do Google |
+| 7 | sem conexão | a cruz + «Sem conexão: o pedido não saiu daqui. O seu e-mail continua escrito.»; o principal vira «TENTAR DE NOVO» |
+| 8 | entrou | chave «Com conta», **«VOCÊ ENTROU»**, o e-mail em negrito, a frase do que aconteceu com a campanha, uma linha de recibo com o herói, a nota do outro aparelho, principal «VOLTAR À MESA» |
+| 9 | aberta pelo limite do dia | igual ao vazio, com a segunda frase trocada: «A conta não dá mais turnos hoje: a mesa reabre hoje às 21:00. O que a conta faz é guardar a campanha.» |
+| 10 | aberta para assinar, por um visitante | «A CASA · PASSO 1 DE 2»; a primeira frase vira «Para assinar, a casa precisa saber de quem é a assinatura. Entre: o passo seguinte mostra o preço antes de qualquer cobrança.» |
+
+**O que «entrou» diz, caso a caso** (só o primeiro está desenhado; os outros são a mesma folha com
+outra frase):
+
+| o aparelho | a conta | a frase | a linha de recibo |
+|---|---|---|---|
+| tem campanha | vazia | «A campanha deste aparelho agora também está na sua conta.» | «{herói}, nível {n} … guardada agora» |
+| vazio | tem campanha | «A sua campanha está neste aparelho.» | «{herói}, nível {n} … trazida da conta» |
+| vazio | vazia | «Quando você começar uma campanha, ela fica guardada na conta.» | — |
+| a mesma campanha, uma à frente da outra | | «A campanha foi atualizada com a jogada mais recente.» | «{herói}, nível {n} … atualizada» |
+| duas campanhas diferentes | | **não é esta folha:** abre «Duas campanhas, um lugar» (§8) | |
+
+**A nota do aparelho** («O link faz entrar no aparelho e no navegador em que for aberto. Para entrar
+aqui, abra o e-mail aqui.») existe porque é o erro mais comum do link por e-mail: pedir no computador
+e abrir no celular. Se CT2 conseguir que a aba que pediu entre sozinha quando o link é aberto em
+outro lugar, a nota sai e esta seção ganha um estado «esperando você abrir o link» — avise.
+
+### 6 · A conta (linha C)
+
+Na mesa, duas folhas: a de 460 tem **quem** (o e-mail em negrito, `Mesa/prop`), **HOJE À MESA** e **O
+PLANO**; a de 336 tem **A CAMPANHA** e **SAIR**. No celular, uma folha só, nessa mesma ordem. O
+cabeçalho traz a chave «Com conta» e **«A CONTA»**; para quem não entrou, a chave «Sem conta» e
+**«VISITANTE»** (a mesma folha serve de conta do visitante: o limite também é dele).
+
+**HOJE À MESA.**
+- «Restam 9 de 15 turnos hoje» em Spectral **Bold** 16 `ink`. Número nunca em Cinzel: o «1» de Cinzel
+  se lê «I».
+- `A conta do dia`: uma conta por turno até 20 (15 turnos = 207 de largura). Acima de 20, são 20
+  contas e cada uma vale `teto ÷ 20` (assinante: 20 contas de 5), com a legenda «Cada conta vale 5
+  turnos.» em `Mesa/nota`. As gastas ficam à direita. A fita é enfeite da frase: `aria-hidden`.
+- «O dia vira hoje às 21:00, daqui a 3 h 20 min.» em `Mesa/nota` `inkMeio`. A hora é a local de
+  `viraEm`; «hoje» quando cai na mesma data local, «amanhã» quando não. A contagem: «daqui a 3 h
+  20 min» · «daqui a 40 min» · «em instantes» (menos de 1 min).
+
+**O PLANO**, em linhas de recibo (Sobre = Couro), nas palavras de quem joga:
+
+| quem | linhas | ações |
+|---|---|---|
+| visitante | «Visitante … 15 turnos por dia» · «Sem conta, a campanha mora só neste aparelho.» | principal «ENTRAR» + «A conta guarda a campanha em qualquer aparelho. Não muda quanto se joga por dia.»; depois, **o recibo da assinatura** |
+| grátis | «Grátis … 15 turnos por dia» | **o recibo da assinatura**, com o único âmbar da folha |
+| assinante | «Assinante … 100 turnos por dia» · «Vale até … 14 de janeiro de 2027» · «Renova em 14 de janeiro … R$ {preço}» · «A sala a dois … você pode abrir» | secundário «Gerenciar o pagamento» + «Abre a página de quem cobra: cartão, recibos, forma de pagar.»; secundário «Cancelar a assinatura» + «Cancelar não corta o plano na hora: ele vale até 14 de janeiro de 2027.» |
+| assinatura cancelada | «Assinante … até 14 de janeiro de 2027» · «Renovação … cancelada» · «Nada mais é cobrado. Depois dessa data você volta ao plano grátis: 15 turnos por dia.» | secundário «Voltar a renovar» |
+
+**`O recibo da assinatura`** (dentro da conta e dentro de «Jogar mais»): um papel (`pergaminho`, raio
+3, enchimento 14) com «A ASSINATURA» (`Mesa/nome`, `tinta`); «Turnos por dia … 100» + «Hoje você tem
+15.»; «A sala a dois … você abre a mesa» + «Quem você convida entra sem pagar.»; régua; **o lugar do
+preço** (um retângulo tracejado de 132 × 40 escrito «o preço») + «por mês»; «Renova todo mês até você
+cancelar. Cancelar é aqui na conta, a qualquer hora, e o plano vale até o fim do mês já pago.»; o
+principal «ASSINAR»; «O pagamento acontece na página de quem cobra. A casa não vê nem guarda o seu
+cartão.». O preço, quando existir, entra em Spectral Bold 28 `tinta`, no formato «R$ 00,00», e o
+retângulo some. **O recibo não lista «a campanha na conta»: a conta grátis também tem, e pôr isso
+ali seria vender o que é de graça.**
+
+**A CAMPANHA.** Linha de recibo «{herói}, nível {n} … na conta»; «Guardada na conta há 2 minutos
+(hoje às 17:38).»; secundário «Guardar agora» (estados: «Guardando…» na forma impedida · «Guardada na
+conta agora.» · «Sem conexão: a campanha continua guardada neste aparelho. Tente de novo.»). Para o
+visitante: «Guardar em arquivo» + «Baixa um arquivo com a campanha inteira.».
+
+**SAIR.** Secundário «Sair desta conta» + «Só neste aparelho. A campanha continua aqui e na conta.»
+(o veredito está escrito antes do clique e a ação é reversível: não abre confirmação). Botão
+**Perigo** «Apagar a minha conta» + «Apaga o e-mail e a campanha guardada na conta. Não volta.»; este
+abre o veredito.
+
+**Os dois vereditos** (`372:25147`), cada um numa folha de 359/460:
+
+- **«CANCELAR A ASSINATURA?»** — seção «O QUE ACONTECE» com quatro linhas de recibo: «O plano vale
+  até … 14 de janeiro de 2027» · «Depois disso … 15 turnos por dia» · «Novas cobranças … nenhuma» ·
+  «A campanha e a conta … ficam como estão»; a nota «Dá para voltar a renovar até essa data, aqui
+  mesmo.»; e **dois secundários do mesmo peso**, «Cancelar a assinatura» em cima e «Manter a
+  assinatura» embaixo. **Nenhum âmbar nesta folha.** O motivo: pôr o âmbar em «Manter» é o padrão de
+  *interferência visual* (o mesmo estudo de Mathur et al.), e pôr em «Cancelar» empurraria a perda.
+  Cancelar custa os mesmos dois toques que assinar.
+- **«APAGAR A CONTA?»** — «O QUE SE APAGA»: «O seu e-mail … {e-mail}» · «A campanha na conta …
+  {herói}, nível {n}»; «O QUE FICA»: «A campanha neste aparelho … continua aqui»; «Isso não volta: a
+  casa não fica com cópia.»; o rótulo «PARA CONFIRMAR, ESCREVA «APAGAR»» e um `O campo de papel` com o
+  convite «apagar»; o botão «Apagar a conta para sempre» na forma impedida, com «Escreva «apagar» no
+  campo para liberar.»; escrita a palavra (sem diferenciar maiúsculas), ele vira **Perigo**; por
+  último o secundário «Manter a conta». A palavra escrita é a confirmação reforçada que a NN/g reserva
+  às ações sem volta («Confirmation Dialogs Can Prevent User Errors — If Not Overused») e é o que a
+  WCAG 2.2, 3.3.4 pede para apagar dado do usuário (revisar e confirmar). O direito de apagar é o do
+  art. 18, VI da LGPD: por isso a ação existe, está na conta, e não pede motivo.
+
+### 7 · O limite do dia (linha D)
+
+**Perto do fim** (`resumoDoDireito().momento === 'perto'`, ou seja, restam 3 ou menos). Uma `A nota do
+Mestre · Aviso` no alto do pé da página, 8 acima das propostas: «Restam 3 turnos à mesa hoje. O dia
+vira às 21:00.» (no celular, «Restam 3 turnos hoje. O dia vira às 21:00.»; com um, «Resta 1 turno
+hoje. O dia vira às 21:00.»), e à direita o vínculo «ver» (alvo de 44), que abre a conta. A nota
+ocupa 28 de altura e tira 36 px da janela da prosa (446 → 410 a 1440; 370 → 334 a 375). Não tem
+botão, não tem âmbar, não fala de assinatura: avisa e deixa jogar. Aparece uma vez quando o número
+chega a 3 e fica até o dia virar.
+
+**Acabou** (`momento === 'acabou'`). `O pé fechado` entra no lugar das propostas **e** da linha da
+pena, dentro da mesma página de pergaminho, com a régua tracejada de sempre fechando embaixo:
+
+1. a pena + **«O MESTRE FECHOU O LIVRO POR HOJE»** (`Mesa/rot`, `tintaDim`);
+2. o que aconteceu e quando reabre (`Mesa/prop`, `tinta`);
+3. onde a campanha está (`Mesa/nota`, `tintaDim`);
+4. as propostas com preço que couberem ao caso (lado a lado a 584; empilhadas a 331);
+5. três vínculos (Sobre = Página): «O Diário» · «O Códex» · «Guardar em arquivo».
+
+| caso | a frase | a campanha | as propostas | altura a 584 · a 331 |
+|---|---|---|---|---|
+| visitante | «Você jogou os 15 turnos de hoje. A mesa reabre hoje às 21:00, daqui a 3 h 20 min.» | «A campanha está guardada neste aparelho.» | «Criar conta» / «Guarda a campanha em qualquer aparelho. Não dá mais turnos hoje.» e «Assinar» / «100 turnos por dia: você continua hoje. R$ {preço} por mês.» | 228 · 336 |
+| grátis | a mesma | «A campanha está guardada na sua conta e neste aparelho.» | só «Assinar» | 210 · 250 |
+| assinante | «Você jogou os 100 turnos de hoje: é o que a mesa aguenta num dia. Ela reabre hoje às 21:00, daqui a 3 h 20 min.» | a mesma do grátis | **nenhuma: nada à venda** | 164 · 186 |
+
+São alturas do conteúdo. O pé de sempre tem 184 de conteúdo a 1440 e 236 a 375 (com o enchimento do
+pé, 18 e 10, os quadros medem 202 e 246; o do visitante a 1440 mede 246, o do grátis a 375 mede
+260). O pé fechado do assinante é **menor** que o pé de sempre.
+
+- **Nenhum âmbar na mesa com o livro fechado.** As propostas com preço são papel, do peso das
+  propostas de jogada. O âmbar só aparece dentro da folha «Jogar mais», depois de um toque.
+- **Nunca beco sem saída:** os três vínculos existem nos três casos, e os objetos da mesa (o Livro,
+  a Carta, a Bolsa, o Grimório, o Escudo) continuam abrindo. Só a jogada para.
+- A linha «R$ {preço} por mês» da proposta «Assinar» usa espaços que não quebram (o preço nunca se
+  parte em duas linhas). **Sem preço decidido, a proposta «Assinar» não existe** (§12).
+- Quando o dia vira com a tela aberta, o pé fechado dá lugar ao pé de sempre sem recarregar, e a
+  linha da pena recebe o foco.
+
+**«Jogar mais»** (`373:25984`, `373:26111`): a folha que «Assinar» abre. Chave «Sem conta» ou «Com
+conta»; **«JOGAR MAIS»**; «Você jogou os 15 turnos de hoje» (Spectral Bold) + a fita com as 15
+contas gastas; «A mesa reabre hoje às 21:00, daqui a 3 h 20 min, com ou sem assinatura.»; **o recibo
+da assinatura** (§6); e por baixo «Assinando agora, você continua hoje mesmo: o dia passa a ter 100
+turnos, e os 15 já jogados contam.». Para o visitante, «ASSINAR» leva ao estado 10 de «Entrar»
+(«PASSO 1 DE 2») e volta para cá.
+
+### 8 · Duas campanhas, um lugar (linha E)
+
+**Quando aparece:** ao entrar, se o aparelho e a conta têm campanhas **diferentes**. Se uma é a
+outra mais adiantada, não se pergunta (§5, «entrou»). A folha tem 920 na mesa e 359 no celular.
+
+1. cabeçalho: «A CASA» · **«Decidir depois»** (é a saída, no lugar de «Voltar») · a chave «Com aviso»
+   · **«DUAS CAMPANHAS, UM LUGAR»**;
+2. «Há uma campanha neste aparelho e outra na sua conta. Só uma continua nos dois. Qual?»;
+3. os dois `O cartão de campanha`, lado a lado (14 entre eles) ou empilhados, **nenhum escolhido**;
+4. sem escolha: «Continuar» na forma impedida + «Escolha uma das duas. Nada muda até você
+   confirmar.»;
+5. com escolha, a seção «O QUE ACONTECE»: «{a que fica} … continua, aqui e na conta» · «{a outra} …
+   sai deste aparelho» (ou «sai da conta») · «Antes de sair, a campanha de {a outra} é baixada em
+   arquivo para este aparelho. Para voltar a ela: «A campanha em arquivo», na chegada.» · o principal
+   **«CONTINUAR COM {NOME}»**;
+6. sempre, no pé: ««Decidir depois»: você joga a deste aparelho e a conta não é tocada. A pergunta
+   volta na próxima vez que você entrar.»
+
+No clique do principal, nesta ordem: baixa o arquivo da que sai; só com o arquivo baixado, troca.
+Se o arquivo falhar, nada troca, e a folha diz: «O arquivo não foi baixado, então nada mudou. Tente
+de novo.». Esc e o véu valem «Decidir depois».
+
+### 9 · Os textos de tela (as tabelas de palavras)
+
+PT-BR, «você». Tudo o que está entre aspas angulares neste documento é o texto exato. As tabelas
+pedidas, uma por tela, no molde de `PALAVRAS_DO_ESCUDO`: `PALAVRAS_DA_ENTRADA` (§5),
+`PALAVRAS_DA_CONTA` (§6), `PALAVRAS_DO_LIMITE` (§7), `PALAVRAS_DAS_DUAS_CAMPANHAS` (§8) e
+`PALAVRAS_DA_PORTA` (§4). Os que levam valor:
+
+| chave | texto | de onde vem o valor |
+|---|---|---|
+| `restam` | «Restam {n} de {teto} turnos hoje» | `resumoDoDireito` (`restamHoje`, `tetoHoje`) |
+| `oDiaVira` | «O dia vira {hoje/amanhã} às {HH:MM}, {contagem}.» | `viraEm`, na hora local |
+| `aMesaReabre` | «A mesa reabre {hoje/amanhã} às {HH:MM}, {contagem}.» | idem |
+| `jogouOsDeHoje` | «Você jogou os {teto} turnos de hoje.» | `tetoHoje` |
+| `valeAte` | «{d} de {mês} de {aaaa}» por extenso | `assinaturaAte` |
+| `linkValePor` · `pedirOutroEm` | «1 hora» · «Dá para pedir outro em {s} s.» | a tabela `ENTRADA` (§11) |
+| `guardadaHa` | «Guardada na conta há {tempo} ({hoje/ontem/data} às {HH:MM}).» | a hora do último envio |
+| `ultimaJogada` | «hoje, às 17:38» · «ontem, às 22:10» · «14/12, às 22:10» | o save |
+
+Palavras que **não** aparecem em tela nenhuma: «login», «logout», «cadastro», «sessão», «token»,
+«sincronizar», «nuvem», «plano premium», «upgrade», «créditos», «chamadas». O jogador lê «entrar»,
+«sair», «a conta», «guardar», «assinar», «turnos».
+
+### 10 · O contraste, medido (WCAG 2.2, 1.4.3 e 1.4.11)
+
+| par | razão | uso |
+|---|---|---|
+| `ink` sobre `couro` | 12,65 | o corpo das folhas |
+| `inkMeio` sobre `couro` | 8,73 | notas, «A CASA» |
+| `amberSoft` sobre `couro` | 10,24 | títulos |
+| `osso` sobre `couro` | 11,09 | a conta do dia cheia (não é texto) |
+| `latao` sobre `couro` | 5,40 | aros e réguas (não é texto; pede 3) |
+| `lacreLume` sobre `couro` | 4,54 | o aro do Perigo e a cruz do erro (não é texto; pede 3). **O texto do erro é `ink`**, nunca `lacreLume` |
+| `tintaDoPergaminho` sobre `ossoLume` | 14,30 | o texto escrito no campo |
+| `tintaDoPergaminhoDim` sobre `ossoLume` | 7,72 | o convite do campo |
+| `perigoNoPergaminho` sobre `ossoLume` | 7,76 | a borda do campo em erro |
+| `tintaDoPergaminho` sobre `pergaminho` | 12,15 | o recibo, o pé fechado |
+| `tintaDoPergaminhoDim` sobre `pergaminho` | 6,56 | o menor contraste de texto do lote |
+| `brasaNoPergaminho` sobre `pergaminho` · sobre `ossoLume` | 6,71 · 7,90 | a segunda linha das propostas, «ESTA CONTINUA» |
+| `sobreAmbar` sobre `ambar` | 8,68 | o botão principal |
+| `#1F1F1F` sobre `#FFFFFF` · `#747775` sobre `#FFFFFF` | 16,48 · 4,53 | o botão do Google: texto e borda |
+| `ink` · `inkMeio` sobre o feltro da noite | 14,07 · 9,70 | a porta da conta na chegada |
+
+Nenhum texto abaixo de 12 px. Nenhum alvo abaixo de 44 de altura (WCAG 2.2, 2.5.8 pede 24). Nenhum
+estado se distingue só por cor: o erro tem a cruz e a frase; o impedido tem o tracejado e a razão; a
+escolha tem a marca e «ESTA CONTINUA»; a conta gasta é oca.
+
+### 11 · O que se pede às tabelas
+
+Nenhuma cor nova em `T`. Pedidos:
+
+| tabela | o que entra | nota |
+|---|---|---|
+| `ESCUDO_DO_MESTRE` (existe) | a folha lateral deixa de ter altura fixa (600) e abraça o conteúdo, com o teto `janela − 48` | reúso: a folha da casa não ganha tabela própria |
+| `FOLHA_DA_CASA` (nova, `estilo.js`) | larguras 460 · 336 · 920 · 359; enchimento 26 · 16; entre blocos 12; fio · costura do celular 6 · 10; cabeçalho 44; ícone 56; o arrasto que fecha, 96 | só o que o escudo não tem |
+| `ENTRADA` (nova) | validade do link em minutos (60) e a espera para pedir outro em segundos (60) | **são os valores do provedor de login; a tela lê daqui e o provedor é configurado igual.** Se CT2 mudar um, muda a tabela, nunca a frase à mão |
+| `LIMITE_DO_DIA` (nova, ou dentro de `o-direito-de-jogar.js`) | a conta de 11 com vão 3; o máximo de 20 contas por fita; a nota de 28 | `AVISO_DO_FIM.turnosRestantes` (3) já existe e é a fonte do «perto» |
+| `CAMPO_DE_PAPEL` (nova) | altura 52, raio 3, as bordas por estado (1 · 2 · 2 · tracejada) | a peça é nova: `CampoDePapel` em `ui.jsx` |
+| `MARCA_DE_TERCEIRO.google` (nova) | `#FFFFFF`, `#747775`, `#1F1F1F`, Roboto Medium 14/20, altura 52 | literais de marca alheia: ficam fora de `T`, numa tabela com nome, e o varredor de cor literal aprende a exceção por essa tabela, não por arquivo |
+| o contorno da chave | `MATERIAIS_DOS_OBJETOS.contorno` (existe, `#140B06`) | reúso: a chave é um objeto da casa e usa o contorno dos objetos da mesa. No Figma o valor está literal, como nos outros objetos |
+
+### 12 · O que quem programa não decide sozinho
+
+1. **Nenhum número em tela sai de literal.** 15, 100, 3, 21:00, 1 hora, 60 s: todos vêm de
+   `PLANOS_DE_JOGO`, `AVISO_DO_FIM`, `viraEm` e `ENTRADA`.
+2. **A hora da virada é sempre a local de `viraEm`.** A palavra «amanhã» só quando a data local é
+   outra. `TEXTOS_DO_DIREITO` (CT1) precisa deixar de dizer «reabre amanhã»: ou a frase passa a
+   receber a hora, ou a tela ignora `frase` e monta a sua com `PALAVRAS_DO_LIMITE`. Uma fonte só.
+3. **Sem preço decidido, não existe porta para assinar.** Nem o recibo, nem a proposta «Assinar», nem
+   «em breve», nem lista de espera. Até AS1, o pé fechado do visitante tem só «Criar conta», o do
+   grátis não tem proposta nenhuma, e a conta não mostra o recibo.
+4. **A linha «A sala a dois» só entra no recibo quando a sala existir** (SA2). Antes disso ela sai, e
+   o recibo fica com uma linha de benefício só.
+5. **Se houver teto por mês**, ele entra no recibo como linha («Turnos por mês … {n}») antes de
+   qualquer cobrança, e o fim do mês usa o pé fechado do assinante com a data no lugar da hora. Não
+   está desenhado porque o teto não foi decidido.
+6. **O que conta como turno.** O limite é contado em chamadas (7 chamadas = 5 turnos): o número pode
+   cair mais de um por jogada, e uma pergunta na Sala do Mestre pode gastar. A tela diz «turnos»; se
+   a conta real não fechar com o que o jogador sente (uma jogada, um turno), ou a contagem muda, ou a
+   palavra muda. Não inventar uma terceira coisa na tela.
+7. **Nada de aviso que interrompe.** A nota do dia não abre folha, não pisca, não toca som, e aparece
+   uma vez. O pé fechado não tem véu.
+8. **Nenhuma pré-escolha** em «Duas campanhas», e a troca só depois do arquivo baixado.
+9. **A ordem dos botões nos vereditos** e a ausência de âmbar em «Cancelar a assinatura?».
+10. **O que a casa guarda** é a frase da tela («só o seu e-mail e a sua campanha»). Se CT2 ou CT3
+    passarem a guardar outra coisa (o nome que o Google devolve, a foto, o IP além do registro de
+    acesso), a frase muda **antes** do código subir.
+11. **«Termos de uso» e «Política de privacidade»** abrem páginas que ainda não existem (LG). Sem
+    elas, a folha de entrar não vai ao ar.
+
+### 13 · O movimento, e a saída de cada um
+
+| o quê | movimento | com `prefers-reduced-motion` |
+|---|---|---|
+| a folha abre · fecha | 220 ms · 180 ms, sobe 16 px + opacidade, ease-out | só opacidade, 120 ms |
+| o véu | 200 ms de opacidade | troca seca |
+| a troca de corpo da folha (vazio → link enviado → entrou) | 160 ms de opacidade; a altura da folha acompanha em 200 ms | troca seca, sem animar a altura |
+| a nota do dia | a entrada de toda nota do Mestre (220 ms, 4 px) | opacidade, 120 ms |
+| o número de turnos | muda sem animar | idem |
+| o pé fechado ↔ o pé de sempre | 200 ms de opacidade | troca seca |
+| a contagem «em 48 s» | muda o número a cada segundo, sem movimento | idem |
+
+Nada bloqueia: o botão de saída e Esc valem durante qualquer animação. Nenhuma animação em laço.
+
+### 14 · Sem mouse e com leitor de tela
+
+- A folha é `role="dialog"`, `aria-modal`, nomeada pelo título. O foco entra no primeiro controle
+  (em «Entrar», o botão do Google; em «O link foi enviado» e «Você entrou», o título), fica preso, e
+  volta para a porta que abriu.
+- O campo: `type="email"`, `autocomplete="email"`, `inputmode="email"` (WCAG 1.3.5). Enter no campo
+  é «Receber o link». O erro liga por `aria-describedby`, com `aria-invalid`, e é anunciado quando
+  aparece (3.3.1, 3.3.3). Validar **ao pedir**, não ao digitar.
+- Entrar por link ou pelo Google não pede lembrar nem copiar nada: cumpre a 3.3.8 (autenticação
+  acessível) sem alternativa extra.
+- O botão impedido é `aria-disabled` (continua focável) e a razão por baixo é a descrição dele.
+- A contagem para pedir outro link não é região viva; anuncia-se só «Já dá para pedir outro link».
+- A nota do dia é `role="status"`, anunciada uma vez. O pé fechado, ao entrar, leva o foco para o
+  título dele, e os vínculos seguem na ordem de leitura.
+- Os cartões de campanha são um grupo de rádio (`role="radiogroup"`, setas trocam, espaço escolhe);
+  o nome acessível de cada um lê tudo: de onde, quem, nível, lugar, dia, última jogada.
+- A fita de contas é `aria-hidden`; a frase ao lado é a versão lida.
+
+### 15 · O que não foi feito ou não está provado
+
+- **Nada disto foi jogado.** É desenho: a prova de experiência jogada é do `jogo`, depois de CT2. O
+  que está provado é medida (janela da prosa, contraste, alvos, alturas) e estudo citado.
+- **As diretrizes do Google foram citadas de memória** (texto aprovado, cores, fonte). Conferir na
+  fonte antes de fixar a tabela.
+- **Não desenhados**, só escritos: três das frases de «entrou» (§5), os estados de «Guardar agora»
+  (§6), a falha do arquivo em «Duas campanhas» (§8), o fim do mês do assinante (§12.5), a folha de
+  entrar a 1280 × 720 (708 de altura não cabe em 720 − 48: o corpo rola, pela regra de §2).
+- **Dia e masmorra:** os quadros estão na luz em que cada referência estava. As folhas são couro, e
+  o couro não muda com a luz da mesa; o pé fechado é pergaminho, que muda como a página muda.
+- **A identidade de uma campanha.** «A mesma campanha, uma à frente da outra» (§5) precisa que o
+  código saiba que duas campanhas são a mesma. Não verifiquei se o save tem um identificador; a lei
+  diz que o formato do save não muda. É pergunta para CT3.
+- **Armadilha do Figma, para o próximo lote:** `setBoundVariableForPaint` devolve a pintura sem a
+  opacidade, e `clone()` de um nó com pintura ligada a variável volta com opacidade 1. Os véus deste
+  lote foram corrigidos lendo a pintura do próprio nó e regravando; quem clonar um quadro confere o
+  véu.
+
+### 16 · A proposta ambiciosa — o livro fecha, o livro abre
+
+Uma mesa de verdade não «atinge o limite»: a sessão **acaba**, e o fim da sessão é o momento de que
+todo mundo lembra. Hoje o limite é o lugar onde o produto para de ser jogo. A proposta é fazer dele
+o fim de sessão:
+
+- quando o livro fecha, o pé fechado ganha um bilhete do Mestre, **«Até aqui, hoje»**: três linhas
+  do que aconteceu na sessão (onde vocês estão, o que ficou em aberto, a pista ainda por virar),
+  montadas **do Diário e do quadro da quest, em código, sem IA e sem custo**;
+- quando a pessoa volta depois da virada, a chegada diz **«O Mestre abriu o livro de novo»**, a vela
+  está acesa, e o «anteriormente» que já existe continua daquele bilhete.
+
+O que muda para quem joga: o corte deixa de ser uma catraca e vira um gancho, e o gancho é o melhor
+motivo conhecido para voltar no dia seguinte. É do `jogo` dizer se o bilhete cabe no ritmo, e do
+sistema dizer se o Diário já tem os três fatos. Peso: médio no desenho, pedido ao sistema para os
+fatos.
+
+Segunda, menor: **o baú da casa.** Em vez de baixar em arquivo a campanha que não continua (§8), a
+conta a guarda por 30 dias, e «Duas campanhas» ganha «Trocar de volta». Tira o único momento em que
+a pessoa tem de cuidar de um arquivo. Custa armazenamento e uma regra de expiração: é da pessoa e de
+CT3.
+
+### 17 · O que o código precisa e ainda não existe
+
+| peça | o que falta | o modelo |
+|---|---|---|
+| `FolhaDaCasa` | o cabeçalho de duas linhas, as quatro geometrias de §2, o arrasto que fecha no celular | `FolhaDeCouro` (`ui.jsx`) e a folha da Sala do Mestre |
+| `CampoDePapel` | os cinco estados, o erro ligado ao campo | — (o primeiro campo de texto em papel da casa) |
+| `BotaoDoGoogle` | o botão com o «G» oficial e a tabela `MARCA_DE_TERCEIRO` | — |
+| `Botao` tipo `perigo` | os três estados | o «Levantar da mesa» do escudo, que passa a usá-lo |
+| `LinhaDeRecibo` · `ContaDoDia` · `PropostaComPreco` | as peças de §3 | `A proposta` (`pecas-da-mesa.jsx`) |
+| `ChaveDaCasa` · `ChaveGlifo` · `CartaLacrada` | os três desenhos em SVG | `CantoDoEscudo` |
+| `PeFechado` | a troca com o pé de sempre, os três casos, a virada do dia com a tela aberta | o pé da página de F1 |
+| `NotaDoDia` | a nota com «ver» | `A nota do Mestre · Aviso` |
+| `CartaoDeCampanha` | o grupo de rádio, as duas larguras | `A carta do herói` |
+| `painel-conta.jsx` (novo, fora do `App.jsx`) | entrar, a conta, os vereditos, «Jogar mais», duas campanhas | `painel-escudo.jsx` |
+| as portas | o vínculo na chegada; o bloco na folha «A campanha» e a linha no escudo do celular | `PALAVRAS_DO_ESCUDO` |
+| as tabelas | §9 e §11 | — |
