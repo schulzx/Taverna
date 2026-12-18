@@ -85,3 +85,46 @@ uma sala, e um convidado sem assinatura entra com o código e joga vinte turnos 
 - **Um domínio próprio** (dinheiro): o e-mail do link de entrada e a tela do Google mostram o endereço
   de quem pede; `taverna-sooty.vercel.app` funciona, e vende pior.
 - **Aprovar os termos e a política de privacidade.**
+
+## 7. O que os primeiros pacotes trouxeram (17/12, à noite)
+
+**CT1 — o direito de jogar** (ramo `worktree-agent-a247ed501db447155`, `7e45d471` e `2722e8e5`; ainda
+fora do `main`, entra depois da v9.702). 145 casos na suíte nova; build limpo; 647 de 647 suítes e 36 de
+36 varredores; com a chave desligada, as suítes do portão passam sem asserção movida.
+
+- **A chave** é `DIREITO_DE_JOGAR` (ligada só com `"1"`), lida a cada chamada em `arbitroLigado()`
+  (`api/_portao.js`). Desligada, nada muda para quem joga.
+- **O servidor conta chamadas, e não turnos**: ele só enxerga pedidos a `/api/narrador`, e o campo que
+  distingue a tarefa vem do navegador. A tabela guarda 21, 21 e 140 chamadas; a conversão mora em
+  `A_CHAMADA_E_O_TURNO` (7 chamadas = 5 turnos, os 1,4 da 18.ª sessão).
+- **O contrato do login (CT2):** `verificador(token, { agora })` devolve `{ conta }`, `{ recusa }` ou
+  `null`; o token vem em `x-taverna-sessao`; qualquer falha vale visitante, nunca erro de turno.
+- **O contrato do pagamento (AS1):** grava-se `direito:<conta>` com `{ plano, validoAte, origem }`;
+  assinante sem `validoAte` não vale; nenhum arquivo de `api/` escreve essa chave hoje.
+
+**CT0 — o lote F7 do Figma** (no `main` local: `937af685`, `1d0e0114`; a forma em `mente/formas.md`,
+seção «CT · a entrada, a conta e o limite do dia»; oito PNG `mente/figma/f7-*.png`). Página
+`10 · A Mesa do Mestre`, seis linhas `F7`. Oito peças novas, nenhuma cor nova em `T`.
+
+- O fim do dia é **o pé da página fechado**, e não um modal: a prosa continua à vista, com o Diário, o
+  Códex e «Guardar em arquivo» sempre ali.
+- **A conta nunca é vendida como mais turnos**, e a hora da virada é escrita, nunca «amanhã».
+- Todo veredito é um recibo; cancelar tem dois botões do mesmo peso; apagar a conta pede a palavra
+  escrita; entre duas campanhas nenhuma vem pré-escolhida e a que sai é baixada em arquivo antes.
+
+**Decisões de quem rege, com o motivo:**
+
+1. **O dia do direito vira às 05:00 de Brasília**, e não à meia-noite UTC (21:00 em Brasília), que
+   cortaria ao meio a sessão da noite, a hora em que mais se joga. É número de tabela; entra como
+   ajuste do CT1 antes de ligar a chave. O teto por endereço do portão antigo fica como está.
+2. **«O livro fecha, o livro abre»** (a proposta ambiciosa do F7) entra na fila: ao acabar o dia, um
+   bilhete do Mestre com três linhas tiradas do Diário e do quadro da quest, em código, sem IA; na
+   volta, a chegada diz que o livro foi reaberto. O limite deixa de ser catraca e vira gancho.
+3. **Uma conta por pessoa, o quanto der:** o grátis ilimitado multiplicaria os turnos de quem criasse
+   várias contas. O CT2 nasce com um teto de contas novas por endereço por dia (número em tabela).
+4. **O botão do Google diz «Continuar com o Google»**: o texto e as cores seguem as diretrizes de
+   marca do Google, conferidas na fonte por quem programa, antes de fixar a tabela.
+
+**O que continua da pessoa, e apareceu agora:** o preço e o teto do mês (sem preço, nenhuma porta de
+assinar aparece); o que fazer com a assinatura ativa de quem apaga a conta (reembolso ou não); e as
+páginas de termos e de privacidade, sem as quais a folha de entrar não vai ao ar.
