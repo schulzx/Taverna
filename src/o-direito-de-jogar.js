@@ -63,9 +63,29 @@ export const A_CHAMADA_E_O_TURNO = Object.freeze({ chamadas: 7, turnos: 5 });
    planta). */
 export const AVISO_DO_FIM = Object.freeze({ turnosRestantes: 3 });
 
-/* o dia do direito é o dia UTC, o mesmo do portão (`hoje` em
-   api/_portao.js) — a virada que a tela diz é a mesma do contador */
+/* ---------------- A VIRADA DO DIA (ajuste do CT1, pacote CT2a, 17/12) ----------------
+   O dia do direito era o dia UTC, e a meia-noite UTC é 21:00 em Brasília:
+   a mesa fechava no meio da sessão da noite, a hora em que mais se joga.
+   Decisão de quem rege (a planta, §7): o dia do direito vira às 05:00 de
+   Brasília. Brasília não tem horário de verão desde 2019, então o fuso é um
+   deslocamento fixo de -180 min, e a virada é às 08:00 UTC em qualquer data.
+   O contador do direito no portão (`dentroDoDireito`, api/_portao.js) lê o
+   dia por `diaDoDireito`, e a tela lê a hora por `viraEm` do resumo: um
+   relógio só. O teto antigo por endereço e o orçamento da casa continuam no
+   dia UTC — com a chave desligada, nada muda. */
+export const VIRADA_DO_DIREITO = Object.freeze({ horaLocal: 5, fusoMin: -180 });
+
 const MS_DO_DIA = 24 * 60 * 60 * 1000;
+/* quantos ms depois da meia-noite UTC o dia do direito vira (8 h) */
+const DESLOCAMENTO_DA_VIRADA = (VIRADA_DO_DIREITO.horaLocal * 60 - VIRADA_DO_DIREITO.fusoMin) * 60 * 1000;
+
+/* o dia do direito de `agora`, «AAAA-MM-DD» (o da data de Brasília depois
+   das 05:00; antes disso, ainda o dia anterior). null sem relógio. */
+export function diaDoDireito(agora) {
+  const a = Number(agora);
+  if (!Number.isFinite(a)) return null;
+  return new Date(a - DESLOCAMENTO_DA_VIRADA).toISOString().slice(0, 10);
+}
 
 const ehObjeto = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 const inteiroNaoNegativo = (x) => { const n = Number(x); return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; };
@@ -164,11 +184,13 @@ export function vereditoDaSala(entrada) {
   return p.criaSala ? { pode: true, motivo: "" } : { pode: false, motivo: p.id === PLANOS_DE_JOGO.visitante.id ? "sem-conta" : "sem-assinatura" };
 }
 
-/* quando o dia do direito vira: a próxima meia-noite UTC depois de `agora` */
+/* quando o dia do direito vira: as próximas 05:00 de Brasília (08:00 UTC)
+   depois de `agora`, em ms. É o `viraEm` do resumo, e a tela escreve a
+   hora no fuso de quem joga. */
 export function quandoODiaVira(agora) {
   const a = Number(agora);
   if (!Number.isFinite(a)) return null;
-  return (Math.floor(a / MS_DO_DIA) + 1) * MS_DO_DIA;
+  return (Math.floor((a - DESLOCAMENTO_DA_VIRADA) / MS_DO_DIA) + 1) * MS_DO_DIA + DESLOCAMENTO_DA_VIRADA;
 }
 
 /* ---------------- OS TEXTOS (PT-BR, na voz da casa) ----------------

@@ -36,7 +36,7 @@
 /* CT1 (17/12): o árbitro do direito de jogar — a regra em
    src/o-direito-de-jogar.js, a sessão e o leitor do direito em
    api/_conta.js. Atrás de `O_ARBITRO.variavel`, que nasce DESLIGADA. */
-import { PLANOS_DE_JOGO, planoVigente, vereditoDoTurno, textoDoDireito } from "../src/o-direito-de-jogar.js";
+import { PLANOS_DE_JOGO, planoVigente, vereditoDoTurno, textoDoDireito, diaDoDireito } from "../src/o-direito-de-jogar.js";
 import { conferirASessao, verificadorDaCasa, leitorDoRedis, lerODireito } from "./_conta.js";
 
 /* ---------------- A ORIGEM ----------------
@@ -346,7 +346,11 @@ export function arbitroLigado() {
   return String(process.env[O_ARBITRO.variavel] || "").trim() === O_ARBITRO.ligado;
 }
 
-const esteMes = (agora) => hoje(agora).slice(0, 7);
+/* CT2a: o dia (e o mês) do direito vira às 05:00 de Brasília, pelo mesmo
+   relógio que a tela lê (`diaDoDireito`, src/o-direito-de-jogar.js). O
+   orçamento da casa e o teto antigo seguem no dia UTC de `hoje`. */
+const diaDoDireitoOuHoje = (agora) => diaDoDireito(agora) || hoje();
+const esteMes = (agora) => diaDoDireitoOuHoje(agora).slice(0, 7);
 
 /* O DIREITO: a conta do árbitro. `o.direito` (opcional, para a suíte):
    `{ verificador, leitor }`; sem eles, os da casa. Devolve o mesmo feitio
@@ -377,7 +381,7 @@ export async function dentroDoDireito(req, opcoes) {
   } catch { conta = null; vig = { plano: visitante.id }; }
   const plano = PLANOS_DE_JOGO[vig.plano] || visitante;
   const quem = conta ? `c:${conta}` : `e:${quemE(req)}`;
-  const chaveDia = `${O_ARBITRO.prefixoDoDia}:${hoje(agora)}:${quem}`;
+  const chaveDia = `${O_ARBITRO.prefixoDoDia}:${diaDoDireitoOuHoje(agora)}:${quem}`;
   const chaveMes = `${O_ARBITRO.prefixoDoMes}:${esteMes(agora)}:${quem}`;
   const chaveDaCasa = `${ORCAMENTO_DO_DIA.prefixo}:${hoje(agora)}`;
   const contaOMes = plano.chamadasPorMes != null;

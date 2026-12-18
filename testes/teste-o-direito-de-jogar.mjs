@@ -101,11 +101,23 @@ sec("3. O VEREDITO DO TURNO E O DA SALA");
 /* ============================================================ */
 sec("4. A VIRADA DO DIA, O RESUMO E OS TEXTOS");
 {
-  t("às 23h59 UTC, o dia vira à meia-noite seguinte", D.quandoODiaVira(Date.UTC(2027, 2, 10, 23, 59)) === Date.UTC(2027, 2, 11));
-  t("à meia-noite em ponto, vira na próxima", D.quandoODiaVira(Date.UTC(2027, 2, 11)) === Date.UTC(2027, 2, 12));
+  /* MOVIDAS (CT2a, 17/12): estas duas diziam que o dia vira à meia-noite
+     UTC. Quem rege decidiu que o dia do direito vira às 05:00 de Brasília
+     (08:00 UTC), porque a meia-noite UTC é 21:00 em Brasília e cortava ao
+     meio a sessão da noite. A intenção (a próxima virada, nunca a de agora)
+     fica; a hora é a nova. */
+  t("às 23h59 UTC, o dia vira às 08:00 UTC seguintes", D.quandoODiaVira(Date.UTC(2027, 2, 10, 23, 59)) === Date.UTC(2027, 2, 11, 8));
+  t("às 08:00 UTC em ponto, vira na próxima", D.quandoODiaVira(Date.UTC(2027, 2, 11, 8)) === Date.UTC(2027, 2, 12, 8));
+  t("às 07:59 UTC (04:59 em Brasília), vira daqui a um minuto", D.quandoODiaVira(Date.UTC(2027, 2, 11, 7, 59)) === Date.UTC(2027, 2, 11, 8));
+  t("a virada é às 05:00 de Brasília (a tabela, lida de volta)", D.VIRADA_DO_DIREITO.horaLocal === 5 && D.VIRADA_DO_DIREITO.fusoMin === -180);
+  t("21:00 de Brasília (meia-noite UTC) NÃO vira o dia", D.diaDoDireito(Date.UTC(2027, 2, 11, 0, 0)) === "2027-03-10" && D.diaDoDireito(Date.UTC(2027, 2, 10, 23, 59)) === "2027-03-10");
+  t("04:59 de Brasília ainda é o dia anterior; 05:00 já é o novo", D.diaDoDireito(Date.UTC(2027, 2, 11, 7, 59)) === "2027-03-10" && D.diaDoDireito(Date.UTC(2027, 2, 11, 8)) === "2027-03-11");
+  t("a virada de ano também é às 05:00", D.diaDoDireito(Date.UTC(2028, 0, 1, 7)) === "2027-12-31" && D.quandoODiaVira(Date.UTC(2027, 11, 31, 23)) === Date.UTC(2028, 0, 1, 8));
+  t("o dia do direito sem relógio é null", D.diaDoDireito(undefined) === null && D.diaDoDireito("x") === null && D.diaDoDireito(null) === D.diaDoDireito(0));
+  t("a virada fica sempre depois de agora e a menos de 24 h", [0, 1, 7, 8, 9, 20, 23].every((h) => { const a = Date.UTC(2027, 5, 3, h, 17); const v = D.quandoODiaVira(a); return v > a && v - a <= 24 * 3600 * 1000 && D.diaDoDireito(v) !== D.diaDoDireito(v - 1); }));
   t("sem relógio, null", D.quandoODiaVira(undefined) === null);
   const livre = D.resumoDoDireito({ plano: "gratis", usadas: { hoje: 0 }, agora: DIA });
-  t("o resumo diz plano, restam, teto e a virada", livre.plano === "gratis" && livre.restamHoje === 15 && livre.tetoHoje === 15 && livre.viraEm === Date.UTC(2027, 2, 11) && livre.momento === "livre" && livre.frase === "");
+  t("o resumo diz plano, restam, teto e a virada", livre.plano === "gratis" && livre.restamHoje === 15 && livre.tetoHoje === 15 && livre.viraEm === Date.UTC(2027, 2, 11, 8) && livre.momento === "livre" && livre.frase === "");
   const perto = D.resumoDoDireito({ plano: "gratis", usadas: { hoje: 17 }, agora: DIA });
   t("perto do fim, «restam N»", perto.momento === "perto" && perto.frase === "Restam 2 turnos à mesa hoje.");
   t("com uma chamada só, o aviso é de um turno", D.textoDoDireito(D.vereditoDoTurno("gratis", { hoje: 20 })) === D.TEXTOS_DO_DIREITO.restaUm);
@@ -382,6 +394,21 @@ for (const queda of ["lanca", "500"]) {
 await comAmbiente({ [P.O_ARBITRO.variavel]: "1" }, async () => {
   const m = await P.dentroDoDireito(de("10.12.0.2"), null);
   t("ligada sem Redis: passa, sem medida; opções null não estouram", m.ok && m.medido === false);
+});
+
+sec("13b. A SESSÃO DA NOITE NÃO É CORTADA (CT2a: o dia vira às 05:00 de Brasília)");
+await comAmbiente(LIGADO, async () => {
+  const r = redisDeMentira();
+  const op = (agora) => ({ rota: "narrador", fetch: r.fetch, agora, direito: { verificador: ver, leitor: leitorDe({}) } });
+  /* 20:00 de Brasília (23:00 UTC) e 22:00 (01:00 UTC do dia seguinte): a mesma noite */
+  let passaram = 0;
+  for (let i = 0; i < 15; i++) if ((await P.deixarEntrar(de("10.13.0.1"), op(Date.UTC(2027, 2, 10, 23)))).ok) passaram++;
+  for (let i = 0; i < 10; i++) if ((await P.deixarEntrar(de("10.13.0.1"), op(Date.UTC(2027, 2, 11, 1)))).ok) passaram++;
+  t("antes e depois da meia-noite UTC, um contador só: 21 passam, 4 não", passaram === 21);
+  t("a chave é a do dia de Brasília, e só uma nasceu", r.mapa.has("direito-dia:2027-03-10:e:10.13.0.1") && !r.mapa.has("direito-dia:2027-03-11:e:10.13.0.1"));
+  const manha = await P.deixarEntrar(de("10.13.0.1"), op(Date.UTC(2027, 2, 11, 8, 1)));
+  t("às 05:01 de Brasília o dia virou e a mesa reabre", manha.ok && r.mapa.get("direito-dia:2027-03-11:e:10.13.0.1") === 1);
+  t("o orçamento da casa continua no dia UTC", r.mapa.has("uso-do-dia:2027-03-11") && r.mapa.has("uso-do-dia:2027-03-10"));
 });
 
 sec("14. VENDEDOR É TROCÁVEL — nenhum nome de provedor na regra");
