@@ -37,6 +37,8 @@
    src/o-direito-de-jogar.js, a sessão e o leitor do direito em
    api/_conta.js. Atrás de `O_ARBITRO.variavel`, que nasce DESLIGADA. */
 import { PLANOS_DE_JOGO, planoVigente, vereditoDoTurno, textoDoDireito, diaDoDireito } from "../src/o-direito-de-jogar.js";
+/* CT2b (18/12): o «restam N» viaja na resposta, com o árbitro ligado */
+import { resumoDoDireito } from "../src/o-direito-de-jogar.js";
 import { conferirASessao, verificadorDaCasa, leitorDoRedis, lerODireito } from "./_conta.js";
 
 /* ---------------- A ORIGEM ----------------
@@ -433,7 +435,7 @@ export async function dentroDoDireito(req, opcoes) {
     return {
       ok, usos, teto: plano.chamadasPorDia, medido: true, motivo,
       dia: { usos: usosDia, teto: tetoDia, contado: true },
-      direito: { plano: plano.id, porConta: !!conta, veredito: v, contadores: ok ? contadores : [] },
+      direito: { plano: plano.id, porConta: !!conta, veredito: v, contadores: ok ? contadores : [], validoAte: vig.validoAte == null ? null : vig.validoAte },
     };
   } catch {
     return semMedida;
@@ -460,6 +462,44 @@ export async function devolverODireito(entrada, opcoes) {
     const dados = await pipeline(typeof o.fetch === "function" ? o.fetch : fetch, cmds);
     return dados ? validos.length : 0;
   } catch { return 0; }
+}
+
+/* ---------------- O «RESTAM N» NA RESPOSTA (CT2b, 18/12) ----------------
+   Hoje a resposta do Narrador não traz o direito, e a tela não tinha como
+   dizer «restam 3 turnos hoje» antes de acabar (o veredito antes do clique,
+   lei 5 da planta). Com o árbitro ligado, a entrada leva o RESUMO de quem
+   pediu (resumoDoDireito, sem a frase: a tela monta a sua), e a rota o
+   escreve no cabeçalho CABECALHO_DO_DIREITO — fora do corpo, que o jogo em
+   cache lê e não pode mudar. Com o árbitro desligado não há resumo, nenhum
+   cabeçalho se escreve, e a resposta é byte a byte a de hoje.
+   Só ASCII no valor: um cabeçalho com acento estoura no Node. */
+export const CABECALHO_DO_DIREITO = "x-taverna-direito";
+const CAMPOS_DO_RESUMO = Object.freeze(["plano", "restamHoje", "tetoHoje", "viraEm", "assinaturaAte", "momento"]);
+/* o resumo de uma conta do árbitro (o feitio de dentroDoDireito), ou null.
+   «usos» são as chamadas já contadas, inclusive esta; a recusa passou do teto. */
+export function resumoDaEntrada(d, opcoes) {
+  try {
+    if (!d || typeof d !== "object" || !d.medido || !d.direito || typeof d.direito !== "object") return null;
+    const o = opcoes && typeof opcoes === "object" ? opcoes : {};
+    const agora = o.agora == null ? Date.now() : Number(o.agora);
+    const usos = Number(d.usos);
+    const r = resumoDoDireito({ plano: d.direito.plano, usadas: { hoje: Number.isFinite(usos) ? usos : 0 }, validoAte: d.direito.validoAte, agora });
+    const s = {};
+    for (const k of CAMPOS_DO_RESUMO) s[k] = r[k] === undefined ? null : r[k];
+    return s;
+  } catch { return null; }
+}
+/* escreve o cabeçalho quando a entrada traz o resumo (só com o árbitro
+   ligado). Nunca lança: o cabeçalho é aviso, nunca o turno. */
+export function escreverODireito(res, entrada) {
+  try {
+    const r = entrada && typeof entrada === "object" ? entrada.resumo : null;
+    if (!r || typeof r !== "object" || !res || typeof res.setHeader !== "function") return false;
+    const valor = JSON.stringify(r);
+    if (!/^[\x20-\x7e]+$/.test(valor)) return false;
+    res.setHeader(CABECALHO_DO_DIREITO, valor);
+    return true;
+  } catch { return false; }
 }
 
 /* ---------------- A PORTA ----------------
@@ -497,9 +537,9 @@ export async function deixarEntrar(req, opcoes) {
         return { ok: false, status: c.status, erro: c.erro, motivo: c.motivo };
       }
       const r = RECUSAS_DO_DIREITO[d.direito.veredito.motivo] || RECUSAS_DO_DIREITO.dia;
-      return { ok: false, status: r.status, erro: r.erro + textoDoDireito(d.direito.veredito), motivo: r.motivo };
+      return { ok: false, status: r.status, erro: r.erro + textoDoDireito(d.direito.veredito), motivo: r.motivo, resumo: resumoDaEntrada(d, opcoes) };
     }
-    return { ok: true, usos: d.usos, teto: d.teto, direito: d.direito };
+    return { ok: true, usos: d.usos, teto: d.teto, direito: d.direito, resumo: resumoDaEntrada(d, opcoes) };
   }
   const t = await dentroDoTeto(req, opcoes);
   if (!t.ok) {

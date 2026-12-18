@@ -18,6 +18,9 @@ import { consultarACasa } from "./_portao.js";
 /* CT1 (17/12): o turno que o provedor não entregou volta ao direito de quem
    pediu. Com o árbitro desligado (o de hoje), não faz nada. */
 import { devolverODireito } from "./_portao.js";
+/* CT2b (18/12): o «restam N» viaja no cabeçalho da resposta (x-taverna-direito) só com o árbitro ligado;
+   desligado, `deixarEntrar` não traz resumo, nada se escreve, e a resposta é a de hoje, byte a byte. */
+import { escreverODireito } from "./_portao.js";
 
 export { PROVEDORES, PLANOS, CRONISTA, RESERVAS, REGUA_DA_REDE, SEM_SALDO, PISO_DO_PENSAMENTO, REDE_DE_SAIDA, redeDaTarefa, planoDoPedido, rotaDoPedido } from "./_provedor.js";
 
@@ -28,7 +31,7 @@ export default async function handler(req, res) {
      e quem achasse a URL gastaria as chaves de graca, sem nem abrir o
      jogo. Vem antes de tudo: nao se paga pela contagem de um robo. */
   let entrada = null;
-  { const p = await deixarEntrar(req, { rota: "narrador" }); if (!p.ok) { res.status(p.status).json({ erro: p.erro, motivo: p.motivo, origem: p.origem }); return; } entrada = p; }
+  { const p = await deixarEntrar(req, { rota: "narrador" }); escreverODireito(res, p); if (!p.ok) { res.status(p.status).json({ erro: p.erro, motivo: p.motivo, origem: p.origem }); return; } entrada = p; }
   const { status, corpo } = await chamarOProvedor(req.body);
   if (status >= 500) { try { await devolverODireito(entrada); } catch { /* fica gasto; nunca custa a resposta */ } }
   res.status(status).json(corpo);
