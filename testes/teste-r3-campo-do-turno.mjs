@@ -129,8 +129,10 @@ t("e o `onKeyDown` chama `gestoDoCampo`",
    AJUSTADA em 08/11 (BQ7): o dado pergunta primeiro se a frase é uma carta da
    encruzilhada (aEscolhaDaFrase), e esse bloco empurrou o partirOTurno para lá
    dos 700 caracteres. A régua é a mesma; só a janela cresceu. */
+/* AJUSTADA em 18/12 (Pacote DE): o Enter passa pela porta da mão (aPortaDoEnvioAbre) antes do dado — o
+   preventDefault continua antes de tudo, e é ele que esta régua protege. */
 t("mandar impede o `Enter` nativo de escrever a linha em branco",
-  /gestoDoCampo\(e\) !== "mandar"\) return; e\.preventDefault\(\); lancarODado\(\); \}/.test(APP)
+  /gestoDoCampo\(e\) !== "mandar"\) return; e\.preventDefault\(\); if \(aPortaDoEnvioAbre\("o Enter", entrada\)\) lancarODado\(\); \}/.test(APP)
   /* AJUSTADA em 23/11 (a décima sexta sessão, «uma porta só»): antes da encruzilhada, a porta única
      lê a frase de troca (a carta não abre para a troca negada), e o partirOTurno foi além dos 1800
      caracteres. A régua é a mesma; só a janela cresceu.

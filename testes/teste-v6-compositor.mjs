@@ -87,14 +87,17 @@ sec("4. a fiação");
   const COMP = trecho(APP, "V6 · O COMPOSITOR — a pílula e o dado", "V6 · O CARTÃO DO TESTE SAIU DAQUI");
   const ORG = trecho(APP, "V6a · O QUE SE ESCREVE NUNCA SE PERDE", "const linhaDoCampo");
   t("V6a · o campo NUNCA fecha: nenhum disabled no textarea", /<textarea ref=\{campoRef\} value=\{entrada\}/.test(COMP) && !/<textarea[^>]*disabled=/.test(COMP));
-  t("o Enter manda pelo dado, e o dado espera", /onKeyDown=\{\(e\) => \{ if \(gestoDoCampo\(e\) !== "mandar"\) return; e\.preventDefault\(\); lancarODado\(\); \}\}/.test(COMP)
+  /* AJUSTADA em 18/12 (Pacote DE, a frase parte uma vez só): a porta da mão lê a marca síncrona antes de mandar
+     (aPortaDoEnvioAbre, src/a-frase-parte-uma-vez.js) — o clique do render velho não manda o turno outra vez. O
+     que a régua protege não mudou; só entrou a porta entre o gesto e o envio. */
+  t("o Enter manda pelo dado, e o dado espera", /onKeyDown=\{\(e\) => \{ if \(gestoDoCampo\(e\) !== "mandar"\) return; e\.preventDefault\(\); if \(aPortaDoEnvioAbre\("o Enter", entrada\)\) lancarODado\(\); \}\}/.test(COMP)
     && /if \(envioEspera\(estadoDado\)\) \{ try \{ setPulsoDoDado\(\(n\) => n \+ 1\); \}/.test(ORG));
   /* nenhuma fila: o envio só nasce de dois gestos do jogador — o Enter e o toque no
      dado. Nenhum efeito o chama, e nada manda o texto guardado no ref. */
   const envios = semComentario(APP).match(/lancarODado\(\)/g) || [];
-  t("nenhuma fila: nada envia sozinho quando a resposta chega", envios.length === 2 && /e\.preventDefault\(\); lancarODado\(\); \}\}/.test(COMP) && /if \(estadoDado === "pronto"\) lancarODado\(\);/.test(ORG) && !/partirOTurno\(entradaRef/.test(APP));
+  t("nenhuma fila: nada envia sozinho quando a resposta chega", envios.length === 2 && /e\.preventDefault\(\); if \(aPortaDoEnvioAbre\("o Enter", entrada\)\) lancarODado\(\); \}\}/.test(COMP) && /if \(estadoDado === "pronto" && aPortaDoEnvioAbre\("o dado", entrada\)\) lancarODado\(\);/.test(ORG) && !/partirOTurno\(entradaRef/.test(APP));
   t("o toque: Repouso foca, Rolar abre o véu, Pronto manda, À espera nada", /if \(estadoDado === "repouso"\) \{ if \(campoRef\.current\) campoRef\.current\.focus\(\); return; \}/.test(ORG)
-    && /if \(estadoDado === "rolar"\) \{ if \(!dadoRolando\) setDadoRolando\(true\); return; \}/.test(ORG) && /if \(estadoDado === "pronto"\) lancarODado\(\);/.test(ORG));
+    && /if \(estadoDado === "rolar"\) \{ if \(!dadoRolando\) setDadoRolando\(true\); return; \}/.test(ORG) && /if \(estadoDado === "pronto" && aPortaDoEnvioAbre\("o dado", entrada\)\) lancarODado\(\);/.test(ORG));
   t("um dado só na tela principal: o Rolar d20 e o Agir → aposentados", !/Agir →<\/Botao>/.test(APP) && (APP.match(/>Rolar d20\{/g) || []).length === 1 && /const dadoDaBatalha = emBatalha/.test(APP));
   /* (a 10.ª sessão ligada, o oficial, 13/10): entre o teste e o modificador entra
      o RISCO do teste ("falhar fere: até 12 PV", `escolha.risco` de desafios.js) —

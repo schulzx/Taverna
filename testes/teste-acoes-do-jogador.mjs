@@ -140,8 +140,11 @@ sec("1. a catraca — as ações de combate cujo CLIQUE não chega ao motor");
   const atacar = ACOES_DO_JOGADOR.find((a) => a.id === "pronta_atacar");
   t("o botão `Atacar` do painel de Ações foi aposentado (R4b)", atacar.cliqueChega === "aposentado");
   t("e o painel não voltou ao App", !/if \(golpeVivo\) \{ declararGolpe\(/.test(APP));
+  /* AJUSTADA em 18/12 (Pacote DE, a frase parte uma vez só): a porta da mão lê a marca síncrona antes de mandar
+     (aPortaDoEnvioAbre, src/a-frase-parte-uma-vez.js) — o clique do render velho não manda o turno outra vez. O
+     que a régua protege não mudou; só entrou a porta entre o gesto e o envio. */
   t("e o `Atacar` com motor continua a ser o da tela da batalha",
-    /aoAtacar=\{\(\) => \{ try \{ declararGolpe\(null\); \}/.test(APP));
+    /aoAtacar=\{\(\) => \{ try \{ if \(aPortaDoEnvioAbre\("o golpe", null\)\) declararGolpe\(null\); \}/.test(APP));
 
   /* A METADE QUE NÃO VIROU, e que a régua tem de continuar dizendo: fora
      da luta o mesmo botão segue enchendo a caixa. Não é conserto pela
@@ -273,8 +276,11 @@ sec("1-B. do clique ao número — o que roda (sonda) e o que se lê (texto)");
      (nenhum botão salta a porta única) fica; o número passa a três. */
   t("`declararGolpe` tem TRÊS chamadores, e os três são gestos da mesma porta",
     contar(/\bdeclararGolpe\s*\(/g) === 3 && /const andarEAtacar = [\s\S]{0,600}declararGolpe\(nome\);/.test(APP), String(contar(/\bdeclararGolpe\s*\(/g)));
+  /* AJUSTADA em 18/12 (Pacote DE, a frase parte uma vez só): a porta da mão lê a marca síncrona antes de mandar
+     (aPortaDoEnvioAbre, src/a-frase-parte-uma-vez.js) — o clique do render velho não manda o turno outra vez. O
+     que a régua protege não mudou; só entrou a porta entre o gesto e o envio. */
   t("e o segundo é o verbo `Atacar` da tela da batalha",
-    /aoAtacar=\{\(\) => \{ try \{ declararGolpe\(null\); \}/.test(APP));
+    /aoAtacar=\{\(\) => \{ try \{ if \(aPortaDoEnvioAbre\("o golpe", null\)\) declararGolpe\(null\); \}/.test(APP));
   /* R4b: o "primeiro" chamador era o `onClick` das ACOES_PRONTAS, e
      aposentou-se com o painel. O que esta linha media — que nenhum botão
      monte a frase por conta própria — continua medido pelo elo 3, que
