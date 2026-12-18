@@ -24,6 +24,28 @@ O coordenador, com o bastão das 21:55 às 22:05. A prova viva do mapa (v9.443) 
 
 ---
 
+## 18/12 · v9.702 · a conferência do décimo terceiro passo, a conta e a sala atrás de portas fechadas, e o juiz que lia o dado como recusa · commits 45d36944 (código) · d648f4d2 (o juiz)
+
+Quem rege (Fable), manual, com mãos em Opus em worktree próprio, uma de cada vez enquanto a conferência media. O pedido de 17/12 mudou a fila: *«agora vamos focar no lançamento, as partes restantes que precisamos construir, tanto o sistema de login e assinaturas e a sala de 2 players»*. A planta está em `mente/lancamento/a-conta-a-assinatura-e-a-sala.md` e o modelo da sala em `mente/lancamento/a-sala-a-dois-o-modelo.md`.
+
+**O que a v9.702 leva:** o décimo terceiro passo (o bloco de 16/12, abaixo), o direito de jogar com o árbitro desligado (CT1), as quatro folhas da conta fora do `App.jsx` (CT2a) e os consertos da sala a dois que a bancada de dois aparelhos achou (SA1). Para quem joga, a conta e a sala não aparecem: as portas nascem fechadas (`PORTAS_SEM_MODO`).
+
+**A conferência, em número.** 46 bancadas da troca, sem IA paga: **45 em 100%**, zero erro de instrumento. As duas que não fecharam de primeira:
+
+- `frases-da-mao`, 8 de 9: a mesma frase partiu duas vezes (dois turnos, duas chamadas ao Narrador, a ficha certa). Não é regressão: o defeito já estava na v9.701. Um segundo clique que chega entre o turno partir e a tela repintar roda o `onClick` do render velho. Repetida, 9 de 9. O conserto (pacote DE, a marca síncrona de «o turno partiu») está provado e vai na v9.703.
+- `frases`, 97 de 98: o caso L14 esperava «nada» e veio «nega», três vezes em três. O jogo fez o mesmo que na v9.701 (consultou o oráculo); o dado caiu do outro lado porque o décimo terceiro passo deslocou a fila de sorteios, e o juiz lia o «Não» do dado como recusa de troca. **Decisão média:** a linha do oráculo ganhou tipo próprio no juiz, serve a quem esperava «nada» ou «nega», e sai contada à parte. Motivo: uma nota de bancada não pode depender de como o dado cai. Prova: `teste-o-juiz-e-o-oraculo` 29 de 29; os nove casos com oráculo, em cinco bancadas, 9 de 9 ao vivo.
+
+Depois da conferência, sobre a árvore final: as seis prioritárias repetidas (homônimos 19/19, andar e procurar 22/22, presença na troca 16/16, o que sai da mão 18/18, uma cobrança 11/11, dívidas 10/10) e `frases-da-mao` 9/9; a bancada da Sala do Mestre toda verde; a bancada da sala a dois em 13 de 18, o número de antes (a porta dela segue fora do menu).
+
+**O que ficou, e onde:**
+
+- **P1-14 (fila do lançamento):** pedido de coisa em forma de pergunta a quem está em cena vai ao dado do oráculo, e não à ficha. Já era assim na v9.701; a bancada passou a mostrar a contagem.
+- **P1-15:** o clique durante a leitora pode deixar a frase na caixa (achado do pacote DE).
+- **A v9.703 está junta num ramo fora do `main`** (`worktree-agent-a072466508a6fc891`, ponta `d40aa608`): a conta ligada ao jogo atrás da porta (CT2b, CT2c), as telas da sala (ST), o envio duplo (DE) e os consertos das telas da conta (CT2d). Sobre ela: build limpo, 660 suítes e 36 varredores verdes, bancada da conta 43 de 43. Falta a prova em cópia limpa e uma sessão jogada.
+- **Não jogado:** a 34.ª sessão. A v9.702 sobe pela conferência e pela prova em cópia limpa; a sessão joga-se sobre a v9.703.
+
+---
+
 ## 16/12 · o décimo terceiro passo do lote: quem está aqui ganha de quem está longe pelo nome dito, a história tem orçamento próprio na pauta, e a jogada do ator chega ao Narrador · commits e8f3053 · d413428 · 2715c71 · 4cc447c · 2e48f56 · 8e2b226 · 6a04d48 · 8cab34d
 
 Quem rege (Fable), manual, com mãos em Opus em worktree próprio, nunca mais de duas ao mesmo tempo. A 33.ª sessão (`mente/lancamento/mestre-vivo-sessao-33.md`, v9.701) passou no portão do décimo segundo passo e deixou um achado do portão do beta: com dois Kolvar no mundo e o guardião na sala, «Procuro Kolvar» mandava o jogador a 1250 km.
