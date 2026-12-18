@@ -306,6 +306,9 @@ sec("12 · o cartão, a recusa, a luta e as marcas (D, E, F, G)");
   t("G · fora da sala, nenhuma etiqueta", S.etiquetaDoHeroi({ aFrente: true, emSala: false }) === null && S.etiquetaDoHeroi() === null);
   t("G · «suas moedas» em sala; o de sempre fora", S.rotuloDasMoedas(true, "moedas") === "suas moedas" && S.rotuloDasMoedas(false, "moedas") === "moedas");
   t("§15 · «Lia, sua dupla, ligada»", S.rotuloDaEtiqueta("Lia", "acesa") === "Lia, sua dupla, ligada" && S.rotuloDaEtiqueta("Bento", "apagada") === "Bento, sua dupla, saiu");
+  t("§15 · o anúncio diz a troca, nunca o contador", S.anuncioDaFala(S.falaAEspera({ nome: "Bento", acao: "x" })) === "Bento escreveu" && S.anuncioDaFala(S.falaAEspera({ nome: "Bento", presenca: S.presencaDe({ visto: ha(45000) }, AGORA, PRAZO) })) === "Bento sem resposta" && S.anuncioDaFala(S.falaAEspera({ nome: "Bento", presenca: S.presencaDe({ visto: ha(200000), saiuEm: ha(130000) }, AGORA, PRAZO) })) === "Bento saiu da mesa");
+  t("§15 · a sua fala e o silêncio não se anunciam", S.anuncioDaFala(S.falaAEspera({ sou: true, acao: "x" })) === "" && S.anuncioDaFala(S.falaAEspera({ nome: "Bento" })) === "" && S.anuncioDaFala(null) === "");
+  t("o fuso: o que vier, ou o do aparelho", S.fusoDaSala(-180, AGORA) === -180 && Number.isFinite(S.fusoDaSala(null, AGORA)));
   t("os pronomes saem da ficha, nunca inventados", S.pronomesDe("Lia", "mulher").ele === "ela" && S.pronomesDe("Bento", "homem").dele === "dele" && S.pronomesDe("Rui", "").dele === "de Rui");
 }
 
