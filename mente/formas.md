@@ -21985,3 +21985,480 @@ CT3.
 | `painel-conta.jsx` (novo, fora do `App.jsx`) | entrar, a conta, os vereditos, «Jogar mais», duas campanhas | `painel-escudo.jsx` |
 | as portas | o vínculo na chegada; o bloco na folha «A campanha» e a linha no escudo do celular | `PALAVRAS_DO_ESCUDO` |
 | as tabelas | §9 e §11 | — |
+
+---
+
+## SA · a sala a dois: o saguão, a presença, a vez e a luta (desenho, 18/12/2026 — a forma, para os pacotes A a G da sala)
+
+**O que é.** A forma de tudo o que a sala a dois põe na tela: a porta no menu, o saguão, quem está à
+mesa e de quem é a vez, «seguir sem», a mesa que para quando quem abriu some, o cartão que é de um
+só, a luta com dois humanos e a ficha de cada um à frente no seu aparelho. O modelo está em
+`mente/lancamento/a-sala-a-dois-o-modelo.md` (§4 lista o que cada tela mostra); esta seção é a forma
+dele. **Nada foi programado.** Nenhuma chamada de geração por IA no Figma (0): os desenhos novos são
+vetor à mão, e as pinturas são as que a página já tinha.
+
+**Onde está.** Figma `Taverna — biblioteca`, página `10 · A Mesa do Mestre` (`266:67`), oito linhas
+novas `F8 · linha · 0` a `G`, abaixo do lote F7. As imagens estão em `mente/figma/f8-*.png` (1x).
+
+**As duas pessoas dos quadros.** Lia abriu a mesa (o livro da campanha mora no aparelho dela) e Bento
+entrou com o código. A tela nunca chama ninguém de «anfitrião» nem de «convidado»: são dois heróis
+numa mesa, pelos nomes, e cada um lê «você» e «sua dupla».
+
+| quadro | nó | o que é | pacote | imagem |
+|---|---|---|---|---|
+| F8 · 00 | `386:27180` | as seis peças novas | todos | `f8-00-pecas-e-medidas.png` |
+| F8 · 00b | `399:30238` | as medidas, o contraste, o tempo | todos | `f8-00-pecas-e-medidas.png` |
+| F8 · A1 | `388:27271` | a chegada, 1440, o aparelho lembra a sala: «Voltar à sala LPB·J2C» | tela + A | `f8-01-a-porta-no-menu.png` |
+| F8 · A2 | `388:27440` | a chegada, 375, primeira visita: «Jogar a dois» ao lado de «Já tenho conta» | tela | `f8-01-a-porta-no-menu.png` |
+| F8 · A2b | `388:27517` | a porta, as duas formas lado a lado | tela | só no Figma |
+| F8 · A3 | `389:27451` | a folha «Jogar a dois», 1440, vazia | tela + G | `f8-01-a-porta-no-menu.png` |
+| F8 · A4 | `389:27593` | a folha a 359, seis estados | tela + G | `f8-02-jogar-a-dois-e-sair.png` |
+| F8 · B1 | `391:27592` | o saguão, 1440, quem abriu espera | tela | `f8-03-o-saguao.png` |
+| F8 · B2 | `391:27838` | o saguão, 1440, os dois prontos | tela | `f8-03-o-saguao.png` |
+| F8 · B3 | `391:28108` | o saguão, 375, quem entrou monta o herói | tela | `f8-03-o-saguao.png` |
+| F8 · B4 | `391:28245` | o saguão, 375, quem entrou espera o começo | tela | `f8-03-o-saguao.png` |
+| F8 · B5 | `399:30057` | sair: os quatro vereditos | tela + A | `f8-02-jogar-a-dois-e-sair.png` |
+| F8 · C1 | `393:27991` | a mesa, 1440, tela de Lia: ela escreveu, Bento escreve | A | `f8-04-a-presenca-a-vez-e-seguir-sem.png` |
+| F8 · C2 | `393:28366` | a mesa, 375, tela de Bento: Lia escreveu, ele não | A | `f8-04-…` |
+| F8 · C3 | `395:29792` | o pé em sala, os cinco estados sem quadro inteiro | A | `f8-04-…` |
+| F8 · D1 | `394:28323` | «seguir sem Bento», 1440, sem resposta há 45 s | A | `f8-04-…` |
+| F8 · D2 | `394:28703` | «seguir sem Bento», 375, Bento saiu | A | `f8-04-…` |
+| F8 · D3 | `394:28945` | a mesa parou, 1440, tela de Bento | A | `f8-05-a-mesa-parou-o-cartao-e-a-recusa.png` |
+| F8 · D4 | `394:29310` | a mesa parou, 375, Lia saiu | A | `f8-05-…` |
+| F8 · E1 | `395:28945` | o cartão do dono, 1440, tela de Bento | E + C | `f8-05-…` |
+| F8 · E2 | `395:29338` | o cartão do outro, 375, tela de Lia: uma linha | E | `f8-05-…` |
+| F8 · E3 | `395:29577` | a recusa, 375, escrita na página dos dois | D | `f8-05-…` |
+| F8 · F1 | `396:29395` | a luta, 1440, tela de Lia: a vez de Bento | F | `f8-06-a-luta-a-dois.png` |
+| F8 · F1b | `396:29851` | a tira da rodada com «seguir sem» | F + A | `f8-06-…` |
+| F8 · F2 | `396:29885` | a luta, 375, tela de Bento: a vez dele | F | `f8-06-…` |
+| F8 · F3 | `396:30080` | a luta, 375, tela de Lia: Bento ficou em guarda | F | `f8-06-…` |
+| F8 · G1 | `397:29634` | a ficha à frente, 1440, tela de Bento | B + C | `f8-07-a-ficha-a-frente.png` |
+| F8 · G2 | `397:29980` | a ficha à frente, 375, tela de Bento | B + C | `f8-07-…` |
+| F8 · G3 | `397:30191` | quem é quem em O GRUPO: você, sua dupla, companheiro | B | `f8-07-…` |
+
+«tela» quer dizer: é de `TelaMenu` e `TelaSala`, não depende de nenhum pacote de motor além do que
+vai ao lado. As seções são `386:27178` (0), `388:27268` (A), `391:27591` (B), `393:27990` (C),
+`394:28322` (D), `395:28944` (E), `396:29394` (F), `397:29633` (G).
+
+### 1 · As oito decisões, cada uma com o motivo
+
+1. **A presença é uma chama, e ela tem três formas.** Quem tem chama é uma pessoa em outro aparelho:
+   acesa (ligado), fraca (sem resposta), apagada com um fio de fumaça (saiu). Companheiro da
+   história não tem chama nem etiqueta. *Motivo:* a mesa só aceita objeto que caberia numa mesa
+   (arquitetura.md, «a lei da mesa»), e um ponto verde de «online» é interface falando de si.
+   *Prova:* o estado se lê pela forma e sempre vem com a frase ao lado, logo não depende de cor
+   (WCAG 2.2, critério 1.4.1, «Uso de cores»); o sinal passa de 3:1 nos três climas (1.4.11): chama
+   sobre o fundo do feltro 9,53 · 10,69 · 11,31.
+2. **A vez mora no pé da página. Nenhum estado da sala cobre a prosa.** Esperar o outro, «seguir
+   sem», a mesa parada e o cartão do outro são todos o pé da página trocando de conteúdo. *Prova,
+   medida nos quadros:* a 1440 a janela da prosa de sempre tem 446; esperando a dupla ela cresce
+   para 488 (o bloco «NESTE TURNO» tem 160 contra os 202 do pé de sempre); com «seguir sem» fica em
+   400 (90 %); com a mesa parada, 380 (85 %). A 375 a base é 370: mesa parada 356 (96 %), «seguir
+   sem» 400, a dupla decidindo 458. O pior caso é a 375 quando só a dupla escreveu: 302 (82 %), e
+   por isso a fala dela corta em duas linhas no celular (toque abre). Um véu por cima daria 0 %.
+   É a mesma medida que decidiu o pé fechado do lote CT (§1 de «CT»).
+3. **O saguão é a mesa com dois lugares, e cada lugar é uma carta.** Tracejado: lugar vago. Carta
+   de costas: sentou e está montando o herói. Carta virada: ficha pronta. *Motivo:* o gesto da carta
+   que vira já é da casa (`tv-vira`), e três formas de carta dispensam três rótulos de estado. A frase vem
+   junto, em texto.
+4. **O código são seis peças de osso em 3 + 3, com uma linha que o soletra.** «L de Lobo · P de
+   Ponte · B de Barco / J de Jarro · 2 · C de Corda». *Motivo:* o código passa de boca a boca (voz,
+   chamada, mensagem de áudio), e letra solta ao telefone erra. *Estudo:* o alfabeto de soletração
+   da OACI (Anexo 10, vol. II) existe porque letra dita sozinha se confunde; grupos curtos se
+   guardam melhor que seis símbolos corridos (Miller, 1956, «The Magical Number Seven»; Nielsen
+   Norman Group, «How Chunking Helps Content Processing»). O alfabeto do código já tira I, O, S, 0,
+   1 e 5 (`ALFABETO_DO_CODIGO`), e a forma só completa o cuidado. Copiar é um botão à parte, com
+   resposta escrita («Copiado»).
+5. **«Seguir sem Bento» e «Voltar ao menu» são propostas com preço, não botões.** A segunda linha
+   diz o que custa, antes do toque: «Bento fica parado neste turno.» *Motivo:* a lei do veredito
+   antes do clique, e a peça `A proposta com preço` do lote CT já tem essa gramática. Nenhuma das
+   duas é âmbar: âmbar é o passo que faz o jogo andar, e há um só por tela.
+6. **O cartão é de um só. O outro lê uma linha.** Na tela do dono, o cartão de sempre, com a fala
+   da dupla por cima. Na outra tela: «BENTO está decidindo: comprar uma corda», sem botão.
+   *Motivo:* botão que o não-dono vê e não pode usar é ação que não faz nada, e esse é um dos
+   portões do beta (ordem de 01/12).
+7. **A recusa fica escrita na página dos dois.** As duas falas com o nome à frente e uma nota do
+   Mestre: «A ida ao porto não aconteceu: Lia escreveu que fica. A mesa anda junta.» *Motivo:* é
+   história, tem de continuar lá quando a tela rolar; um aviso que some deixaria Bento sem saber
+   por que não saiu do lugar.
+8. **Na luta, a mão de ações de quem não está na vez fecha e vira uma tira.** A tira diz «A VEZ DE
+   BENTO» e mostra o que cada um já escolheu. A etiqueta marca de quem é cada herói na fileira de
+   iniciativa e nas cartas do grupo. Quem não escolheu ganha a etiqueta «EM GUARDA» na peça e uma
+   nota do Mestre. *Motivo:* oito cartas de ação acesas na vez do outro são oito botões mortos.
+
+### 2 · As peças novas (quadro `386:27180`)
+
+Todas ligadas às variáveis de `A Mesa do Mestre (T · LUZ_DA_MESA)`. **Nenhuma cor nova em `T`.**
+
+| peça | nó | variantes | medidas | de que é feita |
+|---|---|---|---|---|
+| **A chama de quem joga** | `386:27219` | `Sobre` = Feltro · Página × `Estado` = Acesa · Fraca · Apagada | 20 × 20 (16 dentro da etiqueta) | sobre o feltro: `latao`, `cera`, `ceraSombra`, `chama`, `chamaNucleo`; sobre a página: `tintaDim`, `ossoLume`, `tinta`, `brasaNaPagina` |
+| **A etiqueta de quem joga** | `386:27241` | `Tipo` = Você · Sua dupla · Em guarda | 22 de altura; Cinzel 12; raio de pílula | `tinta` sobre `ossoLume`, fio `tintaDim`; «Sua dupla» traz a chama, «Em guarda» o glifo do escudo |
+| **A peça de letra** | `386:27252` | `Tamanho` = Mesa · Celular | 52 × 60 · 44 × 52; Spectral Bold 32 · 28 | `tinta` sobre `ossoLume`, sombra de peça |
+| **O código da sala** | `387:27317` | `Tamanho` = Mesa · Celular | 370 × 112 · 304 × 104 | seis peças de letra em 3 + 3, ponto de `latao` no meio, linha «soletrado» em nota 14 |
+| **A fala à espera** | `387:27267` | `Estado` = Escrevendo · Escreveu · Decidindo · Sem resposta · Saiu · Parado · Sua | enche a largura (584 · 331); 28 de altura numa linha; coluna do nome com mínimo de 44 | a chama, o nome em Cinzel 12 `tintaDim`, a fala em Spectral itálico 17 `tinta` ou o estado em nota 14 `tintaDim`; «Sua» traz «reescrever» com alvo de 44 |
+| **O lugar à mesa** | `387:27373` | `Estado` = Vago · Entrou · Pronto | 220 de largura; carta de 180 × 252 | Vago: contorno tracejado em latão; Entrou: costas em `couro` e `latao`; Pronto: `A carta do herói` reduzida, com o nome e o ofício repetidos por fora em tamanho de texto |
+
+Peças reutilizadas sem mudança: a folha da casa, `O campo de papel`, `A proposta com preço`, `A linha
+de recibo`, o botão impedido e o cabeçalho da pena pousada (lote CT); `O botão da mesa`, `O vínculo`,
+`A nota do Mestre`, `O chamado do Mestre`, `A carta de pé`, `A carta do herói` (F1 a F4).
+
+**O texto dentro da carta reduzida não conta como texto.** No saguão a carta do herói desce a
+180 × 252 (e a 130 × 181 no celular), e o nome pintado nela fica abaixo do piso de 12. Por isso o
+nome, o ofício, a etiqueta e o estado estão **fora** da carta, em tamanho de texto. A carta ali é
+imagem (`aria-hidden`), como já é no lote CT.
+
+### 3 · A porta no menu (linha A)
+
+**Na chegada.** A porta é o segundo lugar da mesa: um vínculo «Jogar a dois» com uma carta tracejada
+pequena ao lado. A 375 fica ao lado de «Já tenho conta», centrado, com 24 entre os dois, alvo de 44.
+A 1440 mora na coluna da direita, sob o rótulo «A SEGUNDA CADEIRA».
+
+**Quando o aparelho lembra a sala** (`cadeiraNaSala` e a sala ainda vive): a carta tracejada vira
+carta de costas com a chama, o vínculo vira «Voltar à sala LPB·J2C», e por baixo: «O seu lugar está
+guardado. A sala fica aberta até amanhã às 14:32.» Se a sala morreu, a porta volta a ser «Jogar a
+dois», sem aviso.
+
+**A folha «JOGAR A DOIS»** (460 de largura a 1440, sobre a chegada com o véu de 66 %; folha cheia de
+359 a 375). A ordem é: primeiro quem tem código, depois quem abre.
+
+| estado | o que muda |
+|---|---|
+| vazio (A3) | campo «ABC·234» em fantasma; «Entrar na sala» impedido, com o motivo: «Escreva as seis letras que você recebeu.» |
+| código escrito (A4·1) | «ENTRAR NA SALA» acende em âmbar (o único da folha) |
+| batendo à porta (A4·2) | o botão vira «Batendo à porta…» impedido; «A sala costuma responder em poucos segundos.»; «Trocar o código» |
+| ninguém respondeu (A4·3), aos 20 s (`A_PORTA_DA_SALA.semRespostaMs`) | «Ninguém respondeu a este código ainda.» e a linha «Batendo há … 34 s»; a porta **continua** batendo; «Trocar o código» |
+| a sala está cheia (A4·4) | campo em erro; «Essa sala já tem as duas pessoas.» e a saída: «Se uma delas é você em outro aparelho ou navegador, volte por lá: o lugar continua seu.» |
+| abrir sem assinatura (A4·5), **só com a cobrança ligada** | a seção «Abrir uma mesa» sobe, com o recibo «A ASSINATURA» do lote CT e a caixa do preço **vazia**; «Ver a assinatura» é secundário; o código continua embaixo, de graça |
+| o aparelho lembra a sala (A4·6) | a seção «VOCÊ TEM UM LUGAR» vem primeiro, com «VOLTAR À SALA» em âmbar; «ou»; «OUTRO CÓDIGO», com o preço escrito: «Entrar em outra sala solta o lugar que você tem nesta.» |
+
+O campo aceita o código com ou sem o ponto, em maiúscula ou minúscula (`normalizarCodigo` já faz), e
+mostra sempre «ABC·234». Com a chave da cobrança desligada, o estado 5 não existe e «Abrir uma mesa»
+é um botão secundário comum. **Quem entra com código nunca lê preço, plano nem «assinatura».**
+
+### 4 · O saguão (linha B)
+
+Uma tela, a mesma para os dois, com «você» trocando de lado. A 1440: os dois lugares a 250 e 970, o
+código no meio (535, 250). A 375: o código em cima, os dois lugares lado a lado com a carta a 72 %.
+
+| quem vê | estado | título e frase | o botão principal |
+|---|---|---|---|
+| quem abriu | o outro lugar vago (B1) | «A mesa está aberta» · «Passe o código para quem vai jogar com você. A sala espera.» | «Começar a aventura» **impedido**, com o motivo: «Falta alguém sentar no outro lugar. Você pode esperar aqui: nada se perde.» |
+| quem abriu | o outro montando (sem quadro) | «Bento sentou à mesa» · «Ele está montando o herói.» | impedido: «Falta o herói de Bento.» |
+| quem abriu | os dois prontos (B2) | «A mesa está completa» · «Os dois heróis estão prontos. Você começa quando quiser.» | «COMEÇAR A AVENTURA» em âmbar; «Os dois entram juntos na mesma cena. O primeiro turno chega em alguns segundos.» |
+| quem entrou | acabou de sentar (B3) | «Você sentou à mesa» · «O mundo já existe. Falta o seu herói.» | «MONTAR O MEU HERÓI» em âmbar; «Entrar e jogar aqui é de graça.» |
+| quem entrou | pronto (B4) | «A mesa está completa» · «Os dois heróis estão prontos.» | «Esperando Lia começar» impedido; «É Lia quem abre a aventura. Você não precisa fazer nada.» |
+
+«O QUE FALTA PARA COMEÇAR» é uma lista de recibos (o mundo · o seu herói · o outro herói), com
+«pronto», «falta montar» ou «falta alguém sentar». O botão «Copiar o código» vira «Copiado» por 4 s,
+com a frase «O código está copiado. Cole na conversa com quem vai jogar.»
+
+**Sair tem preço escrito antes (B5).** Quatro folhas de 359:
+
+| quem | onde | título | o que a folha diz | o botão |
+|---|---|---|---|---|
+| quem abriu | no saguão | «FECHAR A SALA?» | «Sair agora fecha a sala para os dois.» · O código LPB·J2C … deixa de valer · Bento … volta ao menu · O mundo desta sala … não fica guardado | Perigo «Fechar a sala» |
+| quem entrou | no saguão | «SAIR DA SALA?» | «Você solta o seu lugar à mesa.» · O seu lugar … fica vago · Para voltar … o mesmo código · A sua campanha solo … intacta | Secundário «Sair da sala» |
+| quem abriu | com a aventura andando | «LEVANTAR DA MESA?» | «A mesa para para Bento até você voltar.» · A campanha … guardada neste aparelho · A sala … aberta até amanhã às 14:32 · Bento … lê que a mesa parou | Secundário «Voltar ao menu» |
+| quem entrou | com a aventura andando | «LEVANTAR DA MESA?» | «Lia continua jogando. Bento fica parado até você voltar.» · O seu lugar … guardado até amanhã às 14:32 · A sua campanha solo … intacta | Secundário «Voltar ao menu» |
+
+Em todas, a saída sem preço é o vínculo de baixo («Continuar na sala» · «Continuar jogando») e o
+«Voltar» do cabeçalho. Só a primeira é Perigo, porque só ela não tem volta.
+
+### 5 · A presença e a vez (linha C)
+
+**Onde a presença aparece.** Na etiqueta da carta da dupla em O GRUPO (1440), no canto do retrato
+dela na tira de cima (375, a chama sobre um disco `feltroFundo` de 22), e em cada `A fala à espera`
+do pé. A própria pessoa não tem chama na sua tela: tem a etiqueta «VOCÊ».
+
+**O pé em sala.** Duas regras:
+
+- **Você já escreveu:** o pé vira o bloco «NESTE TURNO», sem propostas e sem linha da pena. A sua
+  fala aparece inteira, com «reescrever». A linha da dupla vem embaixo.
+- **Você ainda não escreveu:** o pé de sempre (propostas e pena), e, se a dupla já fez algo, **uma**
+  `A fala à espera` por cima das propostas.
+
+| o que a dupla faz | a linha, na sua tela | a chama |
+|---|---|---|
+| nada ainda | (sem linha, se você também não escreveu) · «ainda não escreveu» no bloco «NESTE TURNO» | acesa |
+| escreve | «BENTO está escrevendo…» | acesa |
+| escreveu | «BENTO *Pergunto ao pastor quem passou por aqui ontem.*» (a fala, em itálico, cor de tinta) | acesa |
+| decide um cartão | «BENTO está decidindo: **comprar uma corda**» | acesa |
+| sem sinal há 20 s ou mais | «BENTO sem resposta há 45 s» | fraca |
+| saiu pelo menu | «BENTO saiu da mesa há 2 min» | apagada |
+| foi dispensado do turno | «BENTO fica parado neste turno» | a que tiver |
+| voltou | «BENTO voltou à mesa e está escrevendo…» por um turno | acesa |
+
+O cabeçalho do bloco diz o que o turno espera, à direita: «O turno sai quando os dois escreverem.»
+· «O turno espera por Bento.» · «O turno sai quando Bento decidir.» Quando o turno sai, o bloco dá
+lugar à nota do Mestre «As duas falas saíram. O Mestre escreve o turno.» (C3·2). **Na página, toda
+fala de jogador passa a ter o nome à frente** («LIA *Olho o chão em volta das carcaças, devagar.*»),
+em Cinzel 12 `tintaDim`, porque com duas pessoas a fala sem nome não diz de quem é.
+
+**Se a conexão que caiu é a sua** (C3·5): «VOCÊ sem conexão há 12 s» com a chama fraca, e «A sua fala
+está escrita e sai quando a conexão voltar. Nada se perdeu.»
+
+### 6 · «Seguir sem», e a mesa que para (linha D)
+
+**«Seguir sem Bento»** só existe na tela de quem abriu a mesa, e só quando a linha da dupla está em
+«sem resposta» ou «saiu». É uma `A proposta com preço` dentro do bloco «NESTE TURNO»:
+
+| caso | primeira linha | o preço (segunda linha, `brasaNaPagina`) | nota de baixo |
+|---|---|---|---|
+| sem resposta (D1) | «Seguir sem Bento» | «Bento fica parado neste turno. O turno sai só com a sua ação.» | «Se Bento voltar antes do seu toque, o turno volta a esperar por ele.» |
+| saiu (D2) | «Seguir sem Bento» | «Bento fica parado neste turno. Ele pode voltar com o mesmo código.» | — |
+| na luta (F1b) | «Seguir sem Bento» | «Bento fica em guarda nesta rodada: não ataca, e se defende.» | — |
+
+Some no instante em que Bento volta (a linha passa a «voltou à mesa e está escrevendo…»). Depois do
+toque, a linha dele vira «fica parado neste turno» e o turno sai.
+
+**A mesa parou** só existe na tela de quem entrou, quando quem abriu fica sem resposta. É o pé
+fechado do lote CT com outro conteúdo, **sem véu**: a prosa continua legível e rolável, e o Diário e
+o Códex continuam abertos.
+
+| parte | texto |
+|---|---|
+| cabeçalho (a pena pousada) | «A MESA PAROU» |
+| o porquê (D3) | «Lia não responde há 1 min 20 s. Sem ela a história não anda: o livro desta mesa está no aparelho de Lia.» |
+| o porquê, se ela saiu (D4) | «Lia saiu da mesa. Sem ela a história não anda: o livro desta mesa está no aparelho de Lia.» |
+| o que fazer | «Quando Lia voltar, a mesa continua daqui, sozinha. Você não precisa fazer nada.» (D4: «Se Lia voltar, a mesa continua daqui. Esperando há 3 min.») |
+| a saída, com preço | «Voltar ao menu» · «Você sai desta mesa. A sua campanha solo está intacta, e o seu lugar aqui fica guardado.» |
+| o que continua aberto | «O Diário» · «O Códex» |
+
+A fala que Bento já tinha escrito fica guardada e volta ao pé quando a mesa anda.
+
+### 7 · O cartão do outro, e a recusa (linha E)
+
+**Na tela do dono (E1).** O cartão de sempre, na gramática de `O chamado do Mestre`: rótulo «O MESTRE
+CONFIRMA, ANTES DE VOCÊ PAGAR», título «Comprar a corda», preço «Custa 2 moedas da sua bolsa. Ficam
+38.», o número «CUSTA 2», «COMPRAR» em âmbar, «Reescrever» como vínculo. Por cima, a fala da dupla
+(«LIA *Sigo as pegadas até a cerca, sem pisar nelas.*»), e por baixo: «Só você vê este cartão. Lia lê
+que você está decidindo.» **«da sua bolsa» é obrigatório** no preço: é a única palavra que diz de
+quem é o dinheiro.
+
+**Na tela do outro (E2).** Uma linha, sem botão: «BENTO está decidindo: **comprar uma corda**», e o
+cabeçalho «O turno sai quando Bento decidir. O cartão é só dele.» O resumo do cartão (duas a quatro
+palavras, verbo no infinitivo) vem de quem monta o cartão.
+
+**A recusa (E3).** Na página dos dois, na ordem em que as falas chegaram:
+
+- «BENTO *Vamos ao porto antes que escureça.*»
+- «LIA *Eu fico: ainda não terminei com o pastor.*»
+- `A nota do Mestre · Regra`: «A ida ao porto não aconteceu: Lia escreveu que fica. A mesa anda junta.»
+
+O molde da nota é «{o que não aconteceu}: {quem} escreveu que {o quê}. A mesa anda junta.» Depois
+dela, a prosa do Mestre segue, e o pé volta ao de sempre.
+
+### 8 · A luta a dois (linha F)
+
+- **A fileira de iniciativa:** a etiqueta «VOCÊ» sobre o seu herói e «SUA DUPLA» com a chama sobre o
+  da dupla (1440: centrada, 11 acima do topo do retrato). A 375 os retratos têm 36, e a marca é a
+  chama no canto do retrato da dupla; o seu é o que tem o anel âmbar quando é a sua vez.
+- **A vez da dupla, na sua tela (F1):** as oito cartas de ação saem e entra **a tira da rodada**
+  (886 × 112 no lugar da mão, a 196, 756): «A VEZ DE BENTO» à esquerda, «Bento escolhe no aparelho
+  dele. A rodada sai quando ele escolher.» à direita, e as duas falas à espera («VOCÊ *Ataco o Rato
+  Gigante 1 com a adaga.*» · «BENTO está escolhendo…»). O tapete, o alvo e «nesta rodada, eles vão»
+  continuam vivos: dá para ler a luta enquanto se espera.
+- **A sua vez (F2):** a tela de sempre, com «É A SUA VEZ» e o nome do herói no cabeçalho.
+- **A dupla não responde (F1b):** a tira ganha `A proposta com preço` «Seguir sem Bento», só na tela
+  de quem abriu.
+- **Em guarda (F3):** a etiqueta «EM GUARDA» sob a peça de Bento no tapete e a nota «Bento não
+  escolheu nesta rodada: ficou em guarda.» sobre o tapete, por uma rodada.
+
+### 9 · A ficha à frente (linha G)
+
+Em cada aparelho, o herói da frente é o de quem segura o aparelho: a primeira carta de O GRUPO, com a
+etiqueta «VOCÊ»; A Bolsa, O Grimório e a contagem de moedas são os dele. O rótulo da pilha de moedas
+vira **«suas moedas»** (a 1440; a 375 a pilha não tem rótulo e o número é o seu). A carta da dupla
+traz «SUA DUPLA» com a chama; tocar abre a ficha dela só para ler. O companheiro da história fica
+como sempre, sem etiqueta e sem chama (G3). Nos quadros, Lia tem 150 moedas e Bento 40: cada tela
+mostra a sua.
+
+### 10 · Os textos de tela (tabela pedida: `PALAVRAS_DA_SALA`)
+
+Os textos das seções 3 a 9 são os exatos. Os moldes, com o que varia entre chaves:
+
+| chave | texto |
+|---|---|
+| `porta` | «Jogar a dois» |
+| `portaVoltar` | «Voltar à sala {código}» |
+| `portaVoltarNota` | «O seu lugar está guardado. A sala fica aberta até {quando}.» |
+| `folhaTitulo` · `folhaFrase` | «JOGAR A DOIS» · «Dois heróis, uma mesa, o mesmo Mestre. Cada pessoa joga no seu aparelho.» |
+| `entrarGratis` | «Entrar numa sala é de graça, com ou sem conta.» |
+| `abrirFrase` · `abrirNota` | «Você abre a sala e passa o código para quem vai jogar com você.» · «A campanha desta mesa fica guardada neste aparelho. Quem entra não precisa de conta.» |
+| `abrirSemAssinatura` | «Abrir uma mesa é da assinatura. Entrar com um código continua de graça.» |
+| `escrevendo` | «está escrevendo…» |
+| `naoEscreveu` | «ainda não escreveu» |
+| `decidindo` | «está decidindo: {resumo do cartão}» |
+| `semResposta` | «sem resposta há {tempo}» |
+| `saiu` | «saiu da mesa há {tempo}» |
+| `parado` | «fica parado neste turno» |
+| `voltou` | «voltou à mesa e está escrevendo…» |
+| `esperaOsDois` · `esperaUm` · `esperaCartao` | «O turno sai quando os dois escreverem.» · «O turno espera por {nome}.» · «O turno sai quando {nome} decidir.» |
+| `seguirSem` | «Seguir sem {nome}» |
+| `seguirSemPreco` · `seguirSemPrecoLuta` | «{nome} fica parado neste turno. O turno sai só com a sua ação.» · «{nome} fica em guarda nesta rodada: não ataca, e se defende.» |
+| `mesaParou` | «A MESA PAROU» |
+| `vezDoOutro` · `suaVez` | «A VEZ DE {NOME}» · «É A SUA VEZ» |
+| `emGuarda` | «{nome} não escolheu nesta rodada: ficou em guarda.» |
+| `recusa` | «{o que não aconteceu}: {nome} escreveu que {o quê}. A mesa anda junta.» |
+| `duplaSaiu` (nota do Mestre · Aviso, na página) | «{nome} saiu da mesa.» |
+
+**O tempo** escreve-se «45 s», «1 min 20 s» até 2 min, e depois só «3 min». **Palavras que a tela
+nunca usa:** «anfitrião», «convidado», «host», «jogador 2», «o outro jogador», «sincronizando»,
+«conectando», «servidor», «sessão», «offline». A fala de sistema que existe hoje, «O outro jogador
+saiu da sala.» com o desenho de porta (App.jsx, no recado `saiu`), é substituída por `duplaSaiu`.
+
+**A soletração** (tabela pedida: `SOLETRAR_O_CODIGO`), uma palavra por letra do alfabeto do código;
+número se diz como número: A Anel · B Barco · C Corda · D Dado · E Escudo · F Faca · G Gato · H Harpa
+· J Jarro · K Kiwi · L Lobo · M Mapa · N Navio · P Ponte · Q Queijo · R Rato · T Tocha · U Urso ·
+V Vela · W Wagner · X Xale · Y Yara · Z Zinco. As palavras de K, W e Y são fracas (não há objeto de
+mesa em português com essas letras): ver §16.
+
+### 11 · O contraste, medido (WCAG 2.2, 1.4.3 e 1.4.11)
+
+Calculado pelas variáveis da página, nos três climas (dia · noite · masmorra). Onde há um número só,
+o par não muda com o clima.
+
+| par | onde | razão |
+|---|---|---|
+| `tinta` sobre `ossoLume` | etiqueta, peça de letra | 14,30 |
+| `tinta` sobre `pergaminho` | a fala escrita | 12,15 |
+| `tintaDim` sobre `pergaminho` | nome e estado na fala à espera, cabeçalho «NESTE TURNO» | 6,56 |
+| `brasaNaPagina` sobre `pergaminho` | o preço da proposta | 6,71 |
+| `ink` sobre `feltro` | títulos do saguão, nome sob o lugar | 11,29 · 14,07 · 15,79 |
+| `inkMeio` sobre `feltro` | notas do saguão, a linha soletrada | 7,78 · 9,70 · 10,89 |
+| `ink` sobre `couro` · `inkMeio` sobre `couro` | as folhas | 12,65 · 8,73 |
+| `sobreAmbar` sobre `ambar` | o botão principal | 8,68 |
+| `chama` sobre `feltroFundo` · sobre `feltro` | a chama (sinal) | 9,53 · 10,69 · 11,31 · e 7,77 · 9,68 · 10,86 |
+| `lataoLume` sobre `feltro` | contorno do lugar e fios | 8,37 · 10,44 · 11,71 |
+
+Piso da casa: 4,5 para texto e 3 para sinal. Todos passam.
+
+### 12 · O que se pede às tabelas
+
+- **Nenhuma cor nova em `T`.**
+- `PALAVRAS_DA_SALA` e `SOLETRAR_O_CODIGO` (§10).
+- `A_PRESENCA_NA_TELA`: `passoDoContadorS: 5`, `viraMinutoAosS: 60`, `soMinutoAosS: 120`,
+  `copiadoMs: 4000`. O prazo de «sem resposta» é o de `A_PRESENCA` (pacote A), não um número da tela.
+- `MEDIDAS_DA_SALA`: chama 20 (16 na etiqueta), etiqueta 22, peça de letra 52 × 60 e 44 × 52, lugar
+  220 com carta de 180 × 252 (72 % no celular), coluna do nome 44, tira da rodada 112 de mínimo,
+  disco da chama no retrato 22.
+- Classes: nenhuma animação nova obrigatória (§14).
+
+### 13 · Qual pacote usa cada tela
+
+| pacote (modelo, §5) | o que ele acende na tela |
+|---|---|
+| **A · a presença** | a chama (três estados) em toda parte; os estados «sem resposta», «saiu», «parado», «voltou» de `A fala à espera`; C1, C2, C3; «seguir sem» (D1, D2, F1b); a mesa parou (D3, D4); as folhas 3 e 4 de B5; «Voltar à sala» (A1, A4·6) |
+| **B · a lente** | a ficha à frente e as etiquetas «VOCÊ» · «SUA DUPLA» (G1, G2, G3); o nome à frente de toda fala na página |
+| **C · a bolsa de cada um** | «suas moedas»; «da sua bolsa» no cartão (E1); a contagem diferente em cada tela |
+| **D · a ação com dono** | a recusa escrita (E3); a ordem das falas na página |
+| **E · o cartão ao dono** | E1 (o cartão só no dono) e E2 («está decidindo», sem botão) |
+| **F · a vez na luta** | F1, F2, F3; a tira da rodada; a etiqueta «EM GUARDA» |
+| **G · só quem cria assina** | A4·5 (abrir sem assinatura) e a frase «Entrar numa sala é de graça» |
+| **a tela, sem pacote de motor** | a porta (A1, A2), a folha (A3, A4·1 a 4), o saguão (B1 a B4), as folhas 1 e 2 de B5 |
+
+### 14 · O movimento, e a saída de cada um
+
+| o que se move | como | com movimento reduzido |
+|---|---|---|
+| a chama acesa | respira: opacidade 1 a 0,82, 2,4 s | parada; o estado está na forma |
+| a chama fraca e a apagada | não se movem | igual |
+| «está escrevendo…» | não pisca; as reticências são texto | igual |
+| a troca do pé | `tv-fade` de 180 ms; a prosa só muda de altura uma vez por turno | troca seca |
+| a carta do lugar que vira | `tv-vira`, uma vez, quando a ficha fica pronta | troca seca |
+| «Copiado» | troca de texto por 4 s | igual |
+| o contador «há N s» | anda de 5 em 5 s, depois por minuto | igual |
+
+Nada bloqueia: nenhum estado da sala tira o foco, abre modal ou impede de rolar a prosa.
+
+### 15 · Sem mouse e com leitor de tela
+
+- Alvos de toque: «reescrever» 44; a proposta com preço 52 ou mais; «Copiar o código» 44; os
+  vínculos da porta 44. As cartas do saguão não são botão (o botão é «Montar o meu herói»).
+- `O código da sala` é lido como texto: `aria-label` «Código da sala: L, P, B, J, 2, C», e a linha
+  soletrada logo depois. As seis peças são `aria-hidden`.
+- A chama tem texto: «ligado», «sem resposta», «saiu». Nunca é a única fonte do estado.
+- O bloco «NESTE TURNO» é `aria-live="polite"` para as **trocas de estado** («Bento escreveu», «Bento
+  saiu da mesa»). O contador de segundos **não** é região viva.
+- A etiqueta lê-se com o nome: «Lia, sua dupla, ligada».
+- Ordem de foco no pé em sala: a sua fala, «reescrever», a linha da dupla (só leitura), «Seguir sem»,
+  e então o que o pé de sempre tiver.
+- «A mesa parou» anuncia uma vez, e não toma o foco.
+
+### 16 · O que quem programa não decide sozinho
+
+1. **«Começar a aventura» é um toque de quem abriu.** Hoje a aventura parte sozinha quando a segunda
+   ficha fica pronta. O desenho pede o toque: a partida automática pega a outra pessoa montando a
+   última escolha ou longe da tela. É mudança de fluxo dentro da sala, que ainda não foi a convidado
+   nenhum; se o código mantiver a partida automática, B2 e B4 perdem o botão e ganham «A aventura
+   começa em 5 s», e isso tem de voltar a esta mesa.
+2. **O que «sair» faz de verdade.** B5 promete quatro coisas: no saguão, quem abriu **fecha** a sala;
+   quem entrou solta o lugar; com a aventura andando, sair pelo menu **guarda** o lugar dos dois até
+   a sala morrer. Hoje `voltarAoSaveDoAparelho` esquece a cadeira de quem entrou. Se o código não
+   fizer o que a folha diz, o texto muda antes: a folha não pode prometer o que não acontece.
+3. **«Seguir sem» vale por um turno.** É o que o modelo diz (`dispensar`). Se a dupla saiu de vez,
+   quem ficou toca toda vez. Proposta em §18.
+4. **As provisões.** Os quadros mostram rações, água e tochas como da mesa («NA MESA») e só as
+   moedas como «suas». O modelo decide a bolsa de cada um; se as provisões também forem de cada um,
+   o rótulo vira «suas» nas quatro pilhas.
+5. **O resumo do cartão** («comprar uma corda») vem de quem monta o cartão, com o verbo no
+   infinitivo. Não se monta na tela.
+6. **A hora em que a sala fecha** («até amanhã às 14:32») e **o nome da dupla** precisam estar no que
+   o aparelho lembra. Sem a hora, a frase é «A sala fica aberta por um dia.»; sem o nome, a porta
+   diz só «Voltar à sala LPB·J2C».
+7. **As palavras de K, W e Y** na soletração. O `jogo` revê, ou pede-se ao sistema tirar as três
+   letras do alfabeto do código (ficam 27 símbolos; seis posições ainda dão 387 milhões).
+8. **Onde a etiqueta cabe com três ou quatro cartas** em O GRUPO: não foi desenhado (§17).
+
+### 17 · O que não foi feito ou não está provado
+
+- **Nada foi jogado.** As medidas são dos quadros; a prova de que «seguir sem» chega na hora certa e
+  de que a mesa parada não assusta é de sessão a dois, e o `jogo` ainda não assinou.
+- O grupo com companheiros da história **e** uma dupla (três ou quatro cartas) não tem quadro.
+- A folha «O Grupo» com a ficha da dupla em modo de leitura não tem quadro.
+- Os climas noite e masmorra só foram medidos em contraste, não desenhados.
+- Falha de conexão na porta e no saguão: só o texto (§10 e C3·5), sem quadro.
+- A prosa cortada no fim da janela nos quadros de celular (C2, D4) é a rolagem real, não um defeito
+  do desenho; em jogo a página rola até o fim da última frase.
+- Os tamanhos de texto dentro da carta reduzida do saguão ficam abaixo do piso de propósito (§2).
+
+### 18 · O que fica para decidir
+
+1. **«Seguir sem Bento até ele voltar».** Uma segunda proposta, só quando a dupla **saiu** (chama
+   apagada): «Seguir sem Bento até ele voltar · Bento fica parado em todos os turnos até sentar de
+   novo.» Poupa um toque por turno a quem ficou sozinho. Pede uma chave a mais em `dispensar`.
+2. **A partida com toque ou automática** (§16, item 1).
+3. **Sair fecha ou não fecha a sala** (§16, item 2).
+4. **Tirar K, W e Y do código** (§16, item 7): é tabela do sistema, vai por pedido.
+
+### 19 · As propostas ambiciosas
+
+**O dado do outro cai na sua bandeja.** Quando Bento rola, a bandeja de Lia mostra o dado dele
+pousando, com a etiqueta «SUA DUPLA» e a chama presas à borda da bandeja, e a linha «Bento ·
+Sobrevivência · 14 + 2 = 16 · precisava de 15». Hoje, pelo modelo, quem não é o dono só lê o
+resultado na prosa. Numa mesa de verdade, o lance do outro é metade da graça: os dois olham o dado
+parar. É a ordem de 04/11 («todo dado lançado pousa à vista») levada à sala. Custo: um recado a mais
+com o lance (número, soma, alvo), que o aparelho de quem abriu já calcula; nenhuma regra nova. A
+forma já existe (`A bandeja`); falta só a etiqueta na borda.
+
+**O convite que já senta.** «Copiar o código» passa a copiar uma frase pronta com um endereço que
+abre direto no saguão, com o lugar tomado: «Vem jogar Taverna comigo. A sala é LPB·J2C: {endereço}».
+Quem recebe toca uma vez em vez de abrir, achar «Jogar a dois», escrever seis letras e entrar (de
+quatro passos para um). O código soletrado continua para a voz. O código na barra de endereço é uma
+chave de 24 horas, sem dado de ninguém; fica para a pessoa decidir se o endereço pode carregá-lo.
+
+### 20 · O que o código precisa e ainda não existe
+
+| peça de código | o que cobre | de onde parte |
+|---|---|---|
+| `ChamaDeQuemJoga` (ui.jsx) | os três estados × dois fundos, em SVG | o quadro `386:27219` |
+| `EtiquetaDeQuemJoga` (ui.jsx) | Você · Sua dupla · Em guarda | `386:27241` |
+| `CodigoDaSala` e `PecaDeLetra` (ui.jsx) | as seis peças, a linha soletrada, o rótulo para leitor de tela | `387:27317`, `SOLETRAR_O_CODIGO` |
+| `FalaAEspera` (ui.jsx) | os sete estados; o corte em duas linhas no celular | `387:27267`, `PALAVRAS_DA_SALA` |
+| `LugarAMesa` (ui.jsx) | Vago · Entrou · Pronto | `387:27373`, `A carta do herói` |
+| `painel-sala.jsx` (novo, **fora** do `App.jsx`) | a folha «Jogar a dois», o saguão e as quatro folhas de sair; tira `TelaSala` do `App.jsx` | `TelaSala` (App.jsx 4603), a folha da casa do lote CT |
+| o pé em sala | o bloco «NESTE TURNO», a linha por cima das propostas, «seguir sem», a mesa parada | a faixa da vez de hoje (`vezDaSala`, App.jsx 8609 e 33618), `PeFechado` |
+| a tira da rodada | a mão fechada na vez da dupla | a mão de ações de F4 |
+| as portas | o vínculo na chegada e «Voltar à sala» | `TelaMenu` («Jogar em dois», App.jsx 5214), `cadeiraNaSala` |
+| as tabelas | §10 e §12 | — |
