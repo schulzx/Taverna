@@ -155,32 +155,10 @@ respostas nossas; as métricas lado a lado (§2), as lacunas por efeito no jogad
 hoje e pela liberdade de 28/09 (todos reversíveis num commit; nenhum mexe em campo de save que já
 existe). Cada um prova-se na 19.ª sessão (o MC11) com a medida escrita.
 
-- [x] (v9.637) **EM1 · a taxa de dado por intenção, como catraca** · médio (ampliar acervo em tabela existente
-  + teste faltante) · de: conselheiro · 10/11
-  O Matt rola em ~1 de 4 declarações (rastrear 57%, ler alguém 51%, procurar 43%…); nós em 4% (S18: 1
-  dado nascido da frase em 26). Um corpus etiquetado das nossas frases corre pelo `lerAcao` com
-  contexto, e a taxa por categoria fica a ±15 pontos da semente; no catálogo, «procuro ‹pessoa
-  conhecida›» é ir, não buscar, e «examino ‹coisa à mão›» vai a Investigação (o Matt divide a busca
-  42/40). Lei: *toda regra tem um teste*. Quem: backend + testes. Prova na 19.ª: ≥ 20% dos turnos fora
-  da luta com dado nascido da frase.
-- [x] (v9.638) **EM2 · a resposta do tamanho da pergunta** · pesado (a voz do Narrador em massa) · de:
-  conselheiro · 10/11
-  A uma pergunta de jogo o Matt responde em 11 palavras (p75: 25); nós em 113, nunca menos de 44.
-  `TAMANHO_DA_RESPOSTA` por tipo de turno → uma linha da pauta dinâmica que **substitui** a de tamanho e o
-  `maxTokens` do pedido. Lei: *o teto de prompt é sagrado* (nada soma). Quem: backend → oficial. Prova:
-  mediana das respostas a perguntas ≤ 40 palavras, chegadas ≥ 80, custo por resposta a cair.
-- [x] (v9.638) **EM3 · saber comum não se rola** · pesado (muda quando o dado sai) · de: conselheiro · 10/11
-  O Matt responde «o que sei de…» sem dado em 78%; a MC1 manda tudo a Saberes. Linha nova em
-  `QUANDO_O_MESTRE_CHAMA`: o que a origem, o ofício e o registo do lugar dariam sai como facto, sem
-  dado; o dado fica para o raro. Lei: *se é número, é tabela*. Quem: backend. Prova: suíte (cidade onde
-  estou → facto sem dado; criatura rara → dado); na 19.ª, ~1 em 4 perguntas de saber com dado.
-- [x] (v9.637) **EM4 · a falha por pouco dá meia-verdade** · pesado (mecânica do desfecho) · de: conselheiro ·
-  10/11
-  Depois de um resultado baixo o Matt diz «nada» em 7% — meia-verdade em 23%, mordida em 11%, a cena
-  segue em 59%. `MARGEM_DA_FALHA`: falhar por ≤ 3 dá o facto com uma parte em falta ou com custo;
-  falhar por mais cobra o aviso; «nada acontece» nunca. Junto da MC4 (que sobe o alvo para 97%: o Matt
-  está em ~99% de sucessos com substância). Quem: backend. Prova: 10 000 rolagens semeadas; na 19.ª,
-  falhas narradas como «nada» ≤ 10%.
+- [x] **EM1 · a taxa de dado por intenção, como catraca** · feita em v9.637 · texto em `mente/arquivo/pauta-feitas.md`
+- [x] **EM2 · a resposta do tamanho da pergunta** · feita em v9.638 · texto em `mente/arquivo/pauta-feitas.md`
+- [x] **EM3 · saber comum não se rola** · feita em v9.638 · texto em `mente/arquivo/pauta-feitas.md`
+- [x] **EM4 · a falha por pouco dá meia-verdade** · feita em v9.637 · texto em `mente/arquivo/pauta-feitas.md`
 - [ ] **EM5 · a oferta segue a cena** · pesado (muda o que o Mestre pede sem a frase) · de:
   conselheiro · 10/11
   37% dos dados do Matt vêm sem ação declarada, espalhados por cinco perícias e 10% em grupo; nós demos
