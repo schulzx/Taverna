@@ -6195,3 +6195,47 @@ export const CSS_DA_CASA = [
   "@keyframes tvCasaSoOpacidade{from{opacity:0}to{opacity:1}}",
   "@media (prefers-reduced-motion: reduce){.tv-casa-folha,.tv-casa-nota{animation:tvCasaSoOpacidade " + FOLHA_DA_CASA.movimento.reduzido + "ms linear both}.tv-casa-veu,.tv-casa-corpo,.tv-casa-pe{animation:none}}",
 ].join("\n");
+
+/* ============================================================
+   SA · A SALA A DOIS (pacote ST, 18/12/2026)
+   formas.md §«SA» §2, §12 e §14; Figma, lote F8 (386:27180, 399:30238).
+   Nenhuma cor nova em T: a chama é a da VELA sobre o feltro e a tinta da
+   página sobre o pergaminho; o resto é osso, latão e couro. Leitores:
+   pecas-da-sala.jsx, painel-sala.jsx e as suítes deles.
+   ============================================================ */
+export const MEDIDAS_DA_SALA = {
+  /* a chama de quem joga: 20 × 20; 16 dentro da etiqueta; o disco do retrato no celular */
+  chama: { lado: 20, naEtiqueta: 16, disco: 22 },
+  /* a etiqueta de quem joga: 22 de altura, pílula, Cinzel 12 */
+  etiqueta: { alto: 22, respiro: 8, entre: 4, aro: 1 },
+  /* a peça de letra: Mesa 52 × 60 (Spectral Bold 32) · Celular 44 × 52 (28) */
+  letra: { mesa: { largura: 52, alto: 60, corpo: 32 }, celular: { largura: 44, alto: 52, corpo: 28 }, raio: 4, entre: 6 },
+  /* o código da sala: 370 × 112 · 304 × 104; o ponto de latão no meio */
+  codigo: { mesa: { largura: 370, alto: 112 }, celular: { largura: 304, alto: 104 }, ponto: 6, entreGrupos: 14 },
+  /* a fala à espera: enche a largura; 28 numa linha; a coluna do nome com 44 de mínimo */
+  fala: { mesa: 584, celular: 331, alto: 28, colunaDoNome: 44, alvo: 44, linhasNoCelular: 2, entre: 10 },
+  /* o lugar à mesa: 220 de largura, carta de 180 × 252; 72 % no celular */
+  lugar: { largura: 220, carta: { largura: 180, alto: 252 }, celular: 0.72, raio: 10, traco: 6, vao: 5 },
+  /* a carta da porta no menu, medida no quadro A1 */
+  porta: { largura: 52, alto: 70 },
+  /* a tira da rodada: 112 de mínimo, no lugar da mão */
+  tira: { altoMin: 112 },
+  /* alvos de toque (§15) */
+  alvo: { reescrever: 44, copiar: 44, porta: 44, proposta: 52 },
+  /* o saguão: as duas cartas a 250 e 970 e o código no meio (1440) */
+  saguao: { largura: 1440, entreColunas: 48, larguraDoMeio: 420 },
+  /* §14 · a chama respira de 1 a 0,82 em 2,4 s; a troca do pé, 180; a carta vira uma vez (o tempo do tv-vira da casa) */
+  movimento: { respira: 2400, respiraAte: 0.82, troca: 180, vira: 1100 },
+};
+
+/* a chama que respira, a troca do pé e a carta que vira; cada um com a saída
+   em prefers-reduced-motion (§14): o estado está na forma, nunca no movimento */
+export const CSS_DA_SALA = [
+  ".tv-sala-respira{animation:tvSalaRespira " + MEDIDAS_DA_SALA.movimento.respira + "ms ease-in-out infinite alternate}",
+  ".tv-sala-troca{animation:tvSalaTroca " + MEDIDAS_DA_SALA.movimento.troca + "ms ease-out both}",
+  ".tv-sala-vira{animation:tvSalaVira " + MEDIDAS_DA_SALA.movimento.vira + "ms cubic-bezier(.2,.7,.3,1) 1 both}",
+  "@keyframes tvSalaRespira{from{opacity:1}to{opacity:" + MEDIDAS_DA_SALA.movimento.respiraAte + "}}",
+  "@keyframes tvSalaTroca{from{opacity:0}to{opacity:1}}",
+  "@keyframes tvSalaVira{from{transform:perspective(800px) rotateY(90deg)}to{transform:none}}",
+  "@media (prefers-reduced-motion: reduce){.tv-sala-respira,.tv-sala-troca,.tv-sala-vira{animation:none;opacity:1;transform:none}}",
+].join("\n");

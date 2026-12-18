@@ -183,6 +183,8 @@ export const PALAVRAS_DA_SALA = Object.freeze({
   emGuarda: "{nome} não escolheu nesta rodada: ficou em guarda.",
   /* a ficha à frente (G) */
   suasMoedas: "suas moedas",
+  /* o que o leitor de tela ouve quando o estado troca (§15) */
+  anuncioEscreveu: "{nome} escreveu", anuncioSaiu: "{nome} saiu da mesa",
   /* o código lido em voz alta (§15) */
   codigoParaLer: "Código da sala: {letras}",
   soletrada: "{letra} de {palavra}",
@@ -336,6 +338,17 @@ export function falaAEspera(quem) {
   if (q.luta) return { ...base, estado: "escolhendo", estadoTexto: W.escolhendo };
   if (q.escrevendo) return { ...base, estado: "escrevendo", estadoTexto: W.escrevendo };
   return { ...base, estado: "naoEscreveu", estadoTexto: W.naoEscreveu };
+}
+
+/* §15 · o que o bloco NESTE TURNO anuncia (aria-live): só a TROCA de estado,
+   nunca o contador. «Bento escreveu», «Bento saiu da mesa». */
+export function anuncioDaFala(f) {
+  if (!ehObjeto(f) || !f.nome || f.estado === "sua" || f.estado === "naoEscreveu") return "";
+  const W = PALAVRAS_DA_SALA;
+  if (f.estado === "escreveu") return encher(W.anuncioEscreveu, { nome: f.nome });
+  if (f.estado === "saiu") return encher(W.anuncioSaiu, { nome: f.nome });
+  if (f.estado === "semResposta" || f.estado === "semConexao") return `${f.nome} ${W.chama.fraca}`;
+  return falaLida(f);
 }
 
 /* a frase inteira de uma fala, como o leitor de tela a ouve */
