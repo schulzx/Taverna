@@ -461,6 +461,33 @@ export function novaIdentidadeDaCampanha(semente, nascidaEm) {
   const s = `${texto(semente)}|${Number.isFinite(Number(nascidaEm)) ? Number(nascidaEm) : ""}`;
   return IDENTIDADE_DA_CAMPANHA.prefixo + hash32(s, 2166136261) + hash32(s, 374761393);
 }
+/* CT2b (18/12), etapa 1: A IDENTIDADE SORTEADA. A campanha que nasce no jogo
+   ganha o endereço dela do `crypto` do navegador — é um endereço, e não um
+   lance do jogo: não sai da sorte da casa (a semente decide o mundo; o id
+   só diz «esta campanha é esta»), e por isso não pesa na lei da semente.
+   `cripto` entra por argumento (a suíte passa o seu; o App, o do
+   navegador). Sem `crypto` nenhum (um navegador muito velho), o id sai do
+   relógio e de `Math.random` pelo mesmo hash de `novaIdentidadeDaCampanha`:
+   pior que o sorteio, e ainda assim um endereço de campanha, nunca vazio. */
+export const SORTEIO_DA_IDENTIDADE = Object.freeze({ bytes: 16 });
+export function sortearIdentidadeDaCampanha(cripto) {
+  const c = cripto === undefined ? (typeof globalThis !== "undefined" ? globalThis.crypto : null) : cripto;
+  try {
+    if (c && typeof c.getRandomValues === "function") {
+      const b = c.getRandomValues(new Uint8Array(SORTEIO_DA_IDENTIDADE.bytes));
+      let hex = "";
+      for (let i = 0; i < b.length; i++) hex += b[i].toString(16).padStart(2, "0");
+      if (hex.length === SORTEIO_DA_IDENTIDADE.bytes * 2) return IDENTIDADE_DA_CAMPANHA.prefixo + hex;
+    }
+  } catch (e) { /* cai no relógio */ }
+  return novaIdentidadeDaCampanha(String(Math.random()), Date.now());
+}
+/* a identidade que um save leva: a que ele já tem, ou uma nova (o save
+   antigo ganha a dele na primeira gravação, e daí em diante é a mesma) */
+export function identidadeOuNova(atual, cripto) {
+  const id = typeof atual === "string" ? identidadeDaCampanha({ [IDENTIDADE_DA_CAMPANHA.campo]: atual }) : "";
+  return id || sortearIdentidadeDaCampanha(cripto);
+}
 export function identidadeDaCampanha(save) {
   if (!ehObjeto(save)) return "";
   const id = save[IDENTIDADE_DA_CAMPANHA.campo];

@@ -186,6 +186,8 @@ import { garantirGestos } from "./gesto.js";
    save por modo. A lei-mae do documento As Duas Mesas: modo e lente sobre
    o motor, nunca segundo jogo. Conta em modos.js. */
 import { MODO_PADRAO, garantirModo, modoDoSave, espacoDoSave, espacoAnterior, modoNaPorta } from "./modos.js";
+/* CT2b (18/12), etapa 1: a identidade da campanha — sorteada quando a campanha nasce, lida do save na volta */
+import { identidadeOuNova, identidadeDaCampanha } from "./a-conta.js";
 /* T0 (Fase T, trilha A): o estado do jogo como um objeto só, e o save com esquema e versão. */
 import { ESTADO_VERSAO, estadoVazio, estadoDoSave, saveDoEstado, vistaDoCampo } from "./estado.js";
 /* A NOITE JOGAVEL (v9.218 — M6): o roster, o Capitulo e o Torneio entram
@@ -5859,6 +5861,9 @@ export default function Taverna() {
      ignora); o turno nunca o lê: não entra em REFS_DO_PEDIDO, no histórico da cena
      nem no relógio. A marca de aberta (ref) é o que agir e lancarODado consultam:
      com a cena em espera, nenhum turno parte. */
+  /* CT2b (18/12), etapa 1: o endereço desta campanha (a-conta.js#identidadeOuNova). Nasce em `iniciar`, volta do
+     save em `continuar`; o save antigo, sem ele, ganha o seu na primeira gravação (o retrato o garante). */
+  const campanhaIdRef = useRef(null);
   const salaDoMestreRef = useRef(garantirSalaDoMestre(null));
   const [salaDoMestre, setSalaDoMestre] = useState(() => salaDoMestreRef.current);
   const salaDoMestreAbertaRef = useRef(false);
@@ -9698,6 +9703,8 @@ export default function Taverna() {
      coisa só, com duas saídas: o disco (`salvar`) e a memória de um
      instante (a foto). O save continua a sair byte a byte igual: a
      suíte prova. */
+  /* CT2b (18/12), etapa 1: a identidade que o retrato grava — a desta campanha, ou uma nova para o save antigo (uma vez só) */
+  const aIdentidadeDaCampanha = () => { try { campanhaIdRef.current = identidadeOuNova(campanhaIdRef.current); } catch (e) { calou("CT2b · a identidade da campanha no retrato", e); } return campanhaIdRef.current; };
   const retratoDoJogo = () => {
     const nomeVivo = nomeCampanha || ((saveRef.current || {}).nomeCampanha) || "";
     return {
@@ -9727,6 +9734,8 @@ export default function Taverna() {
       salaDoMestre: salaDoMestreRef.current, /* SM3: a conversa com o Mestre fora da cena (campo novo, aditivo) */
       confrontosAlertas: confrontosAlertasRef.current,
       pecas: pecasRef.current,
+      /* CT2b: a identidade da campanha (campo novo, aditivo); o save antigo ganha a sua aqui, uma vez */
+      campanhaId: aIdentidadeDaCampanha(),
       /* v9.256 (Fase X - X3): o turno que o motor resolveu e o Mestre nao
          contou viaja no save. Sem isto, cair a rede e recarregar apagava um
          golpe ja aplicado - ou o turno se completa, ou nao comecou. */
@@ -13194,6 +13203,7 @@ export default function Taverna() {
     registroDaSessaoRef.current = null; daUltimaVezRef.current = ""; ultimaFraseDoJogadorRef.current = "";
     confrontoEmLutaRef.current = null; confrontosAlertasRef.current = []; pecasRef.current = null;
     try { porASalaDoMestre(null); } catch (e) { calou("SM3 · a conversa com o Mestre na campanha nova", e); }
+    try { campanhaIdRef.current = identidadeOuNova(null); } catch (e) { calou("CT2b · a identidade da campanha nova", e); campanhaIdRef.current = null; }
     mensagensRef.current = []; setMensagens([]); setHistorico([]); setRolagem(null); retratoAntesRef.current = null; bandejaRef.current = []; setBandeja([]); setBandejaVista(0); antesDasMarcasRef.current = { morrendo: null, concluidas: null, combate: null };
     try { esquecerORecibo(); } catch (e) { calou("esquecer o recibo (campanha nova)", e); }
     esquecerAsCerimonias();
@@ -13656,6 +13666,7 @@ export default function Taverna() {
       try { confrontosAlertasRef.current = garantirAlertas(sv.confrontosAlertas); confrontoEmLutaRef.current = null; } catch (e) { calou("S7c · os confrontos alerta na volta", e); confrontosAlertasRef.current = []; }
       try { pecasRef.current = sv.pecas && typeof sv.pecas === "object" && !Array.isArray(sv.pecas) ? sv.pecas : null; } catch (e) { calou("peças B · a memória na volta", e); pecasRef.current = null; }
       try { porASalaDoMestre(sv.salaDoMestre); } catch (e) { calou("SM3 · a conversa com o Mestre na volta", e); porASalaDoMestre(null); }
+      try { campanhaIdRef.current = identidadeDaCampanha(sv) || null; } catch (e) { calou("CT2b · a identidade da campanha na volta", e); campanhaIdRef.current = null; }
       /* e a CENA só é reaberta a pedido: é a única parte disto que o
          código não sabe fazer, e a única que custa uma chamada. */
       if (comResumo && !sv.rolagem) {

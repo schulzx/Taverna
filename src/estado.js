@@ -204,6 +204,10 @@ export const CAMPOS = Object.freeze([
   C("confrontosAlertas", "historia", "lista"),
   /* As peças, fase B (17/11): a memória das peças (src/pecas/calor.js) — o calor por solução, o relógio da etapa, as queimadas, as cobranças do mundo, por «quest|etapa»; aditivo, só existe com o interruptor ligado (PECAS_LIGADAS), save antigo = sem o campo */
   C("pecas", "historia", "objeto"),
+  /* CT2b (18/12): a identidade da campanha (a-conta.js#identidadeOuNova) — «c-» + 32 hexadecimais, sorteada do
+     `crypto` quando a campanha nasce; é o que deixa a conta saber que duas campanhas são a mesma. Aditivo e
+     ignorado pela versão antiga; save antigo = null, e ganha o id na primeira gravação */
+  C("campanhaId", "campanha", "texto"),
   C("guardado", "cena", "objeto"),
   C("backupEm", "bastidor", "qualquer"),
   C("rolagem", "cena", "objeto"),
