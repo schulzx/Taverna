@@ -39,7 +39,8 @@ Quem rege (Fable), manual; as mãos foram os agentes em Opus dos pacotes CT2b, C
 **O que ficou, e onde:**
 
 - **Lição para o briefing dos agentes:** suíte nova não pode depender de `git show` sem tratar a falta de histórico. A prova do agente roda num worktree, a do push numa cópia sem git.
-- **Não jogado:** a 34.ª sessão, que se joga agora sobre a v9.703 (inclui olhar o P1-14 ao vivo).
+- **No ar e jogada.** O site mostrou a v9.703 (`assets/index-ObxzVdWd.js`). A 34.ª sessão (`mente/lancamento/mestre-vivo-sessao-34.md`; 7 jogadas, 3 perguntas na Sala, 16 chamadas, cerca de US$ 0,05, maior pedido 76.015) não achou regressão: a frase com três cliques e um Enter partiu uma vez, e a porta da conta não aparece. Do décimo terceiro passo: a procura pelo nome repetido acha o guardião na sala; o rumo e o fecho chegaram nos seis pedidos abertos. **A jogada do ator não foi vista** (nenhum ator quis agir em sete turnos).
+- **Três achados novos, na fila como P1-16, P1-17 e P1-18:** o rumo traz à cena quem a ficha diz que está longe (nas duas campanhas; do portão); conversa sem nada em jogo vira teste social ganho sem dado, paga +17 XP e a prosa abre com «Se deixam convencer.» (do portão); e o pedido de coisa aceito pelo «social» e negado pela «mão» no mesmo pedido (o P1-14 por outra porta).
 - **Da fila:** P1-14, P1-15, `mente/formas.md` §CT §7 com a nota antiga da hora da virada (é do `desenho`), `src/guardado.js` com «5h» no caminho do teto global.
 - **Para a pessoa:** as chaves (serviço de contas e Google), o MEI, o preço e o provedor de pagamento seguem sendo o que abre o login de verdade e a assinatura.
 
