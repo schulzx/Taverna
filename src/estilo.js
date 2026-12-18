@@ -6026,6 +6026,8 @@ export const PECA_DE_ATRIBUTO = {
 export const BOTAO_DA_MESA = {
   principal: { altura: 56, raio: 6, aro: 1.5, respiro: 28, letra: 16, aperto: 0.16 },
   secundario: { altura: 52, raio: 6, aro: 1.5, letra: 16, aperto: 0.3 },
+  /* CT (17/12): o tipo Perigo (formas.md §«CT» §3, nó 369:23879) — o secundário com o aro de 2 em lacreLume */
+  perigo: { altura: 52, raio: 6, aro: 2, letra: 16 },
   papel: { altura: 44, raio: 4, aro: 1.5 },
   vinculo: { altura: 44, letra: 16 },
   opcao: { altura: 44, raio: 4 },
@@ -6138,14 +6140,15 @@ export const PECAS_DA_CASA = {
   lugarDoPreco: { largura: 132, alto: 40, traco: 4 },
   impedido: { traco: 4, vao: 4 },
   cartao: { raio: 4, enchimento: 14, retratoLargo: 110, retratoEstreito: 72, marca: 22, aroDaMarca: 1.5, bordaLivre: 1, bordaEscolhida: 2 },
-  reciboDaAssinatura: { raio: 3, enchimento: 14 },
+  /* o preço, quando existir: Spectral Bold 28, «R$ 00,00» */
+  reciboDaAssinatura: { raio: 3, enchimento: 14, preco: 28 },
   /* a linha da conta no escudo do celular (§4) */
   linhaDoEscudo: { aro: 1.5, raio: 6, alto: 52, altoDuas: 61 },
 };
 
 /* O CAMPO DE PAPEL (§3, §11): 52 de altura, raio 3; as bordas por estado */
 export const CAMPO_DE_PAPEL = {
-  alto: 52, raio: 3, respiro: 16,
+  alto: 52, raio: 3, respiro: 16, convite: 17,
   borda: { vazio: 1, foco: 2, escrito: 1, erro: 2, impedido: 1 },
   tracoDoImpedido: "dashed",
 };
@@ -6179,6 +6182,7 @@ export const MARCA_DE_TERCEIRO = {
 /* a folha da casa: o foco, a entrada da folha, a troca de corpo, a nota do
    dia e o pé fechado; cada um com a saída em prefers-reduced-motion (§13) */
 export const CSS_DA_CASA = [
+  ".tv-campo-de-papel::placeholder{color:" + T.tintaDoPergaminhoDim + ";font-style:italic;font-size:" + CAMPO_DE_PAPEL.convite + "px;opacity:1}",
   ".tv-casa-folha{animation:tvCasaAbre " + FOLHA_DA_CASA.movimento.abre + "ms ease-out both}",
   ".tv-casa-veu{animation:tvCasaVeu " + FOLHA_DA_CASA.movimento.veu + "ms ease-out both}",
   ".tv-casa-corpo{animation:tvCasaCorpo " + FOLHA_DA_CASA.movimento.trocaDeCorpo + "ms ease-out both}",

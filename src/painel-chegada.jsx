@@ -117,8 +117,10 @@ export function MarcaDaCasa({ deitada = false, escala = 1 }) {
 
 /* O BOTÃO DA MESA (F3 §3): principal (âmbar, um por tela) ou secundário
    (aro de latão). Impedido: sem chão, aro tracejado, e a razão escrita. */
-export function BotaoDaMesa({ principal = false, sobrePapel = false, impedido = false, razao = "", largura = null, onClick, children, rotulo }) {
-  const B = sobrePapel ? BOTAO_DA_MESA.papel : principal ? BOTAO_DA_MESA.principal : BOTAO_DA_MESA.secundario;
+/* `perigo` (CT, 17/12): o tipo Perigo da biblioteca — o secundário com o aro de
+   2 em lacreLume (formas.md §«CT» §3); impedido, é a forma impedida de sempre. */
+export function BotaoDaMesa({ principal = false, sobrePapel = false, impedido = false, razao = "", largura = null, onClick, children, rotulo, perigo = false }) {
+  const B = sobrePapel ? BOTAO_DA_MESA.papel : principal ? BOTAO_DA_MESA.principal : perigo ? BOTAO_DA_MESA.perigo : BOTAO_DA_MESA.secundario;
   const id = React.useId();
   const cheio = principal && !impedido;
   return (
@@ -128,7 +130,7 @@ export function BotaoDaMesa({ principal = false, sobrePapel = false, impedido = 
         style={{
           height: B.altura, borderRadius: B.raio, padding: `0 ${BOTAO_DA_MESA.principal.respiro}px`, width: "100%", cursor: impedido ? "not-allowed" : "pointer",
           background: cheio ? T.amber : "transparent",
-          border: impedido ? `${B.aro}px dashed ${T.inkMeio}` : `${B.aro}px solid ${sobrePapel ? T.tintaDoPergaminho : cheio ? T.brasaNoPergaminho : T.latao}`,
+          border: impedido ? `${BOTAO_DA_MESA.secundario.aro}px dashed ${T.inkMeio}` : `${B.aro}px solid ${sobrePapel ? T.tintaDoPergaminho : cheio ? T.brasaNoPergaminho : perigo ? T.lacreLume : T.latao}`,
           color: sobrePapel ? T.tintaDoPergaminho : cheio ? T.onAccent : T.ink,
           fontFamily: principal ? "'Cinzel', Georgia, serif" : "'Spectral', Georgia, serif", fontWeight: principal ? 700 : 500,
           fontSize: B.letra || 16, textTransform: principal ? "uppercase" : "none", letterSpacing: principal ? ".04em" : 0,
