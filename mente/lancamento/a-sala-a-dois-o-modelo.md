@@ -195,3 +195,25 @@ Bento precisa da bolsa dele. **E** depois de **D** (o cartão nasce lá). **F** 
 - **O dado do convidado:** quando a frase dele pede rolagem, a bandeja é dele e o modificador sai de
   `modDoTeste(fichaDoBento, …)` — mas se a bandeja viaja no save, os dois veem os dados um do outro.
   Fica para depois de D, com a sessão a dois a dizer se pesa.
+
+## 7. As decisões de quem rege sobre as discordâncias (18/12)
+
+1. **O segundo herói não entra em `atores`.** Aceito: reutiliza-se o julgamento e o canal da pauta, e
+   não o ator (o sigilo do ator esconderia do humano o que ele viu).
+2. **A ação do convidado resolve primeiro; o Narrador lê na ordem de chegada.** Aceito. Quando os dois
+   gastam a mesma última coisa, vale a do convidado, e a recusa do outro sai dita na tela dele. O
+   cabeçalho de `sala.js` («a ordem é fixa») se reescreve no pacote D.
+3. **O grupo é um só: um lugar e um relógio.** Aceito, como numa mesa de verdade: ir, dormir e abrir
+   luta levam os dois. O cartão é de quem escreveu; a recusa do outro, escrita no mesmo turno, cancela
+   a partida, e a tela diz por quê. Grupo dividido não é deste lançamento.
+4. **Cada herói humano tem a sua bolsa.** Mantida, pela exceção `deJogador`: as moedas que o convidado
+   traz existem, quem compra paga, e dar ao outro é transação de posse. O companheiro do sistema
+   continua no saco comum, como hoje.
+5. **O convidado não segue sem o anfitrião.** Aceito: o anfitrião é o motor. O convidado espera ou
+   volta ao menu, com a campanha solo dele intacta, e lê isso com todas as letras.
+6. **A ordem dos pacotes fica A, B, C, D, E, F, G**, e o achado principal manda na urgência: há 101
+   chamadas de `enviar(` sem guarda de convidado, e um botão que pule `agir` roda um turno solo no
+   aparelho do convidado, pago pelo endereço dele. O pacote B fecha isso antes de qualquer sessão a
+   dois.
+7. **As seis perguntas da §6 abrem os pacotes:** cada uma é respondida, com a bancada da sala, pelo
+   pacote que toca no assunto, antes de ele escrever código.
