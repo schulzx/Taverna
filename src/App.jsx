@@ -409,7 +409,7 @@ import { TelaDeBatalha } from "./painel-batalha.jsx";
 import { esperarAVez } from "./mesa-de-batalha.js";
 import { selosDaMecanica } from "./selo-de-estado.js";
 import { PainelHabilidades, PainelCaderno } from "./painel-habilidades.jsx";
-import { criarSala, garantirSala, sentarNaSala, sairDaSala, sentarFicha, assentoDe, ocupados as ocupadosDaSala, todosProntos, porAcao, acaoDe, turnoCompleto, textoDoTurno, limparTurno, normalizarCodigo, codigoValido, RECADOS, recadoValido, envelopeDaSala, LUGARES } from "./sala.js";
+import { A_PORTA_DA_SALA, criarSala, garantirSala, sentarNaSala, sairDaSala, sentarFicha, assentoDe, ocupados as ocupadosDaSala, todosProntos, porAcao, acaoDe, turnoCompleto, textoDoTurno, limparTurno, normalizarCodigo, codigoValido, RECADOS, recadoValido, envelopeDaSala, LUGARES } from "./sala.js";
 /* O TURNO GUARDADO (v9.256, Fase X - X3). O motor resolve ANTES de falar
    com o Narrador; quando a fala cai, o mundo ja mudou. Daqui sai a
    classificacao do silencio (voz de mundo para a tela, motivo integro para
@@ -418,7 +418,7 @@ import { criarSala, garantirSala, sentarNaSala, sairDaSala, sentarFicha, assento
 import { guardarTurno, maisUmaTentativa, oQueNarrar, travaODeclarar, lerOSilencio, SEM_GUARDADO, narrativaFaltou, MOTIVO_SEM_NARRATIVA, fotografarOTurno, destinoDaFalha, turnoNaoAconteceu } from "./guardado.js";
 /* P0-2 · a casa cheia, antes da frase: a consulta e a linha moram em guardado.js */
 import { avisoDaCasaCheia, CONSULTA_DA_CASA } from "./guardado.js";
-import { abrirCanal, novoIdDeParticipante, cabeNoFio } from "./transporte.js";
+import { abrirCanal, novoIdDeParticipante, cabeNoFio, idDaAba, cadeiraNaSala, esquecerACadeira, lembrarDaSala, salaLembrada } from "./transporte.js";
 import { aplicarNivel, PV_POR_NIVEL, PM_POR_NIVEL, evoluirCompanheiro, aplicarDescanso, recargaPadrao, bonusEquip, bonusEfeito, atributoEfetivo, processarCombate, migrarPersonagem } from "./regras-jogo.js";
 import { abrirOSave, aFichaAberta, comACidadePisada } from "./abrir-o-save.js";
 import { SUPRIMENTOS, EXAUSTAO, garantirSuprimentos, consumoDiario, comerODia, RITMOS_VIAGEM, ritmoViagem, marchaForcada, testarNavegacao, forragear, efeitoExaustao, resumoErmos } from "./ermos.js";
@@ -6188,11 +6188,20 @@ export default function Taverna() {
      as portas novas só abrem quando há uma sala. */
   const [sala, setSalaEstado] = useState(null);
   const salaRef = useRef(null);
-  const setSala = (nova) => { salaRef.current = nova; setSalaEstado(nova); };
+  /* SA1 (17/12): a sala viva fica lembrada na aba (src/transporte.js#lembrarDaSala) — é o que a
+     aba recarregada retoma. Sala nula esquece. */
+  const setSala = (nova) => {
+    salaRef.current = nova; setSalaEstado(nova);
+    try { lembrarDaSala(window.sessionStorage, nova && nova.codigo ? { codigo: nova.codigo, anfitriao: souAnfitriaoRef.current, sala: nova } : null); } catch (e) { calou("lembrar a sala na aba", e); }
+  };
   /* um id por ABA, não por pessoa: é assim que se testa a mesa sozinho,
      com duas janelas, e é assim que a mesma pessoa em dois aparelhos são
-     dois participantes */
-  const euRef = useRef(novoIdDeParticipante());
+     dois participantes.
+     SA1 (17/12): e o MESMO id depois de recarregar a aba (idDaAba, no
+     sessionStorage) — nascia novo a cada carga, e o convidado que
+     recarregava encontrava a própria cadeira ocupada: «a sala está cheia». */
+  const euRef = useRef(null);
+  if (!euRef.current) { try { euRef.current = idDaAba(window.sessionStorage); } catch { euRef.current = novoIdDeParticipante(); } }
   const canalRef = useRef(null);
   const souAnfitriaoRef = useRef(false);
   const [codigoDigitado, setCodigoDigitado] = useState("");
@@ -9334,6 +9343,9 @@ export default function Taverna() {
     try {
       if (p.tipo === "continuar") { if (saveRef.current) continuar(!!p.comResumo); else setFase("chegada"); }
       else if (p.tipo === "comecar" && p.mesa) comecarDaMesa(p.mesa);
+      /* SA1: «sala» é a aba recarregada no meio de uma sala a dois — quem decide a fase é a
+         volta à mesa (a sala lembrada), um instante depois */
+      else if (p.tipo === "sala") { /* a volta à mesa decide */ }
       else if (p.tipo !== "arquivo") setFase("chegada");
     } catch (e) { calou("V5 · a entrada pela porta", e); setPassagem(false); setFase("chegada"); }
   }, []);
@@ -9874,7 +9886,13 @@ export default function Taverna() {
        valida nem descarta nada. A chave é a mesma de sempre, e o save v2
        continua plano: a versão de ontem lê-o igual (o `versao` a mais é
        um campo que ela ignora), e é isso que mantém um revert inofensivo. */
-    const gravar = (d) => { try { localStorage.setItem(chaveDoSave(), JSON.stringify(saveDoEstado(d))); return true; } catch { return false; } };
+    /* SA1 (17/12): O CONVIDADO NÃO GRAVA O MUNDO DO OUTRO POR CIMA DO SEU. O mundo da sala chega
+       ao convidado como save (aplicarMundoDaSala → continuar), e o autosave dele gravava esse mundo
+       na chave do save DESTE aparelho — a campanha solo de quem aceitou um convite sumia, trocada
+       pela do anfitrião. Quem guarda o mundo da sala é o anfitrião (e a rota, para quem volta); o
+       convidado só o veste. A memória segue (saveRef), o disco não. */
+    const convidadoDaSala = !!(salaRef.current && !souAnfitriaoRef.current);
+    const gravar = (d) => { if (convidadoDaSala) return true; try { localStorage.setItem(chaveDoSave(), JSON.stringify(saveDoEstado(d))); return true; } catch { return false; } };
     let gravou = gravar(historicoEnxuto(250));
     let podou = false;
     /* a sessão gravada cede ao save antes de se podar o histórico: o
@@ -14665,6 +14683,16 @@ export default function Taverna() {
     setSala({ ...m, versao: m.versao + 1 });
   };
 
+  /* SA1: o último save, publicado de novo — os mesmos campos locais de fora que `salvar` tira */
+  const republicarOMundo = () => {
+    try {
+      const d = saveRef.current;
+      if (!d || typeof d !== "object") return;
+      const { versao: _v, elenco: _e, lei: _l, memoria: _m, factos: _f, ...paraSala } = d;
+      publicarEstado(paraSala);
+    } catch (e) { calou("republicar o mundo da sala", e); }
+  };
+
   const aoReceberRecado = (r) => {
     try {
       if (!recadoValido(r) || r.de === euRef.current) return;
@@ -14675,6 +14703,10 @@ export default function Taverna() {
           if (!res.ok) { mandarRecado(RECADOS.sala, { sala: garantirSala(salaRef.current), recusado: r.de, motivo: res.motivo }); return; }
           setSala(res.sala);
           publicarSala(res.sala);
+          /* SA1 (17/12): quem bate à porta com o jogo já andando (recarregou, voltou com o
+             código) recebe o mundo de agora — o canal novo lê a fila do fim, e o último estado
+             publicado ficou para trás dele */
+          if (faseRef.current === "jogo") republicarOMundo();
           return;
         }
         if (r.tipo === RECADOS.ficha) {
@@ -14718,6 +14750,8 @@ export default function Taverna() {
       if (r.tipo === RECADOS.sala) {
         if (r.recusado === euRef.current) { setErroDaSala(r.motivo || "não foi possível entrar"); return; }
         setSala(garantirSala(r.sala));
+        /* SA1: sentado, o aviso de «ninguém respondeu» sai */
+        if (assentoDe(r.sala, euRef.current) >= 0) setErroDaSala("");
         /* o mundo do anfitrião ganha SEMPRE, e não só na primeira vez: o
            léxico chega depois do mundo, e "só se eu ainda não tiver um"
            deixava o convidado preso na versão genérica. */
@@ -14780,6 +14814,41 @@ export default function Taverna() {
   const aoReceberRef = useRef(() => {});
   useEffect(() => { aoReceberRef.current = aoReceberRecado; });
 
+  /* ---------------- A ABA RECARREGADA VOLTA À MESA (SA1, 17/12/2026) ----------------
+     Recarregar no meio da sala tirava a pessoa dela sem volta: o convidado caía na
+     chegada, sem sala, e ao redigitar o código achava a cadeira tomada; o anfitrião
+     perdia a sala inteira (ela só vivia na memória da aba) e o convidado ficava a
+     esperar um turno que ninguém ia mandar. A aba lembra a sala (setSala →
+     lembrarDaSala) e, ao abrir, retoma: o convidado bate à porta com o mesmo id, e o
+     anfitrião reabre o canal, volta ao jogo se o save é desta mesa, e manda a sala e o
+     mundo de novo. */
+  useEffect(() => {
+    let viva = null;
+    try { viva = salaLembrada(window.sessionStorage); } catch (e) { calou("a sala lembrada", e); }
+    if (!viva) return undefined;
+    const relogio = setTimeout(() => {
+      try {
+        if (!viva.anfitriao) { entrarNaSalaPeloCodigo(viva.codigo); return; }
+        const s = garantirSala(viva.sala);
+        if (!s.codigo || s.anfitriao !== euRef.current) { lembrarDaSala(window.sessionStorage, null); if (faseRef.current === "abrindo") setFase("chegada"); return; }
+        souAnfitriaoRef.current = true;
+        setSala(s);
+        abrirCanalDaSala(s.codigo);
+        const sv = saveRef.current;
+        const outro = s.lugares.find((l) => l && l.id !== euRef.current);
+        const daMesa = !!(sv && sv.personagem && outro && (sv.personagem.grupo || []).some((g) => g && g.deJogador && g.dono === outro.id));
+        if (daMesa) {
+          continuar(false);
+          setTimeout(() => { try { publicarSala(); republicarOMundo(); } catch (e) { calou("a mesa volta: publicar", e); } }, 600);
+        } else {
+          setFase("sala");
+          publicarSala(s);
+        }
+      } catch (e) { calou("a mesa volta depois de recarregar", e); }
+    }, 0);
+    return () => clearTimeout(relogio);
+  }, []);
+
   const abrirCanalDaSala = (codigo) => {
     try { if (canalRef.current) canalRef.current.fechar(); } catch { /* já fechado */ }
     canalRef.current = abrirCanal(codigo, { aoReceber: (r) => aoReceberRef.current(r) });
@@ -14820,6 +14889,9 @@ export default function Taverna() {
     /* e o convidado também esquece: com um mundo velho na mão, a tela diria
        "monte o seu personagem" antes de o anfitrião ter criado coisa alguma */
     esquecerOMundo();
+    /* SA1 (17/12): quem já sentou nesta sala, neste aparelho, volta à MESMA cadeira (com a ficha
+       dela), e não bate como estranho numa sala cheia */
+    try { euRef.current = cadeiraNaSala(window.localStorage, cod, euRef.current); } catch (e) { calou("a cadeira deste aparelho", e); }
     setSala(garantirSala({ codigo: cod }));
     abrirCanalDaSala(cod);
     setErroDaSala("");
@@ -14829,11 +14901,31 @@ export default function Taverna() {
        abriu", e prometer a diferença seria mentir. */
     mandarRecado(RECADOS.ola, { nome: "" });
     setTimeout(() => mandarRecado(RECADOS.ola, { nome: "" }), 1200);
+    /* SA1 (17/12): sem resposta no prazo, a tela diz que ninguém respondeu (sala.js#A_PORTA_DA_SALA) —
+       e continua a escutar: se o anfitrião chegar depois, a sala segue */
+    setTimeout(() => {
+      try {
+        const m = salaRef.current;
+        if (m && m.codigo === cod && !souAnfitriaoRef.current && assentoDe(m, euRef.current) < 0) setErroDaSala((e) => e || A_PORTA_DA_SALA.semResposta);
+      } catch (e) { calou("a porta que ninguém abre", e); }
+    }, A_PORTA_DA_SALA.semRespostaMs);
   };
 
   const largarASala = () => {
+    const eraConvidado = !!(salaRef.current && !souAnfitriaoRef.current);
+    const cod = salaRef.current && salaRef.current.codigo;
     try { mandarRecado(RECADOS.saiu, {}); canalRef.current && canalRef.current.fechar(); } catch { /* nada aberto */ }
     canalRef.current = null; souAnfitriaoRef.current = false; setSala(null); setErroDaSala("");
+    /* SA1 (17/12): quem foi convidado e sai devolve a memória ao save DESTE aparelho — senão o
+       «Continuar» do menu abriria o mundo do anfitrião como se fosse o seu (e o gravaria) */
+    if (eraConvidado) {
+      try { if (cod) esquecerACadeira(window.localStorage, cod); } catch (e) { calou("esquecer a cadeira", e); }
+      try {
+        const bruto = localStorage.getItem(chaveDoSave());
+        const sv = bruto ? lerSave(JSON.parse(bruto)) : null;
+        saveRef.current = sv; setTemSave(sv);
+      } catch (e) { calou("o convidado volta ao seu save", e); saveRef.current = null; setTemSave(null); }
+    }
   };
 
   /* A minha ficha entra na cadeira. No anfitrião ela senta direto; no

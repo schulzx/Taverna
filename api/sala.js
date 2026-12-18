@@ -17,6 +17,8 @@
    `sala:<código>:fila`  — uma LISTA de recados pequenos (quem entrou,
                            quem tem ficha, o que cada um faz neste turno).
    `sala:<código>:mundo` — o save inteiro, SOBRESCRITO a cada turno.
+   `sala:<código>:n`     — (SA1, 17/12) o número do último recado: o índice
+                           de quem lê é este, e não a posição na lista podada.
 
    Separar é o que mantém a conta pequena e o custo previsível. O mundo
    passa dos 80 KB; se ele entrasse na fila, uma sessão de sessenta turnos
@@ -84,6 +86,7 @@ export default async function handler(req, res) {
     if (!CODIGO.test(cod)) { res.status(400).json({ erro: "código de sala inválido" }); return; }
     const kFila = `sala:${cod}:fila`;
     const kMundo = `sala:${cod}:mundo`;
+    const kNumero = `sala:${cod}:n`;
 
     const { url, token } = credenciais();
     if (!url || !token) {
@@ -98,7 +101,7 @@ export default async function handler(req, res) {
       if (!recado || typeof recado !== "object") { res.status(400).json({ erro: "recado inválido" }); return; }
       const linha = JSON.stringify(recado);
       if (linha.length > 64 * 1024) { res.status(413).json({ erro: "recado grande demais para a fila" }); return; }
-      const cmds = [["RPUSH", kFila, linha], ["EXPIRE", kFila, VIDA_DA_SALA]];
+      const cmds = [["RPUSH", kFila, linha], ["EXPIRE", kFila, VIDA_DA_SALA], ["INCR", kNumero], ["EXPIRE", kNumero, VIDA_DA_SALA]];
       if (mundo !== undefined && mundo !== null) {
         const corpo = typeof mundo === "string" ? mundo : JSON.stringify(mundo);
         if (corpo.length > TETO_DO_MUNDO) {
@@ -111,20 +114,38 @@ export default async function handler(req, res) {
          quem estava aqui, e quem chegar depois recebe o mundo inteiro */
       cmds.push(["LTRIM", kFila, -TETO_DA_FILA, -1]);
       const out = await redis(cmds);
-      res.status(200).json({ ok: true, total: Number(out[0]) || 0 });
+      res.status(200).json({ ok: true, total: Number(out[2]) || 0 });
       return;
     }
 
     /* ---- LER: só o que chegou depois do que eu já vi ----
        Uma ida por consulta, e ela devolve vazio quando não houve nada. É a
-       pergunta barata que o convidado faz a cada dois segundos. */
+       pergunta barata que o convidado faz a cada poucos segundos.
+
+       SA1 (17/12/2026): O ÍNDICE É DA SALA, NÃO DA LISTA. A primeira versão
+       contava `desde` pela posição na lista — e a lista é podada a cada
+       publicação (`LTRIM`, as últimas `TETO_DA_FILA`). Depois do recado 400 a
+       lista parava de crescer, `LRANGE 400 -1` devolvia vazio para sempre, e
+       os dois aparelhos ficavam surdos um ao outro sem erro nenhum — uns 50
+       turnos de mesa. Agora cada publicação soma um contador da sala
+       (`sala:<código>:n`), o número absoluto do recado; a lista guarda a cauda,
+       e quem leu até `desde` recebe os `n − desde` do fim dela.
+
+       `desde: "fim"` é a primeira pergunta de quem abre o canal: só o número,
+       sem os recados velhos. Quem chega começa do agora; o que ele precisa
+       saber o anfitrião manda quando o ouve. */
     if (acao === "ler") {
-      const de = Math.max(0, Math.round(Number(desde) || 0));
-      const lista = await redis(["LRANGE", kFila, de, "-1"]);
+      const n = Math.max(0, Number(await redis(["GET", kNumero])) || 0);
+      const de = desde === "fim" ? n : Math.max(0, Math.round(Number(desde) || 0));
+      /* quem leu mais do que existe (a sala foi refeita com o mesmo código)
+         recomeça do número de agora */
+      if (de >= n) { res.status(200).json({ recados: [], total: n }); return; }
+      const quantos = Math.min(n - de, TETO_DA_FILA);
+      const lista = await redis(["LRANGE", kFila, -quantos, "-1"]);
       const recados = (Array.isArray(lista) ? lista : []).map((x) => {
         try { return JSON.parse(x); } catch { return null; }
       }).filter(Boolean);
-      res.status(200).json({ recados, total: de + recados.length });
+      res.status(200).json({ recados, total: n });
       return;
     }
 
@@ -138,7 +159,7 @@ export default async function handler(req, res) {
 
     /* ---- FECHAR: quem termina a sessão não deixa lixo para trás ---- */
     if (acao === "fechar") {
-      await redis([["DEL", kFila], ["DEL", kMundo]]);
+      await redis([["DEL", kFila], ["DEL", kMundo], ["DEL", kNumero]]);
       res.status(200).json({ ok: true });
       return;
     }

@@ -20,6 +20,7 @@ import { resumoDoSave, sementeDaVisita, sementeSeguinte } from "./criacao-da-mes
 import { Chegada, MesaDaNoite, PedidoDaPorta } from "./painel-chegada.jsx";
 import { Criacao, MesaSendoPosta } from "./painel-criacao.jsx";
 import { pulsoDaCasa, escutarErrosDaJanela } from "./pulso-no-navegador.js";
+import { salaLembrada } from "./transporte.js";
 
 const carregarOJogo = () => import("./App.jsx");
 const App = React.lazy(carregarOJogo);
@@ -41,7 +42,10 @@ class LimiteDaRaiz extends React.Component {
 }
 
 function Raiz() {
-  const [entrada, setEntrada] = React.useState(null);
+  /* SA1 (17/12): a aba recarregada no meio de uma sala a dois volta direto à mesa — a chegada
+     esperaria um clique, e o jogo (que retoma a sala) só monta depois dele. O resto da volta é
+     do App (a sala lembrada, src/transporte.js#salaLembrada). */
+  const [entrada, setEntrada] = React.useState(() => { try { return salaLembrada(window.sessionStorage) ? { tipo: "sala" } : null; } catch { return null; } });
   const [tela, setTela] = React.useState("chegada");
   const [semente, setSemente] = React.useState(null);
   const [resumo] = React.useState(lerAPorta);

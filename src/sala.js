@@ -109,9 +109,36 @@ export function garantirTurno(t) {
   return { numero: Math.max(0, Math.round(Number(o.numero) || 0)), acoes };
 }
 
+/* ---------------- O CÓDIGO É UM ENDEREÇO, NÃO UM SORTEIO DO JOGO (SA1, 17/12/2026) ----------------
+   A sala nascia com `novoCodigo(sorteDaCasa)` — e a sorte da casa, numa página
+   recém-aberta, parte sempre da MESMA semente (src/semente.js, SEMENTE_DA_CASA):
+   todo anfitrião que abria o jogo e criava uma sala recebia o mesmo código
+   (a bancada da sala viu LPBJ2C em todas as corridas). Duas mesas que nunca se
+   viram caíam na mesma caixa do Redis, a ler os recados uma da outra.
+
+   Determinismo por semente é a lei do que o JOGO decide — o dado, o mundo, o
+   encontro —, porque a mesma semente tem de dar a mesma história. O código da
+   sala não é história: é um endereço, como o id de quem senta, e tem de ser
+   diferente em cada aparelho. Sai da sorte do sistema (`crypto`), e a semente
+   continua a valer para quem a passa (a suíte prova o alfabeto com ela). */
+export function sorteDoEndereco() {
+  try {
+    const c = globalThis.crypto;
+    if (c && typeof c.getRandomValues === "function") {
+      const u = new Uint32Array(1);
+      c.getRandomValues(u);
+      return u[0] / 4294967296;
+    }
+  } catch { /* sem crypto: o relógio, abaixo */ }
+  /* sem crypto (ambiente velho): o relógio de alta resolução misturado, nunca a semente fixa */
+  const agora = (typeof performance !== "undefined" && performance.now ? performance.now() : 0) + Date.now();
+  const x = Math.sin(agora * 12.9898 + sorteDaCasa() * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
 /* ---------------- SENTAR E LEVANTAR ---------------- */
 
-export function criarSala({ codigo, anfitriao, nome = "", rnd = sorteDaCasa }) {
+export function criarSala({ codigo, anfitriao, nome = "", rnd = sorteDoEndereco }) {
   const cod = codigoValido(codigo) ? codigo : novoCodigo(rnd);
   const m = garantirSala({ codigo: cod, anfitriao });
   return sentarNaSala(m, { id: anfitriao, nome }).sala;
@@ -231,6 +258,19 @@ export const RECADOS = {
      tela do Duelo, com canal proprio; a mesa de campanha ignora o tipo. */
   duelo: "duelo",
 };
+/* ---------------- A PORTA QUE NINGUÉM ABRE (SA1, 17/12/2026) ----------------
+   Quem digitava um código sem ninguém do outro lado ficava em «Sentando à
+   mesa…» para sempre: sem aviso, sem saber se errou uma letra ou se o amigo
+   ainda não abriu. Não há como distinguir os dois (a sala só existe na rota
+   depois do primeiro recado do anfitrião), e prometer a diferença seria
+   mentir — então a tela diz o que se sabe: ninguém respondeu, e o que fazer.
+   O anfitrião responde ao «cheguei» na espiada seguinte dele (até 6 s quieto,
+   15 s com a aba escondida); o prazo cobre a escondida com folga. */
+export const A_PORTA_DA_SALA = Object.freeze({
+  semRespostaMs: 20000,
+  semResposta: "Ninguém respondeu a este código ainda. Confira as seis letras com quem criou a sala — ou espere mais um pouco, se ela acabou de abrir.",
+});
+
 export function recadoValido(r) {
   return !!r && typeof r === "object" && Object.values(RECADOS).includes(r.tipo) && !!r.de;
 }

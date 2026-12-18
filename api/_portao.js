@@ -135,6 +135,26 @@ export function quemE(req) {
    turno, no pipeline, como a sala já faz. */
 export const TETO_DIARIO = Number(process.env.TETO_DIARIO || 500);
 
+/* ---------------- A CONTA DA SALA É OUTRA (SA1, 17/12/2026) ----------------
+   O teto de cima foi pensado para chamadas de IA — um turno, uma chamada — e a
+   sala a dois não é isso: o convidado e o anfitrião perguntam à rota «mudou?» a
+   cada poucos segundos, a sessão inteira. Contados na MESMA chave do endereço,
+   dois jogadores numa casa só gastavam as 500 em ~8 minutos de sala parada, e
+   daí em diante o Narrador recusava o turno com «Limite diário alcançado»: a
+   rota que não gasta IA esgotava a cota de quem gasta. (A bancada da sala o
+   mediu: testes/bancada-da-sala.)
+
+   Cada rota que conta por endereço com outra régua tem linha aqui: o prefixo
+   da chave (outra chave, outra conta) e o teto do dia. Rota sem linha usa
+   `uso` e `TETO_DIARIO`, como sempre. O teto da sala cobre um dia inteiro de
+   mesa com folga — a espia, quieta, pergunta 10 vezes por minuto (veja
+   `A_ESPIA`, src/transporte.js): 12 000 são ~20 horas de sala aberta por
+   endereço — e continua barrando o laço que faria isso numa hora. */
+export const CONTAS_DO_ENDERECO = Object.freeze({
+  sala: Object.freeze({ prefixo: "uso-sala", teto: 12000 }),
+});
+const contaDoEndereco = (rota) => CONTAS_DO_ENDERECO[rota] || { prefixo: "uso", teto: TETO_DIARIO };
+
 const credenciais = () => ({
   url: String(process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "").replace(/\/+$/, ""),
   token: String(process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || ""),
@@ -235,7 +255,8 @@ export async function dentroDoTeto(req, opcoes) {
   const fazerFetch = typeof o.fetch === "function" ? o.fetch : fetch;
   const contaODia = gastaIA(o.rota);
   const tetoDia = tetoGlobalDoDia();
-  const semMedida = { ok: true, usos: 0, teto: TETO_DIARIO, medido: false, motivo: "", dia: { usos: 0, teto: tetoDia, contado: false } };
+  const conta = contaDoEndereco(o.rota);
+  const semMedida = { ok: true, usos: 0, teto: conta.teto, medido: false, motivo: "", dia: { usos: 0, teto: tetoDia, contado: false } };
   const { url, token } = credenciais();
   /* SEM REDIS, O TETO NÃO EXISTE — e deixar passar é a decisão certa: um
      jogo que para de funcionar porque o contador caiu é pior do que um
@@ -243,7 +264,7 @@ export async function dentroDoTeto(req, opcoes) {
      os dois contadores. */
   if (!url || !token) return semMedida;
   const dia = hoje(o.agora);
-  const chave = `uso:${dia}:${quemE(req)}`;
+  const chave = `${conta.prefixo}:${dia}:${quemE(req)}`;
   const chaveDoDia = `${ORCAMENTO_DO_DIA.prefixo}:${dia}`;
   const comandos = [["INCR", chave], ["EXPIRE", chave, 60 * 60 * 26]];
   if (contaODia) comandos.push(["INCR", chaveDoDia], ["EXPIRE", chaveDoDia, ORCAMENTO_DO_DIA.validadeSeg]);
@@ -252,7 +273,7 @@ export async function dentroDoTeto(req, opcoes) {
     if (!dados) return semMedida;
     const usos = Number(dados[0] && dados[0].result) || 0;
     const usosDia = contaODia ? Number(dados[2] && dados[2].result) || 0 : 0;
-    const enderecoOk = usos <= TETO_DIARIO;
+    const enderecoOk = usos <= conta.teto;
     const casaOk = !contaODia || usosDia <= tetoDia;
     if (!enderecoOk && contaODia) {
       /* o estorno: a chamada recusada pelo endereço não gasta o dia de ninguém */
@@ -262,7 +283,7 @@ export async function dentroDoTeto(req, opcoes) {
        vale para quem chega é a da casa — ela não depende do que ele fez. */
     const motivo = !casaOk ? RECUSAS_DO_PORTAO.casaCheia.motivo : !enderecoOk ? RECUSAS_DO_PORTAO.tetoDoEndereco.motivo : "";
     return {
-      ok: enderecoOk && casaOk, usos, teto: TETO_DIARIO, medido: true, motivo,
+      ok: enderecoOk && casaOk, usos, teto: conta.teto, medido: true, motivo,
       dia: { usos: usosDia, teto: tetoDia, contado: contaODia },
     };
   } catch {

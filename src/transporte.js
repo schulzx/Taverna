@@ -78,6 +78,43 @@ export const INTERVALO_DA_ESPIA = 2000;
    enche o console de vermelho. */
 export const ESPERA_MAXIMA = 15000;
 
+/* ---------------- A ESPIA QUE SOSSEGA (SA1, 17/12/2026) ----------------
+   Dois segundos sempre era o preço de uma mesa que nunca sossega: 30 perguntas
+   por minuto por aparelho, a sessão inteira, inclusive no minuto em que os dois
+   estão a pensar na frase. A bancada da sala (testes/bancada-da-sala) mediu a
+   mesa parada a gastar o mesmo que a mesa a jogar.
+
+   A espia volta aos dois segundos sempre que algo acontece — chegou recado, ou
+   este lado acabou de mandar o dele (é quando a resposta vem a caminho) — e,
+   sem nada, alarga a cada pergunta vazia até `quieta`. Com a aba escondida (o
+   celular no bolso, outra janela à frente), pergunta só a cada `escondida`.
+   A espera de quem joga não muda: o turno parte de quem escreve por último, e
+   é esse lado que espia depressa. */
+export const A_ESPIA = Object.freeze({ base: INTERVALO_DA_ESPIA, fator: 1.5, quieta: 6000, escondida: 15000 });
+
+/* a próxima espera, a partir da de agora e do que a última pergunta trouxe */
+export function aProximaEspera(espera, sinais) {
+  const o = sinais && typeof sinais === "object" ? sinais : {};
+  const e = Math.max(A_ESPIA.base, Number(espera) || A_ESPIA.base);
+  if (o.falhou) return Math.min(ESPERA_MAXIMA, Math.round(e * 1.8));
+  if (o.chegou) return A_ESPIA.base;
+  const quieta = Math.min(A_ESPIA.quieta, Math.round(e * A_ESPIA.fator));
+  return o.escondida ? Math.max(quieta, A_ESPIA.escondida) : quieta;
+}
+
+/* ---------------- O MUNDO VIAJA UMA VEZ POR PERGUNTA (SA1) ----------------
+   Cada estado publicado deixa na fila um ponteiro «o mundo mudou», e quem lê a
+   fila atrasado (voltou de uma queda, a aba dormiu) achava vários de uma vez e
+   baixava o mundo inteiro UMA VEZ POR PONTEIRO — o mesmo save de 100 KB, n
+   vezes, para ficar com o último. Só o último ponteiro vale: o mundo na chave
+   já é o mais novo, e os estados anteriores são passado. */
+export function soOUltimoMundo(recados) {
+  const l = Array.isArray(recados) ? recados : [];
+  let ultimo = -1;
+  l.forEach((r, i) => { if (r && r.__mundo) ultimo = i; });
+  return l.filter((r, i) => !(r && r.__mundo) || i === ultimo);
+}
+
 export function abrirCanal(codigo, { aoReceber, rede = true, sorte = null } = {}) { return comSorte(sorte, () => {
   const cod = String(codigo || "sem-sala");
   const avisar = typeof aoReceber === "function" ? aoReceber : nada;
@@ -179,7 +216,18 @@ function canalDaRede(cod, entregar) {
   if (!temJanela() || typeof window.fetch !== "function") {
     return { enviar: () => false, fechar: () => {}, ligada: () => false, falha: () => "" };
   }
-  let vivo = true, desde = 0, espera = INTERVALO_DA_ESPIA, ligada = false, falha = "", relogio = null;
+  /* `desde` nasce nulo: a primeira pergunta é «onde está o fim da fila?», e não
+     «o que há desde o começo?». Quem chega não lê o passado da sala — os
+     recados velhos (uma ação de três turnos atrás, um «cheguei» de outra aba)
+     voltariam como novos, e o mundo de cada estado velho seria baixado de novo.
+     O que quem chega precisa saber, o anfitrião manda quando ouve o «cheguei».
+     E nada sai deste lado antes de o fim ser marcado: a resposta ao meu
+     «cheguei» tem de cair DEPOIS da minha marca, senão eu a pularia. (SA1) */
+  let vivo = true, desde = null, espera = INTERVALO_DA_ESPIA, ligada = false, falha = "", relogio = null, espiando = false;
+  let marcou;
+  const pronto = new Promise((ok) => { marcou = ok; });
+  const escondida = () => { try { return typeof document !== "undefined" && document.visibilityState === "hidden"; } catch { return false; } };
+  const agendar = (ms) => { if (!vivo) return; if (relogio) clearTimeout(relogio); relogio = setTimeout(espiar, ms); };
 
   const pedir = async (corpo) => {
     const r = await fetch(ROTA_DA_SALA, {
@@ -191,13 +239,18 @@ function canalDaRede(cod, entregar) {
     return d;
   };
 
-  const espiar = async () => {
+  async function espiar() {
     if (!vivo) return;
+    if (espiando) return;
+    espiando = true; relogio = null;
+    let chegou = false, falhou = false;
     try {
-      const d = await pedir({ acao: "ler", desde });
-      ligada = true; falha = ""; espera = INTERVALO_DA_ESPIA;
-      desde = Number(d.total) || desde;
-      for (const r of d.recados || []) {
+      const d = await pedir({ acao: "ler", desde: desde == null ? "fim" : desde });
+      ligada = true; falha = "";
+      desde = Number.isFinite(Number(d.total)) ? Number(d.total) : (desde || 0);
+      const recados = soOUltimoMundo(d.recados);
+      chegou = recados.length > 0;
+      for (const r of recados) {
         if (!vivo) return;
         /* o ponteiro do mundo: o save vem numa segunda ida, e só agora */
         if (r && r.__mundo) {
@@ -210,12 +263,14 @@ function canalDaRede(cod, entregar) {
         entregar(r);
       }
     } catch (e) {
-      ligada = false;
+      ligada = false; falhou = true;
       falha = String((e && e.message) || e).slice(0, 120);
-      espera = Math.min(ESPERA_MAXIMA, Math.round(espera * 1.8));
     }
-    if (vivo) relogio = setTimeout(espiar, espera);
-  };
+    marcou();
+    espiando = false;
+    espera = aProximaEspera(espera, { chegou, falhou, escondida: escondida() });
+    if (vivo && !relogio) agendar(espera);
+  }
   espiar();
 
   return {
@@ -234,9 +289,12 @@ function canalDaRede(cod, entregar) {
          também o que o outro tivesse publicado entre a última espiada e
          esta, que é justamente a ação dele no turno. Quem descarta o eco é
          o carimbo, que já faz esse trabalho e não descarta mais nada. */
-      pedir(corpo).then(() => {
+      pronto.then(() => pedir(corpo)).then(() => {
         ligada = true; falha = "";
       }).catch((e) => { ligada = false; falha = String((e && e.message) || e).slice(0, 120); });
+      /* mandei: a resposta vem a caminho, e é agora que a espia volta a correr */
+      espera = A_ESPIA.base;
+      if (!espiando) agendar(A_ESPIA.base);
       return true;
     },
     fechar: () => { vivo = false; if (relogio) clearTimeout(relogio); },
@@ -257,4 +315,60 @@ export const TETO_DO_RECADO = 4 * 1024 * 1024;
 
 export function cabeNoFio(carga) {
   try { return JSON.stringify(carga).length <= TETO_DO_RECADO; } catch { return false; }
+}
+
+/* ---------------- QUEM EU SOU DEPOIS DE RECARREGAR (SA1, 17/12/2026) ----------------
+   O id nascia novo a cada carga da página. Recarregar no meio da sala — o
+   celular que dormiu, o F5 — fazia o convidado bater à porta com um id que a
+   sala não conhecia, e a cadeira dele continuava ocupada pelo id de antes: «a
+   sala está cheia», na sala dele. E o anfitrião que recarregava perdia a sala
+   inteira, porque ela só vivia na memória da aba.
+
+   Três lembranças, cada uma no armazém que tem o alcance certo:
+   · o id da ABA, no `sessionStorage`: sobrevive ao recarregar, e uma aba nova
+     continua a ser outro participante (a mesa testada com duas janelas segue);
+   · a SALA VIVA da aba (o código, se sou o anfitrião, e a sala dele), também no
+     `sessionStorage`: é o que a aba recarregada retoma sozinha;
+   · a CADEIRA que este aparelho teve em cada sala, no `localStorage`: quem
+     fecha a aba e volta com o código senta onde estava, com a ficha dele.
+   Nada disto é save: é a mesa, e some com ela. Todo armazém pode faltar (modo
+   privado, cota): sem ele, o comportamento é o de antes. */
+export const LEMBRANCAS_DA_MESA = Object.freeze({ eu: `${PREFIXO}eu`, viva: `${PREFIXO}viva`, cadeira: `${PREFIXO}cadeira_` });
+
+const ler = (g, k) => { try { return g && typeof g.getItem === "function" ? g.getItem(k) : null; } catch { return null; } };
+const gravar = (g, k, v) => { try { if (g && typeof g.setItem === "function") { g.setItem(k, v); return true; } } catch { /* cota ou modo privado */ } return false; };
+const apagar = (g, k) => { try { if (g && typeof g.removeItem === "function") g.removeItem(k); } catch { /* nada a apagar */ } };
+const idBom = (x) => typeof x === "string" && /^p[a-z0-9]{4,38}$/.test(x);
+
+export function idDaAba(guarda, rnd = sorteDaCasa) {
+  const visto = ler(guarda, LEMBRANCAS_DA_MESA.eu);
+  if (idBom(visto)) return visto;
+  const novo = novoIdDeParticipante(rnd);
+  gravar(guarda, LEMBRANCAS_DA_MESA.eu, novo);
+  return novo;
+}
+
+/* a cadeira deste aparelho na sala `codigo`: o id que sentou lá antes, ou o de agora (e lembra-o) */
+export function cadeiraNaSala(guarda, codigo, idAgora) {
+  const k = LEMBRANCAS_DA_MESA.cadeira + String(codigo || "");
+  const visto = ler(guarda, k);
+  if (idBom(visto)) return visto;
+  if (idBom(idAgora)) gravar(guarda, k, idAgora);
+  return idAgora;
+}
+export function esquecerACadeira(guarda, codigo) { apagar(guarda, LEMBRANCAS_DA_MESA.cadeira + String(codigo || "")); }
+
+/* a sala viva da aba: { codigo, anfitriao, sala } ou null (lixo é null) */
+export function lembrarDaSala(guarda, viva) {
+  if (!viva || typeof viva !== "object" || !viva.codigo) { apagar(guarda, LEMBRANCAS_DA_MESA.viva); return false; }
+  return gravar(guarda, LEMBRANCAS_DA_MESA.viva, JSON.stringify({ codigo: String(viva.codigo), anfitriao: !!viva.anfitriao, sala: viva.anfitriao && viva.sala && typeof viva.sala === "object" ? viva.sala : null }));
+}
+export function salaLembrada(guarda) {
+  const bruto = ler(guarda, LEMBRANCAS_DA_MESA.viva);
+  if (!bruto) return null;
+  try {
+    const v = JSON.parse(bruto);
+    if (!v || typeof v !== "object" || typeof v.codigo !== "string" || !v.codigo) return null;
+    return { codigo: v.codigo, anfitriao: !!v.anfitriao, sala: v.anfitriao && v.sala && typeof v.sala === "object" ? v.sala : null };
+  } catch { return null; }
 }
