@@ -294,7 +294,9 @@ import marcaTaverna from "./assets/taverna-marca.webp";
 import { Chegada, PedidoDaPorta } from "./painel-chegada.jsx";
 /* CT2b (18/12), etapa 4: a conta ligada ao jogo, atrás da porta que nasce fechada (a-conta-na-rede.js#contaNaPorta).
    Com a porta fechada o adaptador é o «sem provedor»: nenhuma porta, nenhuma folha, nenhum pedido, nenhum cabeçalho. */
-import { adaptadorDaCasa, comRede, semProvedor, cabecalhosDaSessao, direitoDaResposta, recusaDoDireito, resumoDoFim } from "./a-conta-na-rede.js";
+import { comRede, semProvedor, cabecalhosDaSessao, direitoDaResposta, recusaDoDireito, resumoDoFim } from "./a-conta-na-rede.js";
+/* CT2c (18/12): o adaptador é UM por página, o mesmo que a chegada da raiz (main.jsx) usa — quem entra lá continua dentro aqui */
+import { adaptadorDaPagina } from "./a-conta-na-chegada.jsx";
 import { criarFioDaConta, useAContaDaCasa, PortaDaContaNaChegada, ContaNoEscudo, FolhasDaCasa, baixarCampanhaEmArquivo } from "./a-conta-no-jogo.jsx";
 import { NotaDoDia, PeFechado } from "./pe-fechado.jsx";
 import { Criacao, MesaSendoPosta } from "./painel-criacao.jsx";
@@ -31757,7 +31759,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
      jogo desmontado — o autossave apagaria uma injeção com a mesa montada), o arquivo e a virada do dia. */
   const contaDaCasaRef = useRef(null);
   if (!contaDaCasaRef.current) {
-    try { contaDaCasaRef.current = adaptadorDaCasa({ host: typeof window !== "undefined" && window.location ? window.location.hostname : "", lerChave: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } } }); }
+    try { contaDaCasaRef.current = adaptadorDaPagina(); }
     catch (e) { calou("CT2b · a porta da conta", e); contaDaCasaRef.current = comRede(semProvedor()); }
   }
   const trazerDaConta = (sv) => {

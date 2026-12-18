@@ -154,7 +154,13 @@ sec("5 · a fiação no App");
   t("o pedido ao Narrador: o mesmo Content-Type, mais só o cabeçalho da sessão", /headers: \{ "Content-Type": "application\/json", \.\.\.cabecalhosDaConta\(\) \}/.test(CM));
   t("o cabeçalho da sessão é {} sem sessão, e nunca lança", /const cabecalhosDaConta = \(\) => \{ try \{ return cabecalhosDaSessao\(fioDaConta\.sessao\); \} catch \(e\) \{ return \{\}; \} \};/.test(APP));
   t("a resposta: o direito do cabeçalho e a recusa pelo campo, dentro de try/calou", /try \{\s*const doDireito = direitoDaResposta\(response\.headers\);[\s\S]{0,300}recusaDoDireito\(response\.status, data\)[\s\S]{0,300}\} catch \(e\) \{ calou\("CT2b · o direito na resposta", e\); \}/.test(CM));
-  t("o adaptador nasce pela porta, com o lado seguro no catch", /adaptadorDaCasa\(\{ host: [^\n]*lerChave: \(k\) => \{ try \{ return localStorage\.getItem\(k\); \}/.test(APP) && /calou\("CT2b · a porta da conta", e\); contaDaCasaRef\.current = comRede\(semProvedor\(\)\);/.test(APP));
+  /* CT2c (18/12): a asserção mudou de lugar. Antes o App montava o adaptador com
+     adaptadorDaCasa({ host, lerChave }) ali mesmo; a chegada da raiz (main.jsx) também
+     precisa dele, e o de ensaio guarda a sessão em memória — dois adaptadores eram duas
+     verdades (quem entrava na chegada saía ao abrir o jogo). O App passou a ler o
+     adaptador da página (a-conta-na-chegada.jsx), e é lá que a porta e o
+     localStorage são provados agora (secção 6). O lado seguro no catch continua aqui. */
+  t("o adaptador nasce pela porta (o da página), com o lado seguro no catch", /contaDaCasaRef\.current = adaptadorDaPagina\(\);/.test(APP) && /calou\("CT2b · a porta da conta", e\); contaDaCasaRef\.current = comRede\(semProvedor\(\)\);/.test(APP));
   t("as folhas só se montam com a porta aberta", /\{casa\.existe \? <LimiteErro><FolhasDaCasa casa=\{casa\} \/><\/LimiteErro> : null\}/.test(APP));
   t("a porta na chegada só com a porta aberta (fechada: null)", /portaDaConta=\{casa\.existe \? \(\{ telefone, primeiraVisita \}\) => <PortaDaContaNaChegada /.test(APP));
   t("a conta no escudo só com a porta aberta (fechada: as props de hoje)", /try \{ if \(casa\.existe\) p\.conta = /.test(APP));
@@ -171,5 +177,56 @@ sec("5 · a fiação no App");
   t("o campo de e-mail mora numa folha definida no nível do módulo", /^export function FolhasDaCasa\(/m.test(JOGO) && /^export function PainelEntrar\(/m.test(fs.readFileSync(path.join(SRC, "painel-entrar.jsx"), "utf8")));
 }
 
+sec("6 · CT2c: a chegada da raiz (main.jsx) com a mesma porta");
+{
+  const MAIN = fs.readFileSync(path.join(SRC, "main.jsx"), "utf8");
+  const CHEG = fs.readFileSync(path.join(SRC, "a-conta-na-chegada.jsx"), "utf8");
+  const MAIN_SC = semComentarios(MAIN), CHEG_SC = semComentarios(CHEG);
+  const MODOS = await import(pathToFileURL(path.join(SRC, "modos.js")).href);
+  /* porta fechada: a raiz não importa a conta estaticamente, só por import() */
+  const estaticos = [...MAIN_SC.matchAll(/^import [^\n]* from "([^"]+)";/gm)].map((m) => m[1]);
+  t("porta fechada: a raiz não importa nenhum módulo da conta de forma estática", !estaticos.some((f) => /a-conta|pe-fechado|painel-entrar|painel-conta|duas-campanhas|pecas-da-casa/.test(f)), estaticos.join(" "));
+  t("a porta da raiz é a mesma da conta (modos.js#contaNaPorta), e a conta re-exporta a mesma função", /import \{[^}]*\bcontaNaPorta\b[^}]*\} from "\.\/modos\.js";/.test(MAIN_SC) && R.contaNaPorta === MODOS.contaNaPorta && R.PORTA_DA_CONTA === MODOS.PORTA_DA_CONTA && R.hostLocal === MODOS.hostLocal);
+  t("a chegada com a conta só desce por import(), dentro de React.lazy", /React\.lazy\(\(\) => import\("\.\/a-conta-na-chegada\.jsx"\)/.test(MAIN_SC));
+  t("porta fechada: a raiz desenha a mesma <Chegada> de sempre", /: contaAberta\s*\? <LimiteDaContaNaRaiz reserva=\{chegada\}>/.test(MAIN_SC) && /: chegada\}/.test(MAIN_SC) && /const chegada = <Chegada \{\.\.\.daChegada\} \/>;/.test(MAIN_SC));
+  t("a chegada com a conta tem a de sempre como reserva (a carregar e se quebrar)", /<Suspense fallback=\{chegada\}><ChegadaComAConta \{\.\.\.daChegada\} lerResumo=\{lerAPorta\} \/><\/Suspense>/.test(MAIN_SC) && /return this\.state\.erro \? this\.props\.reserva : this\.props\.children;/.test(MAIN_SC));
+  t("a pergunta à porta na raiz nunca lança (try, e false no catch)", /function portaDaContaAberta\(\) \{\s*try \{ return contaNaPorta\(/.test(MAIN_SC) && /avisar\("a porta da conta", e\); return false; \}/.test(MAIN_SC));
+  /* uma verdade só: o adaptador é um por página, e o App lê o mesmo */
+  t("o adaptador da página é um só (memorizado no módulo)", /let adaptadorUnico = null;/.test(CHEG_SC) && /if \(adaptadorUnico\) return adaptadorUnico;/.test(CHEG_SC));
+  t("a chegada da raiz usa o hook, as portas e as folhas de a-conta-no-jogo.jsx (nenhuma segunda fiação)", /from "\.\/a-conta-no-jogo\.jsx";/.test(CHEG_SC) && /useAContaDaCasa\(\{\s*adaptador: adaptadorDaPagina\(\)/.test(CHEG_SC) && /<PortaDaContaNaChegada casa=\{casa\}/.test(CHEG_SC) && /<FolhasDaCasa casa=\{casa\} \/>/.test(CHEG_SC) && !/function (PainelEntrar|PainelConta|PortaDaConta|FolhasDaCasa)\b/.test(CHEG_SC));
+  t("nenhum componente da conta definido dentro de um render (todos no nível do módulo)", /^export function ChegadaComAConta\(/m.test(CHEG) && /^class LimiteDaConta /m.test(CHEG));
+  t("nenhum fetch e nenhum provedor na chegada da conta", !/\bfetch\s*\(|supabase|stripe|firebase|auth0|clerk/i.test(CHEG_SC));
+  t("trazer da conta na raiz guarda o save anterior onde a importação o guarda", /if \(anterior\) localStorage\.setItem\(espacoAnterior\(MODO_PADRAO\), anterior\);/.test(CHEG_SC));
+
+  /* o comportamento, em Node: o adaptador e o save do aparelho */
+  const mem = {};
+  globalThis.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
+  const empacotarChegada = () => empacotar(`export * as CHEG from "./a-conta-na-chegada.jsx";`, SRC, "chegada-" + Math.random().toString(36).slice(2));
+  globalThis.window = { ...(globalThis.window || {}), location: { hostname: "meu-jogo.exemplo.com" } };
+  mem.taverna_conta_ensaio = "1";
+  const pub = (await empacotarChegada()).CHEG;
+  const a1 = pub.adaptadorDaPagina();
+  t("num endereço público, mesmo com a chave: a conta não existe", a1.existe === false);
+  t("e a página devolve sempre o mesmo adaptador", pub.adaptadorDaPagina() === a1);
+  globalThis.window = { ...globalThis.window, location: { hostname: "127.0.0.1" } };
+  const loc = (await empacotarChegada()).CHEG;
+  const a2 = loc.adaptadorDaPagina();
+  t("num host local com a chave: o ensaio (a conta existe)", a2.existe === true && a2.sessao() === null);
+  await a2.continuarComOGoogle();
+  t("quem entra por um leitor continua dentro para o outro (o mesmo adaptador)", loc.adaptadorDaPagina().sessao() && loc.adaptadorDaPagina().sessao().email === "ensaio@exemplo.com");
+  delete mem.taverna_conta_ensaio;
+  const fechada = (await empacotarChegada()).CHEG;
+  t("num host local sem a chave: a conta não existe", fechada.adaptadorDaPagina().existe === false);
+  const lsAntes = JSON.stringify(mem);
+  const chegFechada = hoje.html(h(fechada.ChegadaComAConta, { resumo: { estado: "nenhum" } }));
+  const chegDeSempre = hoje.html(h(hoje.Chegada, { resumo: { estado: "nenhum" } }));
+  t("a chegada com a conta, de porta fechada: o mesmo HTML da chegada de sempre", chegFechada.replace(/<style>[\s\S]*?<\/style>/g, "") === chegDeSempre.replace(/<style>[\s\S]*?<\/style>/g, "") && !/data-porta-da-conta/.test(chegFechada));
+  t("e não escreve nada no aparelho", JSON.stringify(mem) === lsAntes);
+  mem.taverna_conta_ensaio = "1";
+  const aberta = (await empacotarChegada()).CHEG;
+  const chegAberta = hoje.html(h(aberta.ChegadaComAConta, { resumo: { estado: "nenhum" } }));
+  t("a chegada com a conta, de porta aberta e primeira visita: «Já tenho conta»", /data-porta-da-conta="sem-conta"/.test(chegAberta) && /Já tenho conta/.test(chegAberta));
+  delete globalThis.localStorage;
+}
 console.log(`\na conta no jogo: ${bons} passaram, ${maus} falharam`);
 process.exit(maus ? 1 : 0);

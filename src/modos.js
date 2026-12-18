@@ -120,6 +120,41 @@ export function modoNaPorta(id) {
   return existe && MODOS_DO_BETA.includes(id);
 }
 
+/* ---------------- A PORTA DA CONTA ----------------
+   CT2b nasceu em a-conta-na-rede.js; CT2c (18/12) mudou-a para cá, ao lado
+   da porta que ela segue, porque a chegada de quem chega pela primeira vez
+   (main.jsx) precisa perguntar se a porta está aberta SEM carregar a conta:
+   com a porta fechada, a primeira tela não importa nada a mais. A conta
+   re-exporta os três nomes — uma verdade só, lida dos dois lados.
+   «conta» está em PORTAS_SEM_MODO e fora de MODOS_DO_BETA: fechada. Abrir
+   para todo mundo é pôr «conta» na porta do beta (e ter um provedor). Para
+   ver as telas no desenvolvimento, a CHAVE DE ENSAIO:
+   `localStorage[chave.armazem] === chave.valor`, e só num host local — num
+   endereço público ela não abre nada. */
+export const PORTA_DA_CONTA = Object.freeze({
+  porta: "conta",
+  chave: Object.freeze({ armazem: "taverna_conta_ensaio", valor: "1" }),
+  hostsLocais: Object.freeze(["localhost", "127.0.0.1", "[::1]", "::1"]),
+});
+
+export function hostLocal(host) {
+  const h = typeof host === "string" ? host.trim().toLowerCase() : "";
+  return PORTA_DA_CONTA.hostsLocais.includes(h) || h.endsWith(".localhost");
+}
+
+/* { aberta, ensaio }: aberta para todos (a tabela), ou só para quem
+   desenvolve (a chave de ensaio num host local). `lerChave()` lê o
+   armazenamento; quem chama a passa (o módulo não conhece `window`). */
+export function contaNaPorta(ambiente) {
+  const a = ambiente && typeof ambiente === "object" && !Array.isArray(ambiente) ? ambiente : {};
+  if (modoNaPorta(PORTA_DA_CONTA.porta)) return { aberta: true, ensaio: false };
+  if (!hostLocal(a.host)) return { aberta: false, ensaio: false };
+  let chave = "";
+  try { chave = typeof a.lerChave === "function" ? a.lerChave(PORTA_DA_CONTA.chave.armazem) : ""; } catch (e) { chave = ""; }
+  const ensaio = typeof chave === "string" && chave === PORTA_DA_CONTA.chave.valor;
+  return { aberta: ensaio, ensaio };
+}
+
 export function modoPorId(id) {
   return MODOS.find((m) => m.id === id) || MODOS[0];
 }

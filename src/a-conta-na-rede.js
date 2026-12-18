@@ -43,7 +43,7 @@
      (`motivo` direito_do_dia / direito_do_mes), lidos sem confiar no que
      chega (o lado seguro: lixo vale «não sei»).
    ============================================================ */
-import { modoNaPorta } from "./modos.js";
+import { PORTA_DA_CONTA, hostLocal, contaNaPorta } from "./modos.js";
 import { resumoDoDireito, PLANOS_DE_JOGO } from "./o-direito-de-jogar.js";
 import { emailComForma } from "./a-conta.js";
 
@@ -62,34 +62,9 @@ export const MOTIVOS_DO_DIREITO = Object.freeze(["direito_do_dia", "direito_do_m
 export const MOTIVOS_DA_REDE = Object.freeze({ semProvedor: "sem-provedor", semSessao: "sem-sessao", emailSemForma: "email-sem-forma", linkVencido: "link-vencido" });
 
 /* ---------------- A PORTA ----------------
-   A porta da conta segue a de `modos.js`: «conta» está em PORTAS_SEM_MODO e
-   fora de MODOS_DO_BETA — fechada. Abrir para todo mundo é pôr «conta» na
-   porta do beta (e ter um provedor). Para ver as telas no desenvolvimento,
-   a CHAVE DE ENSAIO: `localStorage[chave.armazem] === chave.valor`, e só
-   num host local — num endereço público ela não abre nada. */
-export const PORTA_DA_CONTA = Object.freeze({
-  porta: "conta",
-  chave: Object.freeze({ armazem: "taverna_conta_ensaio", valor: "1" }),
-  hostsLocais: Object.freeze(["localhost", "127.0.0.1", "[::1]", "::1"]),
-});
-
-export function hostLocal(host) {
-  const h = texto(host).trim().toLowerCase();
-  return PORTA_DA_CONTA.hostsLocais.includes(h) || h.endsWith(".localhost");
-}
-
-/* { aberta, ensaio }: aberta para todos (a tabela), ou só para quem
-   desenvolve (a chave de ensaio num host local). `lerChave()` lê o
-   armazenamento; quem chama a passa (o módulo não conhece `window`). */
-export function contaNaPorta(ambiente) {
-  const a = ehObjeto(ambiente) ? ambiente : {};
-  if (modoNaPorta(PORTA_DA_CONTA.porta)) return { aberta: true, ensaio: false };
-  if (!hostLocal(a.host)) return { aberta: false, ensaio: false };
-  let chave = "";
-  try { chave = typeof a.lerChave === "function" ? texto(a.lerChave(PORTA_DA_CONTA.chave.armazem)) : ""; } catch (e) { chave = ""; }
-  const ensaio = chave === PORTA_DA_CONTA.chave.valor;
-  return { aberta: ensaio, ensaio };
-}
+   Mora em `modos.js` desde o CT2c (a chegada de main.jsx pergunta por ela
+   sem carregar a conta) e é re-exportada daqui: uma verdade só. */
+export { PORTA_DA_CONTA, hostLocal, contaNaPorta };
 
 /* ---------------- O ADAPTADOR SEM PROVEDOR ----------------
    «Não há provedor»: a conta não existe. Tudo recusa com sem-provedor,
