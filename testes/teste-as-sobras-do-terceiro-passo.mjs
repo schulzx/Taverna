@@ -203,6 +203,12 @@ sec("4. OS TEXTOS — o verbo de contagem concorda, e a alcunha não se repete")
     ["quests-do-turno.js", "falta {falta}", "a condição do passo, não contagem"],
     ["plural.js", "falta {n} {coisa}", "a própria tabela da conta"],
     ["poderes.js", "falta ? {", "não é texto: é o objeto da falta de recurso"],
+    /* 17/12 · CT2a: as tabelas de texto da conta (formas.md §«CT») guardam o plural da forma e o singular ao lado; quem escolhe é a vista, pelo número */
+    ["a-conta.js", "restam: \"Restam {n} de {teto} turnos hoje\"", "a vista escolhe restaUm («Resta 1 de…») quando n é 1 (vistaDaConta)"],
+    ["a-conta.js", "perto: \"Restam {n} turnos à mesa hoje", "a vista escolhe pertoUm («Resta 1 turno…») quando n é 1 (vistaDoLimite)"],
+    ["a-conta.js", "pertoTelefone: \"Restam {n} turnos hoje", "a vista escolhe pertoUm quando n é 1 (vistaDoLimite)"],
+    ["a-conta.js", "restam: \"restam {n} de {teto} turnos\"", "a porta (§4) ainda não tem vista: o pacote da fiação a desenha e escolhe o singular como vistaDaConta faz"],
+    ["a-conta.js", "celularPlano: \"{plano} · restam {n}", "a porta (§4) ainda não tem vista: o pacote da fiação a desenha e escolhe o singular como vistaDaConta faz"],
   ];
   const RX = /\b([Ff]altam?|[Rr]estam?|[Ss]obram?) [^\s"'`a-z]{0,3}(\$\{|\{)/;
   const arquivos = [];
