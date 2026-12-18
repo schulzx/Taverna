@@ -128,3 +128,26 @@ seção «CT · a entrada, a conta e o limite do dia»; oito PNG `mente/figma/f7
 **O que continua da pessoa, e apareceu agora:** o preço e o teto do mês (sem preço, nenhuma porta de
 assinar aparece); o que fazer com a assinatura ativa de quem apaga a conta (reembolso ou não); e as
 páginas de termos e de privacidade, sem as quais a folha de entrar não vai ao ar.
+
+## 8. A conta ligada ao jogo (CT2b e CT2c, 18/12) e o que as telas mostraram
+
+A conta está ligada ao jogo atrás de uma porta fechada (`PORTAS_SEM_MODO`, a «conta»), com um adaptador
+de ensaio que só abre em host local. Ramo `worktree-agent-ae0463912cd44e227`, ponta `b51b83df` (nove
+commits sobre `45d36944`), ainda fora do `main`: entra depois da conferência da v9.702. Prova: bancada
+no navegador 36 de 36 (9 com a porta fechada, 27 com ela aberta), build limpo, 657 suítes e 36
+varredores verdes sobre a ponta. O save ganhou um campo novo e aditivo, `campanhaId`.
+
+Com a porta fechada nada muda para quem joga: nenhuma porta da conta, o pedido ao Narrador com os
+cabeçalhos de sempre, a recusa pelo caminho de hoje.
+
+O que as telas mostraram, e a decisão de quem rege (pacote CT2d, antes de a porta abrir):
+
+1. **A folha «A conta» fica cortada, com rolagem interna.** É defeito contra a forma (§6 da seção CT):
+   a folha cabe no conteúdo.
+2. **«Restam 15 de 15 turnos hoje» sem dado do servidor engana** quem já jogou no dia. A conta só diz
+   o que o servidor disse: sem resposta dele, a linha não aparece.
+3. **A hora da virada se diz de um jeito só:** «hoje às 05:00» ou «amanhã às 05:00», conforme o
+   momento, na nota do dia e no pé fechado.
+4. **A virada é às 05:00 de Brasília** (decisão da §7), mostrada na hora do aparelho.
+5. **Dois botões âmbar com a folha «Entrar» aberta** (o de trás, sob o véu): o `desenho` revê com o
+   lote seguinte; não segura nada.
