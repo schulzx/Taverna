@@ -24,6 +24,27 @@ O coordenador, com o bastão das 21:55 às 22:05. A prova viva do mapa (v9.443) 
 
 ---
 
+## 18/12 · v9.703 · a conta ligada ao jogo atrás da porta, a frase que parte uma vez só, e a suíte que só passava onde havia git · commits 3fa28a13 (o lote) · 989e1705 (o número) · 26ecf1c2 (a suíte)
+
+Quem rege (Fable), manual; as mãos foram os agentes em Opus dos pacotes CT2b, CT2c, ST, DE e CT2d (cada um no seu worktree, já removidos; os ramos ficam).
+
+**O que a v9.703 leva.** Para quem joga hoje, uma coisa: **a frase parte uma vez só por gesto** (pacote DE), em toda porta de envio (Enter, «Agir», cartão de proposta, encruzilhada, mapa, porta de abertura, rota de busca, frase de luta). O clique dobrado deixava dois turnos e duas chamadas pagas. O resto segue atrás de portas fechadas: a conta e o direito de jogar ligados ao turno (CT2b, CT2c), as telas da sala a dois ainda sem fiação (ST) e os consertos das telas da conta (CT2d: o «restam» só com o número do servidor, a hora da virada com uma cara só, a folha que cabe sem rolagem).
+
+**A conferência, em número.** Nove bancadas da troca sobre a árvore final, sem IA paga: **9 em 100%, 253 de 253 frases, zero erro de instrumento** (mão 9, homônimos 19, uma cobrança 11, andar e procurar 22, presença na troca 16, o que sai da mão 18, dívidas 10, novas 50, frases 98). A `frases` fechou em 98 de 98 com o juiz que conhece o dado do oráculo.
+
+**A prova em cópia limpa falhou uma vez, e a falha era da suíte.** Sobre `989e1705`: build verde, 36 de 36 varredores, **660 de 661 suítes**. A `teste-a-conta-no-jogo` (nova, do CT2b) lia as folhas de antes do pacote por `git show 45d36944:…`; a cópia limpa sai de `git archive` e não tem histórico, e a suíte estourava antes da primeira asserção. No worktree do agente passava, e foi por isso que o `npm test` dele deu 660 de 660. **Decisão leve:** a comparação com o código de antes corre na árvore real e é saltada, dita em voz alta, na cópia limpa, como a `teste-previsao` já faz; a igualdade «sem porta = porta nula» ganhou asserção própria, que vale nos dois lugares. Com git, 72 de 72; sem git, 67 de 67 e 5 saltadas. Segunda prova, sobre `26ecf1c2`: **build verde, 661 de 661 suítes, 36 de 36 varredores**, e foi esse o hash que subiu.
+
+**O bump não ficou por cima do lote.** A lei pede um commit só do número sobre o lote; o conserto da suíte entrou depois dele, porque a falha só aparece na prova do próprio número. Não reescrevi a história local para reordenar: o que subiu foi o hash provado.
+
+**O que ficou, e onde:**
+
+- **Lição para o briefing dos agentes:** suíte nova não pode depender de `git show` sem tratar a falta de histórico. A prova do agente roda num worktree, a do push numa cópia sem git.
+- **Não jogado:** a 34.ª sessão, que se joga agora sobre a v9.703 (inclui olhar o P1-14 ao vivo).
+- **Da fila:** P1-14, P1-15, `mente/formas.md` §CT §7 com a nota antiga da hora da virada (é do `desenho`), `src/guardado.js` com «5h» no caminho do teto global.
+- **Para a pessoa:** as chaves (serviço de contas e Google), o MEI, o preço e o provedor de pagamento seguem sendo o que abre o login de verdade e a assinatura.
+
+---
+
 ## 18/12 · v9.702 · a conferência do décimo terceiro passo, a conta e a sala atrás de portas fechadas, e o juiz que lia o dado como recusa · commits 45d36944 (código) · d648f4d2 (o juiz)
 
 Quem rege (Fable), manual, com mãos em Opus em worktree próprio, uma de cada vez enquanto a conferência media. O pedido de 17/12 mudou a fila: *«agora vamos focar no lançamento, as partes restantes que precisamos construir, tanto o sistema de login e assinaturas e a sala de 2 players»*. A planta está em `mente/lancamento/a-conta-a-assinatura-e-a-sala.md` e o modelo da sala em `mente/lancamento/a-sala-a-dois-o-modelo.md`.
