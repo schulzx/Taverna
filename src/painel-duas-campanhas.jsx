@@ -45,17 +45,14 @@ export function GrupoDeCampanhas({ cartoes, telefone, aoEscolher }) {
   );
 }
 
-export function PainelDuasCampanhas({ aparelho = null, conta = null, agora = null, fusoMin = null, telefone = false, idTitulo = "casa-duas-titulo", falhou = false, aoDecidirDepois = null, aoContinuar = null }) {
-  const [escolhida, setEscolhida] = React.useState("");
-  const a = agora == null ? Date.now() : agora;
-  const v = vistaDasDuas({ aparelho, conta, escolhida, falhou, agora: a, fusoMin: fusoMin == null ? fusoDoAparelho(a) : fusoMin });
-  if (!v) return null;
+/* O CORPO, puro de props: a pergunta, os dois cartões, o que acontece, o principal */
+export function CorpoDasDuas({ vista, telefone = false, aoEscolher = null, aoContinuar = null }) {
+  const v = vista;
   const p = v.principal;
   return (
-    <FolhaDaCasa casa={W.casa} titulo={v.titulo} idTitulo={idTitulo} chave="comAviso" saida={W.decidirDepois} aoSair={aoDecidirDepois} telefone={telefone}
-      largura={telefone ? FOLHA_DA_CASA.larguras.celular : FOLHA_DA_CASA.larguras.duas}>
+    <>
       <FraseDaCasa>{v.pergunta}</FraseDaCasa>
-      <GrupoDeCampanhas cartoes={v.cartoes} telefone={telefone} aoEscolher={setEscolhida} />
+      <GrupoDeCampanhas cartoes={v.cartoes} telefone={telefone} aoEscolher={aoEscolher} />
       {v.acontece ? (
         <SecaoDaCasa titulo={W.oQueAcontece}>
           {v.acontece.linhas.map((l, i) => <LinhaDeRecibo key={i} rotulo={l.rotulo} valor={l.valor} />)}
@@ -65,6 +62,19 @@ export function PainelDuasCampanhas({ aparelho = null, conta = null, agora = nul
       {v.falhou ? <div role="alert"><NotaDaCasa cor={T.ink}>{v.falhou}</NotaDaCasa></div> : null}
       <AcaoDaCasa rotulo={p.rotulo} papel={p.papel} nota={p.razao} aoTocar={p.intencao && aoContinuar ? () => aoContinuar(p.intencao) : null} />
       <NotaDaCasa>{v.pe}</NotaDaCasa>
+    </>
+  );
+}
+
+export function PainelDuasCampanhas({ aparelho = null, conta = null, agora = null, fusoMin = null, telefone = false, idTitulo = "casa-duas-titulo", falhou = false, aoDecidirDepois = null, aoContinuar = null }) {
+  const [escolhida, setEscolhida] = React.useState("");
+  const a = agora == null ? Date.now() : agora;
+  const v = vistaDasDuas({ aparelho, conta, escolhida, falhou, agora: a, fusoMin: fusoMin == null ? fusoDoAparelho(a) : fusoMin });
+  if (!v) return null;
+  return (
+    <FolhaDaCasa casa={W.casa} titulo={v.titulo} idTitulo={idTitulo} chave="comAviso" saida={W.decidirDepois} aoSair={aoDecidirDepois} telefone={telefone}
+      largura={telefone ? FOLHA_DA_CASA.larguras.celular : FOLHA_DA_CASA.larguras.duas}>
+      <CorpoDasDuas vista={v} telefone={telefone} aoEscolher={setEscolhida} aoContinuar={aoContinuar} />
     </FolhaDaCasa>
   );
 }

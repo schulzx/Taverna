@@ -753,6 +753,8 @@ export function vistaDeJogarMais(entrada) {
   const r = ehObjeto(e.resumo) ? e.resumo : {};
   const W = PALAVRAS_DO_LIMITE;
   const teto = inteiro(r.tetoHoje) || turnosDoPlano("gratis");
+  /* o assinante não vê nada à venda (§7, L4): «Jogar mais» não existe para ele */
+  if (r.plano === "assinante") return null;
   const recibo = reciboDaAssinatura({ preco: e.preco, salaADois: e.salaADois, tetoHoje: teto });
   if (!recibo) return null;
   const quando = hojeOuAmanha(r.viraEm, e.agora, e.fusoMin), hora = horaLocal(r.viraEm, e.fusoMin), cont = contagemAte(r.viraEm, e.agora);

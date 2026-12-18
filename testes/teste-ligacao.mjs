@@ -526,6 +526,15 @@ sec("1. NENHUM MÓDULO MUDO");
        importar. `teste-a-sala-do-mestre.mjs` é o primeiro leitor. */
     /* e paga na SM3 (13/12): painel-sala-do-mestre.jsx e o App.jsx o
        importam. A entrada SAIU. */
+    /* 17/12 (CT2a · as folhas da conta, fora do App): `pe-fechado.jsx` nasce
+       com a nota do dia, o pé fechado e «Jogar mais» — folha de painel sem o
+       prefixo «painel-», porque o pé fechado não é folha: entra no lugar das
+       propostas, na página de pergaminho (formas.md §«CT» §7). Os outros três
+       painéis do pacote são FOLHAS pelo nome. Espera a fiação da conta no
+       App.jsx (o pacote seguinte, com o bastão). Credor: o `oficial`. A
+       entrada sai quando o App o importar. `teste-pe-fechado.mjs` é o
+       primeiro leitor. */
+    "pe-fechado.jsx": "CT2a: espera a fiação da conta no App",
   };
   const mudos = [];
   for (const f of arqs) {
