@@ -1,0 +1,46 @@
+{
+  "sobre": "O roteiro curto dos vinte turnos (SA1): só criar, entrar, as fichas e vinte turnos a dois seguidos — para medir o save que cresce e o custo de jogar sem que o cartão da frase a dois (E2 no relato) segure a mesa.",
+  "mundo": {
+    "nome": "A Ponte das Duas Margens",
+    "genero": "Fantasia"
+  },
+  "fichas": {
+    "anfitriao": {
+      "nome": "Lia",
+      "sobrenome": "da Ponte",
+      "conceito": "cartógrafa que perdeu o mapa de casa",
+      "sexo": "♀ Mulher"
+    },
+    "convidado": {
+      "nome": "Bento",
+      "sobrenome": "Quatro-Ventos",
+      "conceito": "ferreiro que fugiu de uma dívida",
+      "sexo": "♂ Homem"
+    }
+  },
+  "momentos": [
+    {
+      "id": "criar",
+      "tipo": "criar",
+      "nome": "o anfitrião cria a sala"
+    },
+    {
+      "id": "entrar",
+      "tipo": "entrar",
+      "nome": "o convidado entra com o código"
+    },
+    {
+      "id": "fichas",
+      "tipo": "fichas",
+      "nome": "o mundo nasce e cada um senta a sua ficha"
+    },
+    {
+      "id": "vinte",
+      "tipo": "vinte",
+      "nome": "vinte turnos seguidos (o save cresce)",
+      "n": 20,
+      "anfitriao": "Observo a praça e anoto no caderno o que vejo",
+      "convidado": "Fico de olho nos telhados, contando as gaivotas"
+    }
+  ]
+}

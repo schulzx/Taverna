@@ -197,18 +197,38 @@ sec("7. a costura no App (a fiação, lida no código)");
 {
   const APP = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
   t("o id da aba sai de idDaAba (sessionStorage)", /euRef\.current = idDaAba\(window\.sessionStorage\)/.test(APP));
-  t("o convidado não grava o mundo do outro no disco", /const convidadoDaSala = !!\(salaRef\.current && !souAnfitriaoRef\.current\);/.test(APP) && /const gravar = \(d\) => \{ if \(convidadoDaSala\) return true;/.test(APP));
+  /* SA1: a guarda saiu de dentro de `gravar` para a linha de `gravou` — teste-estado lê `gravar`
+     como âncora de `saveDoEstado`, e as duas provas têm de valer juntas */
+  t("o convidado não grava o mundo do outro no disco", /const convidadoDaSala = !!\(salaRef\.current && !souAnfitriaoRef\.current\);/.test(APP) && /let gravou = convidadoDaSala \|\| gravar\(historicoEnxuto\(250\)\);/.test(APP));
   t("quem bate à porta com o jogo andando recebe o mundo", /if \(faseRef\.current === "jogo"\) republicarOMundo\(\);/.test(APP));
   t("o mundo republicado tira os mesmos campos locais que o salvar", /const \{ versao: _v, elenco: _e, lei: _l, memoria: _m, factos: _f, \.\.\.paraSala \} = d;/.test(APP) && /const \{ versao: _versaoLocal, elenco: _elencoLocal, lei: _leiLocal, memoria: _memoriaLocal, factos: _factosLocal, \.\.\.paraSala \} = dados;/.test(APP));
   t("o convidado volta à mesma cadeira do aparelho", /euRef\.current = cadeiraNaSala\(window\.localStorage, cod, euRef\.current\)/.test(APP));
-  t("quem sai devolve a memória ao save do aparelho", /if \(eraConvidado\) \{[\s\S]{0,200}esquecerACadeira[\s\S]{0,300}saveRef\.current = sv; setTemSave\(sv\);/.test(APP));
+  /* SA1: o retorno ao save mora num ajudante — teste-nome-da-campanha lê o corpo de `largarASala` em 400 caracteres */
+  t("quem sai devolve a memória ao save do aparelho", /if \(eraConvidado\) voltarAoSaveDoAparelho\(cod\);/.test(APP) && /const voltarAoSaveDoAparelho = \(cod\) => \{[\s\S]{0,200}esquecerACadeira[\s\S]{0,300}saveRef\.current = sv; setTemSave\(sv\);/.test(APP));
   t("a aba recarregada retoma a sala lembrada", /viva = salaLembrada\(window\.sessionStorage\)/.test(APP) && /if \(!viva\.anfitriao\) \{ entrarNaSalaPeloCodigo\(viva\.codigo\); return; \}/.test(APP));
   t("o anfitrião só volta ao jogo se o save é desta mesa", /g\.deJogador && g\.dono === outro\.id/.test(APP));
   t("a sala viva é lembrada em todo setSala", /lembrarDaSala\(window\.sessionStorage, nova && nova\.codigo \?/.test(APP));
   const T2 = readFileSync(new URL("../src/transporte.js", import.meta.url), "utf8");
   t("o canal pergunta pelo fim antes de tudo", /desde: desde == null \? "fim" : desde/.test(T2));
   t("e nada sai antes de o fim ser marcado", /pronto\.then\(\(\) => pedir\(corpo\)\)/.test(T2));
-  t("a espia lê só o último mundo", /const recados = soOUltimoMundo\(d\.recados\);/.test(T2));
+  /* SA1 (eco): a linha ganhou o filtro do próprio eco antes da escolha do último
+     mundo; a asserção segue a provar que a espia passa pelos dois, nesta ordem */
+  t("a espia lê só o último mundo, sem o próprio eco", /const recados = soOUltimoMundo\(semOMeuEco\(d\.recados, jaVi\)\);/.test(T2));
+  t("o canal da rede recebe do canal o carimbo do que já viu", /canalDaRede\(cod, entregar, \(id\) => !!id && visto\.has\(id\)\)/.test(T2));
+}
+
+sec("8 · o eco do mundo não se baixa");
+{
+  const viu = new Set(["meu1", "meu2"]);
+  const jaVi = (id) => viu.has(id);
+  const fila = [{ __id: "meu1", __mundo: true }, { __id: "outro", __mundo: true }, { __id: "meu2", __mundo: true }, { __id: "meu3", tipo: "acao" }];
+  const r = T.soOUltimoMundo(T.semOMeuEco(fila, jaVi));
+  t("o meu eco por último não esconde o mundo do outro", r.some((x) => x.__id === "outro"), JSON.stringify(r.map((x) => x.__id)));
+  t("nenhum ponteiro meu vira download", !r.some((x) => x.__mundo && viu.has(x.__id)));
+  t("recado leve passa (o carimbo de entregar cuida dele)", r.some((x) => x.__id === "meu3"));
+  t("só o meu eco: nada a baixar", T.soOUltimoMundo(T.semOMeuEco([{ __id: "meu1", __mundo: true }], jaVi)).length === 0);
+  t("sem quem diga o que já vi, nada se filtra", T.semOMeuEco(fila).length === fila.length);
+  t("fila nula é fila vazia", Array.isArray(T.semOMeuEco(null, jaVi)) && T.semOMeuEco(null, jaVi).length === 0);
 }
 
 console.log(`\nsala a dois (SA1): ${bom} passaram, ${mau} falharam`);

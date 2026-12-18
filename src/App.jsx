@@ -9892,8 +9892,8 @@ export default function Taverna() {
        pela do anfitrião. Quem guarda o mundo da sala é o anfitrião (e a rota, para quem volta); o
        convidado só o veste. A memória segue (saveRef), o disco não. */
     const convidadoDaSala = !!(salaRef.current && !souAnfitriaoRef.current);
-    const gravar = (d) => { if (convidadoDaSala) return true; try { localStorage.setItem(chaveDoSave(), JSON.stringify(saveDoEstado(d))); return true; } catch { return false; } };
-    let gravou = gravar(historicoEnxuto(250));
+    const gravar = (d) => { try { localStorage.setItem(chaveDoSave(), JSON.stringify(saveDoEstado(d))); return true; } catch { return false; } };
+    let gravou = convidadoDaSala || gravar(historicoEnxuto(250));
     let podou = false;
     /* a sessão gravada cede ao save antes de se podar o histórico: o
        arquivo do replay é bastidor, o save é do jogador. */
@@ -14911,21 +14911,24 @@ export default function Taverna() {
     }, A_PORTA_DA_SALA.semRespostaMs);
   };
 
+  /* SA1 (17/12): quem foi convidado e sai devolve a memória ao save DESTE aparelho — senão o
+     «Continuar» do menu abriria o mundo do anfitrião como se fosse o seu (e o gravaria). Mora fora
+     de `largarASala` para ela continuar curta: teste-nome-da-campanha lê o corpo dela inteiro. */
+  const voltarAoSaveDoAparelho = (cod) => {
+    try { if (cod) esquecerACadeira(window.localStorage, cod); } catch (e) { calou("esquecer a cadeira", e); }
+    try {
+      const bruto = localStorage.getItem(chaveDoSave());
+      const sv = bruto ? lerSave(JSON.parse(bruto)) : null;
+      saveRef.current = sv; setTemSave(sv);
+    } catch (e) { calou("o convidado volta ao seu save", e); saveRef.current = null; setTemSave(null); }
+  };
+
   const largarASala = () => {
     const eraConvidado = !!(salaRef.current && !souAnfitriaoRef.current);
     const cod = salaRef.current && salaRef.current.codigo;
     try { mandarRecado(RECADOS.saiu, {}); canalRef.current && canalRef.current.fechar(); } catch { /* nada aberto */ }
     canalRef.current = null; souAnfitriaoRef.current = false; setSala(null); setErroDaSala("");
-    /* SA1 (17/12): quem foi convidado e sai devolve a memória ao save DESTE aparelho — senão o
-       «Continuar» do menu abriria o mundo do anfitrião como se fosse o seu (e o gravaria) */
-    if (eraConvidado) {
-      try { if (cod) esquecerACadeira(window.localStorage, cod); } catch (e) { calou("esquecer a cadeira", e); }
-      try {
-        const bruto = localStorage.getItem(chaveDoSave());
-        const sv = bruto ? lerSave(JSON.parse(bruto)) : null;
-        saveRef.current = sv; setTemSave(sv);
-      } catch (e) { calou("o convidado volta ao seu save", e); saveRef.current = null; setTemSave(null); }
-    }
+    if (eraConvidado) voltarAoSaveDoAparelho(cod);
   };
 
   /* A minha ficha entra na cadeira. No anfitrião ela senta direto; no

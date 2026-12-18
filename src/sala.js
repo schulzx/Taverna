@@ -125,9 +125,11 @@ export function sorteDoEndereco() {
   try {
     const c = globalThis.crypto;
     if (c && typeof c.getRandomValues === "function") {
-      const u = new Uint32Array(1);
+      /* quatro bytes viram um número em [0,1); Uint8Array e não Uint32Array porque
+         é o tipo que os varredores de nome sem dono já conhecem do ambiente */
+      const u = new Uint8Array(4);
       c.getRandomValues(u);
-      return u[0] / 4294967296;
+      return (((u[0] << 24) >>> 0) + (u[1] << 16) + (u[2] << 8) + u[3]) / 4294967296;
     }
   } catch { /* sem crypto: o relógio, abaixo */ }
   /* sem crypto (ambiente velho): o relógio de alta resolução misturado, nunca a semente fixa */

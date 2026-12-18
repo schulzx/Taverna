@@ -133,7 +133,7 @@ async function jogarTurno(ctx, { ordem = ["anfitriao", "convidado"], anfitriao =
   }));
   /* o turno ficou preso num cartão do anfitrião (a proposta da frase): anota-se, e larga-se como quem joga faria */
   let cartaoSegurou = "";
-  if (!viu.anfitriao) { cartaoSegurou = (await cartoes(A)) || ""; if (cartaoSegurou) { await largarCartao(A); await dorme(1500); } }
+  if (!viu.anfitriao) { cartaoSegurou = (await cartoes(A)) || ""; if (cartaoSegurou) { cartaoSegurou += " → " + (await largarCartao(A)); await dorme(1500); } }
   /* a narração chegou; o estado assenta (o autosave e a publicação) */
   await dorme(2500);
   const est = await estadoDosDois(A, C);
@@ -164,7 +164,7 @@ const tamanhoDoMundo = (ctx) => { for (const [k, v] of ctx.api.redis.kv) if (/:m
 
 const cartoes = async (p) => p.avaliar(`Array.from(document.querySelectorAll("[data-momento]")).filter(e=>!/^(dado|outras-ofertas|sinal-na-estrada)$/.test(e.getAttribute("data-momento"))).map(e=>e.getAttribute("data-momento")+":"+e.innerText.replace(/\\s+/g," ").slice(0,60)).join(" | ")`);
 /* o cartão que segura o turno (a proposta da frase) sai com «Reescrever», como faria quem joga, para o roteiro seguir */
-const largarCartao = async (p) => p.avaliar(`(async()=>{const pr=document.querySelector('[data-momento="proposta"] [data-momento-principal]');if(pr){pr.click();await new Promise(r=>setTimeout(r,500))}const b=Array.from(document.querySelectorAll("[data-momento] button")).find(b=>/^Reescrever|^Não|^Cancelar|^Deixar/i.test(b.innerText.trim()));if(b){b.click();return "largou"}return "nada"})()`);
+const largarCartao = async (p) => p.avaliar(`(async()=>{const pr=document.querySelector('[data-momento="proposta"] [data-momento-principal]');if(pr){pr.click();await new Promise(r=>setTimeout(r,500))}const b=Array.from(document.querySelectorAll("[data-momento] button")).find(b=>/^(Reescrever|Agora não|Não|Cancelar|Deixar)/i.test(b.innerText.trim()));const bs=Array.from(document.querySelectorAll("[data-momento] button")).map(b=>(b.innerText||b.getAttribute("aria-label")||"").trim().replace(/\\s+/g," ").slice(0,30));if(b){b.click();return "largou "+JSON.stringify(bs)}return "nada "+JSON.stringify(bs)})()`);
 
 /* ---------------- os momentos ---------------- */
 const MOMENTOS = {
@@ -434,6 +434,9 @@ const resumo = {
     turnosComEstadoIgual: turnos.filter((r) => r.estado.iguais).length,
     esperaDoConvidadoMs: esperas.length ? { mediana: esperas[Math.floor(esperas.length / 2)], max: esperas[esperas.length - 1] } : null,
     redis: { comandos: api.redis.conta.comandos, idas: api.redis.conta.idas, porComando: api.redis.conta.porComando, porPrefixo: api.redis.conta.porPrefixo },
+    /* quantas vezes o mundo subiu, e com que folga entre uma e outra: é o que diz se juntar as publicações vale */
+    publicacoesDoMundo: (() => { const p = api.idas.filter((x) => x.acao === "publicar" && x.entrada > 8000).map((x) => x.t); const g = p.slice(1).map((t, i) => t - p[i]).sort((a, b) => a - b); return { vezes: p.length, porTurno: turnos.length ? +(p.length / turnos.length).toFixed(1) : 0, intervaloMs: { menor: g[0] ?? null, mediana: g.length ? g[Math.floor(g.length / 2)] : null } }; })(),
+    bytesPorTurno: turnos.length ? Math.round(api.idas.reduce((s2, x) => s2 + (x.saida || 0) + (x.entrada || 0), 0) / turnos.length) : 0,
     rota: { idas: api.idas.length, porAcao: api.idas.reduce((o, x) => ((o[x.acao] = (o[x.acao] || 0) + 1), o), {}), recusas: api.idas.filter((x) => x.status >= 400).length },
   },
 };

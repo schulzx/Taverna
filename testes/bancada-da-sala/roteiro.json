@@ -19,7 +19,7 @@
     { "id": "luta", "tipo": "luta", "nome": "uma luta com os dois", "anfitriao": "Saco a arma e ataco o bandido que vem para cima de nós", "convidado": "Ataco o bandido pelo flanco com o martelo" },
     { "id": "compra", "tipo": "compra", "nome": "uma compra feita pelo convidado", "convidado": "Compro uma corda no mercador mais próximo", "anfitriao": "Espero o Bento terminar a compra" },
     { "id": "parado", "tipo": "parado", "nome": "a mesa parada: o custo de esperar", "espera": 60000 },
-    { "id": "vinte", "tipo": "vinte", "nome": "vinte turnos seguidos (o save cresce)", "n": 20, "anfitriao": "Sigo pela estrada e anoto o caminho no caderno", "convidado": "Vou junto, contando os marcos da estrada" },
+    { "id": "vinte", "tipo": "vinte", "nome": "vinte turnos seguidos (o save cresce)", "n": 20, "anfitriao": "Observo a praça e anoto no caderno o que vejo", "convidado": "Fico de olho nos telhados, contando as gaivotas" },
     { "id": "convidado-recarrega", "tipo": "recarregar", "nome": "o convidado recarrega a página no meio", "quem": "convidado" },
     { "id": "convidado-sai-volta", "tipo": "sair-e-voltar", "nome": "o convidado fecha a aba e volta com o código" },
     { "id": "anfitriao-recarrega", "tipo": "recarregar", "nome": "o anfitrião recarrega a página no meio", "quem": "anfitriao" },

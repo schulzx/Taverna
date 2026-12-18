@@ -108,6 +108,10 @@ export function aProximaEspera(espera, sinais) {
    baixava o mundo inteiro UMA VEZ POR PONTEIRO — o mesmo save de 100 KB, n
    vezes, para ficar com o último. Só o último ponteiro vale: o mundo na chave
    já é o mais novo, e os estados anteriores são passado. */
+export function semOMeuEco(recados, jaVi) {
+  const l = Array.isArray(recados) ? recados : [];
+  return typeof jaVi === "function" ? l.filter((r) => !(r && r.__mundo && jaVi(r.__id))) : l;
+}
 export function soOUltimoMundo(recados) {
   const l = Array.isArray(recados) ? recados : [];
   let ultimo = -1;
@@ -137,7 +141,7 @@ export function abrirCanal(codigo, { aoReceber, rede = true, sorte = null } = {}
   };
 
   const local = canalLocal(cod, entregar);
-  const naRede = rede ? canalDaRede(cod, entregar) : null;
+  const naRede = rede ? canalDaRede(cod, entregar, (id) => !!id && visto.has(id)) : null;
 
   return {
     /* O que a tela mostra: uma sala que só alcança a própria máquina precisa
@@ -212,7 +216,7 @@ function canalLocal(cod, entregar) {
 
    O MUNDO NÃO ANDA NA FILA. Sai daqui partido em dois e chega remontado, e
    é por isso que ninguém acima deste arquivo sabe que ele foi partido. */
-function canalDaRede(cod, entregar) {
+function canalDaRede(cod, entregar, jaVi = () => false) {
   if (!temJanela() || typeof window.fetch !== "function") {
     return { enviar: () => false, fechar: () => {}, ligada: () => false, falha: () => "" };
   }
@@ -248,7 +252,12 @@ function canalDaRede(cod, entregar) {
       const d = await pedir({ acao: "ler", desde: desde == null ? "fim" : desde });
       ligada = true; falha = "";
       desde = Number.isFinite(Number(d.total)) ? Number(d.total) : (desde || 0);
-      const recados = soOUltimoMundo(d.recados);
+      /* O ECO NÃO SE BAIXA (SA1). O anfitrião lê na fila o ponteiro do mundo
+         que ele mesmo publicou, e baixava o próprio save — que `entregar`
+         jogava fora logo a seguir, pelo carimbo. O carimbo é olhado ANTES da
+         segunda ida; e antes de escolher o último mundo, para que o meu eco
+         nunca esconda o mundo de outro. */
+      const recados = soOUltimoMundo(semOMeuEco(d.recados, jaVi));
       chegou = recados.length > 0;
       for (const r of recados) {
         if (!vivo) return;

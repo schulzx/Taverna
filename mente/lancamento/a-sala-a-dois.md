@@ -103,6 +103,64 @@ aba sem redigitar o código; ver a própria ficha (E1); confirmar a própria com
 convite por link (o código é ditado); a sala **não sobrevive ao fim do dia** (`VIDA_DA_SALA` 24 h) — e a
 campanha a dois fica só no aparelho do anfitrião.
 
+## O custo (classe à parte: não quebra a mesa, mas paga-se em Redis)
+
+**C1 · O anfitrião baixava o próprio mundo.** Lendo a fila, ele encontrava o ponteiro do mundo que ele
+mesmo publicou e fazia a segunda ida para baixá-lo — o carimbo (`abrirCanal#entregar`) o jogava fora
+logo depois. Causa: `src/transporte.js#canalDaRede`, que olhava o carimbo depois do download e não antes.
+*Conserto: pequeno (feito).* `semOMeuEco` tira o meu eco antes de escolher o último mundo (e antes de
+baixar), para o meu eco nunca esconder o mundo de outro.
+
+**C2 · O mundo sobe ~2 vezes por turno** (todo `salvar` publica; a bancada mediu 2,2 por turno, com
+1,3–1,8 s entre uma e outra). Experimentei juntar as publicações numa janela curta (600 ms): **não mudou
+nada medido** (60 downloads antes e depois, em 20 turnos) porque as gravações do turno estão mais
+espaçadas que a janela — e uma janela de 2 s atrasaria o convidado. Desfeito. O caminho que resolveria
+é publicar o mundo **no fim do turno** e não a cada `salvar`, e isso mexe no que a v9.120 decidiu de
+propósito (todo caminho que muda o jogo passa por `salvar`): fica anotado, não feito.
+
 ## Os números
 
-_(preenchidos pelas corridas: antes e depois)_
+**As notas por momento** (`node testes/bancada-da-sala/bancada.mjs`, roteiro inteiro, 18 momentos):
+
+| momento | antes | depois | o que mudou |
+|---|---|---|---|
+| criar | ok (LPBJ2C — o mesmo sempre) | ok (código novo a cada corrida) | Q1 |
+| código errado | **XX** «Sentando à mesa…» para sempre | ok, aviso em 20 s | E4 |
+| entrar / cheia / fichas | ok | ok | — |
+| dois agem / só um / convidado primeiro / juntos | ok | ok | — (só um: espera sem «passar a vez», S1) |
+| luta | **XX** | **XX** | o turno a dois parou no cartão de proposta (E2) |
+| compra do convidado | **XX** | **XX** | idem; a bolsa de ninguém mexeu (E2) |
+| parado 1 min | ok (59 idas/min) | ok (21 idas/min) | Q2 |
+| vinte (no roteiro longo) | **XX** | **XX** | preso no mesmo cartão de E2 — por isso o roteiro curto abaixo |
+| convidado recarrega | **XX** (o turno seguinte: só o convidado) | ok | Q5 |
+| convidado sai e volta | **XX** (turno depois: nenhum) | XX (turno depois: AC; o anfitrião não sabe que ele saiu) | Q6; S1 fica |
+| anfitrião recarrega | **XX** (o turno seguinte: só o anfitrião) | ok | Q5 |
+| anfitrião sai | **XX** | **XX** | S2, pede tela |
+| campanha do convidado | **XX** (Gareth 138 KB → Lia 55 KB) | ok (Gareth intacto) | Q4 |
+| **total** | **9 / 18** | **13 / 18** | |
+
+**Os vinte turnos** (`--roteiro testes/bancada-da-sala/roteiro-vinte.json`, só frases sem cartão): 20 de 20
+com a mesma narração e o mesmo estado nos dois, antes e depois. **O mundo cabe**: na rota foi de 49 a 64 KB
+(+0,75 KB por turno; o teto de 900 KB chega perto do turno 1.100); o save do anfitrião foi de 171 a 365 KB
+(o mundo da sala sai sem `memoria`, `factos`, `elenco`, `lei`).
+
+**O custo**, medido na rota de verdade contra o Redis de mentira (dois aparelhos):
+
+| | antes | depois |
+|---|---|---|
+| parados, idas à rota por minuto | 59 | **21** |
+| parados, comandos Redis por minuto | 177 | **63** |
+| parados, **por hora de sessão** | ~3.500 idas · ~10.600 comandos | **~1.260 idas · ~3.800 comandos** |
+| jogando (20 turnos em 5 min), idas por minuto | 86 | **65** |
+| jogando, comandos Redis por minuto | 322 | 322 |
+| jogando, **por hora** (ritmo da bancada, ~4 turnos/min) | ~5.150 idas · ~19.300 comandos | **~3.900 idas · ~19.300 comandos** |
+| downloads do mundo em 20 turnos | 81 | **38** |
+| bytes que a rota serve, por turno | ~296 KB | **~169 KB** |
+| recusas 429 numa sessão de 10 min | **15** (a espia comeu o teto do Narrador) | **0** |
+| `teste-sala`, dez corridas | — | **10 de 10 verdes** (125/125 cada) |
+
+Os comandos jogando não caíram porque cada leitura agora lê o número da sala (`GET n`) no lugar do
+`LRANGE` vazio, e a conta da sala segue somando (`INCR`+`EXPIRE`) — o que caiu foram as idas e os bytes.
+O ritmo da bancada (um turno a cada ~15 s) é muito mais rápido que o de uma mesa de verdade; numa sessão
+real o custo fica perto da linha «parados». **A conta da sala** (`uso-sala`, 12.000 por dia e endereço)
+aguenta ~19 h de mesa parada com os dois na mesma casa, ou ~3 h no ritmo da bancada.

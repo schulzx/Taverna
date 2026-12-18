@@ -23,7 +23,7 @@ export function oRedisEmMemoria() {
     const cmd = String(cmd0 || "").toUpperCase();
     conta.comandos++;
     conta.porComando[cmd] = (conta.porComando[cmd] || 0) + 1;
-    const pref = String(k || "").replace(/:[A-Z0-9]{4,12}:/, ":*:").replace(/^uso:[0-9-]+:.*/, "uso:*").replace(/^uso-do-dia:.*/, "uso-do-dia:*");
+    const pref = String(k || "").replace(/:[A-Z0-9]{4,12}:/, ":*:").replace(/^uso-sala:[0-9-]+:.*/, "uso-sala:*").replace(/^uso:[0-9-]+:.*/, "uso:*").replace(/^uso-do-dia:.*/, "uso-do-dia:*");
     conta.porPrefixo[pref] = (conta.porPrefixo[pref] || 0) + 1;
     switch (cmd) {
       case "RPUSH": { const l = lista(k).slice(); l.push(...a.map(String)); kv.set(k, l); return l.length; }
