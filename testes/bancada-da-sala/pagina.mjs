@@ -11,11 +11,11 @@ const botoes=()=>Array.from(document.querySelectorAll("button"));
 const B={
   lim,
   texto:()=>lim(document.body?document.body.innerText:""),
-  botoes:()=>botoes().map(b=>lim(b.innerText||b.getAttribute("aria-label"))).filter(Boolean),
-  clicar:(t,{exato=false}={})=>{const x=String(t).toLowerCase();const b=botoes().find(b=>{const s=lim(b.innerText||b.getAttribute("aria-label")).toLowerCase();return exato?s===x:s.startsWith(x)});if(!b)return "nenhum";if(b.disabled)return "desativado";b.click();return "clicou"},
+  botoes:()=>botoes().map(b=>lim(b.innerText||b.getAttribute("aria-label")||b.getAttribute("title"))).filter(Boolean),
+  clicar:(t,{exato=false}={})=>{const x=String(t).toLowerCase();const b=botoes().find(b=>{const s=lim(b.innerText||b.getAttribute("aria-label")||b.getAttribute("title")).toLowerCase();return exato?s===x:s.startsWith(x)});if(!b)return "nenhum";if(b.disabled)return "desativado";b.click();return "clicou"},
   preencher:(sel,v)=>{const e=document.querySelector(sel);if(!e)return "sem campo";const P=e.tagName==="TEXTAREA"?HTMLTextAreaElement.prototype:e.tagName==="SELECT"?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(P,"value").set.call(e,v);e.dispatchEvent(new Event(e.tagName==="SELECT"?"change":"input",{bubbles:true}));return "ok"},
   /* a fase, lida pela tela: o campo de agir é o jogo */
-  fase:()=>{if(document.querySelector('button[aria-label="Agir"]'))return "jogo";const t=lim(document.body?document.body.innerText:"");
+  fase:()=>{if(document.querySelector('button[aria-label="Agir"]')||Array.from(document.querySelectorAll("textarea[placeholder]")).some(e=>!/^O Mestre vai usar/.test(e.placeholder)&&!/Escreva livremente|O que NÃO entra/.test(e.placeholder)))return "jogo";const t=lim(document.body?document.body.innerText:"");
     if(/Entrar numa sala/.test(t))return "entrar";if(/Código da sala/i.test(t))return "sala";if(/FORJAR ESTE MUNDO/.test(t))return "mundo";if(/ENTRAR NA TAVERNA/.test(t))return "personagem";if(/Jogar em dois/.test(t))return "menu";return "outra"},
   codigo:()=>{const m=lim(document.body.innerText).match(/Código da sala:\s*([A-Z0-9]{6})/i);return m?m[1]:null},
   /* a ficha desenhada (só no dev-server) e o que a tela diz dela */
@@ -23,7 +23,7 @@ const B={
     return {nome:p.nome||"",moedas:p.moedas,vida:p.vida,xp:p.xp,inv:(Array.isArray(p.inventario)?p.inventario:[]).filter(Boolean).map(nome).sort(),grupo:(p.grupo||[]).map(c=>({nome:c.nome,vida:c.vida,moedas:c.moedas,deJogador:!!c.deJogador}))}},
   /* as narrações que a tela mostra: os parágrafos que trazem a marca do turno */
   marcas:()=>{const t=document.body?document.body.innerText:"";return Array.from(new Set((t.match(/«T[0-9]+·[a-z0-9]+»/g)||[])))},
-  temCampo:()=>!!document.querySelector('button[aria-label="Agir"]'),
+  temCampo:()=>!!document.querySelector("textarea"),
   agir:(frase)=>{const ta=document.querySelector("textarea");if(!ta)return "sem campo";Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value").set.call(ta,frase);ta.dispatchEvent(new Event("input",{bubbles:true}));const b=document.querySelector('button[aria-label="Agir"]');if(!b)return "sem botao";if(b.disabled)return "desativado";b.click();return "enviou"},
   saveTam:()=>{let n=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^taverna_save/.test(k))n+=(localStorage.getItem(k)||"").length}return n},
   saves:()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^taverna_save/.test(k)){const s=localStorage.getItem(k)||"";let nome="";try{const j=JSON.parse(s);nome=(j.personagem&&j.personagem.nome)||""}catch{}o[k]={tam:s.length,heroi:nome}}}return o},

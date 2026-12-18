@@ -2,13 +2,13 @@
   "sobre": "O roteiro da sala a dois (SA1, 17/12/2026). Cada momento tem um tipo, que a bancada sabe jogar, e os textos que ele usa. A ordem importa: os momentos que derrubam a sala (recarregar, sair) vêm por último.",
   "mundo": { "nome": "A Ponte das Duas Margens", "genero": "Fantasia" },
   "fichas": {
-    "anfitriao": { "nome": "Lia", "sobrenome": "da Ponte", "conceito": "cartógrafa que perdeu o mapa de casa", "sexo": "Mulher" },
-    "convidado": { "nome": "Bento", "sobrenome": "Quatro-Ventos", "conceito": "ferreiro que fugiu de uma dívida", "sexo": "Homem" }
+    "anfitriao": { "nome": "Lia", "sobrenome": "da Ponte", "conceito": "cartógrafa que perdeu o mapa de casa", "sexo": "♀ Mulher" },
+    "convidado": { "nome": "Bento", "sobrenome": "Quatro-Ventos", "conceito": "ferreiro que fugiu de uma dívida", "sexo": "♂ Homem" }
   },
   "campanhaDoConvidado": "casa-clara",
   "momentos": [
     { "id": "criar", "tipo": "criar", "nome": "o anfitrião cria a sala" },
-    { "id": "codigo-errado", "tipo": "codigo-errado", "nome": "o convidado digita um código que não existe", "codigo": "ZZZZZZ", "espera": 12000 },
+    { "id": "codigo-errado", "tipo": "codigo-errado", "nome": "o convidado digita um código que não existe", "codigo": "ZZZZZZ", "espera": 24000 },
     { "id": "entrar", "tipo": "entrar", "nome": "o convidado entra com o código" },
     { "id": "cheia", "tipo": "terceiro", "nome": "um terceiro tenta entrar na sala cheia", "espera": 12000 },
     { "id": "fichas", "tipo": "fichas", "nome": "o mundo nasce e cada um senta a sua ficha" },

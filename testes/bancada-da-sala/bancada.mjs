@@ -63,7 +63,7 @@ async function irAoMenu(p) {
     const f = await fase(p);
     if (f === "menu") return true;
     /* a chegada leva ao menu pelo «arquivo»; a porta é aberta de novo antes de o menu desenhar */
-    for (const t of ["Arquivo", "Mais opções", "Menu", "Voltar ao menu", "voltar ao menu"]) { if ((await clicar(p, t)) === "clicou") break; }
+    for (const t of ["Tenho uma campanha em arquivo", "A campanha em arquivo", "Arquivo", "Mais opções", "Menu", "Voltar ao menu", "voltar ao menu"]) { if ((await clicar(p, t)) === "clicou") break; }
     await dorme(700);
   }
   return (await fase(p)) === "menu";
@@ -131,6 +131,9 @@ async function jogarTurno(ctx, { ordem = ["anfitriao", "convidado"], anfitriao =
     const ok = await esperar(async () => ((await marcas(pag[q])) || []).includes(marca), { ms: espera, passo: 300 });
     viu[q] = ok ? Date.now() : null;
   }));
+  /* o turno ficou preso num cartão do anfitrião (a proposta da frase): anota-se, e larga-se como quem joga faria */
+  let cartaoSegurou = "";
+  if (!viu.anfitriao) { cartaoSegurou = (await cartoes(A)) || ""; if (cartaoSegurou) { await largarCartao(A); await dorme(1500); } }
   /* a narração chegou; o estado assenta (o autosave e a publicação) */
   await dorme(2500);
   const est = await estadoDosDois(A, C);
@@ -138,7 +141,7 @@ async function jogarTurno(ctx, { ordem = ["anfitriao", "convidado"], anfitriao =
   /* a marca ficou na fila (ninguém pediu ao Narrador): o turno não partiu */
   const sobrou = api.narrador.fila.indexOf(`${marca} A cena anda um passo, e os dois a veem andar.`);
   if (sobrou >= 0) api.narrador.fila.splice(sobrou, 1);
-  return { marca, envio, viuAnfitriao: !!viu.anfitriao, viuConvidado: !!viu.convidado, esperaConvidado, estado: est, partiu: sobrou < 0 };
+  return { cartaoSegurou, marca, envio, viuAnfitriao: !!viu.anfitriao, viuConvidado: !!viu.convidado, esperaConvidado, estado: est, partiu: sobrou < 0 };
 }
 
 function custoDesde(ctx, desde) {
@@ -158,6 +161,10 @@ function custoDesde(ctx, desde) {
 }
 const marco = (ctx) => ({ t: Date.now(), comandos: ctx.api.redis.conta.comandos, idasRedis: ctx.api.redis.conta.idas });
 const tamanhoDoMundo = (ctx) => { for (const [k, v] of ctx.api.redis.kv) if (/:mundo$/.test(k)) return typeof v === "string" ? v.length : 0; return 0; };
+
+const cartoes = async (p) => p.avaliar(`Array.from(document.querySelectorAll("[data-momento]")).filter(e=>!/^(dado|outras-ofertas|sinal-na-estrada)$/.test(e.getAttribute("data-momento"))).map(e=>e.getAttribute("data-momento")+":"+e.innerText.replace(/\\s+/g," ").slice(0,60)).join(" | ")`);
+/* o cartão que segura o turno (a proposta da frase) sai com «Reescrever», como faria quem joga, para o roteiro seguir */
+const largarCartao = async (p) => p.avaliar(`(async()=>{const pr=document.querySelector('[data-momento="proposta"] [data-momento-principal]');if(pr){pr.click();await new Promise(r=>setTimeout(r,500))}const b=Array.from(document.querySelectorAll("[data-momento] button")).find(b=>/^Reescrever|^Não|^Cancelar|^Deixar/i.test(b.innerText.trim()));if(b){b.click();return "largou"}return "nada"})()`);
 
 /* ---------------- os momentos ---------------- */
 const MOMENTOS = {
@@ -223,16 +230,19 @@ const MOMENTOS = {
     await dorme(300);
     await clicar(A, "FORJAR ESTE MUNDO");
     /* o léxico do Narrador de mentira não chega: a leitura desiste e o mundo segue genérico */
-    const montarA = await esperar(async () => (await clicar(A, "MONTAR O PERSONAGEM")) === "clicou", { ms: 120000, passo: 1000 });
+    const montarA = await esperar(async () => (await fase(A)) === "personagem" || (await clicar(A, "MONTAR O PERSONAGEM")) === "clicou", { ms: 120000, passo: 1000 });
     if (!montarA) return { ok: false, viu: "o anfitrião não chegou a montar o personagem: «" + (await texto(A)).slice(0, 160) + "»" };
     await montarFicha(A, R.fichas.anfitriao);
-    const montarC = await esperar(async () => (await clicar(C, "MONTAR O PERSONAGEM")) === "clicou", { ms: 60000, passo: 800 });
+    const montarC = await esperar(async () => (await fase(C)) === "personagem" || (await clicar(C, "MONTAR O PERSONAGEM")) === "clicou", { ms: 60000, passo: 800 });
     if (!montarC) return { ok: false, viu: "o convidado não chegou a montar: «" + (await texto(C)).slice(0, 160) + "»" };
     const ti = Date.now();
     await montarFicha(C, R.fichas.convidado);
     const jogoA = await esperar(async () => (await fase(A)) === "jogo", { ms: 90000, passo: 800 });
     const jogoC = await esperar(async () => (await fase(C)) === "jogo", { ms: 90000, passo: 800 });
     await dorme(4000);
+    if (!jogoA || !jogoC) {
+      for (const p of [A, C]) diz("   [" + p.nome + "] fase " + (await fase(p)) + " · botões " + JSON.stringify(((await B(p, "__B.botoes()")) || []).slice(0, 14)) + " · «" + String(await texto(p)).slice(0, 300) + "»");
+    }
     const est = await estadoDosDois(A, C);
     const nomeC = est.convidado && est.convidado.nome;
     const grupoA = est.anfitriao ? est.anfitriao.grupo.map((g) => g.nome).join(",") : "";
@@ -245,7 +255,7 @@ const MOMENTOS = {
   async turno(ctx, m) {
     const r = await jogarTurno(ctx, m);
     ctx.turnos.push(r);
-    return { ok: r.viuAnfitriao && r.viuConvidado && r.estado.iguais, viu: `narração nos dois: ${r.viuAnfitriao ? "A" : "-"}${r.viuConvidado ? "C" : "-"}; estado igual: ${r.estado.iguais ? "sim" : "não"}; envio ${JSON.stringify(Object.fromEntries(Object.entries(r.envio).map(([k, v]) => [k, v.r])))}`, esperaConvidado: r.esperaConvidado };
+    return { ok: r.viuAnfitriao && r.viuConvidado && r.estado.iguais, viu: `narração nos dois: ${r.viuAnfitriao ? "A" : "-"}${r.viuConvidado ? "C" : "-"}; estado igual: ${r.estado.iguais ? "sim" : "não"}; envio ${JSON.stringify(Object.fromEntries(Object.entries(r.envio).map(([k, v]) => [k, v.r])))}${r.cartaoSegurou ? `; o turno parou no cartão «${r.cartaoSegurou.slice(0, 80)}»` : ""}`, esperaConvidado: r.esperaConvidado };
   },
   async "so-um"(ctx, m) {
     const { A, C } = ctx;
@@ -272,7 +282,8 @@ const MOMENTOS = {
     ctx.turnos.push(r);
     const emLuta = async (p) => p.avaliar(`!!document.querySelector('[data-batalha],[data-momento="rolagem"],[aria-label*="Iniciativa"],[aria-label*="iniciativa"]')||/INICIATIVA|Rodada [0-9]/.test(document.body.innerText)`);
     const [la, lc] = await Promise.all([emLuta(ctx.A), emLuta(ctx.C)]);
-    return { ok: r.viuAnfitriao && r.viuConvidado && r.estado.iguais && la === lc, viu: `narração nos dois: ${r.viuAnfitriao ? "A" : "-"}${r.viuConvidado ? "C" : "-"}; luta aberta: anfitrião ${la ? "sim" : "não"}, convidado ${lc ? "sim" : "não"}; estado igual: ${r.estado.iguais ? "sim" : "não"}`, esperaConvidado: r.esperaConvidado };
+    const [ca, cc] = await Promise.all([cartoes(ctx.A), cartoes(ctx.C)]);
+    return { ok: r.viuAnfitriao && r.viuConvidado && r.estado.iguais && la === lc, viu: `narração nos dois: ${r.viuAnfitriao ? "A" : "-"}${r.viuConvidado ? "C" : "-"} (o turno ${r.partiu ? "partiu" : "NÃO partiu"}); luta aberta: anfitrião ${la ? "sim" : "não"}, convidado ${lc ? "sim" : "não"}; cartão no anfitrião «${ca || "nenhum"}», no convidado «${cc || "nenhum"}»; estado igual: ${r.estado.iguais ? "sim" : "não"}`, esperaConvidado: r.esperaConvidado };
   },
   async compra(ctx, m) {
     const antes = await estadoDosDois(ctx.A, ctx.C);
