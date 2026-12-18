@@ -217,3 +217,33 @@ Bento precisa da bolsa dele. **E** depois de **D** (o cartão nasce lá). **F** 
    dois.
 7. **As seis perguntas da §6 abrem os pacotes:** cada uma é respondida, com a bancada da sala, pelo
    pacote que toca no assunto, antes de ele escrever código.
+
+## 8. O lote F8 do Figma e o que ele deixou para decidir (18/12)
+
+A forma está em `mente/formas.md`, seção «SA · a sala a dois» (do fim do lote CT ao fim do arquivo), com
+os quadros na página `10 · A Mesa do Mestre` (linhas `F8`) e oito PNG em `mente/figma/f8-*.png`. Seis
+peças novas, nenhuma cor nova; pede as tabelas `PALAVRAS_DA_SALA`, `SOLETRAR_O_CODIGO`,
+`A_PRESENCA_NA_TELA` e `MEDIDAS_DA_SALA`, e sugere `painel-sala.jsx` (a `TelaSala` sai do `App.jsx`).
+
+Decisões de quem rege sobre o que ficou aberto:
+
+1. **«Começar a aventura» é um toque de quem abriu a mesa**, com as duas fichas prontas. A partida
+   automática de hoje sai: começar é um ato, e quem entra lê que o outro é quem abre.
+2. **O código acompanha o texto de «sair».** No saguão, quem abriu fecha a sala; durante o jogo, sair
+   pelo menu guarda o lugar (o aparelho continua lembrando a cadeira). `voltarAoSaveDoAparelho` deixa de
+   esquecer a cadeira de quem entrou.
+3. **«Seguir sem» vale até o outro voltar** quando ele saiu de vez; enquanto ele só não responde, vale
+   por um turno. O preço é dito nos dois casos antes do clique.
+4. **As provisões são da mesa; as moedas e os itens são de cada um.** Rações, água e tochas viajam com
+   o grupo, que é um só.
+5. **K, W e Y saem do alfabeto do código**: não têm palavra boa para soletrar. É tabela.
+6. **O aparelho lembra também a hora em que a sala fecha e o nome da dupla** (campo novo no que ele
+   guarda sobre a sala; nada no save).
+7. **A fala de sistema «O outro jogador saiu da sala.» sai**; entra a nota «{nome} saiu da mesa.».
+8. **«O dado do outro cai na sua bandeja»** entra na fila, depois do pacote F: um recado a mais com o
+   lance, nenhuma regra nova, e é o que faz a mesa parecer uma mesa.
+9. **«O convite que já senta»** (um endereço que abre direto no saguão) fica para a pessoa: o código
+   passaria a viajar num endereço. Se ela aprovar, vai no fragmento (`#`), que não chega ao servidor.
+
+A `TelaSala` e a porta no menu (o saguão, a folha «Jogar a dois», sair) são um pacote próprio de tela,
+**T**, que pode correr fora do `App.jsx` (em `painel-sala.jsx`) ao lado dos pacotes do motor.
