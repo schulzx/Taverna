@@ -135,7 +135,10 @@ sec("4. o sim que não fecha no livro");
 {
   t("a tabela diz quem não fecha, e é um porquê da régua que cala por ausência", O_QUE_ACONTECE_SEM_DADO.naoFecha.includes("falaSemOposicao")
     && O_QUE_ACONTECE_SEM_DADO.naoFecha.every((p) => O_QUE_ACONTECE_SEM_DADO.social.includes(p)));
-  const social = { tipo: "teste", id: "convencer", social: { tamanho: "favor", cede: "x: y" }, dc: 14, pericia: "persuasao" };
+  /* MOVIDA em 18/12 (Pacote AU, a 34.ª, P1-17): o sim da conversa é de ALGUÉM — sem pessoa, sem quem e sem alvo, a
+     frase narra-se acontecendo (teste-o-social-sem-risco.mjs). O que esta secção prova (quem fecha e quem não fecha)
+     não muda; o veredito passa a dizer a quem a frase fala, como no jogo. */
+  const social = { tipo: "teste", id: "convencer", social: { tamanho: "favor", cede: "x: y" }, dc: 14, pericia: "persuasao", quem: "o pescador" };
   t("quem não perde nada com isso: o sim vale, e não fecha", (() => { const q = oQueAconteceSemDado(social, { porque: "falaSemOposicao" }); return q.efeito === "social" && q.fecha === false; })());
   t("quem está do meu lado: o sim fecha, como antes", oQueAconteceSemDado(social, { porque: "dispostoCede" }).fecha === true);
 }

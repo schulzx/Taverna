@@ -361,7 +361,11 @@ sec("9. O CONSERTO DEPOIS DA PRIMEIRA SESSÃO (19/11/2026, o-mestre-vivo.md §17
   /* 4. sem dado, o sucesso aplicado pelo sistema */
   const J = (x) => JSON.stringify(x);
   const social = { tipo: "teste", id: "convencer", social: { tamanho: "favor" }, dc: 14 };
-  const sim = oQueAconteceSemDado(social, { porque: "dispostoCede" });
+  /* MOVIDA em 18/12 (Pacote AU, a 34.ª, P1-17): o sim da conversa é de ALGUÉM. Sem pessoa, sem quem e sem alvo, a
+     34.ª ouviu «Falei com essa pessoa e CONSEGUI» numa frase de ficar calado no balcão — agora isso narra-se
+     acontecendo, sem envelope social (teste-o-social-sem-risco.mjs). O sim de quem está disposto continua o mesmo, e
+     a asserção passa a dizer A QUEM (o alvo do momento). */
+  const sim = oQueAconteceSemDado(social, { porque: "dispostoCede", alvo: "a moleira" });
   t("o sim de quem está disposto é sucesso, com o efeito social, e fecha no livro", sim.efeito === "social" && sim.desfecho === "sucesso" && sim.fecha === true && sim.conta === social.social);
   /* visto no jogo (19/11): a fala ouvida pela escuta chegava com a conta da
      frase-modelo («convencer o guarda» → «quebrar uma regra pequena»); o sim
@@ -406,7 +410,8 @@ sec("S18. o que vai ao Narrador é fato de cena (19/11/2026, o-mestre-vivo.md §
   t("sem «sucesso», «teste» nem «não arrisca»: a palavra da regra não chega ao Narrador como fato", !/SUCESSO COMPROU|o teste já foi|não arrisca/i.test(env), env);
   t("e guarda o «e CONSEGUI» que a ficha do ator e a janela leem", /\[SOCIAL — [^\]]*\][^[]*? e CONSEGUI\b/u.test(env));
   t("as moedas pagas entram na linha; lixo dá vazio", envelopeDoSimSemDado({ ...favor, custoEmMoedas: 5 }, {}).includes("5 moedas") && envelopeDoSimSemDado(null) === "" && envelopeDoSimSemDado({}) === "");
-  const simEnv = oQueAconteceSemDado({ tipo: "teste", id: "convencer", social: favor, dc: 14 }, { porque: "dispostoCede" }, { frase: "peço à Wren que me arrume uma corda" });
+  /* MOVIDA em 18/12 (Pacote AU, P1-17): o sim precisa de alguém — a pessoa vem no veredito (`quem`), como no jogo */
+  const simEnv = oQueAconteceSemDado({ tipo: "teste", id: "convencer", social: favor, dc: 14, quem: "Wren" }, { porque: "dispostoCede" }, { frase: "peço à Wren que me arrume uma corda" });
   t("o sim de oQueAconteceSemDado já traz o envelope (o App o prefere ao do teste social)", typeof simEnv.envelope === "string" && simEnv.envelope.includes("CONSEGUI"));
   t("a tabela do sim é congelada e PT-BR", Object.isFrozen(O_SIM_SEM_DADO) && !/\b(tu|teu|tua)\b/.test(O_SIM_SEM_DADO.envelope));
 }

@@ -599,10 +599,15 @@ export function envelopeDoSimSemDado(conta, o) {
     return "";
   }
 }
+/* 18/12 (Pacote AU, a 34.ª, P1-17): «Sento num banco do balcão, peço água e fico calado» — o ouvido leu `esperar`, sem
+   pessoa, e o pedido levou «Falei com essa pessoa e CONSEGUI: a pessoa aceita». O sim da conversa é de ALGUÉM: sem a
+   pessoa do elenco, sem quem a régua achou na frase (`v.quem`, `m.alvo`), não há conversa a fechar — o que acontece
+   narra-se acontecendo (efeito "nenhum"), sem envelope social, sem fechar no livro, sem paga. */
 export function oQueAconteceSemDado(v, m, o) {
   const porque = obj(m) ? txt(m.porque) : "";
   const vale = obj(v) && v.tipo === "teste";
-  if (vale && obj(v.social) && Number.isFinite(Number(v.dc)) && O_QUE_ACONTECE_SEM_DADO.social.includes(porque)) {
+  const alguem = obj(v) && ((obj(v.pessoa) && txt(v.pessoa.nome)) || txt(v.quem) || (obj(m) && txt(m.alvo)));
+  if (vale && alguem && obj(v.social) && Number.isFinite(Number(v.dc)) && O_QUE_ACONTECE_SEM_DADO.social.includes(porque)) {
     const op = obj(o) ? o : {};
     const pessoa = obj(v.pessoa) ? v.pessoa : null;
     let conta = v.social;

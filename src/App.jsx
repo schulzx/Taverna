@@ -21186,7 +21186,8 @@ export default function Taverna() {
     try { cobrarTempoDoDesafio(v); } catch (e) { calou("Mestre vivo · o tempo do que acontece", e); }
     if (q.fecha) {
       try { fecharTentativa(v, true); } catch (e) { calou("Mestre vivo · o livro do que aconteceu", e); }
-      try { testeDoTurnoRef.current = { pericia: (v && v.pericia) || "", sucesso: true, desafio: (v && v.id) || "" }; } catch (e) { calou("Mestre vivo · o teste do que aconteceu", e); }
+      /* 18/12 (Pacote AU, P1-17): passou sem dado — o feito não paga como risco vencido, e o conferente não julga */
+      try { testeDoTurnoRef.current = { pericia: (v && v.pericia) || "", sucesso: true, desafio: (v && v.id) || "", semDado: true }; } catch (e) { calou("Mestre vivo · o teste do que aconteceu", e); }
     }
     let env = "";
     if (q.efeito === "social") {
@@ -21743,7 +21744,8 @@ export default function Taverna() {
           { autor: "sistema", texto: falaDaConcessao(conc) },
         ]);
         ultimoDesfechoRef.current = "sucesso";
-        try { testeDoTurnoRef.current = { pericia: (v && v.pericia) || "", sucesso: true, desafio: (v && v.id) || "" }; } catch (e) { calou("o teste concedido", e); }
+        /* 18/12 (Pacote AU, P1-17): o concedido também não rolou — não paga como risco vencido */
+        try { testeDoTurnoRef.current = { pericia: (v && v.pericia) || "", sucesso: true, desafio: (v && v.id) || "", semDado: true }; } catch (e) { calou("o teste concedido", e); }
         fecharTentativa(v, true);
         cobrarTempoDoDesafio(v);
         enviar(envelopeDaConcessao(conc), fichaViva() || personagem);

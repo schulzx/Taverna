@@ -180,7 +180,11 @@ export const O_CONFERENTE = Object.freeze({
   }),
   /* A LINHA DO RESULTADO: o que aconteceu, em fala de mesa. {alvo} só nas
      linhas com nome; sem nome, a forma impessoal. Nenhuma fala de dado,
-     teste, regra ou sistema. */
+     teste, regra ou sistema.
+     18/12 (Pacote AU, a 34.ª, P1-17): a forma impessoal das famílias que falam DE ALGUÉM (as que têm `okSem`) só entra
+     quando há a quem a atribuir (um alvo, com nome ou sem); sem ninguém, nenhuma linha — «Se deixam convencer.» abriu
+     a prosa de «peço água e fico calado», sem pessoa na frase. E o teste que passou sem dado (`semDado`) não é
+     julgado: não houve teste, e a prosa fica como veio (podada do que for proibido). */
   resultado: Object.freeze({
     travessia: Object.freeze({ ok: "Você chega aonde queria.", falha: "Você não consegue." }),
     forcar: Object.freeze({ ok: "Cede ao seu esforço.", falha: "Não cede." }),
@@ -1243,6 +1247,7 @@ export function linhaDoResultado(familia, sucesso, alvo) {
   const L = C.resultado[familia] || C.resultado.outro;
   const a = txt(alvo);
   const comNome = a && /^\p{Lu}/u.test(a);
+  if (L.okSem && !a) return "";
   if (L.okSem && !comNome) return sucesso ? L.okSem : L.falhaSem;
   return (sucesso ? L.ok : L.falha).replace("{alvo}", a);
 }
@@ -1396,7 +1401,7 @@ export function conferirAProsa(narrativa, ctx) {
     /* 21/11: a razão de cada cortada, para a linha que repõe */
     const razao = new Map();
     const familia = (c.teste && C.familiaDoDesafio[txt(c.teste.desafio)]) || txt(c.familia);
-    const julgou = !!(c.teste && typeof c.teste.sucesso === "boolean");
+    const julgou = !!(c.teste && typeof c.teste.sucesso === "boolean" && c.teste.semDado !== true);
     const linhaRes = julgou ? linhaDoResultado(familia, c.teste.sucesso, alvo) : "";
     const exitoNaFalha = julgou && c.teste.sucesso === false && C.exitoNaFalha.familias.includes(familia);
     let anterior = "", compAntes = "", cortouACoisa = false;

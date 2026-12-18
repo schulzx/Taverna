@@ -93,7 +93,11 @@ export const FEITO_DO_SISTEMA = Object.freeze({
        memória (aconteceu, e não paga depois) e não paga — achar pagando não é arrancar */
     segredo: Object.freeze({ grau: "feito", de: "livro", porque: "um segredo arrancado ao lugar", naFalha: "lembra" }),
     cidade: Object.freeze({ grau: "feito", de: "livro", porque: "uma terra onde você nunca tinha posto o pé" }),
-    teste: Object.freeze({ grau: "pequeno", de: "teste", porque: "um risco enfrentado, e vencido" }),
+    /* 18/12 (Pacote AU, a 34.ª, P1-17): «Sento num banco, peço água e fico calado» passou SEM DADO pelo sim da conversa
+       (o-mestre-vivo-no-jogo.js#oQueAconteceSemDado) e a ficha ganhou «+17 XP · um risco enfrentado, e vencido» — o que
+       passa sem dado não teve risco. `pede: "dado"`: o teste do turno que veio com `semDado: true` (o que acontece sem
+       rolar, o que o Mestre concede) não paga por esta fonte; o passo que ele achou continua a pagar pelo dele */
+    teste: Object.freeze({ grau: "pequeno", de: "teste", porque: "um risco enfrentado, e vencido", pede: "dado" }),
     /* 19/11 (o-mestre-vivo.md §19): era «o que você tentou, conseguiu» — a
        sessão mv-3 o leu como o sistema contando o próprio resultado */
     lugar: Object.freeze({ grau: "pequeno", de: "livro", porque: "um lugar por onde você nunca tinha passado" }),
@@ -156,8 +160,9 @@ function idDaTerraNatal(e) {
 /* ---------------- OS FACTOS DO TURNO ----------------
    osFactosDoTurno(entrada) → [{ fonte, chave }]
    `entrada` (tudo opcional):
-     teste   — { desafio, sucesso, facto?, quem? }: o teste do turno (o id do
-               desafio no catálogo, se passou, e o que oFactoDoSucesso deu);
+     teste   — { desafio, sucesso, facto?, quem?, semDado? }: o teste do turno (o id do
+               desafio no catálogo, se passou, e o que oFactoDoSucesso deu;
+               `semDado: true` quando passou sem rolar — não paga como risco);
      factos  — o livro de factos (estado.factos);
      espinha — a espinha (os marcos feitos; nos mundos de esqueleto, nada);
      lugar   — onde o herói está (o nome, ou { nome, dentroDe });
@@ -178,8 +183,11 @@ export function osFactosDoTurno(entrada) {
     const l = obj(e.lugar);
     const sitio = semAc(l ? (l.nome || l.dentroDe) : e.lugar);
     const de = f && obj(f.de) ? Object.keys(f.de).sort().map((k) => `${k}=${semAc(String(f.de[k]))}`).join(",") : "";
-    por("teste", `teste|${semAc(t.desafio)}|${semAc(e.cidade)}|${sitio}|${semAc(t.quem)}|${de}`);
-    if (!FEITO_DO_SISTEMA.olhar.includes(semAc(t.desafio)) && out.length) out[out.length - 1] = Object.freeze({ ...out[out.length - 1], risco: true });
+    const semRisco = F.teste.pede === "dado" && t.semDado === true;
+    if (!semRisco) {
+      por("teste", `teste|${semAc(t.desafio)}|${semAc(e.cidade)}|${sitio}|${semAc(t.quem)}|${de}`);
+      if (!FEITO_DO_SISTEMA.olhar.includes(semAc(t.desafio)) && out.length) out[out.length - 1] = Object.freeze({ ...out[out.length - 1], risco: true });
+    }
   }
 
   /* o livro: os lugares (a terra, o sítio, o segredo) e a conversa */
