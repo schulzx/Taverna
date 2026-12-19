@@ -41,7 +41,7 @@ export async function subirApiLocal({ porta = 5601, portaNarrador = 5602, portaR
       if (/^\/api\/sala\b/.test(req.url || "")) {
         let body = null; try { body = JSON.parse(corpo || "null"); } catch { body = null; }
         const out = respostaDaVercel(res);
-        const ida = { t: Date.now(), acao: (body && body.acao) || "?", entrada: corpo.length, status: 0, saida: 0, comandos: redis.conta.comandos };
+        const ida = { t: Date.now(), acao: (body && body.acao) || "?", tipo: (body && body.recado && body.recado.tipo) || "", entrada: corpo.length, status: 0, saida: 0, comandos: redis.conta.comandos };
         try { await rotaDaSala({ method: req.method, headers: req.headers, body, url: req.url }, out); }
         catch (e) { res.statusCode = 500; res.end(JSON.stringify({ erro: String(e && e.message) })); }
         ida.status = res.statusCode; ida.saida = out.bytes; ida.comandos = redis.conta.comandos - ida.comandos;

@@ -38,6 +38,19 @@ const CDP = Number(opcao("--cdp")) || 9600;
 const ROTEIRO = JSON.parse(fs.readFileSync(opcao("--roteiro") || path.join(AQUI, "roteiro.json"), "utf8"));
 const SO = opcao("--so") ? new Set(opcao("--so").split(",")) : null;
 const diz = (...x) => { if (!QUIETO) console.log(...x); };
+/* SA-A: `--fotos <pasta>` guarda a tela nos momentos da presença (jpg; a 1400 e a 375) */
+const FOTOS = opcao("--fotos");
+async function foto(p, nome, { celular = false } = {}) {
+  if (!FOTOS) return;
+  try {
+    if (celular) { await p.cdp("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, deviceScaleFactor: 1, mobile: true }); await dorme(1200); }
+    await p.avaliar(`(()=>{const e=document.querySelector("[data-faixa-da-vez]");if(e)e.scrollIntoView({block:"center"});return 1})()`);
+    await dorme(400);
+    const r = await p.cdp("Page.captureScreenshot", { format: "jpeg", quality: 72 });
+    fs.writeFileSync(path.join(FOTOS, nome + ".jpg"), Buffer.from(r.data, "base64"));
+  } catch (e) { diz("   foto " + nome + " falhou: " + String(e && e.message).slice(0, 120)); }
+  if (celular) { try { await p.cdp("Emulation.setDeviceMetricsOverride", { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false }); await dorme(800); } catch { /* segue */ } }
+}
 const t0 = Date.now();
 
 /* ---------------- os ajudantes ---------------- */
@@ -59,7 +72,10 @@ const marcas = (p) => B(p, "__B.marcas()");
 
 async function irAoMenu(p) {
   await p.avaliar(ABRIR_A_PORTA);
-  for (let i = 0; i < 12; i++) {
+  /* SA-A (18/12): de 12 voltas para um minuto. Com o cache do Vite frio (node_modules/.vite é
+     comum a todos os worktrees, e outro agente o refaz), o menu leva ~20 s a desenhar depois do
+     toque, e a bancada desistia antes — 0 de 19 sem nada mudar no jogo. */
+  for (let i = 0, fim = Date.now() + 60000; i < 12 || Date.now() < fim; i++) {
     const f = await fase(p);
     if (f === "menu") return true;
     /* a chegada leva ao menu pelo «arquivo»; a porta é aberta de novo antes de o menu desenhar */
@@ -346,8 +362,13 @@ const MOMENTOS = {
     const ctxId = ctx.C.browserContextId;
     await ctx.C.fecharAba();
     await dorme(8000);
+    await foto(A, "sa-a-tela-dupla-saiu-1440");
     const tA = await texto(A);
-    const avisou = /saiu da sala|caiu|se desligou|perdeu a ligação/i.test(tA);
+    /* SA-A (18/12): a régua aceita «saiu da mesa» — a fala de sistema «O outro jogador
+       saiu da sala.» foi trocada pela forma (formas.md §«SA» §10, decisão §8.7 do
+       modelo): a faixa diz «Bento saiu da mesa há 5 s». O que se mede é o mesmo:
+       quem ficou sabe, em segundos, que o outro foi. */
+    const avisou = /saiu da sala|saiu da mesa|caiu|se desligou|perdeu a ligação/i.test(tA);
     /* volta: aba nova no MESMO aparelho (o mesmo localStorage), e o código de novo */
     const C2 = await nav.aparelhoNoContexto(ctxId, "convidado-de-volta");
     ctx.C = C2;
@@ -367,11 +388,60 @@ const MOMENTOS = {
   },
   async "anfitriao-sai"(ctx, m) {
     const { C } = ctx;
+    const fechou = Date.now();
     await ctx.A.fecharAba();
     await dorme(m.espera || 30000);
+    await foto(C, "sa-a-tela-mesa-parou-1440");
     const t = await texto(C);
-    const avisou = /anfitrião saiu|anfitrião caiu|anfitrião se desligou|perdeu a ligação|anfitrião não responde/i.test(t);
-    return { ok: avisou, viu: avisou ? "o convidado lê que o anfitrião saiu" : `em ${Math.round((m.espera || 30000) / 1000)} s o convidado não lê nada sobre o anfitrião; a tela segue «${(await fase(C))}»` };
+    /* SA-A (18/12): a régua lê a forma — a tela nunca diz «anfitrião» (formas.md §«SA»
+       §10, as palavras que a tela não usa): quem entrou lê «A MESA PAROU», com «Lia saiu
+       da mesa» ou «Lia não responde há…». O que se mede é o mesmo: o convidado sabe
+       que a mesa parou, e por quê. */
+    const avisou = /anfitrião saiu|anfitrião caiu|anfitrião se desligou|perdeu a ligação|anfitrião não responde|A MESA PAROU|saiu da mesa|não responde há/i.test(t);
+    /* SA-A: o que chegou à rota desde que a aba fechou (a despedida aparece como publicar:saiu) */
+    const rota = ctx.api.idas.filter((x) => x.t >= fechou).map((x) => x.acao + (x.tipo ? ":" + x.tipo : "") + ":" + x.status);
+    const despediu = rota.some((x) => /^publicar:saiu:200$/.test(x));
+    return { despediu, ok: avisou, viu: (despediu ? "a despedida chegou à rota; " : "a despedida NÃO chegou à rota (" + rota.slice(0, 8).join(", ") + "); ") + (avisou ? "o convidado lê que o anfitrião saiu" : `em ${Math.round((m.espera || 30000) / 1000)} s o convidado não lê nada sobre o anfitrião; a tela segue «${(await fase(C))}»`) };
+  },
+  /* SA-A (18/12): «seguir sem». O convidado some SEM fechar a aba (o aparelho congela:
+     nenhum pulso, nenhuma espia — o celular no bolso, a rede que caiu). Passa: quem abriu
+     lê «Seguir sem Bento» COM o preço antes do toque; o turno não sai sozinho; o toque o
+     solta; o convidado, de volta, vê a narração; e a dispensa foi de UM turno — o
+     seguinte espera por ele outra vez. */
+  async "seguir-sem"(ctx, m) {
+    const { A, C, api } = ctx;
+    const nome = m.nomeDaDupla || "Bento";
+    await C.cdp("Page.setWebLifecycleState", { state: "frozen" });
+    const marca = novaMarca();
+    const linha = `${marca} Lia segue sozinha um instante, e a praça a acompanha.`;
+    api.narrador.fila.push(linha);
+    const ti = Date.now();
+    await B(A, `__B.agir(${JSON.stringify(m.anfitriao)})`);
+    const proposta = await esperar(async () => { const t = await texto(A); return new RegExp("Seguir sem " + nome).test(t) ? t : null; }, { ms: 45000, passo: 1000 });
+    const emQuanto = Math.round((Date.now() - ti) / 1000);
+    /* o nome na cadeira é o da ficha inteira («Bento Quatro-Ventos»): o preço é lido com ele */
+    const preco = !!proposta && new RegExp(nome + "[^.]{0,40}? fica parad[oa] (neste turno|em todos os turnos)").test(proposta);
+    const saiuSozinho = !api.narrador.fila.includes(linha);
+    await foto(A, "sa-a-tela-seguir-sem-1440");
+    await foto(A, "sa-a-tela-seguir-sem-375", { celular: true });
+    const tocou = proposta ? await clicar(A, "Seguir sem " + nome) : "nenhum";
+    const partiu = await esperar(async () => ((await marcas(A)) || []).includes(marca), { ms: 60000, passo: 500 });
+    await C.cdp("Page.setWebLifecycleState", { state: "active" });
+    const viuC = await esperar(async () => ((await marcas(C)) || []).includes(marca), { ms: 45000, passo: 500 });
+    await dorme(2500);
+    /* um turno só: o seguinte espera pelos dois */
+    const marca2 = novaMarca();
+    const linha2 = `${marca2} Os dois de novo na mesma cena.`;
+    api.narrador.fila.push(linha2);
+    await B(A, `__B.agir(${JSON.stringify(m.seguinte)})`);
+    await dorme(8000);
+    const seguinteSozinho = !api.narrador.fila.includes(linha2);
+    await B(C, `__B.agir(${JSON.stringify(m.convidado)})`);
+    const chegou2 = await esperar(async () => ((await marcas(A)) || []).includes(marca2) && ((await marcas(C)) || []).includes(marca2), { ms: 60000 });
+    if (!chegou2) { const s2 = api.narrador.fila.indexOf(linha2); if (s2 >= 0) api.narrador.fila.splice(s2, 1); }
+    const est = await estadoDosDois(A, C);
+    const ok = !!proposta && preco && !saiuSozinho && tocou === "clicou" && !!partiu && !!viuC && !seguinteSozinho && !!chegou2 && est.iguais;
+    return { ok, viu: `«Seguir sem ${nome}» em ${proposta ? emQuanto + " s" : "— (não apareceu)"}; o preço antes do toque: ${preco ? "sim" : "não"}; o turno saiu sozinho antes do toque: ${saiuSozinho ? "SIM" : "não"}; o toque (${tocou}) soltou o turno: ${partiu ? "sim" : "não"}; o convidado, de volta, vê a narração: ${viuC ? "sim" : "não"}; o turno seguinte saiu sem ele: ${seguinteSozinho ? "SIM" : "não"}; completou-se com os dois: ${chegou2 ? "sim" : "não"}; estado igual: ${est.iguais ? "sim" : "não"}` };
   },
   async "campanha-do-convidado"(ctx) {
     const antes = ctx.campanhaAntes;

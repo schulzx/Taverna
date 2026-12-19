@@ -20,6 +20,7 @@
     { "id": "compra", "tipo": "compra", "nome": "uma compra feita pelo convidado", "convidado": "Compro uma corda no mercador mais próximo", "anfitriao": "Espero o Bento terminar a compra" },
     { "id": "parado", "tipo": "parado", "nome": "a mesa parada: o custo de esperar", "espera": 60000 },
     { "id": "vinte", "tipo": "vinte", "nome": "vinte turnos seguidos (o save cresce)", "n": 20, "anfitriao": "Observo a praça e anoto no caderno o que vejo", "convidado": "Fico de olho nos telhados, contando as gaivotas" },
+    { "id": "seguir-sem", "tipo": "seguir-sem", "nome": "o convidado some sem fechar (o aparelho congela): quem abriu segue sem ele por um turno, com o preço dito, e o turno seguinte espera por ele de novo", "anfitriao": "Recolho as anotações e espero na beira da fonte", "seguinte": "Olho para o Bento, que acabou de voltar", "convidado": "Volto para perto da Lia, meio sem jeito", "nomeDaDupla": "Bento" },
     { "id": "convidado-recarrega", "tipo": "recarregar", "nome": "o convidado recarrega a página no meio", "quem": "convidado" },
     { "id": "convidado-sai-volta", "tipo": "sair-e-voltar", "nome": "o convidado fecha a aba e volta com o código" },
     { "id": "anfitriao-recarrega", "tipo": "recarregar", "nome": "o anfitrião recarrega a página no meio", "quem": "anfitriao" },

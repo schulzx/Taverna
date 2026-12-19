@@ -110,7 +110,9 @@ export async function subirNavegador({ portaVite = 5600, portaCdp = 9600, alvoAp
     /* fechar a aba de vez (o «saiu sem se despedir»): a página some sem `beforeunload` garantido */
     const fecharAba = async () => { try { await nav.enviar("Target.closeTarget", { targetId }); } catch { /* já fechada */ } pg.fechar(); };
     const scriptNoCarregar = (fonte) => pg.enviar("Page.addScriptToEvaluateOnNewDocument", { source: fonte });
-    return { nome, avaliar, navegar, recarregar, fecharAba, scriptNoCarregar, consoleLog, rede, targetId, browserContextId };
+    /* SA-A: o CDP cru da página — o `seguir-sem` congela o aparelho (Page.setWebLifecycleState) */
+    const cdp = (metodo, params = {}) => pg.enviar(metodo, params);
+    return { nome, avaliar, navegar, recarregar, fecharAba, scriptNoCarregar, consoleLog, rede, targetId, browserContextId, cdp };
   };
 
   return {
