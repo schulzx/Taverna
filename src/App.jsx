@@ -419,7 +419,10 @@ import { TelaDeBatalha } from "./painel-batalha.jsx";
 import { esperarAVez } from "./mesa-de-batalha.js";
 import { selosDaMecanica } from "./selo-de-estado.js";
 import { PainelHabilidades, PainelCaderno } from "./painel-habilidades.jsx";
-import { A_PORTA_DA_SALA, criarSala, garantirSala, sentarNaSala, sairDaSala, sentarFicha, assentoDe, ocupados as ocupadosDaSala, todosProntos, porAcao, acaoDe, turnoCompleto, textoDoTurno, limparTurno, normalizarCodigo, codigoValido, RECADOS, recadoValido, envelopeDaSala, LUGARES } from "./sala.js";
+import { A_PORTA_DA_SALA, criarSala, garantirSala, sentarNaSala, sairDaSala, sentarFicha, assentoDe, ocupados as ocupadosDaSala, todosProntos, porAcao, acaoDe, turnoCompleto, textoDoTurno, limparTurno, normalizarCodigo, codigoValido, RECADOS, recadoValido, envelopeDaSala, LUGARES, A_PRESENCA, aPresenca, marcarVisto, marcarSaida, guardarAPresenca, dispensar, estaParado } from "./sala.js";
+/* SA-A (18/12): a presença na tela — as peças do pacote ST, sem forma nova */
+import { PeEmSala } from "./painel-sala.jsx";
+import { presencaDe, notaDuplaSaiu, A_PRESENCA_NA_TELA } from "./a-sala-na-tela.js";
 /* O TURNO GUARDADO (v9.256, Fase X - X3). O motor resolve ANTES de falar
    com o Narrador; quando a fala cai, o mundo ja mudou. Daqui sai a
    classificacao do silencio (voz de mundo para a tela, motivo integro para
@@ -6258,6 +6261,13 @@ export default function Taverna() {
   if (!euRef.current) { try { euRef.current = idDaAba(window.sessionStorage); } catch { euRef.current = novoIdDeParticipante(); } }
   const canalRef = useRef(null);
   const souAnfitriaoRef = useRef(false);
+  /* SA-A: quando este aparelho mandou o último recado (o pulso espera o silêncio),
+     o relógio da faixa (só anda quando a presença muda), como o último turno saiu
+     («osDois» · «soComASua»), e se quem sai pela mesa parada guarda o lugar */
+  const ultimoEnvioRef = useRef(0);
+  const [agoraDaSala, setAgoraDaSala] = useState({ chave: "", agora: 0 });
+  const [turnoDaSalaSaiu, setTurnoDaSalaSaiu] = useState("");
+  const guardarOLugarRef = useRef(false);
   const [codigoDigitado, setCodigoDigitado] = useState("");
   const [erroDaSala, setErroDaSala] = useState("");
   /* O canal só vira "rede" DEPOIS da primeira espiada bem-sucedida, e isso
@@ -8660,20 +8670,37 @@ export default function Taverna() {
      dizendo "ainda escrevendo…" nas duas linhas ocuparia a tela para não
      informar nada. Ela nasce no instante em que a primeira ação entra e
      morre quando o turno sai. */
+  /* SA-A (18/12/2026): a faixa passou a ser a ENTRADA do pé em sala
+     (painel-sala.jsx#PeEmSala, a forma de formas.md §«SA» §5 e §6): a minha fala,
+     a da dupla com a presença dela, «seguir sem» na tela de quem abriu, «a mesa
+     parou» na de quem entrou. Nasce com a mesa de dois (e não com a primeira
+     ação): quem fechou a aba tem de ser visto mesmo antes de alguém escrever. */
   const vezDaSala = (() => {
-    const m = sala;
-    if (!m || !m.lugares) return null;
-    const ocupadas = m.lugares.filter(Boolean);
-    if (ocupadas.length < 2) return null;
-    const acoes = (m.turno || {}).acoes || {};
-    if (!Object.keys(acoes).length) return null;
-    /* lê pela porta do módulo, e não por dentro do objeto: quem sabe o que é
-       a ação de alguém é `sala.js`, e uma segunda leitura aqui envelheceria
-       no dia em que a forma do turno mudasse */
-    return ocupadas.map((l) => ({
-      id: l.id, nome: l.nome || "o outro jogador", sou: l.id === euRef.current,
-      escreveu: !!acaoDe(m, l.id), texto: acaoDe(m, l.id),
-    }));
+    try {
+      const m = sala;
+      if (!m || !m.lugares || faseRef.current !== "jogo") return null;
+      const ocupadas = m.lugares.filter(Boolean);
+      if (ocupadas.length < 2) return null;
+      const eu = ocupadas.find((l) => l.id === euRef.current);
+      const ela = ocupadas.find((l) => l.id !== euRef.current);
+      if (!eu || !ela) return null;
+      const agora = Math.max(agoraDaSala.agora || 0, Date.now());
+      /* lê pela porta do módulo, e não por dentro do objeto: quem sabe o que é
+         a ação de alguém é `sala.js`, e uma segunda leitura aqui envelheceria
+         no dia em que a forma do turno mudasse */
+      return {
+        eu: { nome: eu.nome, sexo: (eu.ficha || {}).sexo, acao: acaoDe(m, eu.id) },
+        dupla: {
+          nome: ela.nome, sexo: (ela.ficha || {}).sexo, acao: acaoDe(m, ela.id),
+          presenca: presencaDe(ela, agora, A_PRESENCA.semRespostaMs),
+          parado: estaParado(m, ela),
+          voltou: ela.voltouNoTurno != null && ela.voltouNoTurno === (m.turno || {}).numero,
+        },
+        souQuemAbriu: !!souAnfitriaoRef.current,
+        turnoSaiu: souAnfitriaoRef.current ? turnoDaSalaSaiu : (oMestreTecendo ? "osDois" : ""),
+        luta: false,
+      };
+    } catch (e) { calou("a faixa da vez", e); return null; }
   })();
 
   /* Onde eu estou, em coordenada. É esta a posição que a tela desenha, que
@@ -14706,12 +14733,14 @@ export default function Taverna() {
     } catch (e) { calou("acaoDeItem", e); }
   };
 
-  const mandarRecado = (tipo, carga = {}) => {
+  const mandarRecado = (tipo, carga = {}, opcoes) => {
     const c = canalRef.current;
     if (!c) return false;
-    const r = { tipo, de: euRef.current, ...carga };
+    /* SA-A: `em`, a hora DESTE relógio — quem recebe só a compara com outras deste lado */
+    const r = { tipo, de: euRef.current, em: Date.now(), ...carga };
     if (!cabeNoFio(r)) { calou("recadoGrande", new Error(tipo)); return false; }
-    return c.enviar(r);
+    ultimoEnvioRef.current = Date.now(); /* SA-A: o pulso só sai depois de A_PRESENCA.pulsoMs calado */
+    return c.enviar(r, opcoes);
   };
 
   /* O anfitrião publica a sala sempre que ela muda: é a única fonte da
@@ -14741,6 +14770,7 @@ export default function Taverna() {
     const { quadro: _quadroDoHeroi, ...save } = dados && typeof dados === "object" ? dados : {};
     mandarRecado(RECADOS.estado, { sala: { ...m, versao: m.versao + 1 }, save });
     setSala({ ...m, versao: m.versao + 1 });
+    try { setTurnoDaSalaSaiu(""); } catch (e) { calou("a nota do turno que saiu apaga", e); }
   };
 
   /* SA1: o último save, publicado de novo — os mesmos campos locais de fora que `salvar` tira */
@@ -14758,6 +14788,9 @@ export default function Taverna() {
       if (!recadoValido(r) || r.de === euRef.current) return;
       /* ---- do lado do ANFITRIÃO ---- */
       if (souAnfitriaoRef.current) {
+        /* SA-A: todo recado de quem está sentado é sinal de vida (o `visto`) */
+        try { if (r.tipo !== RECADOS.ola && r.tipo !== RECADOS.saiu && assentoDe(salaRef.current, r.de) >= 0) setSala(marcarVisto(salaRef.current, r.de, Date.now(), r.em)); } catch (e) { calou("o sinal de vida da dupla", e); }
+        if (r.tipo === RECADOS.pulso) return;
         if (r.tipo === RECADOS.ola) {
           const res = sentarNaSala(salaRef.current, { id: r.de, nome: r.nome || "", quando: Date.now() });
           if (!res.ok) { mandarRecado(RECADOS.sala, { sala: garantirSala(salaRef.current), recusado: r.de, motivo: res.motivo }); return; }
@@ -14800,16 +14833,26 @@ export default function Taverna() {
           return;
         }
         if (r.tipo === RECADOS.saiu) {
-          const nova = sairDaSala(salaRef.current, r.de);
+          /* SA-A: com o jogo andando, quem sai CONTINUA sentado — o lugar é dele, e
+             o `ola` da volta (recarregar, ou o código de novo) o devolve. A mesa só
+             sabe que ele foi: a faixa diz «saiu da mesa há…», e quem abriu pode
+             seguir sem ele. Antes do jogo (o saguão), sair solta a cadeira. */
+          const jogando = faseRef.current === "jogo";
+          const nome = ((garantirSala(salaRef.current).lugares.find((l) => l && l.id === r.de)) || {}).nome || "";
+          const nova = jogando ? marcarSaida(salaRef.current, r.de, Date.now(), r.em) : sairDaSala(salaRef.current, r.de);
           setSala(nova); publicarSala(nova);
-          pushMsgs([{ autor: "sistema", texto: "🚪 O outro jogador saiu da sala." }]);
+          /* a nota fica para quem saiu pelo menu; a aba que fecha (`fechou`) pode ser
+             só um recarregar, e a faixa já diz o que se sabe */
+          if (!r.fechou) pushMsgs([{ autor: "sistema", texto: notaDuplaSaiu(nome) || "🚪 A sua dupla saiu da mesa." }]);
         }
         return;
       }
       /* ---- do lado do CONVIDADO ---- */
+      /* SA-A: quem abriu é medido pelo último recado dele, com o relógio daqui */
+      if (r.tipo === RECADOS.pulso) { if (salaRef.current) setSala(marcarVisto(salaRef.current, r.de, Date.now(), r.em)); return; }
       if (r.tipo === RECADOS.sala) {
         if (r.recusado === euRef.current) { setErroDaSala(r.motivo || "não foi possível entrar"); return; }
-        setSala(garantirSala(r.sala));
+        setSala(marcarVisto(guardarAPresenca(r.sala, salaRef.current, r.de), r.de, Date.now(), r.em));
         /* SA1: sentado, o aviso de «ninguém respondeu» sai */
         if (assentoDe(r.sala, euRef.current) >= 0) setErroDaSala("");
         /* o mundo do anfitrião ganha SEMPRE, e não só na primeira vez: o
@@ -14842,12 +14885,17 @@ export default function Taverna() {
         return;
       }
       if (r.tipo === RECADOS.estado) {
-        setSala(garantirSala(r.sala));
+        setSala(marcarVisto(guardarAPresenca(r.sala, salaRef.current, r.de), r.de, Date.now(), r.em));
         setOMestreTecendo(false);
         aplicarMundoDaSala(r.save);
         return;
       }
-      if (r.tipo === RECADOS.saiu) pushMsgs([{ autor: "sistema", texto: "🚪 O anfitrião saiu da sala." }]);
+      if (r.tipo === RECADOS.saiu && salaRef.current) {
+        /* SA-A: quem abriu foi — o pé vira «A MESA PAROU» (a faixa lê a presença) */
+        const nome = ((garantirSala(salaRef.current).lugares.find((l) => l && l.id === r.de)) || {}).nome || "";
+        setSala(marcarSaida(salaRef.current, r.de, Date.now(), r.em));
+        if (!r.fechou) pushMsgs([{ autor: "sistema", texto: notaDuplaSaiu(nome) || "🚪 A sua dupla saiu da mesa." }]);
+      }
     } catch (e) { calou("aoReceberRecado", e); }
   };
 
@@ -14873,6 +14921,50 @@ export default function Taverna() {
      save que roda quando a aba se esconde. */
   const aoReceberRef = useRef(() => {});
   useEffect(() => { aoReceberRef.current = aoReceberRecado; });
+
+  /* ---------------- A PRESENÇA (SA-A, 18/12/2026) ----------------
+     Fechar a aba não mandava nada, ninguém atualizava o `visto`, e o turno
+     esperava para sempre quem tinha ido. Três fios, todos em calou:
+     · o PULSO: o aparelho sentado que fica A_PRESENCA.pulsoMs sem mandar nada
+       manda `RECADOS.pulso` (o outro só atualiza o `visto`);
+     · o RELÓGIO da faixa: repinta só quando a presença da dupla muda de estado
+       ou o contador anda um passo (A_PRESENCA_NA_TELA), nunca a cada tique;
+     · a DESPEDIDA: no `pagehide`, o `saiu` vai pela ida que sobrevive ao fim
+       da página (transporte.js#mandarADespedida). Recarregar também manda: o
+       `ola` da volta desfaz. */
+  useEffect(() => {
+    const tique = () => { try {
+      const m = salaRef.current;
+      if (!m || !canalRef.current || assentoDe(m, euRef.current) < 0) return;
+      const agora = Date.now();
+      if (ocupadosDaSala(m).length >= LUGARES && agora - (ultimoEnvioRef.current || 0) >= A_PRESENCA.pulsoMs) mandarRecado(RECADOS.pulso, {}, { quieto: true });
+      const chave = aPresenca(m, agora).filter((p) => p.id !== euRef.current).map((p) => p.estado + (p.estado === "ligado" ? "" : ":" + Math.floor(p.ha / (A_PRESENCA_NA_TELA.passoDoContadorS * 1000)))).join("|");
+      setAgoraDaSala((v) => (v.chave === chave ? v : { chave, agora }));
+    } catch (e) { calou("o pulso e o relógio da sala", e); } };
+    const relogio = setInterval(tique, 2000);
+    const aoFechar = () => { try {
+      const m = salaRef.current;
+      if (m && canalRef.current && assentoDe(m, euRef.current) >= 0) mandarRecado(RECADOS.saiu, { fechou: true }, { ultimo: true });
+    } catch (e) { calou("a despedida da aba", e); } };
+    /* em CAPTURA: na própria janela, quem ouve em captura ouve primeiro — a despedida sai
+       antes do salvar da aba que se esconde (que grava e publica o mundo, pesado). A bancada
+       viu a aba de quem abriu fechar sem que o «saiu» chegasse. */
+    try { window.addEventListener("pagehide", aoFechar, true); } catch (e) { calou("ouvir a aba fechar (a sala)", e); }
+    return () => { clearInterval(relogio); try { window.removeEventListener("pagehide", aoFechar, true); } catch { /* nada a desligar */ } };
+  }, []);
+
+  /* «Seguir sem Bento»: só quem abriu, com o preço já dito no cartão */
+  const seguirSemADupla = () => {
+    try {
+      const m = garantirSala(salaRef.current);
+      const outro = m.lugares.find((l) => l && l.id !== euRef.current);
+      if (!souAnfitriaoRef.current || !outro) return;
+      const r = dispensar(m, { quem: euRef.current, id: outro.id, agora: Date.now() });
+      if (!r.ok) return;
+      setSala(r.sala); publicarSala(r.sala);
+      if (turnoCompleto(r.sala) && faseRef.current === "jogo") dispararTurnoDaSala(r.sala);
+    } catch (e) { calou("seguir sem a dupla", e); }
+  };
 
   /* ---------------- A ABA RECARREGADA VOLTA À MESA (SA1, 17/12/2026) ----------------
      Recarregar no meio da sala tirava a pessoa dela sem volta: o convidado caía na
@@ -14975,7 +15067,8 @@ export default function Taverna() {
      «Continuar» do menu abriria o mundo do anfitrião como se fosse o seu (e o gravaria). Mora fora
      de `largarASala` para ela continuar curta: teste-nome-da-campanha lê o corpo dela inteiro. */
   const voltarAoSaveDoAparelho = (cod) => {
-    try { if (cod) esquecerACadeira(window.localStorage, cod); } catch (e) { calou("esquecer a cadeira", e); }
+    try { if (cod && !guardarOLugarRef.current) esquecerACadeira(window.localStorage, cod); } catch (e) { calou("esquecer a cadeira", e); }
+    guardarOLugarRef.current = false;
     try {
       const bruto = localStorage.getItem(chaveDoSave());
       const sv = bruto ? lerSave(JSON.parse(bruto)) : null;
@@ -15012,6 +15105,7 @@ export default function Taverna() {
     if (!turnoCompleto(s)) return false;
     const texto = textoDoTurno(s);
     const limpa = limparTurno(s);
+    try { setTurnoDaSalaSaiu(ocupadosDaSala(s).some((l) => estaParado(s, l)) ? "soComASua" : "osDois"); } catch (e) { calou("a nota do turno que saiu", e); }
     setSala(limpa); publicarSala(limpa);
     try { agirInterno(texto); } catch (e) { calou("turnoDaSala", e); }
     return true;
@@ -15062,6 +15156,7 @@ export default function Taverna() {
     if (salaRef.current) {
       const nova = porAcao(salaRef.current, euRef.current, texto);
       setSala(nova);
+      try { setTurnoDaSalaSaiu(""); } catch (e) { calou("a nota do turno que saiu apaga", e); }
       setEntrada(""); apagarORascunho(); /* V6a: a parte partiu para a faixa */
       /* v9.124: sem linha no log. Quem diz que você escreveu, e o que o
          outro escreveu, é a FAIXA logo acima da caixa — e ela diz melhor,
@@ -33715,29 +33810,14 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
                   sair. Uma linha no log seria um fato; esta faixa é uma mesa
                   com as cartas viradas para cima, e ela some quando o turno
                   vira fato. */}
-              {oMestreTecendo && !vezDaSala && (
-                <div className="rounded-2xl px-3 py-2 mb-2 tv-mono text-[11px]" style={{ background: T.panelSoft, border: `1px solid ${T.violet}`, color: T.violetSoft }}>
-                  As duas ações saíram — o Mestre está tecendo o turno.
-                </div>
-              )}
+              {/* SA-A: a faixa é o pé em sala do pacote ST (a forma de §«SA» §5–§6) */}
               {vezDaSala && (
-                <div className="rounded-2xl px-3 py-2 mb-2" style={{ background: T.panelSoft, border: `1px solid ${T.violet}` }}>
-                  <div className="tv-mono text-[9px] uppercase tracking-[0.2em] mb-1.5" style={{ color: T.violetSoft }}>Neste turno</div>
-                  <div className="space-y-1">
-                    {vezDaSala.map((v) => (
-                      <div key={v.id} className="flex items-baseline gap-2">
-                        <span className="tv-mono text-[10px] shrink-0" style={{ color: v.escreveu ? T.amberSoft : T.inkDim, minWidth: 92 }}>
-                          {v.sou ? "você" : v.nome}
-                        </span>
-                        <span className="tv-body text-[13px] min-w-0" style={{ color: v.escreveu ? T.ink : T.inkDim, fontStyle: v.escreveu ? "normal" : "italic" }}>
-                          {v.escreveu ? v.texto : "ainda escrevendo…"}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="tv-mono text-[9px] mt-1.5" style={{ color: T.inkDim }}>
-                    O turno sai quando os dois escreverem. Dá para reescrever a sua até lá.
-                  </div>
+                <div className="mb-2" data-faixa-da-vez="">
+                  <PeEmSala entrada={vezDaSala} telefone={!mesaLarga}
+                    aoReescrever={() => { try { setEntrada(vezDaSala.eu.acao || ""); } catch (e) { calou("reescrever a fala da sala", e); } }}
+                    aoSeguirSem={seguirSemADupla}
+                    aoVoltarAoMenu={() => { try { guardarOLugarRef.current = true; largarASala(); setFase("menu"); } catch (e) { calou("sair da mesa parada", e); } }}
+                    aoAbrirDiario={() => abrirPortaDoSistema({ aba: "diario" })} aoAbrirCodex={() => abrirPortaDoSistema({ aba: "codex" })} />
                 </div>
               )}
               {modoRef.current === "rapida" && noiteRef.current && noiteRef.current.prato === "torneio" && !combate && torneioRef.current && minhaLuta(torneioRef.current) && !(noiteRef.current || {}).fim && (

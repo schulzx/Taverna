@@ -108,7 +108,24 @@ function garantirLugar(l) {
     ficha: l.ficha && typeof l.ficha === "object" ? l.ficha : null,
     /* visto pela última vez: quem fecha a aba não some da cadeira na hora */
     visto: Math.max(0, Math.round(Number(l.visto) || 0)),
+    /* SA-A (18/12/2026): a presença. `saiuEm` é quando chegou o «saiu» desta
+       cadeira (o menu ou a aba fechada); um `visto` mais novo desfaz — é o
+       `ola` de quem recarregou. `dispensado` é o «seguir sem» de quem abriu:
+       {turno, ateVoltar}. `voltouNoTurno`: o turno em que a cadeira voltou de
+       um «saiu». Campos da sala, que vive no protocolo e na memória — nada
+       disto entra no save; a versão antiga os ignora. */
+    saiuEm: Math.max(0, Math.round(Number(l.saiuEm) || 0)),
+    /* a hora do «saiu» no relógio de QUEM saiu (`em` do recado): um recado que ele
+       escreveu antes de se despedir e que chega depois não o traz de volta */
+    saiuEmDele: Math.max(0, Math.round(Number(l.saiuEmDele) || 0)),
+    dispensado: garantirDispensa(l.dispensado),
+    voltouNoTurno: Number.isFinite(Number(l.voltouNoTurno)) && l.voltouNoTurno != null ? Math.max(0, Math.round(Number(l.voltouNoTurno))) : null,
   };
+}
+
+function garantirDispensa(d) {
+  if (!d || typeof d !== "object") return null;
+  return { turno: Math.max(0, Math.round(Number(d.turno) || 0)), ateVoltar: !!d.ateVoltar };
 }
 
 export function garantirTurno(t) {
@@ -171,7 +188,11 @@ export function sentarNaSala(sala, { id, nome = "", quando = 0 }) {
   const jaEm = m.lugares.findIndex((l) => l && l.id === id);
   if (jaEm >= 0) {
     const lugares = m.lugares.slice();
-    lugares[jaEm] = { ...lugares[jaEm], nome: nome || lugares[jaEm].nome, visto: quando };
+    /* SA-A: sentar de novo é voltar. O `visto` novo desfaz o «saiu» (recarregar
+       não é sair), e quem voltava de um «saiu» ganha um turno de «voltou» */
+    const antes = lugares[jaEm];
+    const voltou = antes.saiuEm > 0 && antes.saiuEm >= antes.visto;
+    lugares[jaEm] = { ...antes, nome: nome || antes.nome, visto: voltou ? Math.max(quando, antes.saiuEm + 1) : quando, voltouNoTurno: voltou ? m.turno.numero : antes.voltouNoTurno };
     return { ok: true, sala: { ...m, lugares }, assento: jaEm };
   }
   const vago = m.lugares.findIndex((l) => !l);
@@ -233,7 +254,113 @@ export function acaoDe(sala, id) {
 export function turnoCompleto(sala) {
   const m = garantirSala(sala);
   const oc = ocupados(m);
-  return oc.length > 0 && oc.every((l) => !!m.turno.acoes[l.id]);
+  /* SA-A: a cadeira que quem abriu dispensou conta como parada (neste turno,
+     ou até a volta); e é preciso ao menos uma ação de verdade — dois parados
+     não fazem turno */
+  return oc.length > 0 && oc.every((l) => !!m.turno.acoes[l.id] || estaParado(m, l)) && oc.some((l) => !!m.turno.acoes[l.id]);
+}
+
+/* ---------------- A PRESENÇA (SA-A, 18/12/2026) ----------------
+   Fechar a aba não mandava nada, `visto` não era atualizado por ninguém e o
+   turno exigia as duas ações: quem ficava sozinho ficava preso, sem saber que
+   o outro tinha ido. Agora cada aparelho dá sinal de vida, quem fecha a aba
+   avisa, e quem abriu a mesa pode seguir sem o outro, sabendo o preço.
+
+   · `pulsoMs`: cada aparelho manda `RECADOS.pulso` quando fica este tempo sem
+     mandar nada. Com a espia quieta (até 6 s, transporte.js#A_ESPIA) o sinal
+     chega ao outro em até ~14 s, abaixo do prazo.
+   · `semRespostaMs`: sem nenhum recado há este tempo, a cadeira está «sem
+     resposta» (formas.md §«SA» §5: «sem sinal há 20 s ou mais»).
+   Quem mede é o lado que recebe, com o relógio dele: o anfitrião mede o
+   convidado, o convidado mede o anfitrião — nenhum relógio cruza o fio. */
+export const A_PRESENCA = Object.freeze({ pulsoMs: 8000, semRespostaMs: 20000 });
+
+/* o que o Narrador lê no lugar da ação de quem ficou parado (uma linha do
+   turno, e só quando há dispensa: não é bloco do prompt) */
+export const FICA_PARADO = "(não escreveu neste turno: fica parado)";
+
+/* o sinal de vida: chegou recado desta cadeira agora */
+/* `emDele`: a hora em que ELE escreveu o recado, no relógio dele. A bancada da
+   sala achou a corrida: quem fecha a aba ainda grava e publica o mundo no mesmo
+   `pagehide`, e esse mundo, mais pesado, chega à rota DEPOIS da despedida — e
+   desfazia o «saiu». Só se comparam horas do mesmo relógio (as dele). */
+export function marcarVisto(sala, id, quando, emDele = 0) {
+  const m = garantirSala(sala);
+  const i = assentoDe(m, id);
+  const q = Math.max(0, Math.round(Number(quando) || 0));
+  if (i < 0 || !q) return m;
+  const lugares = m.lugares.slice();
+  const l = lugares[i];
+  const e = Math.max(0, Math.round(Number(emDele) || 0));
+  if (e && l.saiuEmDele && e <= l.saiuEmDele) return m;
+  const voltou = l.saiuEm > 0 && l.saiuEm >= l.visto && q > l.saiuEm;
+  lugares[i] = { ...l, visto: Math.max(l.visto, q), voltouNoTurno: voltou ? m.turno.numero : l.voltouNoTurno };
+  return { ...m, lugares };
+}
+
+/* chegou o «saiu» desta cadeira: ela continua sentada (o lugar é dela, e o
+   `ola` da volta a devolve), mas a mesa sabe que ela foi */
+export function marcarSaida(sala, id, quando, emDele = 0) {
+  const m = garantirSala(sala);
+  const i = assentoDe(m, id);
+  const q = Math.max(0, Math.round(Number(quando) || 0));
+  if (i < 0 || !q) return m;
+  const lugares = m.lugares.slice();
+  lugares[i] = { ...lugares[i], saiuEm: Math.max(q, lugares[i].visto), saiuEmDele: Math.max(0, Math.round(Number(emDele) || 0)) };
+  return { ...m, lugares };
+}
+
+/* A sala que chega de quem abriu é a dele, e nela a presença DELE é a que ele
+   sabe de si (nenhuma). Quem a recebe guarda o que mediu daquela cadeira. */
+export function guardarAPresenca(nova, velha, id) {
+  const n = garantirSala(nova);
+  const i = assentoDe(n, id);
+  const antes = garantirSala(velha).lugares.find((l) => l && l.id === id);
+  if (i < 0 || !antes) return n;
+  const lugares = n.lugares.slice();
+  lugares[i] = { ...lugares[i], visto: Math.max(lugares[i].visto, antes.visto), saiuEm: antes.saiuEm, saiuEmDele: antes.saiuEmDele };
+  return { ...n, lugares };
+}
+
+const saiu = (l) => l.saiuEm > 0 && l.saiuEm >= l.visto;
+
+/* por cadeira: ligado · sem resposta (há N ms) · saiu (há N ms). Sem `agora`,
+   ninguém julga silêncio: quem não saiu está ligado. */
+export function aPresenca(sala, agora) {
+  const m = garantirSala(sala);
+  const a = Number.isFinite(Number(agora)) && agora != null ? Number(agora) : null;
+  return ocupados(m).map((l) => {
+    if (saiu(l)) return { id: l.id, nome: l.nome, estado: "saiu", ha: a == null ? 0 : Math.max(0, a - l.saiuEm), desde: l.saiuEm };
+    if (a != null && l.visto > 0 && a - l.visto >= A_PRESENCA.semRespostaMs) return { id: l.id, nome: l.nome, estado: "semResposta", ha: a - l.visto, desde: l.visto };
+    return { id: l.id, nome: l.nome, estado: "ligado", ha: 0, desde: l.visto };
+  });
+}
+
+/* a cadeira está parada neste turno? (dispensada para ele, ou até voltar e
+   ainda fora) */
+export function estaParado(sala, lugar) {
+  const m = garantirSala(sala);
+  const l = lugar && typeof lugar === "object" ? m.lugares.find((x) => x && x.id === lugar.id) : null;
+  if (!l || !l.dispensado) return false;
+  if (l.dispensado.ateVoltar) return saiu(l);
+  return l.dispensado.turno === m.turno.numero;
+}
+
+/* «Seguir sem Bento». Só quem abriu a mesa dispensa (ele é o motor), e só
+   quem está sem resposta ou saiu: quem está ligado e só pensa não perde a
+   vez. Quem saiu de vez fica parado até voltar; quem só não responde, por
+   este turno — se ele responder antes, o turno seguinte espera por ele. */
+export function dispensar(sala, { quem, id, agora } = {}) {
+  const m = garantirSala(sala);
+  if (!quem || quem !== m.anfitriao) return { ok: false, motivo: "só quem abriu a mesa segue sem o outro", sala: m };
+  if (!id || id === m.anfitriao) return { ok: false, motivo: "quem abriu a mesa não se dispensa", sala: m };
+  const i = assentoDe(m, id);
+  if (i < 0) return { ok: false, motivo: "ninguém nessa cadeira", sala: m };
+  const p = aPresenca(m, agora).find((x) => x.id === id);
+  if (!p || p.estado === "ligado") return { ok: false, motivo: "a dupla está à mesa", sala: m };
+  const lugares = m.lugares.slice();
+  lugares[i] = { ...lugares[i], dispensado: { turno: m.turno.numero, ateVoltar: p.estado === "saiu" } };
+  return { ok: true, sala: { ...m, lugares }, ateVoltar: p.estado === "saiu" };
 }
 
 /* As duas ações viram UM pedido, na ordem das cadeiras. O rótulo com o nome
@@ -244,7 +371,7 @@ export function textoDoTurno(sala) {
   const partes = [];
   m.lugares.forEach((l, i) => {
     if (!l) return;
-    const a = m.turno.acoes[l.id];
+    const a = m.turno.acoes[l.id] || (estaParado(m, l) ? FICA_PARADO : "");
     if (!a) return;
     partes.push(`[JOGADOR ${i + 1} — ${l.nome || `cadeira ${i + 1}`}] ${a}`);
   });
@@ -266,7 +393,10 @@ export const RECADOS = {
   ficha: "ficha",       // convidado → anfitrião: minha ficha ficou pronta
   acao: "acao",         // convidado → anfitrião: o que eu faço neste turno
   estado: "estado",     // anfitrião → todos: o mundo depois do turno
-  saiu: "saiu",         // qualquer um: estou saindo
+  saiu: "saiu",         // qualquer um: estou saindo (o menu, ou a aba que fecha)
+  /* SA-A: qualquer um → o outro: estou aqui. Sai quando o aparelho fica
+     A_PRESENCA.pulsoMs sem mandar nada; quem recebe só atualiza o `visto`. */
+  pulso: "pulso",
   /* v9.221 (D4): o duelo pega emprestado o carteiro da mesa — a carta leva
      um codigo de ficha ou um selo de resultado, nunca o mundo. Quem le e a
      tela do Duelo, com canal proprio; a mesa de campanha ignora o tipo. */

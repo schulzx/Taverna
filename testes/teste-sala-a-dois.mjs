@@ -17,6 +17,9 @@
       sala viva.
    7. A COSTURA NO APP — o convidado não grava o mundo do outro no disco; quem
       chega a meio recebe o mundo; a aba recarregada volta à mesa.
+   9. A PRESENÇA (SA-A, 18/12) — cada um vê se o outro está; quem fecha a aba
+      avisa (a despedida); quem abriu segue sem o outro, por um turno ou até a
+      volta; recarregar não é sair; e o solo não muda.
 
    Tudo em Node, sem rede: a rota de verdade (`api/sala.js`) roda contra o Redis
    de mentira da bancada, com `fetch` trocado por um que não sai do processo. */
@@ -229,6 +232,160 @@ sec("8 · o eco do mundo não se baixa");
   t("só o meu eco: nada a baixar", T.soOUltimoMundo(T.semOMeuEco([{ __id: "meu1", __mundo: true }], jaVi)).length === 0);
   t("sem quem diga o que já vi, nada se filtra", T.semOMeuEco(fila).length === fila.length);
   t("fila nula é fila vazia", Array.isArray(T.semOMeuEco(null, jaVi)) && T.semOMeuEco(null, jaVi).length === 0);
+}
+
+sec("9 · a presença (SA-A): o pulso, o prazo, a dispensa, a volta");
+{
+  const S = await import("../src/sala.js");
+  const TELA = await import("../src/a-sala-na-tela.js");
+  const P0 = S.A_PRESENCA;
+  /* uma mesa de dois com nomes que não são os da bancada: Ana abre, Davi entra */
+  const mesa = () => {
+    let m = S.criarSala({ codigo: "BCDEFG", anfitriao: "pana01", nome: "Ana" });
+    m = S.sentarNaSala(m, { id: "pdavi1", nome: "Davi", quando: 1000 }).sala;
+    return m;
+  };
+  t("a tabela é congelada e o pulso cabe duas vezes no prazo", Object.isFrozen(P0) && P0.pulsoMs > 0 && P0.semRespostaMs >= 2 * P0.pulsoMs);
+  t("o pulso é um recado enumerado e válido", S.RECADOS.pulso === "pulso" && S.recadoValido({ tipo: S.RECADOS.pulso, de: "pdavi1" }));
+  {
+    const m = mesa();
+    const p = (agora) => S.aPresenca(m, agora).find((x) => x.id === "pdavi1");
+    t("visto há pouco: ligado", p(1000 + P0.semRespostaMs - 1).estado === "ligado");
+    t("no prazo exato: sem resposta, há o prazo", p(1000 + P0.semRespostaMs).estado === "semResposta" && p(1000 + P0.semRespostaMs).ha === P0.semRespostaMs);
+    t("sem `agora`, ninguém julga silêncio", S.aPresenca(m).every((x) => x.estado === "ligado"));
+    t("quem nunca deu sinal (visto 0) não é julgado: o lado que abriu, medido por ele mesmo", S.aPresenca(m, 10 ** 9).find((x) => x.id === "pana01").estado === "ligado");
+    const pulsou = S.marcarVisto(m, "pdavi1", 1000 + P0.semRespostaMs + 500);
+    t("o pulso devolve o ligado", S.aPresenca(pulsou, 1000 + P0.semRespostaMs + 600).find((x) => x.id === "pdavi1").estado === "ligado");
+    t("pulso de quem não senta não muda nada", JSON.stringify(S.marcarVisto(m, "pestranho", 5000)) === JSON.stringify(m));
+    t("um pulso velho não faz o visto voltar atrás", S.marcarVisto(S.marcarVisto(m, "pdavi1", 9000), "pdavi1", 4000).lugares[1].visto === 9000);
+    t("marcar não muda a sala de quem chama (imutável)", m.lugares[1].visto === 1000);
+  }
+  {
+    const m = S.marcarSaida(mesa(), "pdavi1", 3000);
+    t("o saiu deixa a cadeira sentada", S.assentoDe(m, "pdavi1") === 1 && S.ocupados(m).length === 2);
+    t("e a presença diz saiu, há quanto", (() => { const p = S.aPresenca(m, 8000).find((x) => x.id === "pdavi1"); return p.estado === "saiu" && p.ha === 5000; })());
+    const volta = S.sentarNaSala(m, { id: "pdavi1", nome: "Davi", quando: 4000 });
+    t("recarregar não é sair: o ola da volta desfaz o saiu, na mesma cadeira", volta.ok && volta.assento === 1 && S.aPresenca(volta.sala, 4500).find((x) => x.id === "pdavi1").estado === "ligado");
+    t("e quem volta ganha o «voltou» naquele turno", volta.sala.lugares[1].voltouNoTurno === volta.sala.turno.numero);
+    t("um recado qualquer de depois também desfaz o saiu", S.aPresenca(S.marcarVisto(m, "pdavi1", 3500), 3600).find((x) => x.id === "pdavi1").estado === "ligado");
+    t("o ola chegado no mesmo milésimo do saiu ainda conta como volta", S.aPresenca(S.sentarNaSala(m, { id: "pdavi1", quando: 3000 }).sala, 3000).find((x) => x.id === "pdavi1").estado === "ligado");
+  }
+  {
+    /* a dispensa por UM turno: Davi só não responde */
+    let m = S.porAcao(mesa(), "pana01", "Subo a escada da torre");
+    const agora = 1000 + P0.semRespostaMs + 1;
+    t("com o outro sem escrever, o turno não sai", !S.turnoCompleto(m));
+    t("só quem abriu dispensa", !S.dispensar(m, { quem: "pdavi1", id: "pana01", agora }).ok && !S.dispensar(m, { quem: "pestranho", id: "pdavi1", agora }).ok);
+    t("quem abriu não se dispensa", !S.dispensar(m, { quem: "pana01", id: "pana01", agora }).ok);
+    t("quem está ligado (só pensa) não perde a vez", !S.dispensar(m, { quem: "pana01", id: "pdavi1", agora: 1500 }).ok);
+    const d = S.dispensar(m, { quem: "pana01", id: "pdavi1", agora });
+    t("sem resposta: a dispensa vale por um turno", d.ok && d.ateVoltar === false && S.turnoCompleto(d.sala));
+    t("o Narrador lê que ele fica parado (o fato, numa linha)", S.textoDoTurno(d.sala).includes("[JOGADOR 2 — Davi] " + S.FICA_PARADO) && S.textoDoTurno(d.sala).includes("Subo a escada da torre"));
+    const seguinte = S.porAcao(S.limparTurno(d.sala), "pana01", "Desço de novo");
+    t("no turno seguinte a dispensa acabou: o turno espera por ele outra vez", !S.turnoCompleto(seguinte) && !S.estaParado(seguinte, { id: "pdavi1" }));
+    t("dispensar não muda a sala de quem chama", !m.lugares[1].dispensado);
+  }
+  {
+    /* a dispensa ATÉ A VOLTA: Davi saiu de vez */
+    let m = S.marcarSaida(S.porAcao(mesa(), "pana01", "Abro o baú"), "pdavi1", 2000);
+    const d = S.dispensar(m, { quem: "pana01", id: "pdavi1", agora: 2100 });
+    t("saiu: a dispensa vale até a volta", d.ok && d.ateVoltar === true && S.turnoCompleto(d.sala));
+    let n = S.porAcao(S.limparTurno(d.sala), "pana01", "Sigo pelo corredor");
+    t("e continua no turno seguinte, sem novo toque", S.turnoCompleto(n));
+    n = S.sentarNaSala(n, { id: "pdavi1", quando: 9000 }).sala;
+    t("ele volta: a mesa espera por ele de novo", !S.turnoCompleto(n) && !S.estaParado(n, { id: "pdavi1" }));
+    t("e o texto do turno não fala mais em parado", !S.textoDoTurno(n).includes(S.FICA_PARADO));
+  }
+  {
+    /* dois parados não fazem turno */
+    let m = S.marcarSaida(mesa(), "pdavi1", 2000);
+    m = S.dispensar(m, { quem: "pana01", id: "pdavi1", agora: 2100 }).sala;
+    t("sem nenhuma ação de verdade, a dispensa sozinha não solta o turno", !S.turnoCompleto(m));
+  }
+  {
+    /* o solo intocado: sem sala, sem cadeiras, sem dispensa — tudo o de hoje */
+    const um = S.porAcao(S.criarSala({ codigo: "BCDEFG", anfitriao: "pana01" }), "pana01", "Ando");
+    t("uma cadeira só: o turno sai com a ação, como sempre", S.turnoCompleto(um) && S.textoDoTurno(um) === "[JOGADOR 1 — cadeira 1] Ando");
+    t("sala vazia: nada sai", !S.turnoCompleto(null) && S.aPresenca(null, 5000).length === 0);
+    t("a sala sem os campos novos lê-se com eles nulos (a versão antiga, ida e volta)", (() => { const g = S.garantirSala({ codigo: "BCDEFG", lugares: [{ id: "pana01", nome: "Ana", visto: 7 }] }); return g.lugares[0].saiuEm === 0 && g.lugares[0].dispensado === null && g.lugares[0].voltouNoTurno === null; })());
+    t("as duas ações, sem dispensa: o texto de sempre", (() => { const m = S.porAcao(S.porAcao(mesa(), "pana01", "A"), "pdavi1", "B"); return S.turnoCompleto(m) && S.textoDoTurno(m) === "[JOGADOR 1 — Ana] A\n[JOGADOR 2 — Davi] B"; })());
+  }
+  {
+    /* uma regra só: o que a sala julga e o que a tela escreve concordam, numa grade */
+    let iguais = 0, casos = 0;
+    for (const visto of [0, 1000, 5000]) for (const saiuEm of [0, 900, 1000, 6000]) for (const agora of [1000, 20999, 21000, 40000]) {
+      const m = S.garantirSala({ codigo: "BCDEFG", anfitriao: "pana01", lugares: [{ id: "pana01" }, { id: "pdavi1", nome: "Davi", visto, saiuEm }] });
+      const a = S.aPresenca(m, agora)[1].estado;
+      const b = TELA.presencaDe(m.lugares[1], agora, P0.semRespostaMs).estado;
+      casos++; if (a === b || (saiuEm === 0 && visto === 0)) iguais++;
+    }
+    t("aPresenca (a regra) e presencaDe (a tela) dão o mesmo estado em " + casos + " casos", iguais === casos);
+  }
+}
+
+sec("9b · a corrida da despedida (achada pela bancada): o que ele escreveu antes de sair não o traz de volta");
+{
+  const S = await import("../src/sala.js");
+  let m = S.criarSala({ codigo: "BCDEFG", anfitriao: "pana01" });
+  m = S.sentarNaSala(m, { id: "pdavi1", nome: "Davi", quando: 1000 }).sala;
+  /* relógios diferentes de propósito: o dele está 9 minutos à frente */
+  const saiu = S.marcarSaida(m, "pdavi1", 5000, 545000);
+  const atrasado = S.marcarVisto(saiu, "pdavi1", 5200, 544900);
+  t("o mundo escrito antes da despedida, chegado depois, não desfaz o saiu", S.aPresenca(atrasado, 5300)[1].estado === "saiu");
+  t("o mesmo milésimo da despedida também não", S.aPresenca(S.marcarVisto(saiu, "pdavi1", 5200, 545000), 5300)[1].estado === "saiu");
+  t("um recado escrito depois dela desfaz", S.aPresenca(S.marcarVisto(saiu, "pdavi1", 5200, 545001), 5300)[1].estado === "ligado");
+  t("recado sem hora (versão antiga) segue a regra de antes: desfaz", S.aPresenca(S.marcarVisto(saiu, "pdavi1", 5200), 5300)[1].estado === "ligado");
+  t("o ola da volta sempre desfaz (recarregar não é sair)", S.aPresenca(S.sentarNaSala(saiu, { id: "pdavi1", quando: 5200 }).sala, 5300)[1].estado === "ligado");
+  /* a sala que chega de quem abriu não apaga o que quem a recebe mediu */
+  const minha = S.marcarSaida(S.marcarVisto(m, "pana01", 3000), "pana01", 4000, 777);
+  const chegou = S.garantirSala({ ...m, versao: 9 });
+  const g = S.guardarAPresenca(chegou, minha, "pana01");
+  t("guardarAPresenca mantém o saiu medido daqui", g.lugares[0].saiuEm === 4000 && g.lugares[0].saiuEmDele === 777 && g.versao === 9);
+  t("e não mexe na outra cadeira", JSON.stringify(g.lugares[1]) === JSON.stringify(chegou.lugares[1]));
+  t("sem nada medido antes, a sala chega como veio", JSON.stringify(S.guardarAPresenca(chegou, null, "pana01")) === JSON.stringify(chegou));
+}
+
+sec("10 · a despedida (SA-A): a aba que fecha avisa, e a rota a lê sem mudar");
+{
+  const chamadas = [];
+  const fFalso = (url, op) => { chamadas.push({ url, op }); return Promise.resolve({ ok: true }); };
+  const ok = T.mandarADespedida("BCDEFG", { tipo: "saiu", de: "pdavi1", fechou: true }, { fetch: fFalso });
+  const c = chamadas[0] || { op: {} };
+  t("vai por fetch com keepalive, POST, JSON", ok === true && c.url === T.ROTA_DA_SALA && c.op.keepalive === true && c.op.method === "POST" && c.op.headers["content-type"] === "application/json");
+  const corpo = JSON.parse(c.op.body || "{}");
+  t("o corpo é o de publicar de sempre (a rota não precisa mudar)", corpo.acao === "publicar" && corpo.sala === "BCDEFG" && corpo.recado.tipo === "saiu" && corpo.recado.fechou === true);
+  const r = await chamar(corpo);
+  t("a rota de verdade aceita a despedida", r.status === 200 && r.ok === true, JSON.stringify(r));
+  const lido = await chamar({ sala: "BCDEFG", acao: "ler", desde: 0 });
+  t("e quem lê a fila acha o saiu", (lido.recados || []).some((x) => x.tipo === "saiu" && x.de === "pdavi1"));
+  const beacons = [];
+  const okB = T.mandarADespedida("BCDEFG", { tipo: "saiu", de: "p1" }, { fetch: () => { throw new Error("sem keepalive"); }, navigator: { sendBeacon: (u, b) => { beacons.push({ u, b }); return true; } } });
+  t("sem keepalive, o beacon com Blob JSON é a reserva", okB === true && beacons.length === 1 && beacons[0].u === T.ROTA_DA_SALA && beacons[0].b.type === "application/json");
+  t("sem meio nenhum, devolve falso e não lança", T.mandarADespedida("BCDEFG", { tipo: "saiu", de: "p1" }, { fetch: null, navigator: null }) === false);
+  /* o portão: a despedida leva Origin e Sec-Fetch-Site (medido no Edge da bancada) */
+  process.env.VERCEL_URL = "taverna.vercel.app";
+  t("o portão deixa passar a despedida do próprio jogo", P.origemAceita({ headers: { origin: "https://taverna.vercel.app", "sec-fetch-site": "same-origin" } }).ok);
+  delete process.env.VERCEL_URL;
+}
+
+sec("11 · a costura da presença no App (lida no código)");
+{
+  const APP = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
+  t("o pulso sai depois de A_PRESENCA.pulsoMs calado", /agora - \(ultimoEnvioRef\.current \|\| 0\) >= A_PRESENCA\.pulsoMs\) mandarRecado\(RECADOS\.pulso, \{\}, \{ quieto: true \}\)/.test(APP));
+  t("todo envio marca a hora (o pulso não repete um recado que acabou de sair)", /ultimoEnvioRef\.current = Date\.now\(\);[^\n]*\n\s*return c\.enviar\(r, opcoes\);/.test(APP));
+  t("a aba que fecha manda o saiu pela despedida", /window\.addEventListener\("pagehide", aoFechar, true\)/.test(APP) && /mandarRecado\(RECADOS\.saiu, \{ fechou: true \}, \{ ultimo: true \}\)/.test(APP));
+  t("com o jogo andando, quem sai continua sentado", /const nova = jogando \? marcarSaida\(salaRef\.current, r\.de, Date\.now\(\), r\.em\) : sairDaSala\(salaRef\.current, r\.de\);/.test(APP));
+  t("«seguir sem» passa por dispensar, com quem pede", /dispensar\(m, \{ quem: euRef\.current, id: outro\.id, agora: Date\.now\(\) \}\)/.test(APP));
+  t("o convidado mede quem abriu pelo último recado dele, guardando o que já mediu", (APP.match(/setSala\(marcarVisto\(guardarAPresenca\(r\.sala, salaRef\.current, r\.de\), r\.de, Date\.now\(\), r\.em\)\)/g) || []).length === 2);
+  t("todo recado leva a hora de quem o escreve", /const r = \{ tipo, de: euRef\.current, em: Date\.now\(\), \.\.\.carga \};/.test(APP));
+  t("a fala de sistema antiga saiu", !/O outro jogador saiu da sala\./.test(APP) && !/O anfitrião saiu da sala\./.test(APP));
+  t("a faixa é o pé em sala da forma, sem forma nova", /<PeEmSala entrada=\{vezDaSala\}/.test(APP));
+  t("sair pela mesa parada guarda o lugar (o preço que a tela disse)", /guardarOLugarRef\.current = true; largarASala\(\)/.test(APP) && /if \(cod && !guardarOLugarRef\.current\) esquecerACadeira/.test(APP));
+  const T3 = readFileSync(new URL("../src/transporte.js", import.meta.url), "utf8");
+  t("o canal leva o «último» até a rede", /if \(opcoes && opcoes\.ultimo\) return mandarADespedida\(cod, r\);/.test(T3));
+  t("o pulso não acorda a espia (não pede resposta)", /if \(opcoes && opcoes\.quieto\) return true;\s*espera = A_ESPIA\.base;/.test(T3));
+  t("nem a espia de quem o recebe", /chegou = recados\.some\(\(r\) => !\(r && r\.__quieto\)\);/.test(T3) && /recado: opcoes && opcoes\.quieto \? \{ \.\.\.r, __quieto: true \} : r/.test(T3));
+  t("e a marca do quieto não chega a quem lê", /const \{ __id, __quieto, \.\.\.limpo \} = r;/.test(T3));
 }
 
 console.log(`\nsala a dois (SA1): ${bom} passaram, ${mau} falharam`);

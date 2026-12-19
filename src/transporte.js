@@ -136,7 +136,7 @@ export function abrirCanal(codigo, { aoReceber, rede = true, sorte = null } = {}
   };
   const entregar = (r) => {
     if (!vivo || !r || !marcar(r.__id)) return;
-    const { __id, ...limpo } = r;
+    const { __id, __quieto, ...limpo } = r;
     try { avisar(limpo); } catch { /* um leitor que quebra não derruba o canal */ }
   };
 
@@ -152,14 +152,16 @@ export function abrirCanal(codigo, { aoReceber, rede = true, sorte = null } = {}
       tipo: naRede && naRede.ligada() ? "rede" : local.tipo,
       falha: naRede ? naRede.falha() : "",
     }),
-    enviar: (recado) => {
+    /* `ultimo`: a página está a fechar (SA-A) — o recado vai à rede pela
+       despedida, que sobrevive ao fim da página, e não pela fila de sempre */
+    enviar: (recado, opcoes) => {
       if (!vivo || !recado) return false;
       const r = { ...recado, __id: `${Date.now().toString(36)}_${sorteDaCasa().toString(36).slice(2, 8)}` };
       /* o próprio lado marca como visto ANTES de mandar: é assim que o eco
          do `localStorage` não volta como recado de outra pessoa */
       marcar(r.__id);
       const a = local.enviar(r);
-      const b = naRede ? naRede.enviar(r) : false;
+      const b = naRede ? naRede.enviar(r, opcoes) : false;
       return a || b;
     },
     fechar: () => {
@@ -258,7 +260,8 @@ function canalDaRede(cod, entregar, jaVi = () => false) {
          segunda ida; e antes de escolher o último mundo, para que o meu eco
          nunca esconda o mundo de outro. */
       const recados = soOUltimoMundo(semOMeuEco(d.recados, jaVi));
-      chegou = recados.length > 0;
+      /* SA-A: o recado quieto (o pulso do outro) não acorda a espia — só o que pede resposta */
+      chegou = recados.some((r) => !(r && r.__quieto));
       for (const r of recados) {
         if (!vivo) return;
         /* o ponteiro do mundo: o save vem numa segunda ida, e só agora */
@@ -285,14 +288,15 @@ function canalDaRede(cod, entregar, jaVi = () => false) {
   return {
     ligada: () => ligada,
     falha: () => falha,
-    enviar: (r) => {
+    enviar: (r, opcoes) => {
       if (!vivo) return false;
+      if (opcoes && opcoes.ultimo) return mandarADespedida(cod, r);
       /* parte o recado: o save vai para a chave que se sobrescreve, e na fila
          anda um ponteiro. Quem chamou nem fica sabendo. */
       const { save, ...leve } = r || {};
       const corpo = save !== undefined && save !== null
         ? { acao: "publicar", recado: { ...leve, __mundo: true }, mundo: save }
-        : { acao: "publicar", recado: r };
+        : { acao: "publicar", recado: opcoes && opcoes.quieto ? { ...r, __quieto: true } : r };
       /* NÃO adianta `desde` aqui. A primeira versão pulava o índice até o
          fim da fila "para não reler o próprio recado" — e com isso pulava
          também o que o outro tivesse publicado entre a última espiada e
@@ -301,13 +305,53 @@ function canalDaRede(cod, entregar, jaVi = () => false) {
       pronto.then(() => pedir(corpo)).then(() => {
         ligada = true; falha = "";
       }).catch((e) => { ligada = false; falha = String((e && e.message) || e).slice(0, 120); });
-      /* mandei: a resposta vem a caminho, e é agora que a espia volta a correr */
+      /* mandei: a resposta vem a caminho, e é agora que a espia volta a correr.
+         SA-A: menos quando o recado não pede resposta (`quieto`: o pulso). A
+         bancada da sala mediu o pulso a acordar a espia de cada aparelho a cada
+         sinal — a mesa parada voltou às 59 idas por minuto que a SA1 tinha
+         levado a 21. E o lado que RECEBE o pulso também não acorda por ele
+         (`__quieto`, lido em `espiar`). */
+      if (opcoes && opcoes.quieto) return true;
       espera = A_ESPIA.base;
       if (!espiando) agendar(A_ESPIA.base);
       return true;
     },
     fechar: () => { vivo = false; if (relogio) clearTimeout(relogio); },
   };
+}
+
+/* ---------------- A DESPEDIDA (SA-A, 18/12/2026) ----------------
+   Quem fecha a aba sumia em silêncio: nada saía no `pagehide`, e o outro
+   esperava um turno que ninguém ia escrever. O recado de quem sai vai agora
+   numa ida que sobrevive ao fim da página.
+
+   POR QUE `fetch` COM `keepalive`, E NÃO `sendBeacon` (a pergunta da §6 do
+   modelo, respondida com o navegador da bancada, Edge 159): os dois passam
+   pelo portão — levam `Origin` e `Sec-Fetch-Site: same-origin` —, mas o
+   `sendBeacon` de um texto chega como `text/plain`, e a Vercel só lê o corpo
+   como objeto quando ele vem `application/json`: a rota leria «código de sala
+   inválido». O `sendBeacon` de um Blob JSON chegou certo neste Edge, mas
+   navegadores já o recusaram (é tipo fora da lista segura); o `keepalive`
+   leva o mesmo cabeçalho do resto da sala, e a rota não muda. O beacon com
+   Blob fica de reserva, para o navegador sem `keepalive`.
+
+   Sem `pronto`: a página não espera a primeira espiada para se despedir. */
+export function mandarADespedida(cod, recado, meios) {
+  const m = meios && typeof meios === "object" ? meios : {};
+  const corpo = JSON.stringify({ sala: String(cod || ""), acao: "publicar", recado });
+  const f = m.fetch || (temJanela() && typeof window.fetch === "function" ? window.fetch.bind(window) : null);
+  const nav = m.navigator || (typeof navigator !== "undefined" ? navigator : null);
+  try {
+    if (f) {
+      const p = f(ROTA_DA_SALA, { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: corpo });
+      if (p && typeof p.catch === "function") p.catch(() => {});
+      return true;
+    }
+  } catch { /* sem keepalive: o beacon, abaixo */ }
+  try {
+    if (nav && typeof nav.sendBeacon === "function" && typeof Blob === "function") return !!nav.sendBeacon(ROTA_DA_SALA, new Blob([corpo], { type: "application/json" }));
+  } catch { /* a página fecha de qualquer jeito: o prazo de «sem resposta» cobre */ }
+  return false;
 }
 
 /* Fora do navegador (as provas rodam em node) os dois canais existem e não

@@ -168,7 +168,9 @@ sec("6. o protocolo, e o transporte que não sabe de nada");
      passou a levar tambem os codigos de ficha do Duelo pelos trilhos da
      sala. A intencao segue: TODO recado enumerado e valido; o numero so
      acompanha o catalogo. */
-  t("todos os recados estão enumerados", Object.keys(A.RECADOS).length === 7 && Object.values(A.RECADOS).every((t) => A.recadoValido({ tipo: t, de: "p2" })));
+  /* SA-A (18/12): 7 → 8 — nasceu o `pulso` (o sinal de vida de cada aparelho);
+     a asserção continua a provar que todo tipo enumerado é um recado válido */
+  t("todos os recados estão enumerados", Object.keys(A.RECADOS).length === 8 && Object.values(A.RECADOS).every((t) => A.recadoValido({ tipo: t, de: "p2" })));
   /* fora do navegador o canal EXISTE e é mudo. Devolver null obrigaria todo
      chamador a testar, e um deles ia esquecer — é A REDE dos acervos. */
   const c = T.abrirCanal("PROVA1", { aoReceber: () => {} });
@@ -392,23 +394,33 @@ sec("13. a vez a vista (v9.124)");
      tinham fechado: a afordância existia no prompt e não existia na tela, e
      sem ela a ordem não servia para nada. */
   t("existe uma faixa do que já foi escrito neste turno", /A VEZ, À VISTA/.test(APP) && /const vezDaSala = \(\) =>|const vezDaSala = \(\(\) =>/.test(APP));
-  t("ela mostra o TEXTO de quem escreveu, lido pela porta do módulo", /escreveu: !!acaoDe\(m, l\.id\), texto: acaoDe\(m, l\.id\)/.test(APP));
-  t("e diz quem ainda não escreveu", /ainda escrevendo…/.test(APP));
-  /* fora de uma sala, e antes da primeira ação, ela não existe: duas linhas
-     de "ainda escrevendo…" ocupariam a tela para não informar nada */
-  t("não aparece fora de uma sala", /if \(!m \|\| !m\.lugares\) return null;/.test(APP));
+  /* SA-A (18/12/2026): a faixa passou a ser a ENTRADA do pé em sala do pacote ST
+     (painel-sala.jsx#PeEmSala, formas.md §«SA» §5–§6), e os textos dela moram
+     em a-sala-na-tela.js#PALAVRAS_DA_SALA (provados em teste-a-sala-na-tela).
+     As asserções seguem a provar a mesma intenção, lidas na forma nova:
+     · o texto de quem escreveu continua lido pela porta do módulo (acaoDe);
+     · «ainda escrevendo…» virou «ainda não escreveu» (PALAVRAS_DA_SALA.naoEscreveu),
+       e é o PeEmSala que o escreve;
+     · «nem antes de alguém escrever» SAIU de propósito: a faixa agora diz também
+       se a dupla está ligada, sem resposta ou saiu — e quem fechou a aba tem de
+       ser visto antes de alguém escrever. Sem ação de ninguém e com a dupla à
+       mesa, o pé não desenha linha nenhuma (oPeEmSala: `porCima` nulo);
+     · «reescrever» é o botão da própria fala (aoReescrever), e não uma nota. */
+  t("ela mostra o TEXTO de quem escreveu, lido pela porta do módulo", /acao: acaoDe\(m, eu\.id\)/.test(APP) && /acao: acaoDe\(m, ela\.id\)/.test(APP));
+  t("e diz quem ainda não escreveu", /<PeEmSala entrada=\{vezDaSala\}/.test(APP) && /naoEscreveu: "ainda não escreveu"/.test(readFileSync(new URL("../src/a-sala-na-tela.js", import.meta.url), "utf8")));
+  t("não aparece fora de uma sala", /if \(!m \|\| !m\.lugares \|\| faseRef\.current !== "jogo"\) return null;/.test(APP));
   t("nem com uma cadeira só", /if \(ocupadas\.length < 2\) return null;/.test(APP));
-  t("nem antes de alguém escrever", /if \(!Object\.keys\(acoes\)\.length\) return null;/.test(APP));
-  /* ela é intenção, não fato: o que está escrito ainda pode ser trocado, e
-     por isso mora acima da caixa e não no log */
-  t("diz que dá para reescrever até o turno sair", /Dá para reescrever a sua até lá/.test(APP));
+  t("diz que dá para reescrever até o turno sair", /aoReescrever=\{\(\) => \{ try \{ setEntrada\(vezDaSala\.eu\.acao/.test(APP));
   /* e o log parou de repetir o que a faixa diz melhor */
   /* a prova mede o CÓDIGO, não a prosa: o comentário que explica a remoção
      cita a frase removida, e a primeira versão desta linha batia nele. */
   t("o log não recebe mais recibo de quem escreveu", !/pushMsgs\(\[\{ autor: "sistema", texto: `✍/.test(APP));
 
   /* O CONVIDADO NÃO TEM `carregando`: quem chama o Mestre é o anfitrião. */
-  t("o convidado sabe que o turno saiu", /o Mestre está tecendo o turno/.test(APP));
+  /* SA-A: a faixa violeta «o Mestre está tecendo o turno» virou a nota do pé em
+     sala, «As duas falas saíram. O Mestre escreve o turno.» (PALAVRAS_DA_SALA.
+     duasFalasSairam), acesa pelo mesmo `oMestreTecendo` */
+  t("o convidado sabe que o turno saiu", /turnoSaiu: souAnfitriaoRef\.current \? turnoDaSalaSaiu : \(oMestreTecendo \? "osDois" : ""\)/.test(APP));
   t("e isso acende quando o número do turno anda com as ações vazias", /if \(t\.numero > turnoVistoRef\.current\)/.test(APP));
   t("e apaga quando a narração chega", /setOMestreTecendo\(false\);/.test(APP));
 }
