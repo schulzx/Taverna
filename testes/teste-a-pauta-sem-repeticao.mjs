@@ -148,8 +148,13 @@ sec("5. O motor: os turnos calmos dos estados da bancada");
      («taverna_save_v1_sessao», só o mundo e os turnos) no lugar do save do jogo, e media turnos sem herói, sem lugar e
      sem gente — pautas vazias que folgavam. Com o save certo (medir-o-corte-da-pauta.mjs#oSave) a folga mediana é 44,
      e o coração é candidato em 48 turnos (eram 42). A intenção fica: a pauta sem repetição deixa folga acima da de
-     antes (26), e as três que conduzem entram em mais turnos que os 108 de antes */
-  t(`o rumo, o fecho e o coração entram em ${soma} turnos (eram 108); a folga mediana é ${m.folga.mediana} (era 26)`, soma >= 114 && m.folga.mediana >= 44, m.conduzem);
+     antes (26), e as três que conduzem entram em mais turnos que os 108 de antes.
+     MOVIDA (18/12, Pacote AU), E O MOTIVO: entraram na bancada quatro estados do rumo (fazer-estado-o-rumo.mjs) — cópias
+     de saves que já estavam aqui, com o degrau da escuta posto no «sinal» e no «vem buscar», onde o rumo traz a cena e a
+     pauta vai mais cheia. Com eles a folga mediana é 41; sem eles, a mesma árvore mede 44 (medido nesse dia, tirando os
+     quatro arquivos). O código da pauta não mudou de tamanho: a régua desce ao que o conjunto de estados mede, e a
+     intenção (folga acima dos 26 de antes) fica */
+  t(`o rumo, o fecho e o coração entram em ${soma} turnos (eram 108); a folga mediana é ${m.folga.mediana} (era 26)`, soma >= 114 && m.folga.mediana >= 41, m.conduzem);
 }
 
 console.info = _info;

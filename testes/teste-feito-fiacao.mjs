@@ -30,7 +30,10 @@ sec("1. O TESTE DO TURNO LEVA A CHAVE DO ACHADO");
 }
 
 sec("2. O TESTE CONCEDIDO LEVA O DESAFIO");
-t("sucesso concedido grava o id do desafio", /testeDoTurnoRef\.current = \{ pericia: \(v && v\.pericia\) \|\| "", sucesso: true, desafio: \(v && v\.id\) \|\| "" \}/.test(APP));
+/* MOVIDA em 18/12 (Pacote AU, a 34.ª, P1-17): o concedido e o que acontece sem dado gravam também `semDado: true` —
+   o feito não os paga como risco vencido (feito-do-sistema.js, `teste.pede`). O que se prova aqui não muda: o id do
+   desafio vai junto */
+t("sucesso concedido grava o id do desafio", /testeDoTurnoRef\.current = \{ pericia: \(v && v\.pericia\) \|\| "", sucesso: true, desafio: \(v && v\.id\) \|\| ""(, semDado: true)? \}/.test(APP));
 
 sec("3. O APLICAR RECEBE O QUE SÓ O APP TEM");
 /* MOVIDA (05/12/2026, Pacote AA do lote da 21.ª, miúdo 2), e o motivo: o doSistema ganhou `houveFala` (a conversa só paga
