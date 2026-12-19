@@ -386,6 +386,20 @@ function nomesChamados(frase) {
   return achados.sort((a, b) => a.i - b.i).map((x) => x.nome)
     .filter((n) => { const w = semAcento(n); return !O_ALVO_DA_FALA.naoEPessoa.includes(w) && !O_NOME_CHAMADO.naoEChamado.includes(w); });
 }
+/* 18/12 (Pacote AU3, a 34.ª): A FRASE DIZ ESTE NOME OU ESTE PAPEL? — como palavras inteiras, na ordem, sem o artigo
+   da frente («o guarda» → «guarda»). Era um pedaço de texto (`includes`): «guardar» dizia «guarda», e o papel da
+   frase-modelo do catálogo (a escuta relê «tento convencer o guarda…») passava a ser a pessoa a quem se falou. Lido
+   pela régua (o alvo) e pelo sim sem dado (o nome no envelope, o-mestre-vivo-no-jogo.js#oQueAconteceSemDado). */
+export function aFraseDiz(frase, quem) {
+  try {
+    const ws = (x) => semAcento(x).replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+    const q = ws(String(quem || "").replace(/^\s*(o|a|os|as)\s+/i, ""));
+    const f = ws(frase);
+    if (!q.length || !f.length) return false;
+    for (let i = 0; i + q.length <= f.length; i++) if (q.every((w, j) => f[i + j] === w)) return true;
+    return false;
+  } catch { return false; }
+}
 /* o primeiro nome que a frase chama, haja cena ou não → o nome, ou "" (o App
    o usa para que o grito por alguém não vire pergunta ao mundo) */
 export function oNomeChamado(frase) {
@@ -856,7 +870,9 @@ function decidir(vereditoDoCatalogo, cenaInteira, c) {
   let quem = (v.pessoa && v.pessoa.nome) || v.quem || "";
   /* a escuta devolve o veredito da frase-modelo do catálogo («tento
      convencer o guarda…»): o «guarda» dela não é de quem o jogador falou */
-  if (quem && ouvido && frase && !semAcento(frase).includes(semAcento(quem).replace(/^(o|a|os|as) /, ""))) quem = "";
+  /* 18/12 (Pacote AU3, a 34.ª): palavra inteira, nunca pedaço — «pra eu guardar» tem «guarda» dentro, e o «guarda» da
+     frase-modelo ficava: o envelope dizia «Falei com o guarda» a quem pediu uma carta ao Gareth (aFraseDiz) */
+  if (quem && ouvido && frase && !aFraseDiz(frase, quem)) quem = "";
   let alvo = null, op = null;
   const umEstranho = (nome) => {
     quem = nome; alvo = Object.freeze({ nome, papel: nome, estados: Object.freeze([]) });

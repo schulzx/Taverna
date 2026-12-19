@@ -446,6 +446,19 @@ function oNomeDeFora(frase, cena) {
    dizer a quem, perguntava «a quem?» e a moeda saía mesmo assim (achado do Pacote AF na bancada). A ficha só muda
    quando a resposta fecha a troca: o resultado «pergunta» sai daqui sem veredito, sem intenção e sem a segunda ação
    aplicada agora — venha de que caminho vier, hoje ou numa porta nova (testes/teste-a-presenca-na-troca.mjs). */
+/* 18/12 (Pacote AU3, a 34.ª, P1-14): A TROCA CALA O ORÁCULO. «Mercy, me empresta o alaúde só um instante?», «Lavinia,
+   vende uma ração pra mim?»: a porta leu a troca, e a pergunta (o «?») ia também ao dado do oráculo — «🔮 … Sim» —,
+   que respondia por quem está em cena sobre uma coisa que é dela. A frase que a porta leu como troca tem quem
+   responda: a ficha de quem tem, pelo caminho da porta (o cartão, a recusa, o dado da troca). O oráculo fica com a
+   pergunta sobre o mundo. `lido`: o que a porta devolveu para esta frase (o ouvido do turno: { frase, troca,
+   leitura }); `frase`: a frase do turno. */
+export function aTrocaCalaOOraculo(lido, frase) {
+  try {
+    if (!obj(lido) || !str(frase).trim() || str(lido.frase).trim() !== str(frase).trim()) return false;
+    return !!lido.troca || !!(obj(lido.leitura) && lido.leitura.familia === "trocar");
+  } catch { return false; }
+}
+
 export function aPortaUnica(frase, retrato, ctx) {
   const r = aPortaUnicaSemGuarda(frase, retrato, ctx);
   try {

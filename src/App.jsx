@@ -328,7 +328,7 @@ import { asPistasDoPasso, perguntarPelaPista } from "./motor/a-pista-como-cartao
 import { aPropostaDaFrase, aPessoaChamada, propostaAindaVale, A_PROPOSTA_DA_FRASE } from "./motor/a-proposta-da-frase.js";
 import { aPortaDoLugar, aJornadaDeVolta, aLeituraDaVolta, oCartaoDaPartidaInferida, A_PORTA_DO_LUGAR, asLinhasDoOutroPedido, aFalaQueNaoAnda, oPedidoQueValeAqui, osOutrosPedidosDaFrase, oDestinoQueNaoECidade, asAcoesDaFraseDeIr, aIdaRecusadaFechaOPedido } from "./motor/a-porta-do-lugar.js";
 import { aTrocaDoOuvido, oRegistroDoOuvido, osPratosDaCasa } from "./motor/a-cena-do-ouvido.js";
-import { aPortaUnica, UMA_PORTA_SO, oPrecoQueODadoDeixou, oFatoDoPreco } from "./motor/uma-porta-so.js";
+import { aPortaUnica, UMA_PORTA_SO, oPrecoQueODadoDeixou, oFatoDoPreco, aTrocaCalaOOraculo } from "./motor/uma-porta-so.js";
 import { oPedidoDaLeitora, perguntarALeitora } from "./a-leitora.js";
 import { aMarcaQueSobe, aFraseParte, aMarcaDesce } from "./a-frase-parte-uma-vez.js";
 import { aPessoaDoPasso } from "./motor/a-pessoa-do-passo.js";
@@ -15743,7 +15743,8 @@ export default function Taverna() {
       ehProcuraDeGente: ler(() => procuraDeGente(acao, { nucleo: nucleoAgora(), nomes: nomesConhecidos(), perto: comALeiAqui(pessoasDaCena()) })),
       /* 21/11 (o-mestre-vivo.md §25): com o Mestre vivo, gritar por alguém
          («Magnus! Você está aí?») é chamar, não perguntar à sorte */
-      ehPerguntaAoMundo: ler(() => ehPerguntaAoMundo(acao, { fichas: () => fichasDoOraculo(acao) }) && !(mestreVivoLigado() && !!oNomeChamado(acao))),
+      /* 18/12 (Pacote AU3, P1-14): a frase que a porta única leu como troca tem quem responda — a ficha de quem tem */
+      ehPerguntaAoMundo: ler(() => ehPerguntaAoMundo(acao, { fichas: () => fichasDoOraculo(acao) }) && !(mestreVivoLigado() && (!!oNomeChamado(acao) || aTrocaCalaOOraculo(ouvidoDoTurnoRef.current, acao)))),
       temMilagreArmado: !!milagreSel,
       /* v9.79: OU o texto nomeou uma habilidade que eu TENHO. É a metade
          positiva da conferência da ficha: a v9.78 passou a recusar quando

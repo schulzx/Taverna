@@ -1,0 +1,479 @@
+{
+ "sobre": "18/12/2026, Pacote AU3 do lote da 21.ª (a 34.ª sessão, P1-18 e P1-14: pedir uma coisa a quem está em cena é troca, e quem responde é a ficha de quem tem, pela porta única; o-ouvido.js `pedidoAoOuvinte`, motor/uma-porta-so.js#aTrocaCalaOOraculo, o-mestre-vivo-no-jogo.js A_TROCA_NEGADA_NO_MOMENTO, motor/a-regua-do-momento.js#aFraseDiz). Estados que já existem. PQ01–PQ16: o pedido em pergunta ou em afirmação, com o sujeito do ouvinte («você», «o senhor»), o modal dele («pode», «poderia»), a licença («me deixa ficar com») ou o herói por destinatário («pra mim») — a leitura é troca, a resposta é da porta (o dado da troca, a recusa pela posse, o cartão), e o oráculo não responde. PQ17–PQ19: conferência com frases da forma da sessão. PQ20–PQ26: os PARES — a pergunta ao mundo sem dono continua no oráculo, a pergunta a quem está que não pede coisa continua conversa, persuadir sem posse continua teste, comprar com preço continua venda.",
+ "frases": [
+  {
+   "id": "PQ01",
+   "estado": "homonimos-balcao",
+   "frase": "Ulric, você me dá um pedaço de corda?",
+   "tipo": [
+    "dado",
+    "nega",
+    "aplica"
+   ],
+   "ficha": null,
+   "fichaPorTipo": {
+    "dado": {},
+    "nega": {}
+   },
+   "ouvido": {
+    "familia": "trocar",
+    "quem": "Ulric"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "PQ02",
+   "estado": "homonimos-balcao",
+   "frase": "Ivarr, você pode me emprestar a sua faca por um instante?",
+   "tipo": [
+    "dado",
+    "nega",
+    "aplica"
+   ],
+   "ficha": null,
+   "fichaPorTipo": {
+    "dado": {},
+    "nega": {}
+   },
+   "ouvido": {
+    "familia": "trocar",
+    "subtipo": "emprestar"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "PQ03",
+   "estado": "homonimos-balcao",
+   "frase": "Gareth, você me empresta o seu cantil?",
+   "tipo": [
+    "nega",
+    "dado"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "PQ04",
+   "estado": "homonimos-brasa",
+   "frase": "Freya, me deixa ficar com esse lenço?",
+   "tipo": [
+    "dado",
+    "nega",
+    "aplica"
+   ],
+   "ficha": null,
+   "fichaPorTipo": {
+    "dado": {},
+    "nega": {}
+   },
+   "ouvido": {
+    "familia": "trocar",
+    "subtipo": "pedir",
+    "quem": "Freya",
+    "coisa": "lenço"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "PQ05",
+   "estado": "homonimos-brasa",
+   "frase": "Gareth, você me passa uma das suas facas?",
+   "tipo": [
+    "nega",
+    "dado"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar",
+    "coisa": "faca"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "PQ06",
+   "estado": "forte-do-rei",
+   "frase": "Kael, o senhor me vende um odre de vinho?",
+   "tipo": [
+    "cartao",
+    "nega"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar",
+    "subtipo": "comprar"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "PQ07",
+   "estado": "forte-do-rei",
+   "frase": "Varek, poderia me dar o seu mapa?",
+   "tipo": [
+    "dado",
+    "nega",
+    "aplica"
+   ],
+   "ficha": null,
+   "fichaPorTipo": {
+    "dado": {},
+    "nega": {}
+   },
+   "ouvido": {
+    "familia": "trocar",
+    "coisa": "mapa"
+   },
+   "naoDiz": [
+    "🔮"
+   ],
+   "porque": "«me dar» uma coisa que a ficha diz ser de quem está é lida como compra, como já era na afirmação («Varek, me dá o mapa»): a negativa vem da ficha dele"
+  },
+  {
+   "id": "PQ08",
+   "estado": "forte-do-rei",
+   "frase": "Kolvar, você me dá umas moedas?",
+   "tipo": [
+    "nega",
+    "pergunta"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "PQ09",
+   "estado": "balanca",
+   "frase": "Cornelius, você me vende uma corda?",
+   "tipo": [
+    "cartao",
+    "nega"
+   ],
+   "ficha": null,
+   "ouvido": {
+    "familia": "trocar",
+    "subtipo": "comprar",
+    "coisa": "corda"
+   },
+   "naoDiz": [
+    "🔮"
+   ],
+   "fichaPorTipo": {
+    "nega": {}
+   },
+   "porque": "a banca de Cornelius vende corda: o cartão confirmado debita o preço (o veredito antes do clique), e a ficha muda por isso"
+  },
+  {
+   "id": "PQ10",
+   "estado": "balanca",
+   "frase": "Prudence, você me empresta uma das suas cestas?",
+   "tipo": [
+    "dado",
+    "nega",
+    "aplica"
+   ],
+   "ficha": null,
+   "fichaPorTipo": {
+    "dado": {},
+    "nega": {}
+   },
+   "ouvido": {
+    "familia": "trocar",
+    "subtipo": "emprestar",
+    "coisa": "cesta"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "PQ11",
+   "estado": "balanca",
+   "frase": "Lavinia, você me dá um dos seus grampos?",
+   "tipo": [
+    "nega",
+    "dado"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar",
+    "coisa": "grampo"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "PQ12",
+   "estado": "casa-clara",
+   "frase": "Quilla, você me deixa levar essa lanterna?",
+   "tipo": [
+    "dado",
+    "nega",
+    "aplica"
+   ],
+   "ficha": null,
+   "fichaPorTipo": {
+    "dado": {},
+    "nega": {}
+   },
+   "ouvido": {
+    "familia": "trocar",
+    "subtipo": "pedir",
+    "coisa": "lanterna"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "PQ13",
+   "estado": "casa-clara",
+   "frase": "Godfrey, o senhor me dá um punhado de aveia?",
+   "tipo": [
+    "dado",
+    "nega",
+    "aplica",
+    "cartao"
+   ],
+   "ficha": null,
+   "fichaPorTipo": {
+    "dado": {},
+    "nega": {}
+   },
+   "ouvido": {
+    "familia": "trocar"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "PQ14",
+   "estado": "casa-clara",
+   "frase": "Greta, você pode me passar a sua capa?",
+   "tipo": [
+    "nega",
+    "dado"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar",
+    "coisa": "capa"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "PQ15",
+   "estado": "torre",
+   "frase": "Fenna, você me dá a sua adaga?",
+   "tipo": [
+    "nega",
+    "dado"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar",
+    "coisa": "adaga"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "PQ16",
+   "estado": "casa-clara",
+   "frase": "Quilla, vende um feixe de feno pra mim?",
+   "tipo": [
+    "cartao",
+    "nega",
+    "dado"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar",
+    "subtipo": "comprar"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "PQ17",
+   "estado": "homonimos-balcao",
+   "frase": "Gareth, você me dá uma das suas cartas de baralho pra eu guardar?",
+   "tipo": [
+    "nega",
+    "dado"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar",
+    "subtipo": "pedir",
+    "coisa": "carta"
+   },
+   "naoDiz": [
+    "🔮",
+    "guarda"
+   ],
+   "porque": "a forma da 34.ª (P1-18), conferência: Gareth anda com o herói e a ficha dele não tem carta — a porta diz que ele não tem, e o «aceita» da conversa não vai junto"
+  },
+  {
+   "id": "PQ18",
+   "estado": "balanca",
+   "frase": "Lavinia, vende uma ração pra mim?",
+   "tipo": [
+    "nega",
+    "cartao"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar",
+    "subtipo": "comprar"
+   },
+   "naoDiz": [
+    "🔮"
+   ],
+   "porque": "a forma do P1-14, conferência: o pedido em pergunta a quem está vai à porta da troca, e não ao dado do oráculo"
+  },
+  {
+   "id": "PQ19",
+   "estado": "balanca",
+   "frase": "Mercy, me empresta o alaúde só um instante?",
+   "tipo": [
+    "nega"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar"
+   },
+   "naoDiz": [
+    "🔮"
+   ],
+   "porque": "a forma do P1-14, conferência: neste estado Mercy não está na Balança — a recusa é a da presença, nunca o oráculo"
+  },
+  {
+   "id": "PQ20",
+   "estado": "balanca",
+   "frase": "Vai chover antes do anoitecer?",
+   "tipo": [
+    "nada",
+    "nega"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familiaNao": "trocar"
+   },
+   "porque": "PAR: a pergunta ao mundo, sem dono em cena, continua com o oráculo (o oráculo serve a «nada» e «nega»)"
+  },
+  {
+   "id": "PQ21",
+   "estado": "forte-do-rei",
+   "frase": "Kael, você tem quarto vago esta noite?",
+   "tipo": [
+    "nada",
+    "nega"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familiaNao": "trocar"
+   },
+   "porque": "PAR: perguntar se alguém tem não é pedir; nada muda de mão"
+  },
+  {
+   "id": "PQ22",
+   "estado": "homonimos-balcao",
+   "frase": "Ulric, você viu alguém subir hoje?",
+   "tipo": [
+    "nada"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familiaNao": "trocar"
+   },
+   "naoDiz": [
+    "🔮"
+   ],
+   "porque": "PAR: a pergunta a quem está, sem coisa nenhuma, é conversa"
+  },
+  {
+   "id": "PQ23",
+   "estado": "homonimos-balcao",
+   "frase": "Tento persuadir o Ivarr da Urze a me mostrar a passagem para o poço",
+   "tipo": [
+    "dado",
+    "nada"
+   ],
+   "ficha": null,
+   "ouvido": {
+    "familiaNao": "trocar"
+   },
+   "porque": "PAR: persuadir alguém sobre o que não é posse continua a ser conversa com teste (a régua decide o dado), nunca troca"
+  },
+  {
+   "id": "PQ24",
+   "estado": "balanca",
+   "frase": "Compro um rolo de corda do Sino Rachado",
+   "tipo": [
+    "cartao"
+   ],
+   "ficha": null,
+   "ouvido": {
+    "familia": "trocar",
+    "subtipo": "comprar"
+   },
+   "porque": "PAR: comprar com preço continua venda (o cartão com o preço antes do clique)"
+  },
+  {
+   "id": "PQ25",
+   "estado": "forte-do-rei",
+   "frase": "Kael, quanto custa uma noite aqui?",
+   "tipo": [
+    "nada"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familiaNao": "trocar"
+   },
+   "naoDiz": [
+    "🔮"
+   ],
+   "porque": "PAR: perguntar o preço é falar; o preço é do sistema, e nada muda de mão"
+  },
+  {
+   "id": "PQ26",
+   "estado": "casa-clara",
+   "frase": "Quilla, você me conta o que ouviu no pátio?",
+   "tipo": [
+    "nada"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familiaNao": "trocar"
+   },
+   "naoDiz": [
+    "🔮"
+   ],
+   "porque": "PAR: o pedido que não é coisa (contar, ajudar) é conversa"
+  }
+ ]
+}

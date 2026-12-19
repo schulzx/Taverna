@@ -116,6 +116,20 @@ export const O_OUVIDO = Object.freeze({
   /* a primeira pessoa do verbo (o herói fala de si): «-o», «-ei», «-i», «-ou», e os curtos */
   primeiraPessoa: /(o|ei|i|ou)$/,
   aMim: /\b(a mim|pra mim|para mim|pro mim)\b/,
+  /* 18/12 (Pacote AU3, a 34.ª: P1-18 e P1-14): O PEDIDO AO OUVINTE. «Gareth, você me dá uma das suas cartas?», «você
+     pode me emprestar o martelo?», «me deixa ficar com essa carta?» liam-se `falar` (ou sem verbo, 0,35): o sujeito
+     dito ao ouvinte («você»), o modal dele («pode», «poderia») e a licença («me deixa») ficavam entre o vocativo e o
+     verbo, e a leitura não chegava ao verbo de troca. Sem a leitura, nada chegava à posse, e quem respondia era o sim
+     da conversa (ou o dado do oráculo). A forma é uma só, e é da estrutura: [sujeito do ouvinte] [modal do ouvinte]
+     «me» [licença] VERBO — e o verbo (ou o da licença) é de troca, com o herói recebendo. Sem «me», o verbo de troca
+     com o herói por destinatário («vende uma ração pra mim?»). As palavras são da gramática do pedido, não de caso:
+     `sujeito` (o pronome do ouvinte; «o senhor»/«a senhora» pelo artigo), o modal do ouvinte (O_OUVIDO.modalDoOutro, o que já lia «pode me dar»),
+     `licenca` (o ouvinte deixa: o verbo seguinte é do herói, e tem de ser de receber — a forma da troca diz quais) */
+  pedidoAoOuvinte: Object.freeze({
+    sujeito: Object.freeze(["voce", "voces", "tu"]),
+    senhor: Object.freeze(["senhor", "senhora"]),
+    licenca: Object.freeze(["deixa", "deixe", "deixaria", "permite", "permita", "permitiria"]),
+  }),
   /* o discurso que abre a fala e não é a ação («ouça», «escuta», «olha») */
   marcaDeDiscurso: Object.freeze(["ouca", "oucam", "escuta", "escute", "olha", "olhe", "veja", "vem ca", "presta atencao", "repara"]),
   /* tirar da mão de alguém é tomar (força contra quem segura: o dado) */
@@ -140,7 +154,7 @@ export const O_OUVIDO = Object.freeze({
   /* o que tem forma de nome e não é coisa que muda de mão */
   naoECoisa: Object.freeze(["conta", "divida", "preco", "silencio", "nome", "jeito", "papo", "pulo", "salto", "lida", "olhada", "espiada", "conferida", "coisa", "outra", "isso", "isto", "aquilo", "mao", "bico", "informacao", "novidade", "novidades", "volta", "tempo", "favor", "lealdade", "vista", "absurdo", "que", "tudo", "nada", "algo", "noite", "dia", "lugar", "vez", "pouco", "mais", "menos", "desconto", "chance", "sorte", "ideia", "caminho", "estrada", "trilha", "gente", "homem", "mulher", "cara", "moco", "moca", "senhor", "senhora", "porrada", "soco", "chute", "tapa", "murro", "golpe", "charme", "conversa", "ajuda", "resto", "frente", "lado", "cima", "baixo", "canto", "chao", "hora", "minuto", "missa", "manha", "tarde", "amanha", "hoje", "bolso", "cinto", "costas", "olho", "olhos", "ombro", "mim", "ti", "si", "bem",
     /* a bancada da troca (B11, B121): o pedido de desculpa e o demonstrativo não mudam de mão — «uma dessas cordas» é a corda */
-    "desculpa", "desculpas", "perdao", "licenca", "dessa", "desse", "dessas", "desses", "desta", "deste", "destas", "destes", "daquela", "daquele", "daquelas", "daqueles", "disso", "disto", "daquilo", "nessa", "nesse",
+    "desculpa", "desculpas", "perdao", "licenca", "dos", "das", "dessa", "desse", "dessas", "desses", "desta", "deste", "destas", "destes", "daquela", "daquele", "daquelas", "daqueles", "disso", "disto", "daquilo", "nessa", "nesse",
     /* 03/12 (Pacote P, U2): o que diz o que uma pessoa é */
     ...GENTE_DO_OUVIDO]),
   /* 03/12 (Pacote P, U2): o nome comum que diz o que uma pessoa é — nunca coisa de troca */
@@ -904,6 +918,44 @@ function ler(L, frase, pedeTroca, forcada) {
   const txtTudo = toks.map((t) => t.s).join(" ");
   const quemDaOracao = () => vocativo || primeiraPessoa(ks) || primeiraPessoa(todos);
   const temSegunda = O_OUVIDO.segundaPessoa.some((w) => new RegExp("\\b" + w + "\\b").test(txtTudo)) || !!vocativo;
+  /* 18/12 (Pacote AU3): o pedido ao ouvinte (O_OUVIDO.pedidoAoOuvinte) → { k (o índice do verbo em `o`), clitico,
+     inicio (onde a leitura recomeça: depois do sujeito do ouvinte), licenca } ou null. Só com alguém a quem se fala (o vocativo, ou o sujeito do ouvinte dito) */
+  const oPedidoAoOuvinte = (o) => {
+    try {
+      const P = O_OUVIDO.pedidoAoOuvinte;
+      const w = (j) => (j < o.length ? toks[o[j]].s : "");
+      const livre = (j) => j < o.length && !marcaEm(o[j]);
+      let k = comeca(o), sujeito = false;
+      if (P.sujeito.includes(w(k))) { k++; sujeito = true; }
+      else if (["o", "a"].includes(w(k)) && P.senhor.includes(w(k + 1))) { k += 2; sujeito = true; }
+      if (!vocativo && !sujeito) return null;
+      const inicio = k;
+      const modal = O_OUVIDO.modalDoOutro.includes(w(k)) && livre(k);
+      if (modal) k++;
+      /* o verbo de troca, ou a forma do «dar» que a tabela não guarda («me dá», «me dê»), o pedido ao balcão, ou o
+         verbo que só diz o sentido da coisa (O_OUVIDO.sentidoSemGesto: «me passa», «me joga») */
+      const deTroca = (j) => { const vv = verboDe(w(j)); return livre(j) && ((vv && vv.fam === "trocar") || ["da", "de", "dar"].includes(w(j)) || O_OUVIDO.pedidoAoBalcao.includes(w(j)) || O_OUVIDO.sentidoSemGesto.some((x) => x.formas.includes(w(j)))); };
+      const recebe = (j) => {
+        const v0 = verboDe(w(j));
+        const g = v0 ? O_OUVIDO.gestoDoLema[v0.lema] : null;
+        if (g && g.sentido === "recebe" && livre(j)) return true;
+        const doisJ = w(j) + " " + w(j + 1);
+        return O_OUVIDO.sentidoSemGesto.some((x) => x.sentido === "recebe" && (x.formas.includes(w(j)) || x.formas.includes(doisJ)));
+      };
+      if (w(k) === "me") {
+        const kv = k + 1;
+        if (P.licenca.includes(w(kv)) && livre(kv)) {
+          let ki = kv + 1;
+          if (w(ki) === "eu") ki++;
+          return recebe(ki) ? { k: ki, inicio, licenca: true } : null;
+        }
+        return deTroca(kv) ? { k: kv, inicio, licenca: false, modal } : null;
+      }
+      if (modal) return null;
+      const resto = o.slice(k + 1).map((j) => toks[j].s).join(" ");
+      return deTroca(k) && O_OUVIDO.aMim.test(resto) ? { k, inicio, licenca: false } : null;
+    } catch { return null; }
+  };
 
   /* a negada: «não aceito dinheiro sujo, Rato» — fala, não troca */
   if (negada) {
@@ -977,7 +1029,7 @@ function ler(L, frase, pedeTroca, forcada) {
   const molduraSemInterrogacao = pergunta && !/\?/.test(frase) && !!aAcaoDepoisDaMoldura();
   if (pergunta && !principalAcao && !pedeTroca && !molduraSemInterrogacao) {
     const ehPreco = O_OUVIDO.precoPergunta.some((w) => new RegExp("\\b" + w + "\\b").test(txtTudo)) && !/\bquanto (falta|tempo|demora|dura|anda)\b/.test(txtTudo) && !(!vocativo && /\b(eu tenho|tenho|me resta|resta|sobrou|sobra|tenho de|de vida)\b/.test(txtTudo));
-    const pedido = /\b(me (vende|empresta|da|de|passa|arruma|ve)|pode me|poderia me|vende pra mim)\b/.test(txtTudo);
+    const pedido = /\b(me (vende|empresta|da|de|passa|arruma|ve)|pode me|poderia me|vende pra mim)\b/.test(txtTudo) || !!oPedidoAoOuvinte(ks);
     const m = vocativo || primeiraPessoa(todos);
     if (!pedido) {
       const pede = ks.find((k) => { const v = verboDe(toks[k].s); return v && v.fam === "trocar" && k === ks[comeca(ks)] && /o$/.test(toks[k].s); });
@@ -1002,6 +1054,24 @@ function ler(L, frase, pedeTroca, forcada) {
   let vk = i < ks.length ? ks[i] : null;
   let v = vk != null ? verboDe(toks[vk].s) : null;
   let modal = null;
+  /* 18/12 (Pacote AU3): o pedido ao ouvinte — a licença («me deixa ficar com essa carta?») é o herói a receber, com o
+     consentimento de quem tem: pedido, com a coisa que vem depois; o resto, o verbo depois do sujeito e do modal */
+  const pao = !negada && !condicional && !forcada ? oPedidoAoOuvinte(ks) : null;
+  if (pao && (pao.licenca || pao.modal)) {
+    /* o modal do ouvinte («pode me dar», «poderia me vender»): quem age é o ouvinte, e o herói recebe — o tipo é o
+       do gesto do infinitivo (O_OUVIDO.gestoDoLema): o que se vende ao herói é compra, o que se empresta é o
+       empréstimo a quem recebe, e o resto é pedido (compra, se a coisa é de quem vende) */
+    const coisaL = coisaDe(ks.slice(pao.k + 1), 0, "dele");
+    const vI = verboDe(toks[ks[pao.k]].s);
+    const gI = vI ? O_OUVIDO.gestoDoLema[vI.lema] : null;
+    const subL = pao.licenca ? "pedir" : gI && gI.prazo ? "emprestar" : gI && gI.classe === "trocar" && gI.sentido === "da" ? "comprar" : coisaL && coisaL.tipo === "dele" && !coisaL.parte ? "comprar" : "pedir";
+    if (coisaL && coisaL.tipo !== "moeda") return sai({ familia: "trocar", subtipo: subL, ...(subL === "emprestar" ? { direcao: "recebe" } : {}), ...quemDe(vocativo || primeiraPessoa(ks)), coisa: coisaL, quantia: quantiaDe(ks), confianca: C.contexto });
+  } else if (pao && pao.inicio !== i) {
+    /* a leitura recomeça depois do sujeito do ouvinte: o modal dele e o clítico, como sempre */
+    i = pao.inicio; clitico = null;
+    if (i < ks.length && O_OUVIDO.clitico.includes(toks[ks[i]].s) && i + 1 < ks.length) { clitico = toks[ks[i]].s; i++; }
+    vk = ks[i]; v = verboDe(toks[vk].s);
+  }
   /* o modal: «tento persuadir», «quero levar», «vou subornar» — o verbo é o infinitivo */
   if (vk != null && O_OUVIDO.modais.includes(toks[vk].s) && i + 1 < ks.length) {
     let j = i + 1;
@@ -1493,7 +1563,8 @@ function ler(L, frase, pedeTroca, forcada) {
   /* A FORMA SEM VERBO (etapa 8): o verbo que ninguém previu não tem gesto, e a forma decide pela posse,
      pela preposição e pela contrapartida — quando há coisa que anda e alguém do outro lado */
   let formaSemVerbo = null;
-  if (!familia && !pergunta) {
+  /* 18/12 (Pacote AU3): a pergunta que é pedido ao ouvinte («me passa a corda?») lê a forma como a afirmação */
+  if (!familia && (!pergunta || pao)) {
     try { formaSemVerbo = osTracosDaForma(); } catch { formaSemVerbo = null; }
     const temCoisa = marcas.some((x) => ["COISA", "MOEDA", "N"].includes(x.tipo) && ks.includes(x.i)) || !!(formaSemVerbo && formaSemVerbo.temCoisa);
     const temOutro = !!(vocativo || primeiraPessoa(todos)) || (formaSemVerbo && formaSemVerbo.contraDita);

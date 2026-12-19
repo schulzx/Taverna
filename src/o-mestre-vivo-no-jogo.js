@@ -26,7 +26,7 @@
    seguro) e nunca lança. */
 import { FORMA_DO_RETRATO, ONDE_DO_RETRATO, O_DADO_DO_MUNDO } from "./a-cena-do-jogo.js";
 import { RESPOSTAS_DA_PERGUNTA, lerCena, estadoPorId, alguemPodeNotar } from "./cena-do-momento.js";
-import { familiaDaAcao } from "./motor/a-regua-do-momento.js";
+import { familiaDaAcao, aFraseDiz } from "./motor/a-regua-do-momento.js";
 import { lancamento } from "./motor/a-bandeja.js";
 import { dificuldadeSocial } from "./social.js";
 
@@ -328,8 +328,12 @@ export function oMomentoSemOAusente(m, qn) {
    motivos, o momento como veio. */
 export const A_TROCA_NEGADA_NO_MOMENTO = Object.freeze({
   porque: "trocaNegada",
-  /* o «já tentou e não deu» tem a linha e o envelope dele (o catálogo): fica como está */
-  motivos: Object.freeze(["naoHa", "repetidaFeita"]),
+  /* o «já tentou e não deu» tem a linha e o envelope dele (o catálogo): fica como está.
+     18/12 (Pacote AU3, a 34.ª, P1-18): e a negativa que é da POSSE de quem tem — o pedido que passou sem dado e
+     achou a mão vazia («não tem isso para dar»), ou a coisa que só sai paga («não se dá de graça: custa…»). O
+     momento dizia «acontece» e o sim da conversa ia ao Narrador («CONSEGUI: a pessoa aceita») ao lado da linha
+     da troca que dizia não: pedir uma coisa é troca, e quem responde é a ficha de quem tem */
+  motivos: Object.freeze(["naoHa", "repetidaFeita", "naoTem", "caro"]),
   chave: "troca-negada",
 });
 export function oMomentoDaTrocaNegada(m, v) {
@@ -603,17 +607,23 @@ export function envelopeDoSimSemDado(conta, o) {
    pessoa, e o pedido levou «Falei com essa pessoa e CONSEGUI: a pessoa aceita». O sim da conversa é de ALGUÉM: sem a
    pessoa do elenco, sem quem a régua achou na frase (`v.quem`, `m.alvo`), não há conversa a fechar — o que acontece
    narra-se acontecendo (efeito "nenhum"), sem envelope social, sem fechar no livro, sem paga. */
+/* 18/12 (Pacote AU3, a 34.ª, P1-18): «Gareth, você me dá uma das suas cartas…?» levou «Falei com o guarda e CONSEGUI».
+   O «guarda» era o papel da frase-modelo da escuta (`v.quem`), que o jogador nunca disse e que Gareth não tem na ficha.
+   Quem o envelope nomeia é a pessoa da ficha (`v.pessoa`) ou o alvo que a régua resolveu na cena (`m.alvo`); o
+   `v.quem` só quando a frase do jogador o diz (aFraseDiz). Sem nenhum dos três, não há com quem a conversa fechou. */
 export function oQueAconteceSemDado(v, m, o) {
   const porque = obj(m) ? txt(m.porque) : "";
   const vale = obj(v) && v.tipo === "teste";
-  const alguem = obj(v) && ((obj(v.pessoa) && txt(v.pessoa.nome)) || txt(v.quem) || (obj(m) && txt(m.alvo)));
+  const op0 = obj(o) ? o : {};
+  const quemDito = obj(v) && txt(v.quem) && (!txt(op0.frase) || aFraseDiz(txt(op0.frase), txt(v.quem))) ? txt(v.quem) : "";
+  const alguem = obj(v) && ((obj(v.pessoa) && txt(v.pessoa.nome)) || (obj(m) && txt(m.alvo)) || quemDito);
   if (vale && alguem && obj(v.social) && Number.isFinite(Number(v.dc)) && O_QUE_ACONTECE_SEM_DADO.social.includes(porque)) {
     const op = obj(o) ? o : {};
     const pessoa = obj(v.pessoa) ? v.pessoa : null;
     let conta = v.social;
     try { if (txt(op.frase)) conta = dificuldadeSocial({ texto: txt(op.frase), pessoa, pers: obj(op.pers) ? op.pers : null, pericia: txt(v.pericia) }) || v.social; } catch { conta = v.social; }
     /* 21/11 (§20): sem a pessoa do elenco, quem a régua achou na frase */
-    const quem = (pessoa && txt(pessoa.nome)) || txt(v.quem) || txt(m.alvo) || "";
+    const quem = (pessoa && txt(pessoa.nome)) || (obj(m) && txt(m.alvo)) || quemDito || "";
     /* `envelope`: o sim como fato de cena (O_SIM_SEM_DADO) — o App o prefere
        ao envelope do teste social */
     return Object.freeze({ efeito: "social", desfecho: "sucesso", fecha: !O_QUE_ACONTECE_SEM_DADO.naoFecha.includes(porque), conta, quem, envelope: envelopeDoSimSemDado(conta, { quem, oQueEuDisse: txt(op.frase) }) });
