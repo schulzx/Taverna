@@ -6265,6 +6265,7 @@ export default function Taverna() {
      o relógio da faixa (só anda quando a presença muda), como o último turno saiu
      («osDois» · «soComASua»), e se quem sai pela mesa parada guarda o lugar */
   const ultimoEnvioRef = useRef(0);
+  const despediuRef = useRef(false);
   const [agoraDaSala, setAgoraDaSala] = useState({ chave: "", agora: 0 });
   const [turnoDaSalaSaiu, setTurnoDaSalaSaiu] = useState("");
   const guardarOLugarRef = useRef(false);
@@ -14736,6 +14737,11 @@ export default function Taverna() {
   const mandarRecado = (tipo, carga = {}, opcoes) => {
     const c = canalRef.current;
     if (!c) return false;
+    /* SA-A: depois da despedida a página não fala mais (até voltar do bfcache). A última
+       rodada da bancada viu o porquê: a despedida sai primeiro (em captura), e o salvar do
+       mesmo pagehide publicava o mundo DEPOIS dela — escrito depois, desfazia o «saiu» do
+       outro lado. Quem abriu volta a publicar o mundo ao recarregar; nada se perde. */
+    if (despediuRef.current && !(opcoes && opcoes.ultimo)) return false;
     /* SA-A: `em`, a hora DESTE relógio — quem recebe só a compara com outras deste lado */
     const r = { tipo, de: euRef.current, em: Date.now(), ...carga };
     if (!cabeNoFio(r)) { calou("recadoGrande", new Error(tipo)); return false; }
@@ -14944,13 +14950,16 @@ export default function Taverna() {
     const relogio = setInterval(tique, 2000);
     const aoFechar = () => { try {
       const m = salaRef.current;
-      if (m && canalRef.current && assentoDe(m, euRef.current) >= 0) mandarRecado(RECADOS.saiu, { fechou: true }, { ultimo: true });
+      if (m && canalRef.current && assentoDe(m, euRef.current) >= 0) { mandarRecado(RECADOS.saiu, { fechou: true }, { ultimo: true }); despediuRef.current = true; }
     } catch (e) { calou("a despedida da aba", e); } };
+    /* a página que volta do bfcache (pageshow persistido) volta a falar; o pulso a anuncia */
+    const aoVoltar = (ev) => { try { if (ev && ev.persisted) { despediuRef.current = false; ultimoEnvioRef.current = 0; } } catch (e) { calou("a aba volta do bfcache", e); } };
+    try { window.addEventListener("pageshow", aoVoltar); } catch (e) { calou("ouvir a aba voltar (a sala)", e); }
     /* em CAPTURA: na própria janela, quem ouve em captura ouve primeiro — a despedida sai
        antes do salvar da aba que se esconde (que grava e publica o mundo, pesado). A bancada
        viu a aba de quem abriu fechar sem que o «saiu» chegasse. */
     try { window.addEventListener("pagehide", aoFechar, true); } catch (e) { calou("ouvir a aba fechar (a sala)", e); }
-    return () => { clearInterval(relogio); try { window.removeEventListener("pagehide", aoFechar, true); } catch { /* nada a desligar */ } };
+    return () => { clearInterval(relogio); try { window.removeEventListener("pagehide", aoFechar, true); window.removeEventListener("pageshow", aoVoltar); } catch { /* nada a desligar */ } };
   }, []);
 
   /* «Seguir sem Bento»: só quem abriu, com o preço já dito no cartão */

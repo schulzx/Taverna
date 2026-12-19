@@ -374,6 +374,8 @@ sec("11 · a costura da presença no App (lida no código)");
   t("o pulso sai depois de A_PRESENCA.pulsoMs calado", /agora - \(ultimoEnvioRef\.current \|\| 0\) >= A_PRESENCA\.pulsoMs\) mandarRecado\(RECADOS\.pulso, \{\}, \{ quieto: true \}\)/.test(APP));
   t("todo envio marca a hora (o pulso não repete um recado que acabou de sair)", /ultimoEnvioRef\.current = Date\.now\(\);[^\n]*\n\s*return c\.enviar\(r, opcoes\);/.test(APP));
   t("a aba que fecha manda o saiu pela despedida", /window\.addEventListener\("pagehide", aoFechar, true\)/.test(APP) && /mandarRecado\(RECADOS\.saiu, \{ fechou: true \}, \{ ultimo: true \}\)/.test(APP));
+  t("depois da despedida a página não publica mais (o mundo do salvar não desfaz o saiu)", /if \(despediuRef\.current && !\(opcoes && opcoes\.ultimo\)\) return false;/.test(APP) && /\{ mandarRecado\(RECADOS\.saiu, \{ fechou: true \}, \{ ultimo: true \}\); despediuRef\.current = true; \}/.test(APP));
+  t("e volta a falar quando a aba volta do bfcache", /if \(ev && ev\.persisted\) \{ despediuRef\.current = false;/.test(APP));
   t("com o jogo andando, quem sai continua sentado", /const nova = jogando \? marcarSaida\(salaRef\.current, r\.de, Date\.now\(\), r\.em\) : sairDaSala\(salaRef\.current, r\.de\);/.test(APP));
   t("«seguir sem» passa por dispensar, com quem pede", /dispensar\(m, \{ quem: euRef\.current, id: outro\.id, agora: Date\.now\(\) \}\)/.test(APP));
   t("o convidado mede quem abriu pelo último recado dele, guardando o que já mediu", (APP.match(/setSala\(marcarVisto\(guardarAPresenca\(r\.sala, salaRef\.current, r\.de\), r\.de, Date\.now\(\), r\.em\)\)/g) || []).length === 2);
