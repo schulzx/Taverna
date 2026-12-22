@@ -17,6 +17,9 @@
        não sai numa troca), `suprimentos` (os usos).
      · o companheiro: `grupo[].inventario` e `grupo[].equipados` na ficha;
        a moeda dele (a ficha não a tem) e os usos ficam no registro.
+     · o herói de outro humano (sala a dois, a marca `deJogador`): como o
+       companheiro, com uma diferença — a moeda dele parte de
+       `grupo[].moedas` (a que ele trouxe), e o registro anda por cima.
      · o personagem do mundo: `posseInicial` DERIVADA, sem save — a moeda
        pela tabela de classe do butim (a de O_VEREDITO_DA_TROCA, com uma
        chave de semente NOVA, `${semente}|posse|${id}`: nenhum sorteio que
@@ -100,6 +103,11 @@ export const QUEM_TEM_O_QUE = Object.freeze({
   /* etapa 6: para onde vai a coisa que chega ao herói (a ficha tem as duas) */
   destinos: Object.freeze(["inventario", "equipamento"]),
   semente: "posse",
+  /* 22/12 (sala a dois, pacote C — a decisão 4 de mente/lancamento/a-sala-a-dois-o-modelo.md): A BOLSA DE CADA UM.
+     O membro do grupo com esta marca (`true`, e só `true`) é o herói de outro humano: as moedas dele são dele
+     (`grupo[g].moedas` é a base, e o delta do registro anda por cima), e para a posse ele é outra pessoa. O
+     companheiro do sistema, sem a marca, continua no saco comum (base 0), como sempre. */
+  bolsaPropria: "deJogador",
   estados: Object.freeze({ aberta: "aberta", fechada: "fechada" }),
   /* o objeto que o núcleo carrega vira coisa na mão; a dívida e a culpa não */
   carregaQueECoisa: "objeto",
@@ -197,6 +205,16 @@ function oFim(id, c) {
   return y;
 }
 const doGrupo = (ficha, id) => arr(obj(ficha) && ficha.grupo).findIndex((g) => obj(g) && !g.invocada && idDe(g, "grupo") === id);
+/* a bolsa de cada um (sala a dois, pacote C): o membro com a marca tem bolsa própria */
+const temBolsaPropria = (m) => !!obj(m) && m[Q.bolsaPropria] === true;
+const aBaseDasMoedas = (m) => (temBolsaPropria(m) ? Math.max(0, inteiro(m.moedas)) : 0);
+
+/* asBolsasProprias(grupo) → [{ id, nome }] — os membros do grupo que são o herói de outro humano (a marca
+   QUEM_TEM_O_QUE.bolsaPropria): para a posse, cada um é outra pessoa. O grupo sem a marca dá a lista vazia,
+   e quem a lê segue o caminho de sempre. */
+export function asBolsasProprias(grupo) {
+  return arr(grupo).filter((g) => temBolsaPropria(g) && !g.invocada && nomeDe(g).trim()).map((g) => ({ id: idDe(g, "grupo"), nome: nomeDe(g).trim() })).filter((b) => b.id);
+}
 const estaMorto = (id, c) => arr(c.mortos).includes(id) || arr(obj(obj(c.catalogo) && c.catalogo.presenca) && c.catalogo.presenca.mortos).includes(id);
 const aBanca = (bancaId, c) => arr(c.bancas).find((m) => obj(m) && str(m.id) === bancaId) || null;
 const gastoHoje = (mercado, bancaId, dia) => { const g = obj(obj(obj(mercado) && mercado.gastos) && mercado.gastos[bancaId]); return g && g.dia === dia ? inteiro(g.moedas) : 0; };
@@ -416,7 +434,8 @@ export function posseDe(id, posses, ficha, ctx) {
   const g = lado.tipo === "pessoa" ? doGrupo(F, lado.id) : -1;
   if (g >= 0) {
     const m = F.grupo[g];
-    const x = comDelta({ moedas: 0, itens: arr(m.inventario), usos: {} }, { ...d, entrou: [], saiu: [] });
+    /* a bolsa de cada um: o herói de outro humano traz as moedas dele (a base); o companheiro, 0 */
+    const x = comDelta({ moedas: aBaseDasMoedas(m), itens: arr(m.inventario), usos: {} }, { ...d, entrou: [], saiu: [] });
     return { ...x, moedas: Math.max(0, x.moedas), emUso: Object.values(obj(m.equipados) || {}).filter((y) => nomeDe(y)), ilimitado: false };
   }
   const x = comDelta(posseInicial(lado.id, c), d);
@@ -539,7 +558,7 @@ function tirar(S, lado, oQue, c) {
     const grupo = S.ficha.grupo.map((x, j) => (j === g ? { ...m, inventario: inv } : x));
     return { S: { ...S, ficha: { ...S.ficha, grupo } }, coisas };
   }
-  const inicial = g >= 0 ? { moedas: 0, itens: [], usos: {} } : posseInicial(lado.id, c);
+  const inicial = g >= 0 ? { moedas: aBaseDasMoedas(S.ficha.grupo[g]), itens: [], usos: {} } : posseInicial(lado.id, c);
   return tirarDoDelta(S, lado.id, oQue, inicial.itens, inicial);
 }
 function tirarDoDelta(S, id, oQue, itensIniciais, inicial0) {

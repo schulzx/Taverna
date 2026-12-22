@@ -63,7 +63,7 @@ import {
   O_ATOR, PAPEIS_NA_QUEST, garantirAtores, oAtorDoSave, comAJogada, aNoticiaCorre,
   montarAtor, aJogadaDoAtor, quemTemAVez, jogadaPorId, aDisposicaoDe, DISPOSICOES, objetivoPorId, OBJETIVO_DE_SEMPRE,
 } from "./o-ator.js";
-import { posseDe } from "./quem-tem-o-que.js";
+import { posseDe, asBolsasProprias } from "./quem-tem-o-que.js";
 import { aplicarAsTransacoes } from "./a-troca-por-transacao.js";
 import { dadoDo } from "./semente.js";
 import { oCorteDaPauta, aJogadaNaoTira, garantirPauta, TETO_DA_PAUTA } from "./pauta.js";
@@ -471,7 +471,10 @@ export function oJulgamentoDaJogada(jogada, ctx) {
   const heroi = () => posseDe("heroi", c.posses, c.ficha, posseCtx);
   /* a porta da troca com quem é do grupo: a bolsa do grupo é uma só (uma-porta-so.js, subornoAoGrupo) —
      o companheiro não pede nem vende ao herói o que já é dos dois */
-  if (["pedir", "oferecer"].includes(j.jogada) && arr(cena.grupo).includes(j.quem)) return recusa("doGrupo");
+  /* 22/12 (sala a dois, pacote C): a bolsa comum é a do companheiro do sistema. O herói de outro humano (a marca
+     de quem-tem-o-que.js, asBolsasProprias) tem a sua, e para a posse é outra pessoa: a recusa não é dele */
+  const daBolsaPropria = asBolsasProprias(ehObj(c.ficha) ? c.ficha.grupo : null).some((b) => b.id === j.quem);
+  if (["pedir", "oferecer"].includes(j.jogada) && arr(cena.grupo).includes(j.quem) && !daBolsaPropria) return recusa("doGrupo");
   if (j.jogada === "pedir") {
     const coisa = oQueSePede(j, { heroi: heroi(), objetivo: c.objetivo, semente: c.semente, dia, turno });
     if (!coisa) return recusa("heroiSemNada");

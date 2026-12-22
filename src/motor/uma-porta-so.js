@@ -56,6 +56,7 @@ import { O_VEREDITO_DA_TROCA, deQuem } from "../o-veredito-da-troca.js";
 import { oPousoDaFrase } from "../descanso.js";
 import { O_ACOMPANHANTE } from "../o-acompanhante.js";
 import { aEntregaPedeCartao } from "./o-que-sai-da-mao.js";
+import { asBolsasProprias } from "../quem-tem-o-que.js";
 
 export const UMA_PORTA_SO = Object.freeze({
   /* o resultado lido na proposta da frase vale para o turno da mesma frase por este tempo (ms) */
@@ -527,6 +528,27 @@ function aCoisaRetomada(frase, cena, anteriores) {
   return str(frase).replace(new RegExp("(?<![\\p{L}])" + m[2] + "(?![\\p{L}])", "iu"), nome);
 }
 
+/* 22/12 (sala a dois, pacote C — a decisão 4 de mente/lancamento/a-sala-a-dois-o-modelo.md): A BOLSA DE CADA UM.
+   O herói de outro humano anda no grupo (a marca de quem-tem-o-que.js, asBolsasProprias), mas para a posse é outra
+   pessoa: tem a bolsa dele. Na cena que o ouvido lê, ele sai do grupo (não é «o companheiro», cuja moeda é a bolsa
+   comum) e entra na gente, com o id dele no grupo — o mesmo id que a transação já lhe dava (oLadoDaTroca acha o
+   grupo primeiro). Daí em diante é a porta de sempre: dar, pagar, emprestar, cobrar e vender passam pelas mesmas
+   pontes e por aplicarAsTransacoes, sem segunda regra. A ficha (e o grupo inteiro dela) continua a de quem age.
+   Sem a marca no grupo, o retrato é o MESMO objeto, e a porta é a de hoje, byte a byte. */
+function oRetratoDaBolsa(r0) {
+  const fichaG = arr(obj(r0.ficha) && r0.ficha.grupo).length ? r0.ficha.grupo : arr(r0.grupo);
+  const bolsas = asBolsasProprias(fichaG);
+  if (!bolsas.length) return { r: r0, bolsas };
+  const nomes = new Set(bolsas.map((b) => sem(b.nome)));
+  const fora = (x) => !nomes.has(sem(nomeDe(x)));
+  return {
+    r: { ...r0, grupo: arr(r0.grupo).filter(fora), pessoas: [...arr(r0.pessoas).filter(fora), ...bolsas.map((b) => ({ id: b.id, nome: b.nome, papel: "" }))] },
+    bolsas,
+  };
+}
+/* a leitura que fala de quem tem bolsa própria (pelo id que a cena lhe deu, ou pelo nome) */
+const aQuemTemBolsa = (l, bolsas) => !!str(l.quem) && arr(bolsas).some((b) => (str(l.quemId) ? str(l.quemId) === b.id : sem(semAposto(l.quem)) === sem(b.nome) || primeiroNome(l.quem) === primeiroNome(b.nome)));
+
 function aPortaDeUmaAcao(frase, retrato, ctx) {
   const R = UMA_PORTA_SO;
   const f = str(frase).trim();
@@ -535,11 +557,13 @@ function aPortaDeUmaAcao(frase, retrato, ctx) {
     if (!f) return vazio;
     const r0 = obj(retrato) || {};
     const c = obj(ctx) || {};
+    /* a bolsa de cada um: o herói de outro humano é gente na cena do ouvido (sem a marca, rC é r0) */
+    const { r: rC, bolsas } = oRetratoDaBolsa(r0);
     /* o foco do pronome: o que o retrato já diz, ou o que a conversa diz */
-    let ret = r0;
-    if (!Object.prototype.hasOwnProperty.call(r0, "foco")) {
-      const semFoco = aCenaDoOuvido(r0);
-      ret = { ...r0, foco: oFocoDaConversa(r0.anteriores, semFoco) };
+    let ret = rC;
+    if (!Object.prototype.hasOwnProperty.call(rC, "foco")) {
+      const semFoco = aCenaDoOuvido(rC);
+      ret = { ...rC, foco: oFocoDaConversa(rC.anteriores, semFoco) };
     }
     let cena = aCenaDoOuvido(ret);
     const ficha = { ...(obj(r0.ficha) || {}), grupo: arr((obj(r0.ficha) || {}).grupo).length ? r0.ficha.grupo : arr(r0.grupo) };
@@ -549,6 +573,7 @@ function aPortaDeUmaAcao(frase, retrato, ctx) {
     const estoqueDaCasa = arr(r0.casa).map((x) => ({ nome: x.nome, preco: x.preco, consumo: true }));
     const casaBanca = !estoqueDaCasa.length ? [] : quemServe.length ? quemServe.map((p) => ({ nome: p.nome, estoque: estoqueDaCasa })) : [{ nome: str(cena.lugar) || A_CENA_DO_OUVIDO.aCasa, estoque: estoqueDaCasa }];
     const ctxT = { ficha, bancas: [...arr(r0.bancas), ...casaBanca], porta: "", vaiAoCorpo: arr(c.vaiAoCorpo), ofertaDe: c.ofertaDe, ofertaDoUso: c.ofertaDoUso, confirmado: obj(c.confirmado) ? str(c.confirmado.chave) : str(c.confirmado) };
+    if (bolsas.length) ctxT.bolsas = bolsas;
     /* etapa 6: a posse (o registro e o mundo de agora) e a base da chave: o turno, a frase, a ação */
     const aPosse = obj(c.aPosse) || {};
     ctxT.posse = { ...aPosse, bancas: ctxT.bancas };
@@ -795,6 +820,13 @@ function decidir(o, sai, ctxT, cena, r0, R) {
       return sai({ caminho: "nao", veredito: negada("daBanca", tpl(P > 0 ? R.tela.daBanca : R.tela.daBancaSemPreco, o2), tpl(R.fato.daBanca, o2)) });
     }
     if (l.coisaTipo !== "solta") return sai({ caminho: "nao", veredito: negada("naoHa", tpl(R.tela.naoHa, { coisa: str(l.coisa) || "isso" }), tpl(R.fato.naoHa, { coisa: str(l.coisa) || "isso" })) });
+  }
+  /* 22/12 (sala a dois, pacote C): a moeda oferecida ao herói de outro humano não vai ao dado — um humano não se
+     testa, ele responde. É a entrega da moeda (o «dar» de sempre, com a mesma coisa, a mesma quantia e a mesma pergunta de «quanto?»);
+     o que ele faz por ela é dele. A recusa abaixo continua só para o companheiro do sistema (a bolsa comum). */
+  if (s === "subornar" && !l.companheiro && aQuemTemBolsa(l, ctxT.bolsas)) {
+    const l2 = Object.freeze({ ...l, subtipo: "dar" });
+    return decidir(oVereditoDoOuvido(l2, cena, aFraseDaLeitura(l2)), sai, ctxT, cena, r0, R);
   }
   /* 23/11 (N43): a moeda oferecida a quem é do grupo não vai ao dado — a bolsa do grupo é uma só */
   if (s === "subornar" && l.companheiro) {
