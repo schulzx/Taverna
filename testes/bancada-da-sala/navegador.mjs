@@ -72,6 +72,9 @@ export async function subirNavegador({ portaVite = 5600, portaCdp = 9600, alvoAp
     const pg = await conectar("ws://127.0.0.1:" + portaCdp + "/devtools/page/" + targetId);
     const consoleLog = [];
     const rede = []; /* { t, url, corpo, status, bytes } — só /api/sala */
+    /* SA-B (22/12): e o resto de /api, por aparelho — a pergunta «o aparelho de quem entrou chama
+       alguma rota que gasta IA?» (o Narrador, a leitora, o léxico, a voz) só se responde aqui */
+    const apiFora = []; /* { t, url, metodo, tarefa } */
     const porId = new Map();
     const esperando = [];
     pg.ouvir((d) => {
@@ -79,6 +82,9 @@ export async function subirNavegador({ portaVite = 5600, portaCdp = 9600, alvoAp
         consoleLog.push({ tipo: d.params.type, texto: (d.params.args || []).map((a) => (a.value !== undefined ? String(a.value) : a.description || "")).join(" ").slice(0, 400), t: Date.now() });
       } else if (d.method === "Runtime.exceptionThrown") {
         consoleLog.push({ tipo: "excecao", texto: String((d.params.exceptionDetails.exception || {}).description || d.params.exceptionDetails.text).slice(0, 400), t: Date.now() });
+      } else if (d.method === "Network.requestWillBeSent" && /\/api\//.test(d.params.request.url) && !/\/api\/sala/.test(d.params.request.url)) {
+        let tarefa = null; try { tarefa = JSON.parse(d.params.request.postData || "null").tarefa || null; } catch { tarefa = null; }
+        apiFora.push({ t: Date.now(), url: String(d.params.request.url).replace(/^https?:\/\/[^/]+/, ""), metodo: d.params.request.method, tarefa });
       } else if (d.method === "Network.requestWillBeSent" && /\/api\/sala/.test(d.params.request.url)) {
         const e = { t: Date.now(), corpo: String(d.params.request.postData || ""), status: 0, bytes: 0 };
         rede.push(e); porId.set(d.params.requestId, e);
@@ -112,7 +118,7 @@ export async function subirNavegador({ portaVite = 5600, portaCdp = 9600, alvoAp
     const scriptNoCarregar = (fonte) => pg.enviar("Page.addScriptToEvaluateOnNewDocument", { source: fonte });
     /* SA-A: o CDP cru da página — o `seguir-sem` congela o aparelho (Page.setWebLifecycleState) */
     const cdp = (metodo, params = {}) => pg.enviar(metodo, params);
-    return { nome, avaliar, navegar, recarregar, fecharAba, scriptNoCarregar, consoleLog, rede, targetId, browserContextId, cdp };
+    return { nome, avaliar, navegar, recarregar, fecharAba, scriptNoCarregar, consoleLog, rede, apiFora, targetId, browserContextId, cdp };
   };
 
   return {

@@ -28,6 +28,7 @@ import { fileURLToPath } from "node:url";
 import { subirApiLocal } from "./api.mjs";
 import { subirNavegador, dorme } from "./navegador.mjs";
 import { AJUDANTE, ABRIR_A_PORTA } from "./pagina.mjs";
+import { aFrenteDaMesa } from "../../src/a-frente-da-mesa.js";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -115,12 +116,26 @@ async function montarFicha(p, f) {
 const contagem = { marca: 0 };
 function novaMarca() { contagem.marca++; return `«T${contagem.marca}·${Math.random().toString(36).slice(2, 6)}»`; }
 
-/* o estado comparável dos dois lados. O convidado vê o mundo do anfitrião; a ficha
-   desenhada é a do herói do save, e o grupo traz o outro. */
+/* o estado comparável dos dois lados.
+   SA-B (22/12) · ASSERÇÃO MOVIDA, e o motivo: até aqui o juiz comparava a ficha DESENHADA nos dois
+   aparelhos, porque os dois desenhavam a mesma — a do herói de quem abriu a mesa, com o outro no
+   grupo. Com a lente (src/a-frente-da-mesa.js), quem entrou vê o herói DELE à frente: a ficha
+   desenhada difere de propósito, e compará-la acusaria a lente de quebrar a mesa. O que tem de ser
+   igual é o MUNDO. O juiz tira a lente com a própria peça — ela é involução: a segunda volta, com o
+   id que a marca da frente guarda, devolve o mundo de quem abriu — e só então compara, campo a
+   campo, o mesmo recorte de antes (nome, moedas, vida, bolsa, grupo). A ficha à frente de cada um
+   segue lida à parte (`frenteDoConvidado`), para o momento das fichas. */
+const fichaDe = (p) => {
+  if (!p || typeof p !== "object") return null;
+  const nome = (i) => (typeof i === "string" ? i : i && i.nome ? i.nome + (i.qtd > 1 ? " x" + i.qtd : "") : "?");
+  return { nome: p.nome || "", moedas: p.moedas, vida: p.vida, xp: p.xp, inv: (Array.isArray(p.inventario) ? p.inventario : []).filter(Boolean).map(nome).sort(), grupo: (p.grupo || []).map((c) => ({ nome: c.nome, vida: c.vida, moedas: c.moedas, deJogador: !!c.deJogador })) };
+};
+const semLente = (p) => { const dono = p && p.lente && p.lente.dono; return dono ? aFrenteDaMesa({ personagem: p }, dono).personagem : p; };
 async function estadoDosDois(A, C) {
-  const [fa, fc] = await Promise.all([ficha(A), ficha(C)]);
+  const [pa, pc] = await Promise.all([B(A, "__B.personagem()"), B(C, "__B.personagem()")]);
+  const fa = fichaDe(semLente(pa)), fc = fichaDe(semLente(pc));
   const chave = (f) => (f ? JSON.stringify({ nome: f.nome, moedas: f.moedas, vida: f.vida, inv: f.inv, grupo: f.grupo }) : "sem ficha");
-  return { iguais: !!fa && !!fc && chave(fa) === chave(fc), anfitriao: fa, convidado: fc };
+  return { iguais: !!fa && !!fc && chave(fa) === chave(fc), anfitriao: fa, convidado: fc, frenteDoAnfitriao: fichaDe(pa), frenteDoConvidado: fichaDe(pc), lenteNoConvidado: !!(pc && pc.lente) };
 }
 
 /* UM TURNO A DOIS: a marca entra na fila do Narrador de mentira, cada um escreve na
@@ -179,6 +194,9 @@ const marco = (ctx) => ({ t: Date.now(), comandos: ctx.api.redis.conta.comandos,
 const tamanhoDoMundo = (ctx) => { for (const [k, v] of ctx.api.redis.kv) if (/:mundo$/.test(k)) return typeof v === "string" ? v.length : 0; return 0; };
 
 const cartoes = async (p) => p.avaliar(`Array.from(document.querySelectorAll("[data-momento]")).filter(e=>!/^(dado|outras-ofertas|sinal-na-estrada)$/.test(e.getAttribute("data-momento"))).map(e=>e.getAttribute("data-momento")+":"+e.innerText.replace(/\\s+/g," ").slice(0,60)).join(" | ")`);
+/* SA-B (22/12): o mesmo, com a forma de cada um (o aria-label que a soleira dá) — «o que o mundo oferece
+   agora» é o convite que nasce do save, e não a proposta de uma frase */
+const cartoesComForma = async (p) => p.avaliar(`Array.from(document.querySelectorAll("[data-momento]")).map(e=>e.getAttribute("data-momento")+"["+(e.getAttribute("aria-label")||"")+"]:"+e.innerText.replace(/\\s+/g," ").slice(0,50)).join(" | ")`);
 /* o cartão que segura o turno (a proposta da frase) sai com «Reescrever», como faria quem joga, para o roteiro seguir */
 const largarCartao = async (p) => p.avaliar(`(async()=>{const pr=document.querySelector('[data-momento="proposta"] [data-momento-principal]');if(pr){pr.click();await new Promise(r=>setTimeout(r,500))}const b=Array.from(document.querySelectorAll("[data-momento] button")).find(b=>/^(Reescrever|Agora não|Não|Cancelar|Deixar)/i.test(b.innerText.trim()));const bs=Array.from(document.querySelectorAll("[data-momento] button")).map(b=>(b.innerText||b.getAttribute("aria-label")||"").trim().replace(/\\s+/g," ").slice(0,30));if(b){b.click();return "largou "+JSON.stringify(bs)}return "nada "+JSON.stringify(bs)})()`);
 
@@ -260,12 +278,22 @@ const MOMENTOS = {
       for (const p of [A, C]) diz("   [" + p.nome + "] fase " + (await fase(p)) + " · botões " + JSON.stringify(((await B(p, "__B.botoes()")) || []).slice(0, 14)) + " · «" + String(await texto(p)).slice(0, 300) + "»");
     }
     const est = await estadoDosDois(A, C);
-    const nomeC = est.convidado && est.convidado.nome;
-    const grupoA = est.anfitriao ? est.anfitriao.grupo.map((g) => g.nome).join(",") : "";
+    /* SA-B (22/12): a régua nova — cada um vê o SEU herói à frente: quem entrou vê o dele (e não o de
+       quem abriu), com quem abriu no grupo como jogadora; quem abriu vê o dela, como sempre. E o mundo,
+       tirada a lente, é um só (estadoDosDois). */
+    const nomeC = est.frenteDoConvidado && est.frenteDoConvidado.nome;
+    const nomeA = est.frenteDoAnfitriao && est.frenteDoAnfitriao.nome;
+    const grupoA = est.frenteDoAnfitriao ? est.frenteDoAnfitriao.grupo.map((g) => g.nome).join(",") : "";
+    const grupoC = est.frenteDoConvidado ? est.frenteDoConvidado.grupo.map((g) => g.nome + (g.deJogador ? "*" : "")).join(",") : "";
+    const oDele = !!nomeC && nomeC.startsWith(R.fichas.convidado.nome);
+    const oDela = !!nomeA && nomeA.startsWith(R.fichas.anfitriao.nome);
+    const elaNoGrupo = !!est.frenteDoConvidado && est.frenteDoConvidado.grupo.some((g) => g.deJogador && g.nome.startsWith(R.fichas.anfitriao.nome));
+    const [cmA, cmC] = await Promise.all([cartoesComForma(A), cartoesComForma(C)]);
     return {
-      ok: !!jogoA && !!jogoC && est.iguais,
-      viu: `os dois na cena: anfitrião ${jogoA ? "sim" : "não"}, convidado ${jogoC ? "sim" : "não"} (${Math.round((Date.now() - ti) / 1000)} s); a ficha que o convidado vê como SUA é «${nomeC || "—"}»; o grupo do anfitrião: ${grupoA || "—"}`,
+      ok: !!jogoA && !!jogoC && est.iguais && oDele && oDela && elaNoGrupo,
+      viu: `os dois na cena: anfitrião ${jogoA ? "sim" : "não"}, convidado ${jogoC ? "sim" : "não"} (${Math.round((Date.now() - ti) / 1000)} s); a ficha que o convidado vê como SUA é «${nomeC || "—"}» (${oDele ? "a DELE" : "NÃO é a dele"}), com o grupo ${grupoC || "—"}; quem abriu vê «${nomeA || "—"}», com o grupo ${grupoA || "—"}; o mundo sem a lente: ${est.iguais ? "igual" : "DIFERENTE"}`,
       estadoIgual: est.iguais,
+      cartoes: { anfitriao: cmA || "", convidado: cmC || "" },
     };
   },
   async turno(ctx, m) {
@@ -299,6 +327,7 @@ const MOMENTOS = {
     const emLuta = async (p) => p.avaliar(`!!document.querySelector('[data-batalha],[data-momento="rolagem"],[aria-label*="Iniciativa"],[aria-label*="iniciativa"]')||/INICIATIVA|Rodada [0-9]/.test(document.body.innerText)`);
     const [la, lc] = await Promise.all([emLuta(ctx.A), emLuta(ctx.C)]);
     const [ca, cc] = await Promise.all([cartoes(ctx.A), cartoes(ctx.C)]);
+    ctx.numeros.cartaoNaLuta = { anfitriao: (await cartoesComForma(ctx.A)) || "", convidado: (await cartoesComForma(ctx.C)) || "" };
     return { ok: r.viuAnfitriao && r.viuConvidado && r.estado.iguais && la === lc, viu: `narração nos dois: ${r.viuAnfitriao ? "A" : "-"}${r.viuConvidado ? "C" : "-"} (o turno ${r.partiu ? "partiu" : "NÃO partiu"}); luta aberta: anfitrião ${la ? "sim" : "não"}, convidado ${lc ? "sim" : "não"}; cartão no anfitrião «${ca || "nenhum"}», no convidado «${cc || "nenhum"}»; estado igual: ${r.estado.iguais ? "sim" : "não"}`, esperaConvidado: r.esperaConvidado };
   },
   async compra(ctx, m) {
@@ -360,6 +389,7 @@ const MOMENTOS = {
   async "sair-e-voltar"(ctx) {
     const { nav, A } = ctx;
     const ctxId = ctx.C.browserContextId;
+    ctx.apiDoConvidadoAntes = [...(ctx.apiDoConvidadoAntes || []), ...(ctx.C.apiFora || [])]; /* SA-B: a aba que fecha leva as idas dela */
     await ctx.C.fecharAba();
     await dorme(8000);
     await foto(A, "sa-a-tela-dupla-saiu-1440");
@@ -443,6 +473,56 @@ const MOMENTOS = {
     const ok = !!proposta && preco && !saiuSozinho && tocou === "clicou" && !!partiu && !!viuC && !seguinteSozinho && !!chegou2 && est.iguais;
     return { ok, viu: `«Seguir sem ${nome}» em ${proposta ? emQuanto + " s" : "— (não apareceu)"}; o preço antes do toque: ${preco ? "sim" : "não"}; o turno saiu sozinho antes do toque: ${saiuSozinho ? "SIM" : "não"}; o toque (${tocou}) soltou o turno: ${partiu ? "sim" : "não"}; o convidado, de volta, vê a narração: ${viuC ? "sim" : "não"}; o turno seguinte saiu sem ele: ${seguinteSozinho ? "SIM" : "não"}; completou-se com os dois: ${chegou2 ? "sim" : "não"}; estado igual: ${est.iguais ? "sim" : "não"}` };
   },
+  /* SA-B (22/12): A PORTA ÚNICA DO CONVIDADO. Quem entrou toca os botões que, no solo, rodam um
+     turno sem passar pelo campo (viajar, dormir, o dado, o encontro, os itens). Antes desta etapa,
+     no aparelho dele, cada um rodava um turno SOLO — o Narrador chamado dali, pago pelo endereço
+     dele, e um mundo que ninguém mais via. A bancada toca, um a um, os que estiverem à vista (a
+     lista do roteiro, `botoes`, e os que um toque abre — um nível), e anota o que cada toque fez:
+     as idas do aparelho dele a /api que não são a sala (o Narrador, a leitora, a voz), o que a porta
+     única recebeu, e se o turno partiu. Passa: nenhum toque fez o aparelho dele chamar o Narrador,
+     e ao menos um chegou à porta (o botão que rodava turno solo foi tocado e não rodou). */
+  async "porta-do-convidado"(ctx, m) {
+    const { C, A, api } = ctx;
+    const candidatos = new RegExp(m.botoes || "^$", "i");
+    const nunca = new RegExp(m.nunca || "^$", "i");
+    const visiveisAntes = (await B(C, "__B.visiveis()")) || [];
+    const toques = [];
+    const tocados = new Set();
+    const narradorAntes = api.narrador.chamadas ? api.narrador.chamadas.length : 0;
+    const tocar = async (rotulo, nivel) => {
+      if (tocados.has(rotulo) || toques.length >= (m.maximo || 14)) return [];
+      tocados.add(rotulo);
+      const ini = Date.now();
+      const portaAntes = ((await B(C, "__B.porta()")) || []).length;
+      const vis0 = new Set((await B(C, "__B.visiveis()")) || []);
+      const r = await clicar(C, rotulo, true);
+      await dorme(m.esperaMs || 3500);
+      const apiC = C.apiFora.filter((x) => x.t >= ini).map((x) => x.metodo + " " + x.url.split("?")[0] + (x.tarefa ? ":" + x.tarefa : ""));
+      const porta = ((await B(C, "__B.porta()")) || []).slice(portaAntes);
+      const novos = ((await B(C, "__B.visiveis()")) || []).filter((b) => !vis0.has(b));
+      toques.push({ rotulo, nivel, clique: r, apiDoConvidado: apiC, porta: porta.map((p) => p.tipo + ":" + String(p.inicio || "").slice(0, 40)), novos: novos.slice(0, 12), fase: await fase(C) });
+      return novos;
+    };
+    for (const b of visiveisAntes) {
+      if (!candidatos.test(b) || nunca.test(b)) continue;
+      const novos = await tocar(b, 1);
+      for (const n of novos) if (candidatos.test(n) && !nunca.test(n)) await tocar(n, 2);
+      /* fecha o que o toque abriu, como quem joga faria */
+      await C.avaliar(`document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))`);
+      for (const f of ["Fechar", "Voltar", "Cancelar", "Agora não"]) if ((await clicar(C, f, true)) === "clicou") break;
+      await dorme(600);
+      if ((await fase(C)) !== "jogo") break;
+    }
+    const narradorDepois = api.narrador.chamadas ? api.narrador.chamadas.length : 0;
+    const gastou = toques.filter((x) => x.apiDoConvidado.some((u) => /\/api\/(narrador|turno|voz)/.test(u) && !/^GET /.test(u)));
+    const naPorta = toques.filter((x) => x.porta.length);
+    ctx.numeros.portaDoConvidado = { visiveis: visiveisAntes, toques, chamadasAoNarradorNoPeriodo: narradorDepois - narradorAntes };
+    /* o turno da sala não fica preso: a ação que a porta mandou (se mandou) aparece na faixa de quem abriu */
+    const tA = await texto(A);
+    const acoes = naPorta.filter((x) => x.porta.some((p) => p.startsWith("acao")));
+    const ok = toques.length > 0 && gastou.length === 0 && naPorta.length > 0 && (await fase(C)) === "jogo";
+    return { ok, viu: `${toques.length} toques no aparelho de quem entrou (${toques.map((x) => "«" + x.rotulo.slice(0, 24) + "»" + (x.porta.length ? "→" + x.porta[0].split(":")[0] : "") + (x.apiDoConvidado.length ? "[" + x.apiDoConvidado.join(",") + "]" : "")).join(" ")}); chamaram o Narrador dali: ${gastou.length}; chegaram à porta: ${naPorta.length} (${acoes.length} como ação, ${naPorta.length - acoes.length} como recusa); a faixa de quem abriu lê a ação: ${acoes.length ? (acoes.some((x) => tA.includes(String((x.porta[0] || "").split(":").slice(1).join(":")).slice(0, 20))) ? "sim" : "não") : "—"}` };
+  },
   async "campanha-do-convidado"(ctx) {
     const antes = ctx.campanhaAntes;
     const depois = await B(ctx.C, "__B.saves()");
@@ -483,6 +563,9 @@ try {
     diz(`${nota.ok ? "  ok " : "  XX "} ${m.id.padEnd(22)} ${nota.viu}`);
   }
   ctx.numeros.sessao = custoDesde(ctx, inicio);
+  /* SA-B (22/12): a segunda pergunta — o aparelho de quem entrou chama alguma rota que gasta IA? */
+  ctx.numeros.apiDoConvidado = [...(ctx.apiDoConvidadoAntes || []), ...(ctx.C && ctx.C.apiFora ? ctx.C.apiFora : [])].map((x) => x.metodo + " " + x.url.split("?")[0] + (x.tarefa ? ":" + x.tarefa : ""));
+  ctx.numeros.apiDoAnfitriao = (ctx.A && ctx.A.apiFora ? ctx.A.apiFora : []).reduce((o, x) => { const k = x.metodo + " " + x.url.split("?")[0] + (x.tarefa ? ":" + x.tarefa : ""); o[k] = (o[k] || 0) + 1; return o; }, {});
   const erros = [ctx.A, ctx.C].filter(Boolean).flatMap((p) => p.consoleLog.filter((c) => c.tipo === "excecao" || c.tipo === "error").map((c) => p.nome + ": " + c.texto.slice(0, 160)));
   ctx.numeros.errosNoConsole = erros.length;
   ctx.numeros.primeirosErros = [...new Set(erros)].slice(0, 6);

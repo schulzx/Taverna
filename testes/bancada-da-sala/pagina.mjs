@@ -21,6 +21,11 @@ const B={
   /* a ficha desenhada (só no dev-server) e o que a tela diz dela */
   ficha:()=>{const p=window.__TAVERNA_A_TELA__;if(!p||typeof p!=="object")return null;const nome=(i)=>typeof i==="string"?i:(i&&i.nome?i.nome+((i.qtd>1)?" x"+i.qtd:""):"?");
     return {nome:p.nome||"",moedas:p.moedas,vida:p.vida,xp:p.xp,inv:(Array.isArray(p.inventario)?p.inventario:[]).filter(Boolean).map(nome).sort(),grupo:(p.grupo||[]).map(c=>({nome:c.nome,vida:c.vida,moedas:c.moedas,deJogador:!!c.deJogador}))}},
+  /* SA-B (22/12): a ficha desenhada inteira (o juiz tira a lente com a própria peça, que é involução) */
+  personagem:()=>{const p=window.__TAVERNA_A_TELA__;if(!p||typeof p!=="object")return null;try{return JSON.parse(JSON.stringify(p))}catch{return null}},
+  /* SA-B: o que a porta única do convidado recebeu (só no dev-server) e os botões à vista agora */
+  porta:()=>Array.isArray(window.__TAVERNA_A_PORTA_DO_CONVIDADO__)?window.__TAVERNA_A_PORTA_DO_CONVIDADO__.slice():[],
+  visiveis:()=>botoes().filter(b=>b.offsetParent!==null&&!b.disabled).map(b=>lim(b.innerText||b.getAttribute("aria-label")||b.getAttribute("title"))).filter(Boolean),
   /* as narrações que a tela mostra: os parágrafos que trazem a marca do turno */
   marcas:()=>{const t=document.body?document.body.innerText:"";return Array.from(new Set((t.match(/«T[0-9]+·[a-z0-9]+»/g)||[])))},
   temCampo:()=>!!document.querySelector("textarea"),
