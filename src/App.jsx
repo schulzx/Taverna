@@ -500,7 +500,7 @@ import { carimbarALuta } from "./motor/carimbo-da-luta.js";
 import { REFS_DA_PAUTA, juntarNaPautaDeUmTurno, PAUTA_DE_UM_TURNO } from "./motor/pauta-do-turno.js";
 /* 14/12 (etapa AT2): a vez do ator — o companheiro e a gente da quest agem por conta própria, em código */
 import { garantirAtores } from "./o-ator.js";
-import { aVezDoAtor, osLacosPorId, osFeitosDoTurno, aNoticiaDosFeitos, aTelaDaOferta, A_VEZ_DO_ATOR } from "./a-vez-do-ator.js";
+import { aVezDoAtor, osLacosPorId, osFeitosDoTurno, aNoticiaDosFeitos, aTelaDaOferta, A_VEZ_DO_ATOR, comQuemFala } from "./a-vez-do-ator.js";
 /* CB lote 2 (10/11): o turno deles contado em passos, o golpe da habilidade na
    mesa, a economia da vez e a linha do caminho */
 import { passosDoTurno, duracaoDosPassos, golpeDaHabilidade } from "./turno-contado.js";
@@ -12219,9 +12219,8 @@ export default function Taverna() {
         const lV = lidaV && lidaV.leitura ? lidaV.leitura : null;
         const daFraseV = !String(conteudo || "").trimStart().startsWith("[");
         /* com quem o jogador falou: o id do ouvido, se é de quem está; senão o nome inteiro de uma pessoa só (aqui ou no grupo); quem não se acha é «outro» (ninguém toma a palavra) */
-        const todosV = [...(PV.aqui || []), ...(PV.grupo || [])].filter((x) => x && x.id);
-        const pNomeV = lV && lV.quem ? todosV.filter((x) => x.nome === lV.quem) : [];
-        const quemV = !lV || !(lV.quemId || lV.quem) ? "" : todosV.some((x) => x.id === lV.quemId) ? lV.quemId : pNomeV.length === 1 ? pNomeV[0].id : "?";
+        /* 22/12 (Pacote AV, P1-22): a conta mora no módulo (a-vez-do-ator.js#comQuemFala): o ouvido traz o companheiro em «companheiro» e o id na caixa da cena dele, e a conta antiga (id letra a letra, só o «quem») não o achava — «falouComOutro» na 35.ª */
+        const quemV = comQuemFala(lV, { aqui: PV.aqui || [], grupo: PV.grupo || [] });
         let doPassoV = [];
         try { doPassoV = aPessoaDoPasso(estadoDoPedido()) || []; } catch (e) { calou("AT2 · a pessoa do passo", e); doPassoV = []; }
         let posseV = {};

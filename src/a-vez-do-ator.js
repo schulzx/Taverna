@@ -207,6 +207,45 @@ export function aCenaDaVez(presenca, ctx) {
   return out;
 }
 
+/* 22/12 (Pacote AV do lote da 21.ª, a 35.ª, P1-22): COM QUEM O JOGADOR FALA.
+   comQuemFala(leitura, presenca) → "" (não nomeou ninguém) · o id de quem está · "?" (nomeou e não se acha)
+     leitura: a do ouvido ({ quem, quemId, companheiro } — o ouvido separa o companheiro em `companheiro`)
+     presenca: { aqui: [{ id, nome }], grupo: [{ id, nome }] } (a presença única)
+   A 35.ª: falar com o companheiro («Gareth, me conta…», «Kolvar, o que você acha…») dava «falouComOutro», e o ator perdia a
+   vez justamente quando o jogador lhe dava a palavra. A causa, medida nos saves da sessão: o ouvido põe o companheiro em
+   `companheiro` (com `quem` nulo) e traz o id em caixa baixa («npc|kolvar»), e a conta do App comparava o id letra a letra
+   e procurava só o `quem` — nenhum dos dois achava ninguém, e o «?» virava «outro». Pessoa é id: quem está no grupo e na
+   cena é UMA pessoa, contada uma vez. O id do ouvido (na caixa que vier), se é de quem está; senão o nome inteiro (o
+   `quem`, ou o `companheiro`) de um id só. Dois ids com o
+   mesmo nome (homônimos de verdade) e o nome de quem não está continuam «?»: ninguém toma a palavra que era de outro. */
+export function comQuemFala(leitura, presenca) {
+  try {
+    const l = ehObj(leitura) ? leitura : null;
+    if (!l) return "";
+    const quemId = limpo(l.quemId);
+    const nomes = [limpo(l.quem), limpo(l.companheiro)].filter(Boolean);
+    if (!quemId && !nomes.length) return "";
+    const P = ehObj(presenca) ? presenca : {};
+    const ids = new Map();
+    for (const x of [...arr(P.aqui), ...arr(P.grupo)]) {
+      const id = ehObj(x) ? limpo(x.id) : "";
+      if (id && id !== "heroi" && !ids.has(id)) ids.set(id, nomeDe(x));
+    }
+    if (quemId && ids.has(quemId)) return quemId;
+    /* o id do ouvido chega na caixa do catálogo da cena dele («npc|gareth …»), e o da presença na do nome: é o mesmo id */
+    const pelaCaixa = quemId ? [...ids.keys()].filter((id) => plano(id) === plano(quemId)) : [];
+    if (pelaCaixa.length === 1) return pelaCaixa[0];
+    for (const n of nomes) {
+      const casam = [...ids].filter(([, nome]) => plano(nome) === plano(n)).map(([id]) => id);
+      if (casam.length === 1) return casam[0];
+      if (casam.length > 1) return "?";
+    }
+    return "?";
+  } catch {
+    return "?";
+  }
+}
+
 /* oTurnoDaVez(sinais) → o turno que quemTemAVez lê
      sinais: { numero, familia (a da frase: O_OUVIDO.familias), mudouOLugar,
                cartao, pergunta (o turno acaba perguntando ao jogador), dado,

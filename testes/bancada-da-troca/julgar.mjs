@@ -391,6 +391,15 @@ export function comparar(f, r) {
   const cenaLida = norm(String(r.cena || ""));
   for (const s of (Array.isArray(f.cena) ? f.cena : []).filter((s) => !cenaLida.includes(norm(s)))) motivos.push(`cena: esperava «${s}» no bloco de quem está em cena`);
   for (const s of (Array.isArray(f.semCena) ? f.semCena : []).filter((s) => cenaLida.includes(norm(s)))) motivos.push(`cena: «${s}» não podia estar no bloco de quem está em cena`);
+  /* 22/12 (Pacote AV do lote da 21.ª, P1-22): `vezSemPorque` — os motivos que a linha «[a vez]» do turno medido NÃO
+     pode trazer (na 35.ª, falar com o companheiro dava «falouComOutro» e tirava dele a vez). Não se pede que o ator
+     aja: pede-se que ele possa. A linha tem de existir (o Mestre vivo escreve uma por turno). Só o lote que o declara o usa. */
+  let vezErrada = false;
+  if (Array.isArray(f.vezSemPorque)) {
+    const vMedida = (Array.isArray(r.vezes) ? r.vezes : []).filter((x) => x && x.rotulo === "o turno medido");
+    if (!vMedida.length) { vezErrada = true; motivos.push("vez: o turno medido não escreveu a linha «[a vez]»"); }
+    for (const x of vMedida) if (f.vezSemPorque.includes(String(x.porque || ""))) { vezErrada = true; motivos.push(`vez: o turno medido deu «${x.porque}»`); }
+  }
   /* 01/12 (Lote P da 19.ª): `naoDiz` — o que NÃO pode aparecer em resposta nenhuma do sistema no turno medido
      (as linhas, a pergunta, os cartões): o figurante da prosa como candidato. `encontro` — a escolha que o cartão
      do encontro tem de ter marcada depois da frase (o ataque por frase vai ao mesmo lugar que o toque). Só o lote
@@ -458,7 +467,7 @@ export function comparar(f, r) {
     for (const s of faltaDesde) motivos.push(s);
   }
   return {
-    ok: !contaErrada.length && !saveForaDaTela.length && !pautaContraditoria.length && !colados.length && !chipFora.length &&!faltaDesde.length && tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !escolhaErrada && !chamouIA && !faltamNoCartao.length && !foraDeOrdem.length && !repetidas.length && !faltamNaProsa.length && !sobramNaProsa.length, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
+    ok: !contaErrada.length && !saveForaDaTela.length && !pautaContraditoria.length && !colados.length && !chipFora.length &&!faltaDesde.length && tipoOk && fichaOk && !faltamLinhas.length && !faltamNaPauta.length && !sobramNaPauta.length && !ditosProibidos.length && !encontroErrado && !escolhaErrada && !chamouIA && !faltamNoCartao.length && !foraDeOrdem.length && !repetidas.length && !faltamNaProsa.length && !sobramNaProsa.length && !vezErrada, tipoOk, fichaOk, multiplas, linhaVsFicha: linhaVsFicha.length > 0, semResposta, ouvido, motivoErrado, duploDebito,
     deltaTexto: textoDoDelta(obs), motivos,
     /* contado à parte, sem derrubar a nota: quem respondeu foi o dado do oráculo */
     peloOraculo: [...r.fase1.respostas, ...((r.fase2 && r.fase2.respostas) || [])].some((x) => x.k === "oraculo"),
