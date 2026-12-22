@@ -24,6 +24,22 @@ O coordenador, com o bastão das 21:55 às 22:05. A prova viva do mapa (v9.443) 
 
 ---
 
+## 22/12 · v9.704 no ar · a 35.ª sessão jogada: os quatro consertos valem ao vivo, e a vez do ator tem um defeito de fiação · subida 69aa2acf
+
+Quem rege (Fable), manual. A segunda prova em cópia limpa deu **build verde, 664 de 664 suítes, 36 de 36 varredores**; o hash provado `69aa2acf` subiu e o site mostrou a v9.704 (`assets/index-BoVEUPVk.js`).
+
+**A 35.ª sessão** (`mente/lancamento/mestre-vivo-sessao-35.md`; duas campanhas, 13 jogadas, 22 chamadas pagas, cerca de US$ 0,07, maior pedido 75.971 de 82 mil):
+
+- **Valem ao vivo, nas duas campanhas:** o rumo cita quem está longe sem trazê-lo à cena (P1-16); a conversa sem risco não paga XP nem abre com fórmula de vitória (P1-17); o pedido de coisa é respondido pela ficha de quem tem, na recusa («Gareth não leva carta») e na entrega («Gareth lhe passa Poção de Cura Pequena», com a ficha mudando dos dois lados) (P1-14, P1-18). Os quatro saem da fila como fechados.
+- **A vez do ator apareceu ao vivo pela primeira vez**, em dois turnos calmos, e nos dois o ator escolheu «calar».
+- **Defeito novo, P1-22:** falar com o companheiro devolve «falouComOutro» e tira dele a vez, nas duas campanhas. A hipótese (o nome bate duas vezes porque o companheiro está em «aqui» e em «grupo») está escrita na fila como hipótese; os saves da sessão reproduzem.
+- **Restos do pedido de coisa (P1-20):** o rodeio entre o nome e o pedido derruba a leitura; «me arruma» vira convencer; «essa sua chave» casou com um item da loja ao lado, com uma linha sem o nome de quem foi pedido.
+- **Miúdos:** «]]» sobrando na prosa de um turno; o corte do conferente que deixa um pronome sem dono; «pergunta por ele» dito de Freya (P1-21).
+
+**Em curso:** os pacotes B (a lente e a guarda do convidado) e C (a bolsa de cada um) da sala a dois, cada agente no seu worktree. **O que não foi medido:** uma jogada do ator com efeito, a Sala do Mestre, o P1-19.
+
+---
+
 ## 22/12 · v9.704 · quem não está na cena não é trazido pelo rumo, conversa sem risco não vira teste ganho, pedir uma coisa a alguém é troca, e a sala a dois sabe quem está · lote até 532bcfcd, o número por cima
 
 Quem rege (Fable), manual; as mãos foram três agentes em Opus, cada um no seu worktree (AU1+AU2, SA-A e AU3; as três pastas já removidas, os ramos ficam). Nunca mais de dois ao mesmo tempo.
