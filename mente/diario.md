@@ -24,6 +24,40 @@ O coordenador, com o bastão das 21:55 às 22:05. A prova viva do mapa (v9.443) 
 
 ---
 
+## 22/12 · v9.704 · quem não está na cena não é trazido pelo rumo, conversa sem risco não vira teste ganho, pedir uma coisa a alguém é troca, e a sala a dois sabe quem está · lote até 532bcfcd, o número por cima
+
+Quem rege (Fable), manual; as mãos foram três agentes em Opus, cada um no seu worktree (AU1+AU2, SA-A e AU3; as três pastas já removidas, os ramos ficam). Nunca mais de dois ao mesmo tempo.
+
+**O que a v9.704 leva para quem joga.** Quatro consertos da 34.ª sessão, todos por classe:
+
+- **O rumo respeita a presença (AU1, P1-16).** A linha de rumo trazia à cena quem a ficha dizia estar longe. Agora ela lê os presentes e os sabidos fora: quem está aqui é chamado aqui; de quem está longe, a cena só ouve falar.
+- **Conversa sem nada em jogo não é teste ganho (AU2, P1-17).** O «acontece sem dado» exige alguém do outro lado, não paga XP de teste e o conferente não abre a prosa com fórmula de vitória.
+- **Pedir uma coisa a alguém é troca (AU3, P1-14 e P1-18).** «Gareth, você me dá uma das suas cartas?» e o pedido em forma de pergunta passam pela posse: responde a ficha de quem tem, e não o «sim» da conversa nem o oráculo. O ouvido ganhou a tabela `O_OUVIDO.pedidoAoOuvinte` e a porta única ganhou `aTrocaCalaOOraculo`.
+- **A sala a dois sabe quem está (SA-A, o pacote A do modelo).** Pulso de 8 s, «sem resposta» aos 20 s, despedida no fechar da aba, volta no reabrir, e «seguir sem» que não prende ninguém. **A porta da sala continua fora do menu**: quem joga hoje não vê nada disto. `api/sala.js` e `api/_portao.js` não mudaram.
+
+**A conferência, em número, sobre o `main` juntado (532bcfcd), sem IA paga.**
+
+- Três bancadas rodadas por quem rege, com a máquina reservada: `frases-de-pedir-a-quem-tem` **26 de 26**, `frases-novas` **50 de 50**, `frases` **98 de 98**, zero erro de instrumento.
+- Bancada da sala a dois: **16 de 19** (antes 13 de 18). Os três vermelhos são os de sempre e de outros pacotes: `luta`, `compra`, `vinte`. O momento novo `seguir-sem` passa, e o `anfitriao-sai` passou a ver a despedida chegar à rota.
+- Suítes rodadas à mão depois de cada junção: `teste-o-rumo-e-a-presenca` 43, `teste-o-social-sem-risco` 51, `teste-pedir-a-quem-tem` 76, `teste-sala-a-dois` 139, `teste-sala` 124, `teste-a-sala-na-tela` 181, `teste-painel-sala` 91, `teste-ligacao` 27.
+- Relatado pelos agentes e **não repetido** por quem rege: as bancadas `rumo e presença` 22/22 e `social sem risco` 20/20, e as sete antigas em 100% (19, 22, 16, 18, 11, 10, 9). O AU3 rodou as nove de regressão sobre a árvore sem a SA-A.
+
+**Decisões médias.**
+
+- Réguas movidas com o motivo escrito no próprio teste: `teste-feito-fiacao`, `teste-mestre-vivo-fiacao`, `teste-mestre-vivo-sessao-6`, `teste-sala` (a tabela de recados foi de 7 para 8), `teste-mm14-oraculo` e `teste-o-que-ha-nas-coisas` (leem a trava nova do oráculo), e a folga mediana da `teste-a-pauta-sem-repeticao` (44 para 41, porque a linha de rumo de quem está fora é mais comprida).
+- O agente da sala passou de 350 mil tokens repetindo a bancada com falhas de arranque (dois agentes na mesma máquina de 6 GB estouram o tempo do vite frio). Mandei fechar com o medido e o não medido separados, e a rodada final foi minha, sozinha na máquina. **Lição para o briefing:** bancada de navegador não corre com outro agente em bancada.
+
+**O que não foi verificado.** Nada disto foi jogado com IA real: é a 35.ª sessão. Da sala: aba escondida no celular, Safari e Firefox, a variante «até voltar» do seguir-sem, e a foto de 375 de largura.
+
+**O que ficou, e onde.**
+
+- Na fila do lançamento (`mente/lancamento/o-que-falta.md`): P1-14, P1-16, P1-17 e P1-18 marcados como consertados em bancada, **faltando ver jogando**. Três achados novos dos agentes: **P1-19** (frase de ir com complemento de modo não move o herói), **P1-20** (restos do pedido de coisa: «me arruma um pão», banca com outro nome, «me paga uma bebida», «não vende» contra «não dá») e **P1-21** (o rumo diz «pergunta por ele» de qualquer pessoa, sem gênero).
+- Da sala a dois: os pacotes B a G do modelo, a fiação do resto das telas, a sessão jogada a dois, e só então a porta no menu.
+- Para a pessoa: as chaves (serviço de contas e Google), o MEI, o preço e o provedor de pagamento seguem sendo o que abre o login de verdade e a assinatura.
+- O computador dormiu duas vezes no meio de bancadas (19 para 21/12 e 21 para 22/12); pedi ao aplicativo que o mantenha acordado enquanto a sessão trabalha.
+
+---
+
 ## 18/12 · v9.703 · a conta ligada ao jogo atrás da porta, a frase que parte uma vez só, e a suíte que só passava onde havia git · commits 3fa28a13 (o lote) · 989e1705 (o número) · 26ecf1c2 (a suíte)
 
 Quem rege (Fable), manual; as mãos foram os agentes em Opus dos pacotes CT2b, CT2c, ST, DE e CT2d (cada um no seu worktree, já removidos; os ramos ficam).
