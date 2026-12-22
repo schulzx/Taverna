@@ -350,9 +350,11 @@ sec("9. a fiação no App.jsx — o sinal passa as fichas");
   /* MOVIDA em 21/11/2026 (o-mestre-vivo.md §25): o sinal ganhou, depois das
      fichas, a trava do Mestre vivo («&& !(mestreVivoLigado() && …)» — o grito
      por alguém não é pergunta ao mundo). A ligação que esta asserção prova é a
-     mesma: o sinal leva as fichas da mesa. */
+     mesma: o sinal leva as fichas da mesa.
+     MOVIDA de novo em 18/12/2026 (Pacote AU3): a trava ganhou «|| aTrocaCalaOOraculo(…)» ao lado do nome chamado
+     (o pedido de coisa a quem está é troca, e cala o oráculo). A ligação provada aqui continua a das fichas. */
   t("o App passa as fichas ao sinal: ehPerguntaAoMundo(acao, { fichas: () => fichasDoOraculo(acao) })",
-    /ehPerguntaAoMundo:\s*ler\(\(\)\s*=>\s*ehPerguntaAoMundo\(acao,\s*\{\s*fichas:\s*\(\)\s*=>\s*fichasDoOraculo\(acao\)\s*\}\)(?:\)|\s*&&\s*!\(mestreVivoLigado\(\)\s*&&\s*!!oNomeChamado\(acao\)\)\))/.test(app));
+    /ehPerguntaAoMundo:\s*ler\(\(\)\s*=>\s*ehPerguntaAoMundo\(acao,\s*\{\s*fichas:\s*\(\)\s*=>\s*fichasDoOraculo\(acao\)\s*\}\)(?:\)|\s*&&\s*!\(mestreVivoLigado\(\)\s*&&\s*(?:!!oNomeChamado\(acao\)|\(!!oNomeChamado\(acao\) \|\| aTrocaCalaOOraculo\(ouvidoDoTurnoRef\.current, acao\)\))\)\))/.test(app));
   t("e fichasDoOraculo parte de fichasDaMesa (a mesma mesa), com o preço na ficha do mercado",
     /const fichasDoOraculo = \(frase = ""\) => \{\n\s*const f = fichasDaMesa\(frase\);/.test(app) && app.includes("return { ...f, mercado: { pergunta: [...(mc.pergunta || []), ...pc.pergunta]"));
   t("e fichasDaMesa existe no App, como a função que junta as três fichas",
