@@ -143,7 +143,15 @@ sec("4. a fiação");
      nove de antes (um contou dez sem ver o outro). Juntos são onze. A intenção fica: todo envio apaga o rascunho. */
   t("apaga-se quando o turno parte (os onze que mandam) e quando se apaga o campo", (APP.match(/setEntrada\(""\); apagarORascunho\(\);/g) || []).length === 11 &&/if \(!e\.target\.value\.trim\(\)\) apagarORascunho\(\);/.test(COMP));
   t("o campo abre-se com foco ou texto, também na espera", /const campoAberto = campoFocado \|\| !!entrada\.trim\(\);/.test(APP));
-  t("a sala a dois: a faixa e a promessa de reescrever ficam", /O turno sai quando os dois escreverem\. Dá para reescrever a sua até lá\./.test(APP));
+  /* 22/12 (SA-A): a asserção MUDOU de lugar, não de intenção. A faixa da vez deixou de ser uma frase solta no
+     App («O turno sai quando os dois escreverem. Dá para reescrever a sua até lá.») e virou a peça PeEmSala
+     (painel-sala.jsx), que lê as palavras de PALAVRAS_DA_SALA (a-sala-na-tela.js). A promessa fica inteira: a
+     tela diz que o turno espera os dois, e a fala de quem já escreveu traz o «reescrever», que devolve a fala
+     ao campo. A régua lê agora a tabela e a fiação da peça, e não a frase no App. */
+  const SALA_NA_TELA = ler("../src/a-sala-na-tela.js");
+  t("a sala a dois: a faixa e a promessa de reescrever ficam", /esperaOsDois: "O turno sai quando os dois escreverem\."/.test(SALA_NA_TELA)
+    && /reescrever: "reescrever"/.test(SALA_NA_TELA) && /<PeEmSala entrada=\{vezDaSala\}/.test(APP)
+    && /aoReescrever=\{\(\) => \{ try \{ setEntrada\(vezDaSala\.eu\.acao \|\| ""\);/.test(APP));
   t("e nada disto custa o turno", /calou\("guardar o rascunho", e\)/.test(ORG) && /calou\("o toque no dado", e\)/.test(ORG) && /calou\("devolver o rascunho", e\)/.test(ORG));
 }
 

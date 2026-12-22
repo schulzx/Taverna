@@ -474,7 +474,11 @@ const TETO_DE_CONTADOR_DE_QUADRO = {
   "src/main.jsx": 1,             /* 16/11 · V5+C2: uma batida só, para tirar a abertura em HTML (#tv) no primeiro quadro pintado pelo React; não conta tempo nem se repete */
   "src/painel-entrar.jsx": 1,     /* 17/12 · CT2a: a contagem «Dá para pedir outro em 48 s» relê o relógio (`Date.now()`) a cada batida e a conta sai de `enviadoEm`; numa aba de fundo ela salta para o número certo, não conta tiques */
   "src/painel-bandeja.jsx": 1,   /* 04/11 · a bandeja: o número que troca enquanto o dado rola lê o relógio (`Date.now() - inicio`), não conta tiques; numa aba de fundo ele salta, e o resultado já veio da semente */
-  "src/App.jsx": 1,              /* 16/11 · V3: o d20 do Véu (`Date.now() - inicio > 1200`) saiu — o Véu é o LanceDoDado, cujo tempo é LANCE. 2 → 1 */
+  "src/App.jsx": 2,              /* 16/11 · V3: o d20 do Véu (`Date.now() - inicio > 1200`) saiu — o Véu é o LanceDoDado, cujo tempo é LANCE. 2 → 1 */
+                                 /* 22/12 · SA-A (1 → 2): o pulso e o relógio da presença da sala a dois. A batida de 2 s LÊ o relógio
+                                    (`Date.now()`): o pulso sai quando passou `A_PRESENCA.pulsoMs` desde o último envio, e a faixa só
+                                    repinta quando o estado da dupla muda ou o contador anda um passo de `A_PRESENCA_NA_TELA`. Não conta
+                                    tiques: numa aba de fundo salta para o número certo. Só corre com alguém sentado numa sala. */
   "src/grade-de-batalha.jsx": 3, /* 09/11 · CB 17 (+2): o número do dado no alvo e o deslizar da ficha de quem age no turno deles — os dois LEEM o relógio (`Date.now() - inicio`), não contam tiques; numa aba de fundo saltam para onde já deviam estar. O terceiro é a dívida de baixo. */
                                  /* DÍVIDA: `grade-de-batalha.jsx:385` conta TIQUES
                                     (`i += 1`), não tempo. Cosmético ali — a peça anda
