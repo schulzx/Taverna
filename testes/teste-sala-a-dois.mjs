@@ -390,5 +390,27 @@ sec("11 · a costura da presença no App (lida no código)");
   t("e a marca do quieto não chega a quem lê", /const \{ __id, __quieto, \.\.\.limpo \} = r;/.test(T3));
 }
 
+sec("12 · a lente e a porta única do convidado no App (SA-B, lida no código)");
+{
+  const APP = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
+  /* as chamadas DIRETAS a `enviar(` do App: sem `.enviar(` (o canal), sem comentário, sem a definição */
+  const semComentario = APP.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1");
+  const diretas = (semComentario.match(/(?<![.\w])enviar\(/g) || []).length;
+  console.log(`  (as chamadas diretas a enviar( no App: ${diretas})`);
+  t("o App tem as chamadas diretas a enviar( que a guarda cobre (mais de noventa)", diretas >= 90, String(diretas));
+  /* a guarda é a PRIMEIRA instrução de enviar: o que vem depois do «{» do corpo, tirados os comentários */
+  const corpo = APP.slice(APP.indexOf("const enviar = useCallback(async (conteudo, persAtual, histBase) => {"));
+  const primeira = corpo.slice(corpo.indexOf("{") + 1).replace(/^\s*(\/\*[\s\S]*?\*\/\s*)*/, "").split("\n")[0];
+  t("a guarda é a primeira instrução de enviar", /^if \(salaRef\.current && !souAnfitriaoRef\.current\) \{ try \{ portaDoConvidadoRef\.current\(conteudo\); \} catch \(e\) \{ calou\("SA-B · a porta do convidado", e\); \} return; \}$/.test(primeira), primeira.slice(0, 120));
+  t("e a segunda é a de antes (sem sala, e em quem abriu, enviar é o de hoje)", /\} return; \}\n\s*if \(envioNoArRef\.current\) return depoisDaVez\(conteudo, persAtual, histBase\);\n\s*const soltarAVez = tomarAVez\(\);/.test(corpo.slice(0, 4000)));
+  t("a porta lê a peça pura e manda a ação pelo mesmo recado do campo", /const r = aPortaDoConvidado\(conteudo\);/.test(APP) && /mandarRecado\(RECADOS\.acao, \{ texto: r\.texto \}\);/.test(APP));
+  t("a recusa vai à tela pela linha da tabela", /if \(r\.tipo === "recusa"\) pushMsgs\(\[\{ autor: "sistema", texto: r\.linha \}\]\);/.test(APP));
+  t("a porta chega a enviar por ref (não envelhece no useCallback)", /useEffect\(\(\) => \{ portaDoConvidadoRef\.current = portaDoConvidado; \}\);/.test(APP));
+  t("a lente só no convidado, dentro de calou", /if \(salaRef\.current && !souAnfitriaoRef\.current\) \{\n\s*mundoDaSalaRef\.current = sv;\n\s*visto = aFrenteDaMesa\(sv, euRef\.current, garantirSala\(salaRef\.current\)\.anfitriao \|\| null\);/.test(APP) && /calou\("SA-B · a lente do convidado", e\)/.test(APP));
+  t("a IA fica fechada no aparelho de quem entrou: chamarModelo e a voz perguntam primeiro", /if \(aPortaDaIA\.fechada\(\)\) throw new Error\(A_PORTA_DO_CONVIDADO\.semIA\);\n\s*const response = await fetch\("\/api\/narrador"/.test(APP) && /const ouvirMestre = async \(i, texto\) => \{\n[^\n]*\n\s*if \(aPortaDaIA\.fechada\(\)\)/.test(APP) && /aPortaDaIA\.fechada = \(\) => !!\(salaRef\.current && !souAnfitriaoRef\.current\);/.test(APP));
+  t("e não há outra ida a /api/narrador (POST) nem a /api/voz no App", (APP.match(/fetch\("\/api\/(narrador|voz)"/g) || []).length === 2);
+  t("o mundo lentado só se veste: o convidado não grava (salvar) nem publica", /let gravou = convidadoDaSala \|\| gravar\(historicoEnxuto\(250\)\);/.test(APP) && /const publicarEstado = \(dados\) => \{\n\s*if \(!souAnfitriaoRef\.current \|\| !salaRef\.current\) return;/.test(APP));
+}
+
 console.log(`\nsala a dois (SA1): ${bom} passaram, ${mau} falharam`);
 process.exit(mau ? 1 : 0);

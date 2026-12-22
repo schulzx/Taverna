@@ -135,6 +135,7 @@ import { garantirFactos } from "./livro-de-factos.js";
 import { osCaidosDoLivro } from "./livro-de-factos.js";
 import { garantirPessoas, aSementeDoMundo } from "./quem-e-quem.js";
 import { garantirPosses, posseDe, QUEM_TEM_O_QUE } from "./quem-tem-o-que.js";
+import { aFrenteDaMesa, aPortaDoConvidado, A_PORTA_DO_CONVIDADO } from "./a-frente-da-mesa.js"; /* SA-B (22/12): a lente e a porta única do convidado */
 import { oDesafioDaTrocaAoDado, quemTemACoisa, aCoisaNaPosse } from "./o-que-e-de-outro.js";
 import { aplicarAsTransacoes, nomesDasTransacoes, oVereditoDaRecusa, oVereditoDoQueVeio, oLadoDaTroca } from "./a-troca-por-transacao.js";
 import { oDonoDaMoedaDaFrase, aMoedaQueATransacaoDeu, UMA_FRASE_UMA_COBRANCA } from "./motor/uma-frase-uma-cobranca.js";
@@ -560,7 +561,13 @@ const fichaDoCacheRef = { atual: null };
 /* CT2b: a sessão (o token vai em x-taverna-sessao, só quando há) e o último resumo do direito que o servidor mandou */
 const fioDaConta = criarFioDaConta();
 const cabecalhosDaConta = () => { try { return cabecalhosDaSessao(fioDaConta.sessao); } catch (e) { return {}; } };
+/* SA-B (22/12): A IA FECHADA NO APARELHO DE QUEM ENTROU NUMA SALA. Toda chamada que gasta IA sai
+   por aqui (o Narrador, a leitora, o cronista, a Sala do Mestre, a crônica) ou pela voz; numa sala,
+   só quem abriu a mesa as faz — é ele o motor, e a conta é dele. O componente diz, a cada desenho,
+   se este aparelho é o de quem entrou (`fechada`); aqui a chamada nem sai. */
+const aPortaDaIA = { fechada: () => false };
 async function chamarModelo(system, messages, maxTokens = 1000, formato = "texto", tarefa = "narrador", comCache = false) {
+  if (aPortaDaIA.fechada()) throw new Error(A_PORTA_DO_CONVIDADO.semIA);
   const response = await fetch("/api/narrador", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...cabecalhosDaConta() },
@@ -6261,6 +6268,13 @@ export default function Taverna() {
   if (!euRef.current) { try { euRef.current = idDaAba(window.sessionStorage); } catch { euRef.current = novoIdDeParticipante(); } }
   const canalRef = useRef(null);
   const souAnfitriaoRef = useRef(false);
+  /* SA-B (22/12): o último mundo que quem abriu mandou, sem a lente (é ele que volta quando um toque
+     no aparelho de quem entrou mexeu o que só ali existe), a porta única do convidado — por ref, que
+     nunca envelhece dentro do useCallback de `enviar` — e a hora da última volta (uma por intervalo) */
+  const mundoDaSalaRef = useRef(null);
+  const portaDoConvidadoRef = useRef(() => {});
+  aPortaDaIA.fechada = () => !!(salaRef.current && !souAnfitriaoRef.current);
+  const ultimaPortaRef = useRef(0);
   /* SA-A: quando este aparelho mandou o último recado (o pulso espera o silêncio),
      o relógio da faixa (só anda quando a presença muda), como o último turno saiu
      («osDois» · «soComASua»), e se quem sai pela mesa parada guarda o lugar */
@@ -11970,6 +11984,13 @@ export default function Taverna() {
     catch (e) { try { localStorage.removeItem(chave); } catch { /* idem */ } calou("guardar a sessão", e); }
   };
   const enviar = useCallback(async (conteudo, persAtual, histBase) => {
+    /* SA-B (22/12): A PORTA ÚNICA DO CONVIDADO. No aparelho de quem entrou numa sala, nada roda um
+       turno: o motor é quem abriu a mesa. Havia 101 caminhos até aqui, e um botão que pulasse `agir`
+       (viajar, dormir, o dado, um item) rodava um turno SOLO neste aparelho — o Narrador chamado
+       daqui, e um mundo que ninguém mais via. A guarda é a primeira coisa da função e sai cedo: sem
+       sala, e em quem abriu a mesa, `enviar` é o de antes, letra por letra. O conteúdo vira a ação
+       dele no turno da sala, ou a linha que diz por que ali não dá (a-frente-da-mesa.js). */
+    if (salaRef.current && !souAnfitriaoRef.current) { try { portaDoConvidadoRef.current(conteudo); } catch (e) { calou("SA-B · a porta do convidado", e); } return; }
     if (envioNoArRef.current) return depoisDaVez(conteudo, persAtual, histBase);
     const soltarAVez = tomarAVez();
     setCarregando(true); setFalha(null);
@@ -12924,6 +12945,8 @@ export default function Taverna() {
     setVoz(null);
   };
   const ouvirMestre = async (i, texto) => {
+    /* SA-B (22/12): a voz também gasta; no aparelho de quem entrou, a linha da tabela e nada sai */
+    if (aPortaDaIA.fechada()) { try { pushMsgs([{ autor: "sistema", texto: A_PORTA_DO_CONVIDADO.semIA }]); } catch (e) { calou("SA-B · a voz fechada", e); } return; }
     if (voz && voz.i === i) { pararVoz(); return; } // tocar de novo = parar
     pararVoz();
     setVoz({ i, status: "gerando" });
@@ -14911,9 +14934,43 @@ export default function Taverna() {
      para trás na primeira mudança de formato. */
   const aplicarMundoDaSala = (sv) => {
     if (!sv || typeof sv !== "object") return;
-    saveRef.current = sv;
+    /* SA-B (22/12): A LENTE. Quem entrou vestia o save como veio, e via à frente a ficha, a bolsa e a
+       vida de quem abriu a mesa. Agora o herói DELE sobe à frente e quem abriu desce ao grupo
+       (aFrenteDaMesa: só a ficha e a posse; quests, dívidas, laços e o quadro ficam do grupo). O
+       estado continua um só: o mundo lentado só se veste — este aparelho não o grava (salvar) e não
+       o publica (publicarEstado é de quem abriu). Em quem abriu, a lente não existe. */
+    let visto = sv;
+    try {
+      if (salaRef.current && !souAnfitriaoRef.current) {
+        mundoDaSalaRef.current = sv;
+        visto = aFrenteDaMesa(sv, euRef.current, garantirSala(salaRef.current).anfitriao || null);
+      }
+    } catch (e) { calou("SA-B · a lente do convidado", e); visto = sv; }
+    saveRef.current = visto;
     try { continuar(false, { silencioso: true }); } catch (e) { calou("aplicarMundoDaSala", e); }
   };
+
+  /* SA-B (22/12): o corpo da porta única do convidado (`enviar` o chama pela ref). A frase de quem
+     joga vira a ação dele no turno da sala, pelo mesmo recado do campo; o resto vira a linha da
+     tabela. Nos dois casos, o que o toque mexeu só neste aparelho (a bolsa, o relógio, o lugar)
+     volta ao último mundo da mesa — é o que torna a recusa verdadeira: isso não aconteceu. */
+  const portaDoConvidado = (conteudo) => {
+    const r = aPortaDoConvidado(conteudo);
+    try { if (import.meta.env && import.meta.env.DEV && typeof window !== "undefined") (window.__TAVERNA_A_PORTA_DO_CONVIDADO__ = window.__TAVERNA_A_PORTA_DO_CONVIDADO__ || []).push({ tipo: r.tipo, inicio: String(r.tipo === "acao" ? r.texto : conteudo || "").slice(0, 80) }); } catch { /* fora do Vite: nada lê isto dentro do jogo */ }
+    if (r.tipo === "acao") {
+      try { setSala(porAcao(salaRef.current, euRef.current, r.texto)); setTurnoDaSalaSaiu(""); } catch (e) { calou("SA-B · a ação do convidado na faixa", e); }
+      mandarRecado(RECADOS.acao, { texto: r.texto });
+    }
+    const agora = Date.now();
+    if (agora - (ultimaPortaRef.current || 0) < A_PORTA_DO_CONVIDADO.intervaloMs) return;
+    ultimaPortaRef.current = agora;
+    const sv = mundoDaSalaRef.current;
+    setTimeout(() => {
+      try { if (sv && salaRef.current && !souAnfitriaoRef.current) aplicarMundoDaSala(sv); } catch (e) { calou("SA-B · o mundo da mesa volta", e); }
+      try { if (r.tipo === "recusa") pushMsgs([{ autor: "sistema", texto: r.linha }]); } catch (e) { calou("SA-B · a linha da recusa", e); }
+    }, 0);
+  };
+  useEffect(() => { portaDoConvidadoRef.current = portaDoConvidado; });
 
   /* ---------------- O LEITOR NÃO PODE ENVELHECER (v9.122) ----------------
      O canal fica aberto por toda a sessão e guarda a função que recebeu na

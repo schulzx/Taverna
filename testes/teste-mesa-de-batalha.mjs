@@ -58,7 +58,11 @@ sec("1. o tapete antes da narração");
   t("e reage à fala da entrada (está nas dependências)", APP.includes("}, [encontroPendente, carregando, falaDaEntrada, combate, entradaNaMesa, fase]);"));
   t("a vez não é segurada pela fala da entrada (a tela recebe bloqueado sem ela)", APP.includes("bloqueado={bloqueado && !(falaDaEntrada && !rolagem)}"));
   const iE = APP.indexOf("const enviar = useCallback(async (conteudo, persAtual, histBase) => {");
-  const topo = APP.slice(iE, iE + 400);
+  /* SA-B (22/12), ASSERÇÃO MOVIDA: a janela era de 400 caracteres; a guarda do convidado (a porta
+     única, com o seu comentário) passou a ser a primeira instrução de enviar e empurrou a espera da vez
+     para baixo. A intenção é a mesma — a vez é esperada antes de tomada, e tomada antes do carregando —,
+     lida numa janela que cabe a guarda à frente (teste-sala-a-dois §12 prova que ela é a primeira). */
+  const topo = APP.slice(iE, iE + 1600);
   t("enviar espera a vez de quem está no ar, e só depois a toma", topo.includes("if (envioNoArRef.current) return depoisDaVez(conteudo, persAtual, histBase);") && topo.indexOf("tomarAVez()") > topo.indexOf("depoisDaVez(") && topo.indexOf("tomarAVez()") < topo.indexOf("setCarregando(true)"));
   const fimE = APP.indexOf("}, [historico, mensagens, aplicarResposta, salvar, nomeCampanha, mundo]);", iE);
   const fecho = APP.slice(fimE - 300, fimE + 120);
