@@ -402,7 +402,9 @@ sec("12 · a lente e a porta única do convidado no App (SA-B, lida no código)"
   const corpo = APP.slice(APP.indexOf("const enviar = useCallback(async (conteudo, persAtual, histBase) => {"));
   const primeira = corpo.slice(corpo.indexOf("{") + 1).replace(/^\s*(\/\*[\s\S]*?\*\/\s*)*/, "").split("\n")[0];
   t("a guarda é a primeira instrução de enviar", /^if \(salaRef\.current && !souAnfitriaoRef\.current\) \{ try \{ portaDoConvidadoRef\.current\(conteudo\); \} catch \(e\) \{ calou\("SA-B · a porta do convidado", e\); \} return; \}$/.test(primeira), primeira.slice(0, 120));
-  t("e a segunda é a de antes (sem sala, e em quem abriu, enviar é o de hoje)", /\} return; \}\n\s*if \(envioNoArRef\.current\) return depoisDaVez\(conteudo, persAtual, histBase\);\n\s*const soltarAVez = tomarAVez\(\);/.test(corpo.slice(0, 4000)));
+  /* SA-D (22/12): entre a fila do envio e a vez entra UMA linha, a das falas da sala (salaEnvioRef, de um uso): sem sala
+     a ref é sempre null e a linha não muda nada — o envio continua o de hoje. A asserção aceita essa linha, e só ela. */
+  t("e a segunda é a de antes (sem sala, e em quem abriu, enviar é o de hoje)", /\} return; \}\n\s*if \(envioNoArRef\.current\) return depoisDaVez\(conteudo, persAtual, histBase\);\n(?:\s*\/\*[\s\S]*?\*\/\n\s*try \{ const se = salaEnvioRef\.current; salaEnvioRef\.current = null; [^\n]*\n)?\s*const soltarAVez = tomarAVez\(\);/.test(corpo.slice(0, 5000)));
   t("a porta lê a peça pura e manda a ação pelo mesmo recado do campo", /const r = aPortaDoConvidado\(conteudo\);/.test(APP) && /mandarRecado\(RECADOS\.acao, \{ texto: r\.texto \}\);/.test(APP));
   t("a recusa vai à tela pela linha da tabela", /if \(r\.tipo === "recusa"\) pushMsgs\(\[\{ autor: "sistema", texto: r\.linha \}\]\);/.test(APP));
   t("a porta chega a enviar por ref (não envelhece no useCallback)", /useEffect\(\(\) => \{ portaDoConvidadoRef\.current = portaDoConvidado; \}\);/.test(APP));

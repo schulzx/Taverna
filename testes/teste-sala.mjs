@@ -130,7 +130,10 @@ sec("4. A ORDEM — o que faz disto uma mesa e não um revezamento");
      corpo: sem ele, duas frases em primeira pessoa viram uma pessoa só com
      duas vontades */
   t("o pedido marca as duas cadeiras", /\[JOGADOR 1 — Íris\]/.test(txt) && /\[JOGADOR 2 — Kael\]/.test(txt), txt);
-  t("na ordem das cadeiras, sempre", txt.indexOf("JOGADOR 1") < txt.indexOf("JOGADOR 2"));
+  /* SA-D (22/12): a ordem de leitura passou a ser a de CHEGADA (a decisão 2 da §7 de a-sala-a-dois-o-modelo.md: quem
+     escreveu depois leu o primeiro). Aqui o jogador 1 escreveu primeiro, e por isso vem antes; o par, com o 2 antes,
+     está em teste-a-vez-do-segundo-heroi.mjs §6 */
+  t("na ordem de chegada (aqui o jogador 1 escreveu primeiro)", txt.indexOf("JOGADOR 1") < txt.indexOf("JOGADOR 2"));
   t("e as duas ações inteiras vão junto", /subo a escada/.test(txt) && /seguro a porta/.test(txt));
   const limpa = A.limparTurno(s);
   t("depois de sair, o turno se esvazia", !A.turnoCompleto(limpa) && !A.acaoDe(limpa, "p1") && !A.acaoDe(limpa, "p2"));

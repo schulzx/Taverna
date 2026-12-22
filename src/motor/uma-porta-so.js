@@ -79,6 +79,8 @@ export const UMA_PORTA_SO = Object.freeze({
     subornoAoGrupo: "🤝 {Nome} é do seu grupo: a moeda fica na bolsa comum, e a conversa segue sem ela.",
     /* 23/11 (N08): a segunda ação da frase que não pode seguir agora — dita numa linha, nunca descartada calada */
     depois: "🤝 Uma coisa de cada vez: «{frase}» fica para depois.",
+    /* 22/12 (sala a dois, pacote D, item 7): pedir ou tomar do herói de outro humano — quem responde é ele */
+    humano: "🤝 Quem decide isso é {Nome}: nada mudou de mão por ora.",
   }),
   fato: Object.freeze({
     desiste: "Não respondi ao que o Mestre perguntou: a troca não aconteceu, e nada mudou de mão.",
@@ -89,6 +91,7 @@ export const UMA_PORTA_SO = Object.freeze({
     semCaminho: "Quis {gesto}: nada mudou de mão.",
     subornoAoGrupo: "Ofereci moedas a {Nome}, que é do meu grupo: o dinheiro do grupo é um só, e nada mudou de mão.",
     depois: "Disse também «{frase}»: isso fica para depois, e nesta resposta não aconteceu.",
+    humano: "Quis {gesto} de {Nome}, que decide por si: nada mudou de mão neste turno.",
     preco: "O preço é do sistema: {Coisa} custa ◉ {Preco} ({Quem}). É este o preço; não diga outro.",
   }),
   /* o rótulo de cada ação oferecida quando o verbo não se reconheceu */
@@ -844,6 +847,13 @@ function decidir(o, sai, ctxT, cena, r0, R) {
   }
   /* o dado: o caminho de hoje rola o furto, o pedido de graça, o tomar, o suborno e o pegar de alguém */
   if (v === "dado") {
+    /* 22/12 (sala a dois, pacote D, item 7): PEDIR OU TOMAR DO HERÓI DE OUTRO HUMANO NÃO VAI AO DADO. «Tamsin, me passa
+       o mapa?» rolava um pedido contra um humano (achado do pacote C). Um humano não se testa, ele responde: a resposta
+       é dele, na vez dele, e nada muda de mão neste turno. Só com a marca no grupo (ctxT.bolsas): sem ela, nada aqui. */
+    if (!l.companheiro && aQuemTemBolsa(l, ctxT.bolsas)) {
+      const Nome = semAposto(str(l.quem)).split(/\s+/)[0];
+      return sai({ caminho: "nao", veredito: negada("humano", tpl(R.tela.humano, { Nome }), tpl(R.fato.humano, { Nome, gesto: oGesto(l) })) });
+    }
     const it = l.tomar ? Object.freeze({ tipo: "tomar", coisa: str(l.coisa) }) : o.intencao;
     if (it && R.dadoDeHoje.includes(it.tipo)) {
       const tsD = aTransacaoDoPedido(l, it, { ...ctxT.troca, l });

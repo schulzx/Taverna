@@ -22,11 +22,21 @@
       verdades. Quem criou a sala é o dono do estado, chama o Mestre e
       manda o resultado. O convidado escreve o que faz e recebe o mundo.
 
-   2) A ORDEM É FIXA: primeiro o jogador 1, depois o jogador 2, e só
-      então o Mestre. Não é hierarquia — é o que permite ao segundo
-      responder ao primeiro dentro do MESMO turno ("eu seguro a porta
-      enquanto ela sobe"), que é a única coisa que uma mesa de verdade
-      faz e uma mesa por revezamento não faz.
+   2) CADA FRASE TEM DONO, E O MESTRE LÊ NA ORDEM EM QUE CHEGARAM
+      (22/12/2026, pacote D da sala a dois; a decisão 2 de
+      mente/lancamento/a-sala-a-dois-o-modelo.md §7). Até aqui a ordem era
+      a das cadeiras e as duas frases iam coladas, resolvidas como se
+      fossem do herói de quem abriu a mesa. Agora há duas ordens, e cada
+      uma tem a sua razão:
+        · a de LEITURA é a de chegada (a ordem das chaves de
+          `turno.acoes`): quem escreveu depois leu o primeiro e pode
+          responder-lhe no mesmo turno ("eu seguro a porta enquanto ela
+          sobe"), que é o que uma mesa de verdade faz;
+        · a de RESOLUÇÃO é outra: a frase de quem entrou resolve-se
+          PRIMEIRO, com a ficha e a bolsa do herói dele
+          (a-vez-do-segundo-heroi.js), e só depois a de quem abriu segue
+          pelo caminho de sempre. Quando os dois gastam a mesma última
+          coisa, vale a de quem entrou, e a recusa do outro sai dita na tela.
 
    3) A SALA NÃO SABE O QUE É REDE. Ela recebe e devolve objetos; quem
       os leva de um lado ao outro é `transporte.js`. Trocar o meio de
@@ -363,19 +373,37 @@ export function dispensar(sala, { quem, id, agora } = {}) {
   return { ok: true, sala: { ...m, lugares }, ateVoltar: p.estado === "saiu" };
 }
 
-/* As duas ações viram UM pedido, na ordem das cadeiras. O rótulo com o nome
-   é o que permite ao Narrador saber de quem é cada corpo — sem ele, duas
-   frases em primeira pessoa viram uma pessoa só com duas vontades. */
-export function textoDoTurno(sala) {
+/* O rótulo de cada frase. É o que permite ao Narrador saber de quem é cada
+   corpo — sem ele, duas frases em primeira pessoa viram uma pessoa só com
+   duas vontades. O mesmo rótulo marca o fato de cada herói na pauta
+   (pauta.js#O_FATO_DE_CADA_HEROI). */
+export function rotuloDoJogador(n, nome) {
+  const k = Math.max(1, Math.round(Number(n) || 1));
+  return `[JOGADOR ${k} — ${String(nome || "").trim() || `cadeira ${k}`}]`;
+}
+
+/* asFalasDoTurno(sala) → [{ id, n, nome, texto, rotulo, parado }] — as frases do
+   turno NA ORDEM DE CHEGADA (a das chaves de `turno.acoes`); a cadeira
+   dispensada sem frase vai no fim, com FICA_PARADO. `n` é o número da cadeira. */
+export function asFalasDoTurno(sala) {
   const m = garantirSala(sala);
-  const partes = [];
+  const falas = [];
+  const daCadeira = (l, i, texto, parado) => ({ id: l.id, n: i + 1, nome: l.nome || "", texto, rotulo: rotuloDoJogador(i + 1, l.nome), parado });
+  for (const [id, texto] of Object.entries(m.turno.acoes)) {
+    const i = m.lugares.findIndex((l) => l && l.id === id);
+    if (i < 0 || !texto) continue;
+    falas.push(daCadeira(m.lugares[i], i, texto, false));
+  }
   m.lugares.forEach((l, i) => {
-    if (!l) return;
-    const a = m.turno.acoes[l.id] || (estaParado(m, l) ? FICA_PARADO : "");
-    if (!a) return;
-    partes.push(`[JOGADOR ${i + 1} — ${l.nome || `cadeira ${i + 1}`}] ${a}`);
+    if (!l || m.turno.acoes[l.id] || !estaParado(m, l)) return;
+    falas.push(daCadeira(l, i, FICA_PARADO, true));
   });
-  return partes.join("\n");
+  return falas;
+}
+
+/* As ações viram UM texto, na ordem de chegada, cada uma com o rótulo de quem a escreveu. */
+export function textoDoTurno(sala) {
+  return asFalasDoTurno(sala).map((f) => `${f.rotulo} ${f.texto}`).join("\n");
 }
 
 export function limparTurno(sala) {

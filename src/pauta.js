@@ -829,6 +829,14 @@ export const A_HISTORIA_RESGATADA = Object.freeze({
   orcamento: 700,
 });
 
+/* (22/12/2026, sala a dois, pacote D) O FATO DE CADA HERÓI. Numa sala, a frase de quem entrou é resolvida com a ficha
+   e a bolsa do herói dele, e o fato dela chega à pauta com o rótulo de quem a escreveu (sala.js#rotuloDoJogador). O
+   FATO tem uma linha de ferro — e com dois heróis, o fato do segundo cortava antes do lugar e dos vetos, e a prosa
+   narrava a troca dele como quisesse. Em sala, a primeira linha de CADA rótulo é de ferro, dentro do mesmo
+   TETO_DA_PAUTA: o que cede é a decoração (o que corta por prio), nunca o teto. Sem linha rotulada — o solo, sempre —
+   o corte é o de antes, letra por letra (testes/teste-a-vez-do-segundo-heroi.mjs). */
+export const O_FATO_DE_CADA_HEROI = Object.freeze({ secao: "fato", marca: /^\[JOGADOR \d+ — [^\]]+\]/ });
+
 export function oCorteDaPauta(p, { teto = TETO_DA_PAUTA, turno = 0, historia = A_HISTORIA_RESGATADA.orcamento } = {}) {
   const pauta = garantirPauta(p);
   /* v9.115: A REGRA SAI DO COMENTÁRIO E VAI PARA O PROMPT.
@@ -865,7 +873,21 @@ export function oCorteDaPauta(p, { teto = TETO_DA_PAUTA, turno = 0, historia = A
   const adiantou = new Map();
   for (const s of SECOES) {
     const linhas = pauta[s.id] || [];
+    /* o fato de cada herói (O_FATO_DE_CADA_HEROI): com uma linha rotulada na secção, a 1.ª linha de cada rótulo (e a 1.ª
+       sem rótulo, que é a de quem abriu a mesa) é de ferro; sem nenhuma, nada muda */
+    const H = O_FATO_DE_CADA_HEROI;
+    const comRotulo = s.id === H.secao && linhas.some((x) => typeof x === "string" && H.marca.test(x));
+    const rotulos = new Set();
+    let ferros = s.ferro || 0;
     linhas.forEach((t, i) => {
+      if (comRotulo && typeof t === "string") {
+        const m = t.match(H.marca);
+        const k = m ? m[0] : "";
+        if (!rotulos.has(k)) {
+          rotulos.add(k);
+          if (i >= (s.ferro || 0)) { cand.push({ secao: s.id, ordem: SECOES.indexOf(s), i, prio: PRIO_DE_FERRO + ferros * 0.1, texto: t, adianta: false }); ferros += 1; return; }
+        }
+      }
       /* 04/12 (Pacote R): a linha do passo aberto passa à frente dos vetos genéricos (O_PASSO_ADIANTA) */
       const adianta = AS_LINHAS_QUE_ADIANTAM.find((a) => s.id === a.secao && (adiantou.get(a) || 0) < a.linhas && typeof t === "string" && t.startsWith(a.inicio)) || null;
       if (adianta) adiantou.set(adianta, (adiantou.get(adianta) || 0) + 1);
