@@ -136,6 +136,7 @@ import { osCaidosDoLivro } from "./livro-de-factos.js";
 import { garantirPessoas, aSementeDoMundo } from "./quem-e-quem.js";
 import { garantirPosses, posseDe, QUEM_TEM_O_QUE } from "./quem-tem-o-que.js";
 import { aFrenteDaMesa, aPortaDoConvidado, A_PORTA_DO_CONVIDADO } from "./a-frente-da-mesa.js"; /* SA-B (22/12): a lente e a porta única do convidado */
+import { aVezDoSegundoHeroi, aFichaDoSegundoHeroi, oEnvioDaSala, oConteudoDaSala } from "./a-vez-do-segundo-heroi.js"; /* SA-D (22/12): a ação com dono */
 import { oDesafioDaTrocaAoDado, quemTemACoisa, aCoisaNaPosse } from "./o-que-e-de-outro.js";
 import { aplicarAsTransacoes, nomesDasTransacoes, oVereditoDaRecusa, oVereditoDoQueVeio, oLadoDaTroca } from "./a-troca-por-transacao.js";
 import { oDonoDaMoedaDaFrase, aMoedaQueATransacaoDeu, UMA_FRASE_UMA_COBRANCA } from "./motor/uma-frase-uma-cobranca.js";
@@ -420,7 +421,7 @@ import { TelaDeBatalha } from "./painel-batalha.jsx";
 import { esperarAVez } from "./mesa-de-batalha.js";
 import { selosDaMecanica } from "./selo-de-estado.js";
 import { PainelHabilidades, PainelCaderno } from "./painel-habilidades.jsx";
-import { A_PORTA_DA_SALA, criarSala, garantirSala, sentarNaSala, sairDaSala, sentarFicha, assentoDe, ocupados as ocupadosDaSala, todosProntos, porAcao, acaoDe, turnoCompleto, textoDoTurno, limparTurno, normalizarCodigo, codigoValido, RECADOS, recadoValido, envelopeDaSala, LUGARES, A_PRESENCA, aPresenca, marcarVisto, marcarSaida, guardarAPresenca, dispensar, estaParado } from "./sala.js";
+import { A_PORTA_DA_SALA, criarSala, garantirSala, sentarNaSala, sairDaSala, sentarFicha, assentoDe, ocupados as ocupadosDaSala, todosProntos, porAcao, acaoDe, turnoCompleto, textoDoTurno, asFalasDoTurno, limparTurno, normalizarCodigo, codigoValido, RECADOS, recadoValido, envelopeDaSala, LUGARES, A_PRESENCA, aPresenca, marcarVisto, marcarSaida, guardarAPresenca, dispensar, estaParado } from "./sala.js";
 /* SA-A (18/12): a presença na tela — as peças do pacote ST, sem forma nova */
 import { PeEmSala } from "./painel-sala.jsx";
 import { presencaDe, notaDuplaSaiu, A_PRESENCA_NA_TELA } from "./a-sala-na-tela.js";
@@ -6273,6 +6274,8 @@ export default function Taverna() {
      nunca envelhece dentro do useCallback de `enviar` — e a hora da última volta (uma por intervalo) */
   const mundoDaSalaRef = useRef(null);
   const portaDoConvidadoRef = useRef(() => {});
+  /* SA-D (22/12): as falas do turno da sala, de um uso — lidas e limpas no envio de quem abriu a mesa */
+  const salaEnvioRef = useRef(null);
   aPortaDaIA.fechada = () => !!(salaRef.current && !souAnfitriaoRef.current);
   const ultimaPortaRef = useRef(0);
   /* SA-A: quando este aparelho mandou o último recado (o pulso espera o silêncio),
@@ -11992,6 +11995,11 @@ export default function Taverna() {
        dele no turno da sala, ou a linha que diz por que ali não dá (a-frente-da-mesa.js). */
     if (salaRef.current && !souAnfitriaoRef.current) { try { portaDoConvidadoRef.current(conteudo); } catch (e) { calou("SA-B · a porta do convidado", e); } return; }
     if (envioNoArRef.current) return depoisDaVez(conteudo, persAtual, histBase);
+    /* SA-D (22/12): A AÇÃO COM DONO. Numa sala, a frase de quem abriu chega aqui sozinha (dispararTurnoDaSala); a de quem
+       entrou já foi resolvida com a ficha dela, e vai junto, na ordem em que as duas chegaram, cada uma com o rótulo de quem
+       a escreveu — o Narrador narra uma vez. A ref é de um uso: lida e limpa aqui. Sem sala, ela é sempre null, e o envio
+       é o de antes, letra por letra. */
+    try { const se = salaEnvioRef.current; salaEnvioRef.current = null; if (se && salaRef.current && souAnfitriaoRef.current) conteudo = oConteudoDaSala(conteudo, se, Date.now()); } catch (e) { calou("SA-D · as falas da sala no envio", e); }
     const soltarAVez = tomarAVez();
     setCarregando(true); setFalha(null);
     /* 05/12 (Pacote AB, AB1): uma ficha por turno — o argumento só semeia a viva, antes da foto (semearAViva); daqui em diante `persAtual` é null e todo passo lê a viva; o diário da ficha vê cada escrita do turno, e a conta dele corre no fim */
@@ -15163,8 +15171,53 @@ export default function Taverna() {
     return salaRef.current;
   };
 
-  /* O turno a duas mãos. Só o anfitrião chega aqui: ele junta as duas ações
-     na ordem das cadeiras e manda UM pedido, porque a cena é uma só. */
+  /* O turno a duas mãos. Só o anfitrião chega aqui, e manda UM pedido, porque a cena é uma só.
+     SA-D (22/12): A AÇÃO COM DONO. A frase de quem entrou resolve-se PRIMEIRO, com a ficha e a bolsa do
+     herói dele (a-vez-do-segundo-heroi.js): o fato, a recusa ou o cartão saem para ele, e o que mudou de
+     mão vai à ficha e ao registro de sempre. Depois a frase de quem abriu vai SOZINHA a `agirInterno` (o
+     caminho solo, letra por letra), e o envio leva as duas na ordem em que chegaram (salaEnvioRef). Se a
+     peça nova estoura, ou se a ida de um ficou presa pelo outro que fica, o turno sai como saía: as duas
+     frases rotuladas, juntas — nunca pode custar o turno. */
+  const aVezDaSalaAgora = (s) => {
+    salaEnvioRef.current = null;
+    const falas = asFalasDoTurno(s);
+    const minha = falas.find((f) => f.id === euRef.current && !f.parado);
+    if (!minha) return null;
+    const fichaH = fichaViva() || personagem;
+    if (!fichaH) return null;
+    let pos = null, bancas = [], lugar = {};
+    try { pos = aPosseAgora(fichaH); } catch (e) { calou("SA-D · a posse", e); pos = null; }
+    try { bancas = bancasDaCena() || []; } catch (e) { calou("SA-D · as bancas", e); bancas = []; }
+    try { lugar = retratoDaPortaDoLugar() || {}; } catch (e) { calou("SA-D · o lugar", e); lugar = {}; }
+    let segura = false;
+    for (const f of falas) {
+      if (f.id === minha.id || f.parado) continue;
+      let v = null;
+      try {
+        const fG = aFichaDoSegundoHeroi(fichaH, pos, f.id);
+        const rG = fG ? retratoDoOuvido(fG) : null;
+        v = aVezDoSegundoHeroi({ frase: f.texto, n: f.n, nome: f.nome, dono: f.id, ficha: fichaViva() || fichaH, retrato: rG, aPosse: pos, bancas, lugar, fraseDoOutro: minha.texto, emLuta: !!combateRef.current,
+          porta: { ofertaDe: (item) => ofertaPor(item), ofertaDoUso: ofertaDoUsoAqui, vaiAoCorpo: VAI_AO_CORPO, turno: turnoDeRegistroRef.current + 1 } });
+      } catch (e) { calou("SA-D · a vez do segundo herói", e); v = null; }
+      if (!v) continue;
+      try {
+        if (v.aplicado && v.aplicado.ficha) {
+          const np = mudarFicha(v.aplicado.ficha);
+          posAPosse(v.aplicado, pos || {});
+          try { guardarAsPagas(v.transacoes, v.aplicado); } catch (e) { calou("SA-D · as pagas", e); }
+          try { salvar({ personagem: np, posses: possesRef.current, mercado: mercadoRef.current }); } catch (e) { calou("SA-D · gravar", e); }
+        }
+      } catch (e) { calou("SA-D · aplicar a troca de quem entrou", e); }
+      /* a frase dele na tela (quando a ida ficou presa, ela vai com a de quem abriu, rotulada, pelo caminho de antes) */
+      try { pushMsgs([...(v.fica ? [] : [{ autor: "jogador", texto: `${f.rotulo} ${f.texto}` }]), ...v.linhas.map((texto) => ({ autor: "sistema", texto }))]); } catch (e) { calou("SA-D · as linhas", e); }
+      try { if (v.pauta.fato.length || v.pauta.naoPode.length) porNaPautaDoTurno({ ...(v.pauta.fato.length ? { fato: [...v.pauta.fato] } : {}), ...(v.pauta.naoPode.length ? { naoPode: [...v.pauta.naoPode] } : {}) }); } catch (e) { calou("SA-D · a pauta", e); }
+      if (v.fica) segura = true;
+    }
+    /* a ida de quem abriu, com o outro que fica: a frase dele não passa pela porta do lugar (vai rotulada, como antes) */
+    if (segura) return null;
+    salaEnvioRef.current = oEnvioDaSala(falas, minha.texto, Date.now());
+    return { frase: minha.texto };
+  };
   const dispararTurnoDaSala = (m) => {
     const s = garantirSala(m || salaRef.current);
     if (!turnoCompleto(s)) return false;
@@ -15172,7 +15225,9 @@ export default function Taverna() {
     const limpa = limparTurno(s);
     try { setTurnoDaSalaSaiu(ocupadosDaSala(s).some((l) => estaParado(s, l)) ? "soComASua" : "osDois"); } catch (e) { calou("a nota do turno que saiu", e); }
     setSala(limpa); publicarSala(limpa);
-    try { agirInterno(texto); } catch (e) { calou("turnoDaSala", e); }
+    let vez = null;
+    try { vez = aVezDaSalaAgora(s); } catch (e) { calou("SA-D · a vez da sala", e); vez = null; salaEnvioRef.current = null; }
+    try { agirInterno(vez && vez.frase ? vez.frase : texto); } catch (e) { calou("turnoDaSala", e); }
     return true;
   };
 
@@ -20736,8 +20791,10 @@ export default function Taverna() {
      pergunta com as opções fechadas, ou a intenção que o veredito de hoje
      aplica. O retrato da cena junta quem está, as bancas e o balcão, quem o
      sistema sabe noutro lugar, o chão e a ficha — cada leitura no seu calou. */
-  const retratoDoOuvido = () => {
-    const f0 = fichaViva() || personagem || {};
+  /* SA-D (22/12): `fichaDada` (opcional) — o retrato montado sobre outra ficha (a do herói de quem entrou na sala, pela
+     lente); sem ela, a ficha viva, como sempre */
+  const retratoDoOuvido = (fichaDada) => {
+    const f0 = (fichaDada && typeof fichaDada === "object" ? fichaDada : null) || fichaViva() || personagem || {};
     let pessoas = [], bancas = [], ausentes = [], chao = [], conhecidos = [], anteriores = {}, casa = [];
     try { pessoas = pessoasDaCena() || []; } catch (e) { calou("o ouvido · quem está", e); pessoas = []; }
     /* 23/11 (a décima sexta sessão, frases 4 e 7): quem a tela põe em cena também está — «Mercy» era
