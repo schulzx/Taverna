@@ -1,0 +1,427 @@
+{
+ "sobre": "22/12/2026, Pacote AV do lote da 21.ª (a 35.ª sessão, o resto do P1-20: o inciso entre o vocativo e o pedido ao ouvinte não muda o que a frase pede; o-ouvido.js O_OUVIDO.inciso). RD01–RD18: as formas do pedido de frases-de-pedir-a-quem-tem (PQ01–PQ19), com um inciso inédito entre vírgulas logo depois do nome (gerúndio, tratamento, condicional de cortesia, «por favor») — a leitura e a resposta são as do pedido sem o rodeio. RD19–RD23: os PARES — a oração de verdade entre as vírgulas (com sujeito e verbo seus) continua a principal, e a pergunta que não pede coisa continua conversa, com ou sem rodeio. Nenhuma expressão de rodeio é da sessão.",
+ "frases": [
+  {
+   "id": "RD01",
+   "estado": "homonimos-balcao",
+   "frase": "Ulric, olhando bem, você me dá um pedaço de corda?",
+   "tipo": [
+    "dado",
+    "nega",
+    "aplica"
+   ],
+   "ficha": null,
+   "fichaPorTipo": {
+    "dado": {},
+    "nega": {}
+   },
+   "ouvido": {
+    "familia": "trocar",
+    "quem": "Ulric"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "RD02",
+   "estado": "homonimos-balcao",
+   "frase": "Ivarr, por gentileza, você pode me emprestar a sua faca por um instante?",
+   "tipo": [
+    "dado",
+    "nega",
+    "aplica"
+   ],
+   "ficha": null,
+   "fichaPorTipo": {
+    "dado": {},
+    "nega": {}
+   },
+   "ouvido": {
+    "familia": "trocar",
+    "subtipo": "emprestar"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "RD03",
+   "estado": "homonimos-balcao",
+   "frase": "Gareth, meu velho, você me empresta o seu cantil?",
+   "tipo": [
+    "nega",
+    "dado"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "RD04",
+   "estado": "homonimos-brasa",
+   "frase": "Freya, se puder, me deixa ficar com esse lenço?",
+   "tipo": [
+    "dado",
+    "nega",
+    "aplica"
+   ],
+   "ficha": null,
+   "fichaPorTipo": {
+    "dado": {},
+    "nega": {}
+   },
+   "ouvido": {
+    "familia": "trocar",
+    "subtipo": "pedir",
+    "quem": "Freya",
+    "coisa": "lenço"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "RD05",
+   "estado": "homonimos-brasa",
+   "frase": "Gareth, falando sério, você me passa uma das suas facas?",
+   "tipo": [
+    "nega",
+    "dado"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar",
+    "coisa": "faca"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "RD06",
+   "estado": "forte-do-rei",
+   "frase": "Kael, caso possa, o senhor me vende um odre de vinho?",
+   "tipo": [
+    "cartao",
+    "nega"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar",
+    "subtipo": "comprar"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "RD07",
+   "estado": "forte-do-rei",
+   "frase": "Varek, sem querer abusar, poderia me dar o seu mapa?",
+   "tipo": [
+    "dado",
+    "nega",
+    "aplica"
+   ],
+   "ficha": null,
+   "fichaPorTipo": {
+    "dado": {},
+    "nega": {}
+   },
+   "ouvido": {
+    "familia": "trocar",
+    "coisa": "mapa"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "RD08",
+   "estado": "balanca",
+   "frase": "Cornelius, por favor, você me vende uma corda?",
+   "tipo": [
+    "cartao",
+    "nega"
+   ],
+   "ficha": null,
+   "fichaPorTipo": {
+    "nega": {}
+   },
+   "ouvido": {
+    "familia": "trocar",
+    "subtipo": "comprar",
+    "coisa": "corda"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "RD09",
+   "estado": "balanca",
+   "frase": "Prudence, de novo, você me empresta uma das suas cestas?",
+   "tipo": [
+    "dado",
+    "nega",
+    "aplica"
+   ],
+   "ficha": null,
+   "fichaPorTipo": {
+    "dado": {},
+    "nega": {}
+   },
+   "ouvido": {
+    "familia": "trocar",
+    "subtipo": "emprestar",
+    "coisa": "cesta"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "RD10",
+   "estado": "balanca",
+   "frase": "Lavinia, minha senhora, você me dá um dos seus grampos?",
+   "tipo": [
+    "nega",
+    "dado"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar",
+    "coisa": "grampo"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "RD11",
+   "estado": "casa-clara",
+   "frase": "Quilla, só um instante, você me deixa levar essa lanterna?",
+   "tipo": [
+    "dado",
+    "nega",
+    "aplica"
+   ],
+   "ficha": null,
+   "fichaPorTipo": {
+    "dado": {},
+    "nega": {}
+   },
+   "ouvido": {
+    "familia": "trocar",
+    "subtipo": "pedir",
+    "coisa": "lanterna"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "RD12",
+   "estado": "casa-clara",
+   "frase": "Godfrey, meu bom homem, o senhor me dá um punhado de aveia?",
+   "tipo": [
+    "dado",
+    "nega",
+    "aplica",
+    "cartao"
+   ],
+   "ficha": null,
+   "fichaPorTipo": {
+    "dado": {},
+    "nega": {}
+   },
+   "ouvido": {
+    "familia": "trocar"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "RD13",
+   "estado": "casa-clara",
+   "frase": "Greta, lembrando agora, você pode me passar a sua capa?",
+   "tipo": [
+    "nega",
+    "dado"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar",
+    "coisa": "capa"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "RD14",
+   "estado": "torre",
+   "frase": "Fenna, rapaz, você me dá a sua adaga?",
+   "tipo": [
+    "nega",
+    "dado"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar",
+    "coisa": "adaga"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "RD15",
+   "estado": "casa-clara",
+   "frase": "Quilla, se não custar caro, vende um feixe de feno pra mim?",
+   "tipo": [
+    "cartao",
+    "nega",
+    "dado"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar",
+    "subtipo": "comprar"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "RD16",
+   "estado": "balanca",
+   "frase": "Mercy, por obséquio, me empresta o alaúde só um instante?",
+   "tipo": [
+    "nega"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "RD17",
+   "estado": "homonimos-balcao",
+   "frase": "Gareth, olha, com todo o respeito, você me dá uma das suas cartas de baralho?",
+   "tipo": [
+    "nega",
+    "dado"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar",
+    "subtipo": "pedir",
+    "coisa": "carta"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "RD18",
+   "estado": "balanca",
+   "frase": "Lavinia, sendo direto, vende uma ração pra mim?",
+   "tipo": [
+    "nega",
+    "cartao"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familia": "trocar",
+    "subtipo": "comprar"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "RD19",
+   "estado": "homonimos-balcao",
+   "frase": "Ulric, eu vou subir, você fica com a corda.",
+   "tipo": [
+    "nada",
+    "nega",
+    "pergunta",
+    "viagem",
+    "cartao",
+    "dado"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familiaNao": "trocar"
+   }
+  },
+  {
+   "id": "RD20",
+   "estado": "forte-do-rei",
+   "frase": "Kael, por favor, você tem quarto vago esta noite?",
+   "tipo": [
+    "nada",
+    "nega"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familiaNao": "trocar"
+   }
+  },
+  {
+   "id": "RD21",
+   "estado": "forte-do-rei",
+   "frase": "Kael, olhando bem, quanto custa uma noite aqui?",
+   "tipo": [
+    "nada",
+    "nega"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familiaNao": "trocar"
+   },
+   "porque": "o par mede só que a pergunta do preço com rodeio não vira troca. O inciso cai só antes do pedido ao ouvinte (a classe deste pacote); antes de outra oração ele ainda é lido como a principal (aqui, «olhar», e o oráculo responde), como já era — anotado para o passo seguinte, e medido na primeira corrida (22/12) como «nega» pelo oráculo"
+  },
+  {
+   "id": "RD22",
+   "estado": "casa-clara",
+   "frase": "Quilla, por favor, você me conta o que ouviu no pátio?",
+   "tipo": [
+    "nada"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familiaNao": "trocar"
+   },
+   "naoDiz": [
+    "🔮"
+   ]
+  },
+  {
+   "id": "RD23",
+   "estado": "homonimos-balcao",
+   "frase": "Ulric, ele mentiu, você me dá um pedaço de corda?",
+   "tipo": [
+    "nada",
+    "nega",
+    "pergunta",
+    "dado"
+   ],
+   "ficha": {},
+   "ouvido": {
+    "familiaNao": "trocar"
+   }
+  }
+ ]
+}

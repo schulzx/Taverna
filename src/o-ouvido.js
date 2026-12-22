@@ -130,6 +130,18 @@ export const O_OUVIDO = Object.freeze({
     senhor: Object.freeze(["senhor", "senhora"]),
     licenca: Object.freeze(["deixa", "deixe", "deixaria", "permite", "permita", "permitiria"]),
   }),
+  /* 22/12 (Pacote AV do lote da 21.ª, a 35.ª, P1-20): O INCISO ENTRE O NOME E O PEDIDO. «Gareth, pensando melhor, você me
+     devolve aquela poção?» lia-se `agir` (a oração principal era o trecho entre as vírgulas), e sem ele a mesma frase era
+     pedido. O trecho entre a vírgula do vocativo e a vírgula seguinte não muda o que a frase pede quando NÃO é oração com
+     sujeito e verbo seu: ou abre por condicional (O_OUVIDO.condicionais: «se puder», «se não for incômodo» — a subordinada
+     nunca é a ação), ou não tem sujeito dito (`sujeito`) e nenhum verbo conhecido fora da forma nominal (o gerúndio,
+     `gerundio`, e o infinitivo: «pensando melhor», «por favor», «meu caro»). E só cai quando o que vem depois é o pedido
+     ao ouvinte (O_OUVIDO.pedidoAoOuvinte). A regra é da estrutura: nenhuma expressão de rodeio mora aqui. Uma oração de
+     verdade («Gareth, eu vou embora, você fica com a poção») fica, e continua a ser a principal. */
+  inciso: Object.freeze({
+    sujeito: Object.freeze(["eu", "ele", "ela", "nos", "eles", "elas", "voce", "voces", "tu"]),
+    gerundio: /(?:ando|endo|indo|ondo)$/,
+  }),
   /* o discurso que abre a fala e não é a ação («ouça», «escuta», «olha») */
   marcaDeDiscurso: Object.freeze(["ouca", "oucam", "escuta", "escute", "olha", "olhe", "veja", "vem ca", "presta atencao", "repara"]),
   /* tirar da mão de alguém é tomar (força contra quem segura: o dado) */
@@ -883,42 +895,7 @@ function ler(L, frase, pedeTroca, forcada) {
     const iOu = ks0.findIndex((k, i) => i > 1 && toks[k].s === "ou");
     return iOu > 1 && iOu + 1 < ks0.length && ehInfinitivo(toks[ks0[iOu + 1]].s);
   };
-  const semSaudacao = resto.filter((o) => !saudacao(o) && !ehPredicado(o));
-  const cand = semSaudacao.length ? semSaudacao : resto;
-  const primeiraOr = cand[0] || [];
-  const k0 = comeca(primeiraOr);
-  if (primeiraOr.length && O_OUVIDO.condicionais.includes(toks[primeiraOr[k0]].s)) condicional = true;
-  if (primeiraOr.length && O_OUVIDO.negacoes.includes(toks[primeiraOr[k0]].s)) {
-    const outra = afirmadas.find((o) => o !== primeiraOr && !saudacao(o) && o.some((k) => verboDe(toks[k].s) && !marcaEm(k)));
-    if (outra) principal = outra; else { principal = primeiraOr; negada = true; }
-  } else principal = primeiraOr;
-  /* 23/11 (a décima sexta sessão, frase 24): «esse livro não é seu. Entregue ele a mim» — a oração
-     sem verbo nenhum comenta, não age; a ação é a primeira seguinte que abre com verbo de troca */
-  if (principal && principal.length && !negada && !condicional && !principal.some((k) => verboDe(toks[k].s) && !marcaEm(k))) {
-    const abreComTroca = (o) => { let k = comeca(o); if (k < o.length && O_OUVIDO.clitico.includes(toks[o[k]].s)) k++; const vv = k < o.length ? verboDe(toks[o[k]].s) : null; return !!(vv && vv.fam === "trocar" && !marcaEm(o[k])); };
-    const outra = cand.find((o) => o !== principal && abreComTroca(o));
-    if (outra) principal = outra;
-  }
-  /* a oração que é só o verbo («Lavinia, toma, fica com doze moedas») não é a ação quando a seguinte traz a
-     coisa: a ação continua nela */
-  if (principal && principal.length === 1 && !negada && !condicional) {
-    const i0 = cand.indexOf(principal);
-    const prox = i0 >= 0 ? cand[i0 + 1] : null;
-    if (prox && prox.some((k) => { const x = marcaEm(k); return x && x.i === k && ["COISA", "MOEDA", "N"].includes(x.tipo); })) principal = prox;
-  }
-  /* relida como troca: a oração que traz o verbo de troca é a ação («Cornelius, topa trocar…», «vê se me paga…») */
-  const temVerboDeTroca = (o) => arr(o).some((k) => { const vv = verboDe(toks[k].s); return !!(vv && vv.fam === "trocar" && !marcaEm(k)); });
-  if (pedeTroca && !negada && !condicional && !temVerboDeTroca(principal)) { const outra = cand.find(temVerboDeTroca); if (outra) principal = outra; }
-  /* a oração-moldura (abaixo): a releitura com a oração da ação já escolhida */
-  if (forcada) principal = forcada;
-  if (!principal || !principal.length) principal = toks.map((_, k) => k);
-  const todos = toks.map((_, k) => k);
-  const ks = principal;
-  const txt = ks.map((k) => toks[k].s).join(" ");
-  const txtTudo = toks.map((t) => t.s).join(" ");
-  const quemDaOracao = () => vocativo || primeiraPessoa(ks) || primeiraPessoa(todos);
-  const temSegunda = O_OUVIDO.segundaPessoa.some((w) => new RegExp("\\b" + w + "\\b").test(txtTudo)) || !!vocativo;
-  /* 18/12 (Pacote AU3): o pedido ao ouvinte (O_OUVIDO.pedidoAoOuvinte) → { k (o índice do verbo em `o`), clitico,
+  /* 18/12 (Pacote AU3; 22/12, Pacote AV: subiu para cá, porque o inciso abaixo o lê antes da escolha da principal): o pedido ao ouvinte (O_OUVIDO.pedidoAoOuvinte) → { k (o índice do verbo em `o`), clitico,
      inicio (onde a leitura recomeça: depois do sujeito do ouvinte), licenca } ou null. Só com alguém a quem se fala (o vocativo, ou o sujeito do ouvinte dito) */
   const oPedidoAoOuvinte = (o) => {
     try {
@@ -956,6 +933,61 @@ function ler(L, frase, pedeTroca, forcada) {
       return deTroca(k) && O_OUVIDO.aMim.test(resto) ? { k, inicio, licenca: false } : null;
     } catch { return null; }
   };
+  /* 22/12 (Pacote AV, P1-20): O INCISO ENTRE O NOME E O PEDIDO (O_OUVIDO.inciso). Logo depois do vocativo, os trechos
+     entre vírgulas que não são oração com sujeito e verbo seus caem quando o que vem depois é o pedido ao ouvinte: o pedido
+     passa a ser a primeira candidata, como seria sem o rodeio. Qualquer outro caso fica como estava. */
+  const ehInciso = (o) => {
+    const I = O_OUVIDO.inciso;
+    const ws = o.map((k) => toks[k].s).filter((w) => !/^["—?!]$/.test(w));
+    if (!ws.length) return false;
+    const pos = o[0] - 1, dep = o[o.length - 1] + 1;
+    if (!(pos >= 0 && toks[pos].s === ",") || !(dep < toks.length && toks[dep].s === ",")) return false;
+    if (O_OUVIDO.condicionais.includes(ws[0])) return true;
+    if (ws.some((w) => I.sujeito.includes(w))) return false;
+    return o.every((k) => { const w = toks[k].s; return marcaEm(k) || !verboDe(w) || I.gerundio.test(w) || ehInfinitivo(w); });
+  };
+  const semOInciso = (lista) => {
+    if (!vocativo) return lista;
+    const iVoc = ors.findIndex((o) => o.includes(vocativo.i));
+    let j = 0;
+    while (j < lista.length && ors.indexOf(lista[j]) === iVoc + 1 + j && (saudacao(lista[j]) || ehInciso(lista[j]))) j++;
+    return j > 0 && j < lista.length && ors.indexOf(lista[j]) === iVoc + 1 + j && oPedidoAoOuvinte(lista[j]) ? lista.slice(j) : lista;
+  };
+  const semSaudacao = semOInciso(resto).filter((o) => !saudacao(o) && !ehPredicado(o));
+  const cand = semSaudacao.length ? semSaudacao : resto;
+  const primeiraOr = cand[0] || [];
+  const k0 = comeca(primeiraOr);
+  if (primeiraOr.length && O_OUVIDO.condicionais.includes(toks[primeiraOr[k0]].s)) condicional = true;
+  if (primeiraOr.length && O_OUVIDO.negacoes.includes(toks[primeiraOr[k0]].s)) {
+    const outra = afirmadas.find((o) => o !== primeiraOr && !saudacao(o) && o.some((k) => verboDe(toks[k].s) && !marcaEm(k)));
+    if (outra) principal = outra; else { principal = primeiraOr; negada = true; }
+  } else principal = primeiraOr;
+  /* 23/11 (a décima sexta sessão, frase 24): «esse livro não é seu. Entregue ele a mim» — a oração
+     sem verbo nenhum comenta, não age; a ação é a primeira seguinte que abre com verbo de troca */
+  if (principal && principal.length && !negada && !condicional && !principal.some((k) => verboDe(toks[k].s) && !marcaEm(k))) {
+    const abreComTroca = (o) => { let k = comeca(o); if (k < o.length && O_OUVIDO.clitico.includes(toks[o[k]].s)) k++; const vv = k < o.length ? verboDe(toks[o[k]].s) : null; return !!(vv && vv.fam === "trocar" && !marcaEm(o[k])); };
+    const outra = cand.find((o) => o !== principal && abreComTroca(o));
+    if (outra) principal = outra;
+  }
+  /* a oração que é só o verbo («Lavinia, toma, fica com doze moedas») não é a ação quando a seguinte traz a
+     coisa: a ação continua nela */
+  if (principal && principal.length === 1 && !negada && !condicional) {
+    const i0 = cand.indexOf(principal);
+    const prox = i0 >= 0 ? cand[i0 + 1] : null;
+    if (prox && prox.some((k) => { const x = marcaEm(k); return x && x.i === k && ["COISA", "MOEDA", "N"].includes(x.tipo); })) principal = prox;
+  }
+  /* relida como troca: a oração que traz o verbo de troca é a ação («Cornelius, topa trocar…», «vê se me paga…») */
+  const temVerboDeTroca = (o) => arr(o).some((k) => { const vv = verboDe(toks[k].s); return !!(vv && vv.fam === "trocar" && !marcaEm(k)); });
+  if (pedeTroca && !negada && !condicional && !temVerboDeTroca(principal)) { const outra = cand.find(temVerboDeTroca); if (outra) principal = outra; }
+  /* a oração-moldura (abaixo): a releitura com a oração da ação já escolhida */
+  if (forcada) principal = forcada;
+  if (!principal || !principal.length) principal = toks.map((_, k) => k);
+  const todos = toks.map((_, k) => k);
+  const ks = principal;
+  const txt = ks.map((k) => toks[k].s).join(" ");
+  const txtTudo = toks.map((t) => t.s).join(" ");
+  const quemDaOracao = () => vocativo || primeiraPessoa(ks) || primeiraPessoa(todos);
+  const temSegunda = O_OUVIDO.segundaPessoa.some((w) => new RegExp("\\b" + w + "\\b").test(txtTudo)) || !!vocativo;
 
   /* a negada: «não aceito dinheiro sujo, Rato» — fala, não troca */
   if (negada) {
