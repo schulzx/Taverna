@@ -24,6 +24,40 @@ O coordenador, com o bastão das 21:55 às 22:05. A prova viva do mapa (v9.443) 
 
 ---
 
+## 22/12 · v9.705 · falar com o companheiro não tira dele a vez, o rodeio não esconde o pedido, e a sala a dois ganha a ficha, a porta e a bolsa de quem entra · lote até c46518da, o número por cima
+
+Quem rege (Fable), manual; as mãos foram três agentes em Opus, cada um no seu worktree (SA-B, SA-C e AV; as três pastas já removidas, os ramos ficam). Nunca mais de dois ao mesmo tempo.
+
+**O que a v9.705 leva para quem joga.**
+
+- **Falar com quem anda com você não tira dele a vez (AV1, P1-22).** Achado da 35.ª sessão. A causa confirmada com os saves reais **não era a da minha hipótese**: o ouvido guarda o companheiro no campo `companheiro`, com `quem` nulo e o id em caixa baixa, e a fiação comparava o id letra a letra. A conta saiu do `App.jsx` para `comQuemFala(leitura, presenca)` em `src/a-vez-do-ator.js`: a pessoa é achada pelo id em qualquer caixa, uma vez; homônimos de verdade continuam a dar «outro».
+- **O rodeio entre o nome e o pedido não muda o pedido (AV2, resto do P1-20).** «Gareth, pensando melhor, você me devolve…» é lido como a mesma troca de sem o rodeio. Pela estrutura (o trecho entre vírgulas que não é oração, antes de um pedido ao ouvinte); a tabela nova `O_OUVIDO.inciso` só tem pronomes e a terminação do gerúndio, nenhuma expressão.
+
+**Atrás da porta da sala a dois, que continua fora do menu:**
+
+- **B · a lente e a porta de quem entra.** `src/a-frente-da-mesa.js`: quem entra vê o herói dele à frente (ficha, bolsa, vida), com quem abriu a mesa no grupo. A guarda é a primeira linha de `enviar`: com sala e sem ser quem abriu, nenhum botão roda turno solo, e nenhuma chamada de IA sai daquele aparelho (`aPortaDaIA` em `chamarModelo` e na voz). Havia 97 chamadas diretas a `enviar(` sem guarda.
+- **C · a bolsa de cada um.** O critério é a marca `deJogador` (`QUEM_TEM_O_QUE.bolsaPropria`, `asBolsasProprias`): o herói do outro humano tem as moedas dele, entra na cena como pessoa, e dar, pagar ou cobrar entre os dois é transação de posse. O companheiro do sistema continua no saco comum. O save não muda de forma.
+
+**A conferência, em número.**
+
+- Por quem rege, sobre o `main` juntado: bancada da sala a dois **17 de 20** (os três vermelhos são os antigos, `luta`, `compra`, `vinte`; o momento novo `porta-do-convidado` passa); bancadas do solo `frases-da-mao` 9 de 9, `frases-do-que-sai-da-mao` 18 de 18 e `frases-de-pedir-a-quem-tem` 26 de 26, zero erro de instrumento; e as suítes dos três pacotes rodadas à mão depois de cada junção (79, 149, 56, 58, 37, 29, 158, 76, exports 27).
+- Pelo agente do AV, sobre uma árvore **idêntica** à do `main` (`git diff` vazio contra o ramo dele): `frases-novas` 50 de 50, `frases` 98 de 98, a bancada da vez 8 de 8, a do rodeio 23 de 23 (um par teve a expectativa afrouxada com o motivo no arquivo, e não foi corrida de novo), build limpo e `npm test` 668 de 668 com 36 de 36 varredores. Por isso interrompi as minhas duas últimas bancadas do solo: mediriam a mesma árvore outra vez.
+
+**Decisões médias.**
+
+- Réguas movidas com o motivo escrito: em `teste-mesa-de-batalha` a janela que lê a espera da vez passou de 400 para 1.600 caracteres (a guarda entrou antes); o juiz `estadoDosDois` da bancada da sala compara o mundo sem a lente; o momento `fichas` exige o herói de quem entrou como o dele.
+- O juiz `compra` da bancada da sala fica para o pacote E: terá de ler a posse, e não `grupo[].moedas`.
+
+**O que não foi verificado.** Nada disto foi jogado com IA real (a 36.ª sessão). Da sala: os toques em «Ouvir o Mestre» e «O MESTRE» no aparelho de quem entra (fechados no código, não medidos na bancada); viajar, dormir, o dado e os itens tocados um a um; nenhum toque virou ação na bancada.
+
+**O que ficou, e onde.**
+
+- Na fila: **P1-23** (no jogo real o ator escolhe sempre «calar»; na função pura, fala ou pergunta em cerca de 60% das vezes) e **P1-24** (o rodeio antes de uma oração que não é pedido ainda vira a ação). «Me arruma» lido como conversa e a «chave» da loja ao lado continuam no P1-20.
+- Da sala a dois: o pacote D (a ação com dono) está com um agente; depois E, F e G, a fiação do resto das telas e a sessão jogada a dois.
+- Para a pessoa: as chaves (serviço de contas e Google), o MEI, o preço e o provedor de pagamento seguem sendo o que abre o login de verdade e a assinatura.
+
+---
+
 ## 22/12 · v9.704 no ar · a 35.ª sessão jogada: os quatro consertos valem ao vivo, e a vez do ator tem um defeito de fiação · subida 69aa2acf
 
 Quem rege (Fable), manual. A segunda prova em cópia limpa deu **build verde, 664 de 664 suítes, 36 de 36 varredores**; o hash provado `69aa2acf` subiu e o site mostrou a v9.704 (`assets/index-BoVEUPVk.js`).
