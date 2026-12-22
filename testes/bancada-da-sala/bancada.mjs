@@ -198,7 +198,13 @@ const cartoes = async (p) => p.avaliar(`Array.from(document.querySelectorAll("[d
    agora» é o convite que nasce do save, e não a proposta de uma frase */
 const cartoesComForma = async (p) => p.avaliar(`Array.from(document.querySelectorAll("[data-momento]")).map(e=>e.getAttribute("data-momento")+"["+(e.getAttribute("aria-label")||"")+"]:"+e.innerText.replace(/\\s+/g," ").slice(0,50)).join(" | ")`);
 /* o cartão que segura o turno (a proposta da frase) sai com «Reescrever», como faria quem joga, para o roteiro seguir */
-const largarCartao = async (p) => p.avaliar(`(async()=>{const pr=document.querySelector('[data-momento="proposta"] [data-momento-principal]');if(pr){pr.click();await new Promise(r=>setTimeout(r,500))}const b=Array.from(document.querySelectorAll("[data-momento] button")).find(b=>/^(Reescrever|Agora não|Não|Cancelar|Deixar)/i.test(b.innerText.trim()));const bs=Array.from(document.querySelectorAll("[data-momento] button")).map(b=>(b.innerText||b.getAttribute("aria-label")||"").trim().replace(/\\s+/g," ").slice(0,30));if(b){b.click();return "largou "+JSON.stringify(bs)}return "nada "+JSON.stringify(bs)})()`);
+/* SA-D (22/12): O ERRO ERA DA BANCADA. O convite «O que o mundo oferece agora» (o data-momento «proposta» que nasce do
+   save, a mesma soleira) não é a proposta de uma frase — e largarCartao clicava o botão principal DELE («Ir até O
+   Ossário do Corvo»), como se fosse o «Agora não» de um cartão: o grupo andava para outro sítio, e a luta e os vinte
+   turnos seguiam num mundo que o roteiro não pediu. O convite fica fora (o aria-label da soleira o diz), e só se larga
+   o cartão de uma frase. */
+const OFERTA_DO_MUNDO = "O que o mundo oferece agora";
+const largarCartao = async (p) => p.avaliar(`(async()=>{const daFrase=()=>Array.from(document.querySelectorAll("[data-momento]")).filter(e=>e.getAttribute("aria-label")!==${JSON.stringify(OFERTA_DO_MUNDO)});const pr=daFrase().filter(e=>e.getAttribute("data-momento")==="proposta").map(e=>e.querySelector("[data-momento-principal]")).find(Boolean);if(pr){pr.click();await new Promise(r=>setTimeout(r,500))}const b=daFrase().flatMap(e=>Array.from(e.querySelectorAll("button"))).find(b=>/^(Reescrever|Agora não|Não|Cancelar|Deixar)/i.test(b.innerText.trim()));const bs=daFrase().flatMap(e=>Array.from(e.querySelectorAll("button"))).map(b=>(b.innerText||b.getAttribute("aria-label")||"").trim().replace(/\\s+/g," ").slice(0,30));if(b){b.click();return "largou "+JSON.stringify(bs)}return "nada "+JSON.stringify(bs)})()`);
 
 /* ---------------- os momentos ---------------- */
 const MOMENTOS = {
