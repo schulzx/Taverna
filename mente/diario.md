@@ -24,6 +24,20 @@ O coordenador, com o bastão das 21:55 às 22:05. A prova viva do mapa (v9.443) 
 
 ---
 
+## 24/12 · v9.705 no ar · a 36.ª sessão jogada: o companheiro responde com a vez, e o rodeio não esconde o pedido · subida 1af3ffdd
+
+Quem rege (Fable), manual. A prova em cópia limpa da v9.705 deu **build verde, 668 de 668 suítes, 36 de 36 varredores** na primeira; o hash provado `1af3ffdd` subiu em 22/12 e o site mostrou a v9.705 (`assets/index-Dcolvh3y.js`). O computador dormiu de 22 para 24/12 com o pacote D em prova; pedi de novo ao aplicativo que o mantenha acordado.
+
+**A 36.ª sessão** (`mente/lancamento/mestre-vivo-sessao-36.md`; uma campanha, 5 jogadas, 9 chamadas pagas, cerca de US$ 0,03, maior pedido 71.506 de 82 mil), curta e só contra os dois consertos:
+
+- **A vez do ator (P1-22) vale ao vivo:** falei com o Gareth e o registro trouxe «quem: Gareth, jogada: falar»; a jogada entrou na pauta e a prosa trouxe a fala dele por conta própria. É a primeira jogada do ator com efeito vista numa sessão. No turno seguinte o ritmo segurou a segunda, como deve.
+- **O rodeio (resto do P1-20) vale ao vivo:** a frase que falhou na 35.ª («Gareth, pensando melhor, você me devolve aquela poção de cura?») moveu a poção dos dois lados; um inédito da mesma classe, com Freya, foi lido como empréstimo e recusado pela ficha.
+- **P1-23 muda de tamanho:** «o ator escolhe sempre calar» deixou de ser verdade; a taxa no jogo real fica por medir.
+
+**Em curso:** o pacote D da sala a dois (a ação com dono), com o agente na prova final.
+
+---
+
 ## 22/12 · v9.705 · falar com o companheiro não tira dele a vez, o rodeio não esconde o pedido, e a sala a dois ganha a ficha, a porta e a bolsa de quem entra · lote até c46518da, o número por cima
 
 Quem rege (Fable), manual; as mãos foram três agentes em Opus, cada um no seu worktree (SA-B, SA-C e AV; as três pastas já removidas, os ramos ficam). Nunca mais de dois ao mesmo tempo.
