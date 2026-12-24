@@ -140,7 +140,9 @@ sec("§6 a fiação no App");
 {
   const APP = fs.readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
   const corpo = (ini, n = 4000) => { const i = APP.indexOf(ini); return i < 0 ? "" : APP.slice(i, i + n); };
-  const ret = APP.slice(APP.indexOf("const retratoDoOuvido = () => {"), APP.indexOf("/* ---------------- UMA PORTA SÓ (23/11"));
+  /* MOVIDA (22/12, SA-D): retratoDoOuvido ganhou o parâmetro opcional da ficha (a do herói de quem entrou na sala); a
+     âncora deixa de fixar a lista de parâmetros, e a janela é a mesma função */
+  const ret = APP.slice(APP.indexOf("const retratoDoOuvido = ("), APP.indexOf("/* ---------------- UMA PORTA SÓ (23/11"));
   /* MOVIDA (08/12, Pacote AI): o retrato do ouvido passou a levar também a lista da tela (tela) e os
      nomes de lugar (lugares), para a cena do ouvido não negar quem a tela mostra em cena (AI1) nem ler
      um lugar como pessoa (AI4). A intenção fica: o adversário do encontro aberto vai no retrato, em

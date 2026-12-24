@@ -62,7 +62,9 @@ sec("1. o tapete antes da narração");
      única, com o seu comentário) passou a ser a primeira instrução de enviar e empurrou a espera da vez
      para baixo. A intenção é a mesma — a vez é esperada antes de tomada, e tomada antes do carregando —,
      lida numa janela que cabe a guarda à frente (teste-sala-a-dois §12 prova que ela é a primeira). */
-  const topo = APP.slice(iE, iE + 1600);
+  /* MOVIDA (22/12, SA-D): entre a fila e a vez entrou a linha de um uso das falas da sala (salaEnvioRef), com o
+     comentário dela; a janela cresce o que ela ocupa. A ordem medida é a mesma. */
+  const topo = APP.slice(iE, iE + 2600);
   t("enviar espera a vez de quem está no ar, e só depois a toma", topo.includes("if (envioNoArRef.current) return depoisDaVez(conteudo, persAtual, histBase);") && topo.indexOf("tomarAVez()") > topo.indexOf("depoisDaVez(") && topo.indexOf("tomarAVez()") < topo.indexOf("setCarregando(true)"));
   const fimE = APP.indexOf("}, [historico, mensagens, aplicarResposta, salvar, nomeCampanha, mundo]);", iE);
   const fecho = APP.slice(fimE - 300, fimE + 120);
