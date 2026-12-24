@@ -15221,13 +15221,15 @@ export default function Taverna() {
   const dispararTurnoDaSala = (m) => {
     const s = garantirSala(m || salaRef.current);
     if (!turnoCompleto(s)) return false;
-    const texto = textoDoTurno(s);
+    let texto = textoDoTurno(s);
     const limpa = limparTurno(s);
     try { setTurnoDaSalaSaiu(ocupadosDaSala(s).some((l) => estaParado(s, l)) ? "soComASua" : "osDois"); } catch (e) { calou("a nota do turno que saiu", e); }
     setSala(limpa); publicarSala(limpa);
     let vez = null;
     try { vez = aVezDaSalaAgora(s); } catch (e) { calou("SA-D · a vez da sala", e); vez = null; salaEnvioRef.current = null; }
-    try { agirInterno(vez && vez.frase ? vez.frase : texto); } catch (e) { calou("turnoDaSala", e); }
+    /* com a vez resolvida, a frase de quem abriu vai sozinha; sem ela, as duas rotuladas (o texto de antes) */
+    if (vez && vez.frase) texto = vez.frase;
+    try { agirInterno(texto); } catch (e) { calou("turnoDaSala", e); }
     return true;
   };
 

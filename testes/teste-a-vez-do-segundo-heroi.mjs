@@ -214,7 +214,7 @@ sec("§8 o texto e a fiação");
   t("enviar: a ref de um uso é lida e limpa, só com sala e em quem abriu", /salaEnvioRef\.current = null; if \(se && salaRef\.current && souAnfitriaoRef\.current\)/.test(enviar));
   t("enviar: a guarda do convidado continua a primeira linha", enviar.indexOf("portaDoConvidadoRef.current(conteudo)") < enviar.indexOf("salaEnvioRef"));
   const disp = APP.slice(APP.indexOf("const dispararTurnoDaSala = (m) =>"), APP.indexOf("const dispararTurnoDaSala = (m) =>") + 900);
-  t("dispararTurnoDaSala: a vez de quem entrou antes, e a frase de quem abriu sozinha", /aVezDaSalaAgora\(s\)/.test(disp) && /agirInterno\(vez && vez\.frase \? vez\.frase : texto\)/.test(disp));
+  t("dispararTurnoDaSala: a vez de quem entrou antes, e a frase de quem abriu sozinha", /aVezDaSalaAgora\(s\)/.test(disp) && /if \(vez && vez\.frase\) texto = vez\.frase;/.test(disp) && /agirInterno\(texto\)/.test(disp));
   t("retratoDoOuvido aceita a ficha (opcional)", /const retratoDoOuvido = \(fichaDada\) =>/.test(APP));
   const agir = APP.slice(APP.indexOf("const agirInterno = (texto) =>"), APP.indexOf("const agirInterno = (texto) =>") + 4000);
   t("agirInterno não lê nada da sala nova", !/salaEnvioRef|aVezDoSegundoHeroi/.test(agir));
