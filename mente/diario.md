@@ -24,6 +24,30 @@ O coordenador, com o bastão das 21:55 às 22:05. A prova viva do mapa (v9.443) 
 
 ---
 
+## 24/12 · v9.706 · na sala a dois, a frase de quem entrou é dele: a ficha, a bolsa e o rótulo do herói dele · lote até a8d44314, o número por cima
+
+Quem rege (Fable), manual; a mão foi um agente em Opus no seu worktree (SA-D; a pasta já removida, o ramo fica). **A porta da sala continua fora do menu: quem joga hoje não vê nada disto.**
+
+**O que o pacote D fecha.** A causa: `dispararTurnoDaSala` colava as duas frases num texto que começa com `[`, a porta da troca e a do lugar pulavam o turno inteiro, e o motor só conhecia o herói de quem abriu a mesa. Agora:
+
+- `src/a-vez-do-segundo-heroi.js` (novo, puro) resolve a frase de quem entrou **antes**, com a ficha dele montada pela lente do pacote B e pela mesma porta única; as transações voltam por `comQuemAge` e passam pela mesma `aplicarAsTransacoes`. Toda frase acaba em fato, recusa, cartão ou narração simples.
+- A frase de quem abriu vai **sozinha** a `agirInterno`; `enviar` só ganhou a leitura de uma ref de um uso (`salaEnvioRef`, sempre nula sem sala) e `retratoDoOuvido` um parâmetro opcional.
+- `src/sala.js`: `textoDoTurno` segue a ordem de chegada. `src/pauta.js`: `O_FATO_DE_CADA_HEROI` dá uma linha de ferro a cada herói, só quando há linha de fato rotulada, dentro do mesmo teto de 1.400.
+- O grupo anda junto: se um parte e o outro fica no mesmo turno (pela leitura do ouvido), ninguém parte e a tela diz por quê. Pedir ou tomar do herói do outro humano não vai ao dado: sai «Quem decide isso é {nome}: nada mudou de mão por ora», até o pacote E ligar o cartão ao dono.
+
+**A conferência, em número.**
+
+- Por quem rege, sobre o `main` juntado (D mais o AV): **bancada da sala a dois 20 de 20**, pela primeira vez sem vermelho (`luta` e `vinte` saíram; `compra` passa porque ninguém pagou, e só vale de verdade com o cartão do pacote E); e onze suítes rodadas à mão (76, 124, 149, 43, 56, 37, 29, 79, 58, 142, exports 27).
+- Pelo agente, sobre a árvore dele (sem o AV): `frases-da-mao` 9 de 9, `frases-do-que-sai-da-mao` 18 de 18, `frases-de-pedir-a-quem-tem` 26 de 26, `frases-novas` 50 de 50; build limpo; `npm test` 667 de 667 e 36 de 36.
+
+**Decisões médias.** Quatro asserções movidas com o motivo ao lado (`teste-sala`: a ordem agora é de chegada; `teste-sala-a-dois`: a segunda linha de `enviar`; `teste-uma-presenca-so`: a âncora de `retratoDoOuvido`; `teste-mesa-de-batalha`: a janela de 1.600 para 2.600). O defeito de `luta`, `compra` e `vinte` era em parte **da bancada**: `largarCartao` clicava o convite do mundo («Ir até…») como se fosse o cartão de uma frase.
+
+**O que não foi verificado.** Nenhuma sessão a dois com IA real: não se sabe como a prosa lê as duas falas rotuladas. O pior caso do pedido inteiro em sala (só a catraca solo foi medida). A ida dentro da mesma cidade não passa pela porta do lugar, então o «fico» do outro não a segura. O dado de quem entrou e pegar coisas do chão saem como linha honesta, não como rolagem.
+
+**Em curso:** os pacotes E (o cartão ao dono) e F (a vez na luta; e o herói do outro humano fora da escolha de atores), cada um com um agente.
+
+---
+
 ## 24/12 · v9.705 no ar · a 36.ª sessão jogada: o companheiro responde com a vez, e o rodeio não esconde o pedido · subida 1af3ffdd
 
 Quem rege (Fable), manual. A prova em cópia limpa da v9.705 deu **build verde, 668 de 668 suítes, 36 de 36 varredores** na primeira; o hash provado `1af3ffdd` subiu em 22/12 e o site mostrou a v9.705 (`assets/index-Dcolvh3y.js`). O computador dormiu de 22 para 24/12 com o pacote D em prova; pedi de novo ao aplicativo que o mantenha acordado.
