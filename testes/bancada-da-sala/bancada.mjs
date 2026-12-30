@@ -31,6 +31,7 @@ import { AJUDANTE, ABRIR_A_PORTA } from "./pagina.mjs";
 import { aFrenteDaMesa } from "../../src/a-frente-da-mesa.js";
 import { posseDe } from "../../src/quem-tem-o-que.js";
 import { idDe } from "../../src/quem-e-quem.js";
+import { elencoDaCena } from "../../src/cena.js";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -541,6 +542,114 @@ const MOMENTOS = {
     const est = await estadoDosDois(A, C);
     const ok = !!proposta && preco && !saiuSozinho && tocou === "clicou" && !!partiu && !!viuC && !seguinteSozinho && !!chegou2 && est.iguais;
     return { ok, viu: `«Seguir sem ${nome}» em ${proposta ? emQuanto + " s" : "— (não apareceu)"}; o preço antes do toque: ${preco ? "sim" : "não"}; o turno saiu sozinho antes do toque: ${saiuSozinho ? "SIM" : "não"}; o toque (${tocou}) soltou o turno: ${partiu ? "sim" : "não"}; o convidado, de volta, vê a narração: ${viuC ? "sim" : "não"}; o turno seguinte saiu sem ele: ${seguinteSozinho ? "SIM" : "não"}; completou-se com os dois: ${chegou2 ? "sim" : "não"}; estado igual: ${est.iguais ? "sim" : "não"}` };
+  },
+  /* SA-F (30/12): A LUTA A DOIS, com a luta aberta de verdade.
+     POR QUE ELA NÃO ABRIA, e o erro era da bancada: o momento «luta» ataca «o bandido que vem para cima de
+     nós», e não há bandido — o jogo só abre luta contra quem existe (menção não é presença), e o Narrador de
+     mentira não põe ninguém em cena. Este momento lê no save de quem abriu quem está AQUI
+     (cena.js#elencoDaCena, a mesma lista que o jogo lê), ataca essa pessoa pelo nome, e confirma o cartão do
+     preço («Atacar mesmo assim»), como faria quem joga.
+     Depois, três provas: quem entrou não escreve (o aparelho congela, e quem abriu segue sem ele) e o herói
+     dele GUARDA, com a linha que o diz; pede um frasco que não tem, e guarda com o motivo; escreve o
+     golpe em quem está, e o registro mostra o herói dele a golpeá-lo — em até «rodadas» voltas, porque o
+     alcance da arma é o do tabuleiro, e o que ele lê enquanto não alcança fica anotado. */
+  async "luta-a-dois"(ctx, m) {
+    const { A, C, api } = ctx;
+    const nome = m.nomeDaDupla || "Bento";
+    const lerSave = () => A.avaliar(`(()=>{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^taverna_save/.test(k))continue;try{const j=JSON.parse(localStorage.getItem(k));if(j&&j.personagem&&j.personagem.grupo&&j.personagem.grupo.some(g=>g&&g.deJogador))return {npcs:j.npcs,cidadeAtual:j.cidadeAtual,mapa:j.mapa,chaves:Object.keys(j).slice(0,60)}}catch{}}return null})()`);
+    let save = null, alvo = null;
+    for (let i = 0; i < 4 && !alvo; i++) { /* a praça pode começar vazia: quem joga olha em volta, e o mundo põe gente */
+      if (i) ctx.turnos.push(await jogarTurno(ctx, { ordem: ["anfitriao", "convidado"], anfitriao: m.procura.anfitriao, convidado: m.procura.convidado }));
+      save = await lerSave();
+      alvo = save ? (elencoDaCena(save.npcs, save.cidadeAtual, save.mapa, {}).aqui.map((n) => n.nome))[0] : null;
+    }
+    if (!alvo) return { ok: false, viu: "ninguém em cena para a luta abrir (" + JSON.stringify(save && save.chaves).slice(0, 300) + ")" };
+    /* O QUE SE LÊ, E DE ONDE: na luta a página não está na tela, e com ela o registro. Em quem abriu, as
+       mensagens saem do save; em quem entrou (que não grava), do mundo publicado que ele recebe. O que está À
+       VISTA em cada tela é lido à parte ("vista"). */
+    const doMundo = () => { for (const [k, v] of api.redis.kv) if (/:mundo$/.test(k)) return String(v); return ""; };
+    const soLinhas = (ms) => (Array.isArray(ms) ? ms : []).filter((x) => x && x.autor === "sistema").flatMap((x) => String(x.texto || "").split("\n")).map((x) => x.trim()).filter((x) => x.includes(nome) || /^(⚔|🛡|📏)/u.test(x));
+    const acharMensagens = (o, fundo = 0) => { if (!o || typeof o !== "object" || fundo > 6) return null; if (Array.isArray(o.mensagens)) return o.mensagens; for (const v of Object.values(o)) { let w = v; if (typeof w === "string" && w[0] === "{") { try { w = JSON.parse(w); } catch { w = null; } } const r = acharMensagens(w, fundo + 1); if (r) return r; } return null; };
+    const linhas = async (p) => {
+      if (p === C) { try { return soLinhas(acharMensagens(JSON.parse(doMundo()))); } catch { return []; } }
+      const ms = await p.avaliar(`(()=>{let m=null,q=-1;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^taverna_save/.test(k))continue;try{const j=JSON.parse(localStorage.getItem(k));if(j&&Array.isArray(j.mensagens)&&j.mensagens.length>q){q=j.mensagens.length;m=j.mensagens}}catch{}}return m||[]})()`);
+      return soLinhas(ms);
+    };
+    const vista = async (p) => ((await p.avaliar("document.body.innerText")) || "").split("\n").map((x) => x.trim()).filter((x) => x && (x.includes(nome) || /^(⚔|🛡|📏|✦|🩶|🧪)/u.test(x)) && x.length < 260);
+    const naLuta = async (p) => p.avaliar(`/INICIATIVA|Rodada\\s*[0-9]/i.test(document.body.innerText)||!!document.querySelector('[data-batalha]')`);
+    /* 1. abre */
+    const marca = novaMarca();
+    const l1 = marca + " O golpe abre a briga, e a praça se afasta.";
+    api.narrador.fila.push(l1);
+    await B(C, `__B.agir(${JSON.stringify(m.abre.convidado)})`);
+    await dorme(1500);
+    await B(A, `__B.agir(${JSON.stringify(m.abre.anfitriao.replace("{alvo}", alvo))})`);
+    const cliques = [];
+    const abriu = await esperar(async () => {
+      if (await naLuta(A)) return true;
+      for (const b of ["Atacar mesmo assim", "Atacar"]) { const r = await clicar(A, b, b === "Atacar"); if (r === "clicou") { cliques.push(b); break; } }
+      return naLuta(A);
+    }, { ms: 60000, passo: 1200 });
+    const viuAbrir = await esperar(async () => ((await marcas(C)) || []).includes(marca), { ms: 60000 });
+    await dorme(2500);
+    const [la, lc] = [await naLuta(A), await naLuta(C)];
+    if (!abriu) { const s0 = api.narrador.fila.indexOf(l1); if (s0 >= 0) api.narrador.fila.splice(s0, 1); return { ok: false, viu: `a luta não abriu contra «${alvo}» (cliques: ${cliques.join(",") || "nenhum"}); cartões «${await cartoesComForma(A)}»; linhas ${JSON.stringify((await linhas(A)).slice(-4))}` }; }
+    await foto(A, "sa-f-luta-anfitriao"); await foto(C, "sa-f-luta-convidado");
+    /* 2. ele não escreve: o aparelho congela, e quem abriu segue sem ele */
+    await C.cdp("Page.setWebLifecycleState", { state: "frozen" });
+    const marca2 = novaMarca();
+    api.narrador.fila.push(marca2 + " Um só avança; o outro segura o lugar.");
+    const mandou = async (p, frase) => { let r = ""; await esperar(async () => { r = await B(p, `__B.agir(${JSON.stringify(frase)})`); return r === "enviou"; }, { ms: 45000, passo: 1000 }); return r; };
+    const pronta = async (p) => esperar(async () => p.avaliar(`(()=>{const e=__B.campoDaLuta();return !!e&&!e.disabled})()`), { ms: 45000, passo: 700 });
+    const envioMudo = await mandou(A, m.espera);
+    await dorme(1200);
+    const tira = await A.avaliar(`(()=>{const e=document.querySelector("[data-tira-da-rodada]");return e?__B.lim(e.innerText):""})()`);
+    await foto(A, "sa-f-tira-anfitriao");
+    const proposta = await esperar(async () => new RegExp("Seguir sem " + nome).test(await texto(A)), { ms: 45000, passo: 1000 });
+    if (proposta) await clicar(A, "Seguir sem " + nome);
+    await esperar(async () => ((await marcas(A)) || []).includes(marca2), { ms: 60000 });
+    await C.cdp("Page.setWebLifecycleState", { state: "active" });
+    await esperar(async () => ((await marcas(C)) || []).includes(marca2), { ms: 45000 });
+    await dorme(2500);
+    const vistaMuda = { A: (await vista(A)).slice(-8), C: (await vista(C)).slice(-8) };
+    const reGuarda = new RegExp("🛡 " + nome + " fica em guarda: não disse");
+    const guardou = { A: (await linhas(A)).some((x) => reGuarda.test(x)), C: (await linhas(C)).some((x) => reGuarda.test(x)) };
+    /* 3. o frasco que ele não tem; e o golpe em quem está */
+    const rodadas = [];
+    let golpeou = null, recusa = null;
+    const reGolpe = new RegExp("⚔ " + nome + "[^→\n]*→\\s*" + alvo.split(" ")[0]);
+    for (let i = 0; i < (m.rodadas || 5) && !golpeou; i++) {
+      if (!(await naLuta(A))) break;
+      const fr = i === 0 ? m.semTer : m.golpe.replace("{alvo}", alvo);
+      await pronta(A); await pronta(C);
+      const antes = (await linhas(A)).length;
+      const r = await jogarTurno(ctx, { ordem: ["convidado", "anfitriao"], convidado: fr, anfitriao: m.espera });
+      ctx.turnos.push(r);
+      const novasA = (await linhas(A)).slice(antes), todasC = await linhas(C);
+      rodadas.push({ frase: fr, narracao: (r.viuAnfitriao ? "A" : "-") + (r.viuConvidado ? "C" : "-"), igual: r.estado.iguais, envio: r.envio, linhas: novasA.slice(0, 12), vistaA: (await vista(A)).slice(-6), vistaC: (await vista(C)).slice(-6) });
+      if (i === 0) { const x = novasA.find((y) => /^🛡/u.test(y) && /na bolsa: fica em guarda/.test(y)); recusa = x || null; continue; }
+      const g = novasA.find((x) => reGolpe.test(x));
+      if (g) golpeou = { linha: g, rodada: i, noConvidado: todasC.some((x) => reGolpe.test(x)) };
+    }
+    await foto(A, "sa-f-golpe-anfitriao"); await foto(C, "sa-f-golpe-convidado");
+    /* o que ele fez sem que ninguém o escrevesse: na rodada muda e na do frasco que falta não pode haver golpe dele */
+    const sozinho = (rodadas[0] ? rodadas[0].linhas : []).some((x) => reGolpe.test(x));
+    /* 4. o toque em «Atacar», na tela de quem abriu, também espera a dupla (anota-se; não reprova o momento) */
+    let toque = "não medido";
+    if (await naLuta(A) && await pronta(A)) {
+      const antesT = (await linhas(A)).length;
+      const c1 = await clicar(A, "Atacar"); await dorme(500);
+      const c2 = await A.avaliar(`(()=>{const b=Array.from(document.querySelectorAll("button,[role=button]")).filter(e=>(e.getAttribute("aria-label")||"").includes(${JSON.stringify(alvo)}));for(const e of b)e.dispatchEvent(new MouseEvent("click",{bubbles:true}));return b.map(e=>(e.getAttribute("aria-label")||"").slice(0,60))})()`); await dorme(500);
+      const c3 = await A.avaliar(`(()=>{const b=Array.from(document.querySelectorAll("button")).find(b=>/^Agir/.test(b.getAttribute("aria-label")||""));if(!b)return "sem botao";const r=b.getAttribute("aria-label")+(b.getAttribute("aria-disabled")==="true"?" (impedido)":"");b.click();return r})()`); await dorme(2500);
+      const espera = await A.avaliar(`!!document.querySelector("[data-tira-da-rodada]")`);
+      toque = { c1, c2, c3, esperaADupla: espera, linhasNovas: (await linhas(A)).slice(antesT) };
+      await foto(A, "sa-f-toque-anfitriao");
+      if (espera) { const mk = novaMarca(); api.narrador.fila.push(mk + " Os dois golpes caem juntos."); toque.envioDele = await mandou(C, m.golpe.replace("{alvo}", alvo)); await dorme(4000); /* o último golpe pergunta (poupar ou matar), como no solo: quem joga responde */ toque.oUltimoGolpe = await clicar(A, "Poupar"); toque.partiuComAsDuas = !!(await esperar(async () => ((await marcas(A)) || []).includes(mk), { ms: 60000 })); await dorme(2500); toque.linhasDepois = (await linhas(A)).slice(antesT); const sobra = api.narrador.fila.findIndex((x) => String(x).startsWith(mk)); toque.pediuAoNarrador = sobra < 0; if (sobra >= 0) api.narrador.fila.splice(sobra, 1); }
+    }
+    const est = await estadoDosDois(A, C);
+    ctx.numeros.lutaADois = { alvo, cliques, envioMudo, tira, vistaMuda, rodadas, guardou, recusa, golpeou, toque };
+    return { ok: !!abriu && !!viuAbrir && la && lc && !!proposta && guardou.A && guardou.C && !!recusa && !sozinho && !!golpeou && golpeou.noConvidado && est.iguais,
+      viu: `a luta abriu contra «${alvo}»: anfitrião ${la ? "sim" : "não"}, convidado ${lc ? "sim" : "não"}; sem frase, a guarda dita: anfitrião ${guardou.A ? "sim" : "não"}, convidado ${guardou.C ? "sim" : "não"}; o frasco que não tem: «${recusa || "—"}»; o golpe escrito: ${golpeou ? "«" + golpeou.linha + "» na " + golpeou.rodada + ".ª tentativa, no aparelho dele " + (golpeou.noConvidado ? "sim" : "não") : "não saiu"}; estado igual: ${est.iguais ? "sim" : "não"}` };
   },
   /* SA-B (22/12): A PORTA ÚNICA DO CONVIDADO. Quem entrou toca os botões que, no solo, rodam um
      turno sem passar pelo campo (viajar, dormir, o dado, o encontro, os itens). Antes desta etapa,

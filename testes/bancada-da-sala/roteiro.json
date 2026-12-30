@@ -25,6 +25,7 @@
     { "id": "convidado-recarrega", "tipo": "recarregar", "nome": "o convidado recarrega a página no meio", "quem": "convidado" },
     { "id": "convidado-sai-volta", "tipo": "sair-e-voltar", "nome": "o convidado fecha a aba e volta com o código" },
     { "id": "anfitriao-recarrega", "tipo": "recarregar", "nome": "o anfitrião recarrega a página no meio", "quem": "anfitriao" },
+    { "id": "luta-a-dois", "tipo": "luta-a-dois", "nome": "a luta aberta nos dois aparelhos: sem frase, o herói de quem entrou guarda; com o golpe escrito, golpeia em quem ele disse", "procura": { "anfitriao": "Olho em volta, para ver quem está na praça.", "convidado": "Espero ao lado dela, atento." }, "abre": { "anfitriao": "Ataco {alvo}", "convidado": "Fico atento ao lado da Lia" }, "espera": "Fico em guarda, de olho em quem está na minha frente", "semTer": "Bebo uma poção de mana grande", "golpe": "Ataco {alvo} com tudo", "rodadas": 7, "nomeDaDupla": "Bento" },
     { "id": "anfitriao-sai", "tipo": "anfitriao-sai", "nome": "o anfitrião sai: o que o convidado vê", "espera": 30000 },
     { "id": "campanha-do-convidado", "tipo": "campanha-do-convidado", "nome": "a campanha solo do convidado sobrevive à sala" }
   ]
