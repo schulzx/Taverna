@@ -98,7 +98,8 @@ sec("1. as peças de ancoras-do-app.mjs");
 sec("2. as tabelas contra o App.jsx de agora");
 {
   const doFunil = FUNIL_DO_COMBATE.reduce((n, f) => n + f.linhas.length, 0);
-  t("o funil tem 57 linhas e cada uma tem a sua âncora", doFunil === 57 && FUNIL_DO_COMBATE.every((f) => f.linhas.every((l) => typeof l.ancora === "string")), String(doFunil));
+  /* SA-F (30/12): 57 -> 58, a guarda do herói do outro humano */
+  t("o funil tem 58 linhas e cada uma tem a sua âncora", doFunil === 58 && FUNIL_DO_COMBATE.every((f) => f.linhas.every((l) => typeof l.ancora === "string")), String(doFunil));
   let todasBem = true;
   for (const f of FUNIL_DO_COMBATE) {
     const { n, texto } = corpoDe(APP, f.fn);

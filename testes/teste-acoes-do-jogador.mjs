@@ -662,7 +662,8 @@ sec("9. o funil do combate — quem chama pushMsgs, e com que voz");
      pressa) viraram uma, num laço sobre as telas que a peça pura
      `limparAsConjuracoes` devolve. As mesmas quatro vozes, a mesma ordem;
      a boca no App ficou uma só. */
-  t("são 57 chamadas de pushMsgs no funil", f.linhas === 57, String(f.linhas));
+  /* (SA-F, 30/12): 57 -> 58 — a guarda do herói do outro humano, na sala a dois, diz por quê; no solo a linha nunca sai. */
+  t("são 58 chamadas de pushMsgs no funil", f.linhas === 58, String(f.linhas));
   /* a soma tem de fechar: uma linha sem voz declarada some da conta em
      silêncio, e é exatamente assim que uma régua passa a mentir */
   t("e toda chamada tem uma voz declarada",
@@ -681,9 +682,9 @@ sec("9. o funil do combate — quem chama pushMsgs, e com que voz");
   t("o telegrama do golpe do jogador está declarado como telegrama",
     FUNIL_DO_COMBATE.find((x) => x.fn === "continuarGolpeDoJogador")
       .linhas.find((l) => l.ancora === "pushMsgs(linhas)").voz === "telegrama");
-  /* MM7: +1 — o golpe de oportunidade do recuo (ao lado do da fuga). */
-  t("a maior boca do funil é `resolverRevide`, com 31 chamadas",
-    FUNIL_DO_COMBATE.find((x) => x.fn === "resolverRevide").linhas.length === 31);
+  /* MM7: +1 — o golpe de oportunidade do recuo (ao lado do da fuga). SA-F: +1 — a guarda do herói do outro humano. */
+  t("a maior boca do funil é `resolverRevide`, com 32 chamadas",
+    FUNIL_DO_COMBATE.find((x) => x.fn === "resolverRevide").linhas.length === 32);
   /* (31/10) o «endereço» da função é o NOME dela (`fn`), e o da linha é a
      âncora — um trecho que começa na chamada de pushMsgs. Nenhum número. */
   t("toda função do funil declara nome, anel e ao menos uma linha",
@@ -704,7 +705,8 @@ sec("9. o funil do combate — quem chama pushMsgs, e com que voz");
      src/golpe.js há muito (o App só a importa: o comentário em App.jsx ~1250
      di-lo); o endereço foi corrigido para onde ela vive, e a linha passa a
      contar fora do React. 20 -> 21, e o App 37 -> 36, abaixo. */
-  t("parte da voz do combate já nasce fora do React", n.doModulo === 21, String(n.doModulo));
+  /* SA-F (30/12): 21 -> 22, a guarda do herói do outro humano (src/o-plano-do-segundo-heroi.js) */
+  t("parte da voz do combate já nasce fora do React", n.doModulo === 22, String(n.doModulo));
   /* MM7: +1 — a linha nova nasce em src/App.jsx (o mesmo golpe de
      oportunidade de `querFugir`, sem módulo próprio). */
   /* v9.348: +1 — a linha nova do chefe que cai também nasce em src/App.jsx

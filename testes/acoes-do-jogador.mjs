@@ -873,6 +873,8 @@ export const FUNIL_DO_COMBATE = [
         voz: "frase", nasce: "src/habilidades.js (GUARDAS, erguerGuarda)" },
       { ancora: "pushMsgs([{ autor: \"sistema\", texto: `🛡 ${ac.companheiro} firma", evento: "recusa por repetição — a guarda que já está de pé não sobe duas vezes",
         voz: "recusa", nasce: "src/App.jsx (a recusa nasce em src/habilidades.js, erguerGuarda; a frase é do App)" },
+      { ancora: "pushMsgs([{ autor: \"sistema\", texto: ac.linha }])", evento: "a guarda do herói do outro humano, com o motivo (a sala a dois)",
+        voz: "frase", nasce: "src/o-plano-do-segundo-heroi.js (a tabela `guarda`)" },
       { ancora: "pushMsgs(linhasQueda.map((t) => ({ autor: \"sistema\",", evento: "o herói chega a zero e rola a queda",
         voz: "frase", nasce: "src/App.jsx#resolverQueda" },
       { ancora: "pushMsgs([{ autor: \"sistema\", texto: fim.linha }])", evento: "a forma animal vence o prazo",
