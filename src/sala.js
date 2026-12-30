@@ -145,7 +145,25 @@ export function garantirTurno(t) {
     const txt = String(v == null ? "" : v).trim().slice(0, 2000);
     if (k && txt) acoes[String(k).slice(0, 40)] = txt;
   }
-  return { numero: Math.max(0, Math.round(Number(o.numero) || 0)), acoes };
+  /* SA-E: a espera do cartão. Só existe enquanto um cartão de quem entrou segura o
+     turno; sem ela, o turno é o objeto de sempre (as mesmas duas chaves) */
+  const espera = garantirEspera(o.espera, acoes);
+  return { numero: Math.max(0, Math.round(Number(o.numero) || 0)), acoes, ...(espera ? { espera } : {}) };
+}
+
+function garantirEspera(e, acoes) {
+  if (!e || typeof e !== "object" || !e.para || !e.chave) return null;
+  const tipo = O_CARTAO_DA_SALA.tipos.includes(e.tipo) ? e.tipo : O_CARTAO_DA_SALA.tipos[0];
+  const para = String(e.para).slice(0, 40);
+  /* o cartão de quem entrou nasce da frase dele: sem a frase no turno, não há o que segurar.
+     O pedido ao herói do outro é a exceção — quem decide é o dono da coisa, e a frase é de quem pede */
+  if (tipo !== "pedido" && !acoes[para]) return null;
+  return {
+    para, tipo,
+    chave: String(e.chave).slice(0, 120),
+    resumo: String(e.resumo || "").trim().slice(0, O_CARTAO_DA_SALA.tetoDoResumo),
+    de: String(e.de || para).slice(0, 40),
+  };
 }
 
 /* ---------------- O CÓDIGO É UM ENDEREÇO, NÃO UM SORTEIO DO JOGO (SA1, 17/12/2026) ----------------
@@ -267,7 +285,101 @@ export function turnoCompleto(sala) {
   /* SA-A: a cadeira que quem abriu dispensou conta como parada (neste turno,
      ou até a volta); e é preciso ao menos uma ação de verdade — dois parados
      não fazem turno */
-  return oc.length > 0 && oc.every((l) => !!m.turno.acoes[l.id] || estaParado(m, l)) && oc.some((l) => !!m.turno.acoes[l.id]);
+  return oc.length > 0 && oc.every((l) => !!m.turno.acoes[l.id] || estaParado(m, l)) && oc.some((l) => !!m.turno.acoes[l.id])
+    /* SA-E: o cartão segura o turno dos dois, como no solo segura o de um */
+    && !m.turno.espera;
+}
+
+/* ---------------- O CARTÃO AO DONO (SA-E, 24/12/2026) ----------------
+   Quando a frase de quem entrou pede confirmação (o preço que ele não disse, a ida
+   que leva a mesa, o pedido ao herói do outro), quem abriu a mesa — o motor — compõe
+   o cartão e manda-o pelo recado `proposta`. Só o dono o vê com botões; o outro lê
+   «está decidindo». O clique do dono volta como `escolha`, e é quem abriu que aplica.
+   Enquanto isso, `turno.espera` segura o turno: ele parte quando as duas ações têm
+   fim (fato, recusa ou clique). Tudo aqui é da sala (protocolo e memória): o save não
+   muda, e a versão antiga ignora o campo. */
+export const O_CARTAO_DA_SALA = Object.freeze({
+  /* o que o dono pode responder: o «sim» do botão e o «agora não» que devolve a frase */
+  escolhas: Object.freeze(["sim", "reescrever"]),
+  /* troca: o preço que ele não disse · lugar: a ida que leva a mesa · pedido: ele pede ao herói do outro */
+  tipos: Object.freeze(["troca", "lugar", "pedido"]),
+  /* o resumo que o outro lê («comprar uma corda»): uma linha */
+  tetoDoResumo: 90,
+});
+
+/* a chave de um cartão: o turno, o dono, e a frase — a escolha que chega com outra é velha */
+export function aChaveDoCartao(sala, para, frase) {
+  const m = garantirSala(sala);
+  const f = String(frase || "").trim();
+  let h = 0;
+  for (let i = 0; i < f.length; i++) h = (h * 31 + f.charCodeAt(i)) >>> 0;
+  return `${m.turno.numero}|${String(para || "")}|${h.toString(36)}`;
+}
+
+/* o resumo que o outro lê: o verbo do cartão, com a primeira letra miúda («comprar uma corda») */
+export function oResumoDoCartao(cartao) {
+  const c = cartao && typeof cartao === "object" ? cartao : {};
+  const v = String(c.verbo || c.frase || "").trim().replace(/\s+/g, " ");
+  if (!v) return "";
+  const r = v.charAt(0).toLowerCase() + v.slice(1);
+  return r.length > O_CARTAO_DA_SALA.tetoDoResumo ? r.slice(0, O_CARTAO_DA_SALA.tetoDoResumo - 1).trimEnd() + "…" : r;
+}
+
+/* o cartão passa a segurar o turno. Só de quem está sentado; um de cada vez */
+export function porEspera(sala, { para, chave, tipo, resumo, de } = {}) {
+  const m = garantirSala(sala);
+  if (!para || !chave || assentoDe(m, para) < 0 || m.turno.espera) return m;
+  const turno = garantirTurno({ ...m.turno, espera: { para, chave, tipo, resumo, de } });
+  return turno.espera ? { ...m, turno } : m;
+}
+
+/* a escolha que chegou vale? Do dono do cartão, com a chave e o turno de agora */
+export function aEscolhaVale(sala, r) {
+  const m = garantirSala(sala);
+  const e = m.turno.espera;
+  if (!e || !r || typeof r !== "object") return false;
+  return r.tipo === RECADOS.escolha && r.de === e.para && String(r.chave || "") === e.chave
+    && Number(r.turno) === m.turno.numero && O_CARTAO_DA_SALA.escolhas.includes(r.escolha);
+}
+
+/* o cartão sai do turno. «reescrever» devolve a vez a quem escreveu: a frase dele sai do
+   turno, e o turno espera a nova (não conta para ele). No pedido, «reescrever» é o dono
+   que não dá — a frase é de quem pediu, e fica */
+export function fecharEspera(sala, escolha) {
+  const m = garantirSala(sala);
+  const e = m.turno.espera;
+  if (!e) return m;
+  const acoes = { ...m.turno.acoes };
+  if (escolha === O_CARTAO_DA_SALA.escolhas[1] && e.tipo !== "pedido") delete acoes[e.para];
+  return { ...m, turno: garantirTurno({ numero: m.turno.numero, acoes }) };
+}
+
+/* Escrever outra frase com um cartão à espera, como no solo: a frase nova leva a proposta que
+   esperava. De quem decide o seu cartão, a frase antiga sai com ele; de quem pediu ao outro, o
+   pedido cai. Quem tinha de responder a um pedido e escreve outra coisa não deu (`naoDeu`: a
+   espera continua, e quem abriu a fecha como recusa). */
+export function porAcaoComCartao(sala, id, texto) {
+  const m = garantirSala(sala);
+  const e = m.turno.espera;
+  if (!e || !String(texto || "").trim()) return { sala: porAcao(m, id, texto), naoDeu: false };
+  if (e.tipo === "pedido" && e.para === id) return { sala: porAcao(m, id, texto), naoDeu: true };
+  const base = e.para === id ? fecharEspera(m, "reescrever") : e.de === id ? fecharEspera(m, "sim") : m;
+  return { sala: porAcao(base, id, texto), naoDeu: false };
+}
+
+/* o recado `proposta` que chega a um aparelho: só o dono o abre. O cartão de outro dono, o de um
+   turno que já passou e o que veio vazio são ignorados (null) */
+export function oCartaoQueChega(r, eu, sala) {
+  if (!r || typeof r !== "object" || r.tipo !== RECADOS.proposta || !eu || r.para !== eu || !r.chave) return null;
+  if (!(Number(r.turno) >= garantirSala(sala).turno.numero)) return null;
+  const c = r.cartao;
+  return c && typeof c === "object" && c.verbo ? { ...c, daSala: String(r.chave), turno: Number(r.turno) } : null;
+}
+
+/* o que esta cadeira está decidindo (a linha que o outro lê); "" quando nada */
+export function oQueADuplaDecide(sala, id) {
+  const e = garantirSala(sala).turno.espera;
+  return e && id && e.para === id ? e.resumo : "";
 }
 
 /* ---------------- A PRESENÇA (SA-A, 18/12/2026) ----------------
@@ -425,6 +537,11 @@ export const RECADOS = {
   /* SA-A: qualquer um → o outro: estou aqui. Sai quando o aparelho fica
      A_PRESENCA.pulsoMs sem mandar nada; quem recebe só atualiza o `visto`. */
   pulso: "pulso",
+  /* SA-E (24/12): o cartão ao dono. `proposta`: quem abriu → todos, {para, chave, turno,
+     cartao} (o cartão já composto; só o dono o abre); `escolha`: o dono
+     → quem abriu, {chave, turno, escolha: sim | reescrever}. A rota não os lê: são opacos */
+  proposta: "proposta",
+  escolha: "escolha",
   /* v9.221 (D4): o duelo pega emprestado o carteiro da mesa — a carta leva
      um codigo de ficha ou um selo de resultado, nunca o mundo. Quem le e a
      tela do Duelo, com canal proprio; a mesa de campanha ignora o tipo. */

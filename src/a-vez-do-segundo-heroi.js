@@ -32,8 +32,9 @@
                    a linha na tela e o fato na pauta, com o rótulo dele;
      · «recusa»  — a linha e o NÃO PODE: nada mudou;
      · «cartao»  — a ação pede confirmação (o preço que ele não disse, a
-                   partida, a pergunta). O cartão completo vai em `cartao`;
-                   até o pacote E a entregar ao aparelho dele, ela não se
+                   partida, o pedido ao herói do outro). O cartão completo vai
+                   em `cartao`, e quem abriu o entrega ao dono (SA-E, sala.js:
+                   `proposta` e `escolha`). O que não vira cartão não se
                    aplica, e a linha honesta diz isso nas duas telas;
      · «narra»   — não é troca nem ida: a frase vai ao Narrador com o
                    rótulo dele, e só (o fato do preço, se houver, na pauta).
@@ -88,6 +89,28 @@ export const A_VEZ_DO_SEGUNDO_HEROI = Object.freeze({
   naoPode: Object.freeze({
     espera: "narrar como feito o que {Nome} quis («{frase}»): não aconteceu neste turno",
     fica: "levar o grupo a outro lugar neste turno: {Outro} fica, e o grupo anda junto",
+  }),
+  /* SA-E (24/12) · O CARTÃO AO DONO: o que o cartão de uma mesa a dois diz a mais do que o do solo */
+  cartao: Object.freeze({
+    daBolsa: "as moedas saem da sua bolsa",
+    leva: "o grupo anda junto: {Outro} vai também",
+    pede: "{Outro} escreveu: «{frase}»",
+    naoDar: "Não dar",
+    /* os efeitos da proposta que tiram moeda de quem clica */
+    paga: Object.freeze(["compra", "pagar"]),
+    /* os efeitos que levam a mesa a outro lugar */
+    lugar: Object.freeze(["passo", "ausente", "viagem", "seguir", "volta", "masmorra"]),
+  }),
+  /* pedir ou tomar do herói do outro humano: quem dá é o dono, com a frase dele */
+  pedido: Object.freeze({
+    motivo: "humano",
+    verbo: Object.freeze({ emprestar: "Empresto", padrao: "Dou" }),
+    gesto: Object.freeze({ emprestar: "emprestar", padrao: "dar" }),
+    frase: "{V} {coisa} a {Nome}",
+    moedas: "{n} moedas",
+    naoDeu: "🤝 {Dono} não deu: nada mudou de mão.",
+    fatoNaoDeu: "Quis isso de {Dono} («{frase}»), que não deu: nada mudou de mão.",
+    fatoDeu: "Quis isso de {Dono} («{frase}»), que aceitou e me deu.",
   }),
 });
 const V = A_VEZ_DO_SEGUNDO_HEROI;
@@ -173,6 +196,55 @@ const comNome = (linha, nome) => str(linha).replace(V.voce, primeiro(nome));
 const rotulado = (rotulo, texto) => (str(texto).trim() ? `${rotulo} ${str(texto).trim()}` : "");
 
 /* ============================================================
+   oPedidoAoHumano(r, { para, de, n, nome, frase }) → o cartão do dono da coisa | null
+   r: o que a porta única devolveu. Só quando ela recusou porque quem decide é outro
+   humano, e o pedido diz o que quer (a coisa, ou quantas moedas). `para`: o dono da
+   coisa; `de` e `nome`: quem pede. `dar` é a frase do dono que o «sim» resolve, pela
+   mesma porta e pela mesma posse — nunca um dado.
+   ============================================================ */
+export function oPedidoAoHumano(r, ctx) {
+  const c = obj(ctx) || {}, l = obj(r && r.leitura), P = V.pedido;
+  if (!l || !r.veredito || r.veredito.motivo !== P.motivo || !str(c.para) || !str(c.nome).trim()) return null;
+  const moeda = l.coisaTipo === "moeda";
+  const n = Math.max(0, Math.floor(Number(l.quantia) || 0));
+  const coisa = moeda ? (n ? tpl(P.moedas, { n }) : "") : str(l.coisa).trim();
+  if (!coisa) return null;
+  const gesto = P.gesto[l.subtipo] || P.gesto.padrao;
+  const dar = tpl(P.frase, { V: P.verbo[l.subtipo] || P.verbo.padrao, coisa, Nome: primeiro(c.nome) });
+  return Object.freeze({ tipo: "pedido", para: str(c.para), de: str(c.de), n: c.n || 2, frase: str(c.frase).trim(), dar,
+    leitura: Object.freeze({ frase: dar, entrega: Object.freeze({ gesto, quem: str(c.nome).trim(), moedas: moeda ? n : 0, itens: Object.freeze(moeda ? [] : [Object.freeze({ nome: coisa, quantos: 1 })]) }) }) });
+}
+/* a leitura do cartão do pedido, com a bolsa do dono depois de dar */
+export function aLeituraDoPedido(cartao, moedasDoDono) {
+  const L = obj(cartao && cartao.leitura) || {}, E = obj(L.entrega) || {};
+  return { ...L, entrega: { ...E, bolsa: Math.max(0, (Number(moedasDoDono) || 0) - (Number(E.moedas) || 0)) } };
+}
+/* o que quem pediu lê e o que o Narrador recebe, conforme a resposta do dono */
+export function aRespostaDoPedido(deu, dono, frase) {
+  const o = { Dono: primeiro(dono), frase: str(frase).trim() }, P = V.pedido;
+  return Object.freeze({ linha: deu ? "" : tpl(P.naoDeu, o), fato: tpl(deu ? P.fatoDeu : P.fatoNaoDeu, o) });
+}
+
+/* ============================================================
+   oCartaoDoDono(proposta, cartao, { dupla }) → o que vai ao aparelho do dono
+   A proposta já composta (a-proposta-da-frase.js), só com o que a tela usa, e com o que uma
+   mesa a dois precisa dizer antes do clique: de quem é a bolsa, que a ida leva os dois, quem
+   pede. `dupla`: o nome do outro. Não muta a proposta.
+   ============================================================ */
+export function oCartaoDoDono(proposta, cartao, ctx) {
+  const p = obj(proposta), c = obj(cartao);
+  if (!p || !c || !str(p.verbo)) return null;
+  const C = V.cartao, Outro = primeiro(ctx && ctx.dupla);
+  const linhas = [
+    ...(c.tipo === "pedido" ? [tpl(C.pede, { Outro, frase: c.frase })] : []),
+    ...arr(p.linhas).filter(Boolean),
+    ...(arr(p.efeitos).some((k) => C.paga.includes(k)) ? [C.daBolsa] : []),
+    ...(c.tipo === "lugar" ? [tpl(C.leva, { Outro })] : []),
+  ];
+  return { frase: str(p.frase), tipo: p.tipo, glifo: p.glifo, verbo: p.verbo, confirmar: p.confirmar, preco: p.preco || "", minutos: p.minutos || null, linhas, tom: p.tom, impedido: str(p.impedido), dados: {}, ...(c.tipo === "pedido" ? { recuo: C.naoDar, doPedido: true } : {}) };
+}
+
+/* ============================================================
    aVezDoSegundoHeroi(entrada) → { tipo, linhas, pauta, aplicado, cartao, fica, transacoes }
    entrada: {
      frase, n, nome, dono      — a frase de quem entrou, a cadeira, o nome e o id do aparelho;
@@ -182,6 +254,8 @@ const rotulado = (rotulo, texto) => (str(texto).trim() ? `${rotulo} ${str(texto)
      bancas                    — as bancas da cena (para aplicar);
      lugar                     — o retrato da porta do lugar;
      fraseDoOutro              — a frase de quem abriu, no mesmo turno;
+     donoDoOutro               — o aparelho de quem abriu: com ele, o pedido ao herói dele vira cartão
+                                 para ele (SA-E); sem ele, é a recusa dita;
      emLuta                    — há combate (a troca não corre na luta, como no solo);
      porta                     — o resto do ctx da porta única (ofertaDe, ofertaDoUso, vaiAoCorpo, turno).
    }
@@ -239,7 +313,8 @@ export function aVezDoSegundoHeroi(entrada) {
       return saida("narra", { fato: f0 });
     }
     if (V.porta.recusa.includes(r.caminho) && r.veredito) {
-      return saida("recusa", { linhas: [comNome(r.veredito.linha, nome)], fato: [rotulado(rotulo, r.veredito.fato)], naoPode: dele(r.veredito.veto) });
+      const pedido = str(e.donoDoOutro) ? oPedidoAoHumano(r, { para: e.donoDoOutro, de: e.dono, n: e.n, nome, frase }) : null;
+      return saida(pedido ? "cartao" : "recusa", { cartao: pedido, linhas: [comNome(r.veredito.linha, nome)], fato: [rotulado(rotulo, r.veredito.fato)], naoPode: dele(r.veredito.veto) });
     }
     if (r.caminho === V.porta.aplica && r.veredito) {
       const tsG = arr(r.transacoes).length ? arr(r.transacoes) : arr(r.veredito.transacoes);

@@ -164,7 +164,8 @@ t("o envio em si não lê a marca (a volta da leitora e o recuo do chamado chama
 const PORTAS = [
   ["o Enter", 'if (aPortaDoEnvioAbre("o Enter", entrada)) lancarODado();'],
   ["o dado («Agir»)", 'if (estadoDado === "pronto" && aPortaDoEnvioAbre("o dado", entrada)) lancarODado();'],
-  ["o cartão da proposta", 'const confirmarAProposta = (minutosEscolhidos) => {\n    if (!aPortaDoEnvioAbre("o cartão"'],
+  /* SA-E (24/12): entrou antes dela o cartão que a sala entregou (daSala), que não parte turno nenhum: só manda a escolha */
+  ["o cartão da proposta", 'if (!propostaDaFrase.impedido) responderOCartao("sim"); return; }\n    if (!dada && !aPortaDoEnvioAbre("o cartão"'],
   ["a encruzilhada", 'const confirmarAEscolha = (opcaoId) => {\n    if (!aPortaDoEnvioAbre("a encruzilhada"'],
   ["o mapa", 'const partirPeloMapaVivo = (id, veredito) => {\n    if (!aPortaDoEnvioAbre("o mapa"'],
   ["a porta da abertura", 'if (!aPortaDoEnvioAbre("a porta da abertura", p.frase)) return;'],

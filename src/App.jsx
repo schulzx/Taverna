@@ -136,7 +136,7 @@ import { osCaidosDoLivro } from "./livro-de-factos.js";
 import { garantirPessoas, aSementeDoMundo } from "./quem-e-quem.js";
 import { garantirPosses, posseDe, QUEM_TEM_O_QUE } from "./quem-tem-o-que.js";
 import { aFrenteDaMesa, aPortaDoConvidado, A_PORTA_DO_CONVIDADO } from "./a-frente-da-mesa.js"; /* SA-B (22/12): a lente e a porta única do convidado */
-import { aVezDoSegundoHeroi, aFichaDoSegundoHeroi, oEnvioDaSala, oConteudoDaSala } from "./a-vez-do-segundo-heroi.js"; /* SA-D (22/12): a ação com dono */
+import { A_VEZ_DO_SEGUNDO_HEROI, aVezDoSegundoHeroi, aFichaDoSegundoHeroi, oEnvioDaSala, oConteudoDaSala, oPedidoAoHumano, aLeituraDoPedido, aRespostaDoPedido, oCartaoDoDono } from "./a-vez-do-segundo-heroi.js"; /* SA-D (22/12): a ação com dono */
 import { oDesafioDaTrocaAoDado, quemTemACoisa, aCoisaNaPosse } from "./o-que-e-de-outro.js";
 import { aplicarAsTransacoes, nomesDasTransacoes, oVereditoDaRecusa, oVereditoDoQueVeio, oLadoDaTroca } from "./a-troca-por-transacao.js";
 import { oDonoDaMoedaDaFrase, aMoedaQueATransacaoDeu, UMA_FRASE_UMA_COBRANCA } from "./motor/uma-frase-uma-cobranca.js";
@@ -421,9 +421,9 @@ import { TelaDeBatalha } from "./painel-batalha.jsx";
 import { esperarAVez } from "./mesa-de-batalha.js";
 import { selosDaMecanica } from "./selo-de-estado.js";
 import { PainelHabilidades, PainelCaderno } from "./painel-habilidades.jsx";
-import { A_PORTA_DA_SALA, criarSala, garantirSala, sentarNaSala, sairDaSala, sentarFicha, assentoDe, ocupados as ocupadosDaSala, todosProntos, porAcao, acaoDe, turnoCompleto, textoDoTurno, asFalasDoTurno, limparTurno, normalizarCodigo, codigoValido, RECADOS, recadoValido, envelopeDaSala, LUGARES, A_PRESENCA, aPresenca, marcarVisto, marcarSaida, guardarAPresenca, dispensar, estaParado } from "./sala.js";
+import { A_PORTA_DA_SALA, criarSala, garantirSala, sentarNaSala, sairDaSala, sentarFicha, assentoDe, ocupados as ocupadosDaSala, todosProntos, porAcao, acaoDe, turnoCompleto, textoDoTurno, asFalasDoTurno, limparTurno, normalizarCodigo, codigoValido, RECADOS, recadoValido, envelopeDaSala, LUGARES, A_PRESENCA, aPresenca, marcarVisto, marcarSaida, guardarAPresenca, dispensar, estaParado, aChaveDoCartao, oResumoDoCartao, porEspera, aEscolhaVale, fecharEspera, porAcaoComCartao, oCartaoQueChega, oQueADuplaDecide } from "./sala.js";
 /* SA-A (18/12): a presença na tela — as peças do pacote ST, sem forma nova */
-import { PeEmSala } from "./painel-sala.jsx";
+import { PeEmSala, NotaDoCartaoDoDono } from "./painel-sala.jsx";
 import { presencaDe, notaDuplaSaiu, A_PRESENCA_NA_TELA } from "./a-sala-na-tela.js";
 /* O TURNO GUARDADO (v9.256, Fase X - X3). O motor resolve ANTES de falar
    com o Narrador; quando a fala cai, o mundo ja mudou. Daqui sai a
@@ -6276,6 +6276,14 @@ export default function Taverna() {
   const portaDoConvidadoRef = useRef(() => {});
   /* SA-D (22/12): as falas do turno da sala, de um uso — lidas e limpas no envio de quem abriu a mesa */
   const salaEnvioRef = useRef(null);
+  /* SA-E (24/12): O CARTÃO AO DONO, em quem abriu a mesa. `cartaoDaSalaRef`: o cartão que segura o turno ({ chave, cartao,
+     proposta }); `vezDecididaRef`: o que já se decidiu neste turno ({ numero, por: { id: … } }); `salaNoArRef`: a sala como
+     estava quando o turno partiu; `cliqueDaMesaRef`: a frase que volta do clique segue direto, sem esperar a dupla outra vez.
+     Memória da aba: nada disto vai ao save, e sem sala tudo é null */
+  const cartaoDaSalaRef = useRef(null);
+  const vezDecididaRef = useRef(null);
+  const salaNoArRef = useRef(null);
+  const cliqueDaMesaRef = useRef(false);
   aPortaDaIA.fechada = () => !!(salaRef.current && !souAnfitriaoRef.current);
   const ultimaPortaRef = useRef(0);
   /* SA-A: quando este aparelho mandou o último recado (o pulso espera o silêncio),
@@ -8703,14 +8711,19 @@ export default function Taverna() {
       const ela = ocupadas.find((l) => l.id !== euRef.current);
       if (!eu || !ela) return null;
       const agora = Math.max(agoraDaSala.agora || 0, Date.now());
+      const presencaDela = presencaDe(ela, agora, A_PRESENCA.semRespostaMs);
+      /* SA-E: com um cartão à frente, a linha dela diz o que decide, e não a frase — só enquanto ela está à mesa (sumida,
+         vale a presença, que é a que traz o «seguir sem») */
+      const decidindo = presencaDela.estado === "ligado" ? oQueADuplaDecide(m, ela.id) : "";
       /* lê pela porta do módulo, e não por dentro do objeto: quem sabe o que é
          a ação de alguém é `sala.js`, e uma segunda leitura aqui envelheceria
          no dia em que a forma do turno mudasse */
       return {
         eu: { nome: eu.nome, sexo: (eu.ficha || {}).sexo, acao: acaoDe(m, eu.id) },
         dupla: {
-          nome: ela.nome, sexo: (ela.ficha || {}).sexo, acao: acaoDe(m, ela.id),
-          presenca: presencaDe(ela, agora, A_PRESENCA.semRespostaMs),
+          nome: ela.nome, sexo: (ela.ficha || {}).sexo, acao: acaoDe(m, ela.id), decidindo,
+          ...(oQueADuplaDecide(m, ela.id) ? { acao: "" } : {}),
+          presenca: presencaDela,
           parado: estaParado(m, ela),
           voltou: ela.voltouNoTurno != null && ela.voltouNoTurno === (m.turno || {}).numero,
         },
@@ -14836,6 +14849,8 @@ export default function Taverna() {
              código) recebe o mundo de agora — o canal novo lê a fila do fim, e o último estado
              publicado ficou para trás dele */
           if (faseRef.current === "jogo") republicarOMundo();
+          /* SA-E: quem recarregou com um cartão à frente recebe-o de novo */
+          try { mandarOCartaoAoDono(r.de); } catch (e) { calou("SA-E · o cartão de quem voltou", e); }
           return;
         }
         if (r.tipo === RECADOS.ficha) {
@@ -14861,11 +14876,20 @@ export default function Taverna() {
           return;
         }
         if (r.tipo === RECADOS.acao) {
-          const nova = porAcao(salaRef.current, r.de, r.texto);
+          /* SA-E: a frase dele deste turno já se resolveu (é a minha que espera um clique): outra não entra por cima */
+          if (oQueSeDecidiu(salaRef.current, r.de)) { publicarSala(); if (oQueADuplaDecide(salaRef.current, r.de)) resolverOCartao("reescrever"); return; }
+          const pc = porAcaoComCartao(salaRef.current, r.de, r.texto);
+          const nova = pc.sala;
           setSala(nova);
           publicarSala(nova);
+          if (pc.naoDeu) { resolverOCartao("reescrever"); return; }
           /* se o anfitrião já tinha escrito a dele, o turno sai agora */
           if (turnoCompleto(nova) && faseRef.current === "jogo") dispararTurnoDaSala(nova);
+          return;
+        }
+        if (r.tipo === RECADOS.escolha) {
+          /* SA-E: o clique do dono. Só vale o do cartão que está à espera, neste turno (sala.js#aEscolhaVale) */
+          if (aEscolhaVale(salaRef.current, r) && faseRef.current === "jogo") resolverOCartao(r.escolha);
           return;
         }
         if (r.tipo === RECADOS.saiu) {
@@ -14903,6 +14927,7 @@ export default function Taverna() {
             turnoVistoRef.current = t.numero;
             if (!Object.keys(t.acoes || {}).length && faseRef.current === "jogo") setOMestreTecendo(true);
           }
+          if (t.espera) setOMestreTecendo(false); /* SA-E: o turno espera um clique, e não o Mestre */
         }
         if (r.nomeCampanha) { nomeCampanhaRef.current = r.nomeCampanha; setNomeCampanha(r.nomeCampanha); }
         /* ---------------- ESPERAR A LEITURA (v9.123) ----------------
@@ -14918,6 +14943,12 @@ export default function Taverna() {
         setLendoMundo(!!r.lendo);
         if (r.mundo && !r.lendo && faseRef.current === "sala" && assentoDe(r.sala, euRef.current) >= 0
           && !(garantirSala(r.sala).lugares.find((l) => l && l.id === euRef.current) || {}).ficha) setFase("personagem");
+        return;
+      }
+      if (r.tipo === RECADOS.proposta) {
+        /* SA-E: o cartão da minha frase (ou do que a dupla me pede). O de outro dono e o de turno que passou não abrem */
+        const c = oCartaoQueChega(r, euRef.current, salaRef.current);
+        if (c) { setPropostaDaFrase(c); setPropostaAberta(true); }
         return;
       }
       if (r.tipo === RECADOS.estado) {
@@ -15035,7 +15066,10 @@ export default function Taverna() {
       const r = dispensar(m, { quem: euRef.current, id: outro.id, agora: Date.now() });
       if (!r.ok) return;
       setSala(r.sala); publicarSala(r.sala);
-      if (turnoCompleto(r.sala) && faseRef.current === "jogo") dispararTurnoDaSala(r.sala);
+      /* SA-E: quem some com um cartão à frente não o confirmou: nada se aplica, e a mesa segue sem ele */
+      if (oQueADuplaDecide(r.sala, outro.id)) resolverOCartao("reescrever");
+      const agoraMesmo = garantirSala(salaRef.current);
+      if (turnoCompleto(agoraMesmo) && faseRef.current === "jogo") dispararTurnoDaSala(agoraMesmo);
     } catch (e) { calou("seguir sem a dupla", e); }
   };
 
@@ -15064,7 +15098,7 @@ export default function Taverna() {
         const daMesa = !!(sv && sv.personagem && outro && (sv.personagem.grupo || []).some((g) => g && g.deJogador && g.dono === outro.id));
         if (daMesa) {
           continuar(false);
-          setTimeout(() => { try { publicarSala(); republicarOMundo(); } catch (e) { calou("a mesa volta: publicar", e); } }, 600);
+          setTimeout(() => { try { publicarSala(); republicarOMundo(); refazerOCartao(); } catch (e) { calou("a mesa volta: publicar", e); } }, 600);
         } else {
           setFase("sala");
           publicarSala(s);
@@ -15189,38 +15223,228 @@ export default function Taverna() {
     try { pos = aPosseAgora(fichaH); } catch (e) { calou("SA-D · a posse", e); pos = null; }
     try { bancas = bancasDaCena() || []; } catch (e) { calou("SA-D · as bancas", e); bancas = []; }
     try { lugar = retratoDaPortaDoLugar() || {}; } catch (e) { calou("SA-D · o lugar", e); lugar = {}; }
-    let segura = false;
+    let segura = false, ida = null;
     for (const f of falas) {
       if (f.id === minha.id || f.parado) continue;
+      /* SA-E: o que o dono já respondeu neste turno (o clique, ou a frase dele que se resolveu antes do cartão de quem abriu) */
+      const dec = oQueSeDecidiu(s, f.id);
+      if (dec && dec.feita) continue;
       let v = null;
       try {
-        const fG = aFichaDoSegundoHeroi(fichaH, pos, f.id);
-        const rG = fG ? retratoDoOuvido(fG) : null;
-        v = aVezDoSegundoHeroi({ frase: f.texto, n: f.n, nome: f.nome, dono: f.id, ficha: fichaViva() || fichaH, retrato: rG, aPosse: pos, bancas, lugar, fraseDoOutro: minha.texto, emLuta: !!combateRef.current,
-          porta: { ofertaDe: (item) => ofertaPor(item), ofertaDoUso: ofertaDoUsoAqui, vaiAoCorpo: VAI_AO_CORPO, turno: turnoDeRegistroRef.current + 1 } });
+        v = (dec && dec.v) || aVezDeQuemEntrou({ frase: f.texto, f, fraseDoOutro: minha.texto, fichaH, pos, bancas, lugar });
       } catch (e) { calou("SA-D · a vez do segundo herói", e); v = null; }
       if (!v) continue;
-      try {
-        if (v.aplicado && v.aplicado.ficha) {
-          const np = mudarFicha(v.aplicado.ficha);
-          posAPosse(v.aplicado, pos || {});
-          try { guardarAsPagas(v.transacoes, v.aplicado); } catch (e) { calou("SA-D · as pagas", e); }
-          try { salvar({ personagem: np, posses: possesRef.current, mercado: mercadoRef.current }); } catch (e) { calou("SA-D · gravar", e); }
-        }
-      } catch (e) { calou("SA-D · aplicar a troca de quem entrou", e); }
+      if (dec && dec.ida) ida = dec.ida;
+      aplicarAVezDeQuemEntrou(v, pos);
       /* a frase dele na tela (quando a ida ficou presa, ela vai com a de quem abriu, rotulada, pelo caminho de antes) */
-      try { pushMsgs([...(v.fica ? [] : [{ autor: "jogador", texto: `${f.rotulo} ${f.texto}` }]), ...v.linhas.map((texto) => ({ autor: "sistema", texto }))]); } catch (e) { calou("SA-D · as linhas", e); }
+      /* SA-E: a ida confirmada que parte pelo turno já põe a frase dela na página */
+      try { pushMsgs([...(v.fica || (ida && !["ir", "esperar"].includes(ida.faz)) ? [] : [{ autor: "jogador", texto: `${f.rotulo} ${f.texto}` }]), ...v.linhas.map((texto) => ({ autor: "sistema", texto }))]); } catch (e) { calou("SA-D · as linhas", e); }
+      /* SA-E: ele pediu, e quem abriu deu no cartão: a coisa muda de mão agora, pela porta e pela posse de sempre */
+      if (dec && dec.dadiva) darOQueElePediu(dec.dadiva, f);
       try { if (v.pauta.fato.length || v.pauta.naoPode.length) porNaPautaDoTurno({ ...(v.pauta.fato.length ? { fato: [...v.pauta.fato] } : {}), ...(v.pauta.naoPode.length ? { naoPode: [...v.pauta.naoPode] } : {}) }); } catch (e) { calou("SA-D · a pauta", e); }
       if (v.fica) segura = true;
     }
     /* a ida de quem abriu, com o outro que fica: a frase dele não passa pela porta do lugar (vai rotulada, como antes) */
     if (segura) return null;
+    /* SA-E: a ida que o dono confirmou leva a mesa: é ela que o turno executa, e a frase de quem abriu vai com ela ao Narrador */
+    if (ida) { salaEnvioRef.current = oEnvioDaSala(falas, ida.frase, Date.now()); return { frase: minha.texto, ida, minha }; }
+    /* SA-E: quem abriu pediu ao herói do outro, e ele respondeu: a porta única devolve a resposta dele, e não o «quem decide é» */
+    try { porARespostaDele(oQueSeDecidiu(s, minha.id), minha); } catch (e) { calou("SA-E · a resposta da dupla", e); }
     salaEnvioRef.current = oEnvioDaSala(falas, minha.texto, Date.now());
     return { frase: minha.texto };
+  };
+  /* a leitura da frase de quem entrou, com a ficha e a bolsa dele (SA-D); `confirmado`: o cartão que ele clicou (SA-E) */
+  const aVezDeQuemEntrou = ({ frase, f, fraseDoOutro, fichaH, pos, bancas, lugar, confirmado }) => {
+    const fG = aFichaDoSegundoHeroi(fichaViva() || fichaH, pos, f.id);
+    const rG = fG ? retratoDoOuvido(fG) : null;
+    return aVezDoSegundoHeroi({ frase, n: f.n, nome: f.nome, dono: f.id, donoDoOutro: euRef.current, ficha: fichaViva() || fichaH, retrato: rG, aPosse: pos, bancas, lugar, fraseDoOutro, emLuta: !!combateRef.current,
+      porta: { ofertaDe: (item) => ofertaPor(item), ofertaDoUso: ofertaDoUsoAqui, vaiAoCorpo: VAI_AO_CORPO, turno: turnoDeRegistroRef.current + 1, ...(confirmado ? { confirmado } : {}) } });
+  };
+  const aplicarAVezDeQuemEntrou = (v, pos) => {
+    try {
+      if (!v || !v.aplicado || !v.aplicado.ficha) return;
+      const np = mudarFicha(v.aplicado.ficha);
+      posAPosse(v.aplicado, pos || {});
+      try { guardarAsPagas(v.transacoes, v.aplicado); } catch (e) { calou("SA-D · as pagas", e); }
+      try { salvar({ personagem: np, posses: possesRef.current, mercado: mercadoRef.current }); } catch (e) { calou("SA-D · gravar", e); }
+    } catch (e) { calou("SA-D · aplicar a troca de quem entrou", e); }
+  };
+  /* ---------------- O CARTÃO AO DONO (SA-E, 24/12/2026) ----------------
+     A frase de quem entrou que pede confirmação parava numa linha («ainda não se acerta daqui»). Agora o cartão de sempre
+     (aPropostaDaFrase) compõe-se aqui, no motor, e vai ao aparelho de quem decide; o turno dos dois espera (sala.js#espera);
+     o clique volta como `escolha` e é aqui que se aplica, relendo a frase com o cartão confirmado. O que se decidiu fica em
+     vezDecididaRef até o turno partir. Sem sala, nada daqui corre. */
+  const oQueSeDecidiu = (s, id) => { const d = vezDecididaRef.current; return d && s && s.turno && d.numero === s.turno.numero ? d.por[id] || null : null; };
+  const decidirAVez = (s, id, x) => { const d = vezDecididaRef.current; vezDecididaRef.current = { numero: s.turno.numero, por: { ...(d && d.numero === s.turno.numero ? d.por : {}), [id]: x } }; };
+  const aMesaDaVez = (s) => {
+    const falas = asFalasDoTurno(s), fichaH = fichaViva() || personagem;
+    let pos = null, bancas = [], lugar = {};
+    try { pos = aPosseAgora(fichaH); } catch (e) { calou("SA-E · a posse", e); pos = null; }
+    try { bancas = bancasDaCena() || []; } catch (e) { calou("SA-E · as bancas", e); bancas = []; }
+    try { lugar = retratoDaPortaDoLugar() || {}; } catch (e) { calou("SA-E · o lugar", e); lugar = {}; }
+    const minha = falas.find((f) => f.id === euRef.current && !f.parado) || null;
+    return { falas, minha, dela: falas.find((f) => f.id !== euRef.current && !f.parado) || null, fraseDoOutro: minha ? minha.texto : "", fichaH, pos, bancas, lugar };
+  };
+  const aPortaDeQuemAbriu = (frase, confirmado) => aPortaUnica(frase, retratoDoOuvido(), { pendente: null, ...(confirmado ? { confirmado } : {}), ofertaDe: (item) => ofertaPor(item), ofertaDoUso: ofertaDoUsoAqui, vaiAoCorpo: VAI_AO_CORPO, turno: turnoDeRegistroRef.current + 1, aPosse: aPosseAgora() });
+  /* o que o dono daria: a frase dele, pela porta dele, já com a entrega confirmada (o cartão que ele viu é o do pedido) */
+  const aDadiva = (dar, M) => {
+    if (M) { let v = aVezDeQuemEntrou({ ...M, frase: dar, f: M.dela, fraseDoOutro: "" }); if (v && v.cartao && v.cartao.porta) v = aVezDeQuemEntrou({ ...M, frase: dar, f: M.dela, fraseDoOutro: "", confirmado: v.cartao.porta }); return v && v.tipo === "fato" && v.aplicado ? v : null; }
+    let r = aPortaDeQuemAbriu(dar);
+    if (r && r.caminho === "cartao" && r.cartao) r = aPortaDeQuemAbriu(dar, r.cartao);
+    return r && r.caminho === "aplicado" && r.veredito && Array.isArray(r.transacoes) && r.transacoes.length ? r : null;
+  };
+  const comporOCartao = (c, M) => {
+    try {
+      if (c.tipo === "troca") return c.leitura ? aPropostaDaFrase({ frase: c.frase, ...c.leitura }, estadoDoPedido()) : null;
+      if (c.tipo === "pedido") {
+        /* só se oferece o que o dono tem: sem isso, fica a recusa dita */
+        const dono = c.para === euRef.current;
+        if (!aDadiva(c.dar, dono ? null : M)) return null;
+        const fD = dono ? M.fichaH : aFichaDoSegundoHeroi(M.fichaH, M.pos, c.para);
+        return aPropostaDaFrase(aLeituraDoPedido(c, fD && fD.moedas), estadoDoPedido());
+      }
+      /* a ida: a mesma leitura e o mesmo cartão de quem joga sozinho */
+      const serve = (p) => (p && A_VEZ_DO_SEGUNDO_HEROI.cartao.lugar.includes(p.tipo) ? p : null);
+      const lf = leituraDaFrase(c.frase), pdl = lf && lf.portaDoLugar;
+      if (pdl && (pdl.caminho === "recusa" || pdl.caminho === "faz")) return null;
+      const p0 = serve(aPropostaDaFrase({ ...lf, pagar: null, venda: null, compras: null }, { ...estadoDoPedido(), passos: (() => { try { return passosDasQuestsAgora(); } catch (e) { calou("SA-E · os passos", e); return []; } })() }));
+      if (p0) return pdl && pdl.caminho === "cartao" && p0.tipo === pdl.tipo ? { ...p0, portaDoLugar: { tipo: pdl.tipo } } : p0;
+      return serve(propostaDaPortaDoLugar(aPortaDoLugar({ frase: c.frase, lugar: M.lugar })));
+    } catch (e) { calou("SA-E · compor o cartão", e); return null; }
+  };
+  const mandarOCartaoAoDono = (para) => {
+    const s = garantirSala(salaRef.current), e = s.turno.espera, k = cartaoDaSalaRef.current;
+    if (!e || !k || e.para !== para || e.chave !== k.chave || !k.noDono) return;
+    if (para === euRef.current) { setPropostaDaFrase({ ...k.noDono, daSala: k.chave, turno: s.turno.numero }); setPropostaAberta(true); return; }
+    mandarRecado(RECADOS.proposta, { para, chave: k.chave, turno: s.turno.numero, cartao: k.noDono });
+  };
+  /* o cartão passa a segurar o turno; false quando não há cartão a mostrar (a linha dita, como antes) */
+  const porOCartao = (s, c, M) => {
+    const proposta = comporOCartao(c, M);
+    if (!proposta) return false;
+    const dupla = (s.lugares.find((l) => l && l.id !== c.para) || {}).nome || "";
+    const noDono = oCartaoDoDono(proposta, c, { dupla });
+    const chave = aChaveDoCartao(s, c.para, c.frase + "|" + ((c.porta && c.porta.chave) || ""));
+    const nova = porEspera(s, { para: c.para, chave, tipo: c.tipo, resumo: oResumoDoCartao(proposta), de: c.de || c.para });
+    if (!noDono || !nova.turno.espera) return false;
+    cartaoDaSalaRef.current = { chave, cartao: c, proposta, noDono };
+    setSala(nova); publicarSala(nova);
+    mandarOCartaoAoDono(c.para);
+    return true;
+  };
+  const segurarNoCartao = (s) => {
+    if (combateRef.current) return false;
+    const M = aMesaDaVez(s);
+    if (!M.minha || !M.dela || !M.fichaH) return false;
+    if (!oQueSeDecidiu(s, M.dela.id)) {
+      const v = aVezDeQuemEntrou({ ...M, frase: M.dela.texto, f: M.dela });
+      if (v && v.tipo === "cartao" && v.cartao && porOCartao(s, v.cartao, M)) return true;
+    }
+    if (!oQueSeDecidiu(s, M.minha.id) && mestreVivoLigado() && !perguntaDoOuvidoRef.current) {
+      const c = oPedidoAoHumano(aPortaDeQuemAbriu(M.minha.texto), { para: M.dela.id, de: M.minha.id, n: M.minha.n, nome: M.fichaH.nome, frase: M.minha.texto });
+      if (c && porOCartao(s, c, M)) return true;
+    }
+    return false;
+  };
+  /* a resposta do dono (daqui ou do outro aparelho, já conferida) */
+  const resolverOCartao = (escolha) => {
+    try {
+      const s = garantirSala(salaRef.current), e = s.turno.espera, k = cartaoDaSalaRef.current;
+      if (!e) return;
+      cartaoDaSalaRef.current = null;
+      if (!k || k.chave !== e.chave) { refazerOCartao(); return; }
+      const c = k.cartao, sim = escolha === "sim", nova = fecharEspera(s, escolha);
+      if (!sim && c.tipo !== "pedido") { setSala(nova); publicarSala(nova); return; }
+      const M = aMesaDaVez(nova);
+      if (c.tipo === "troca") {
+        const v = aVezDeQuemEntrou({ ...M, frase: c.frase, f: M.dela, confirmado: c.porta });
+        /* o preço mudou entre o cartão e o clique: volta o cartão com o de agora */
+        if (v && v.tipo === "cartao" && v.cartao && porOCartao(nova, v.cartao, M)) return;
+        decidirAVez(nova, c.para, { v });
+      } else if (c.tipo === "lugar") {
+        decidirAVez(nova, c.para, { v: { tipo: "narra", linhas: [], pauta: { fato: [], naoPode: [] }, aplicado: null, fica: false }, ida: k.proposta });
+      } else if (c.para === euRef.current) {
+        const d = sim ? aDadiva(c.dar, null) : null, R = aRespostaDoPedido(!!d, (M.fichaH || {}).nome, c.frase);
+        decidirAVez(nova, c.de, { v: { tipo: "fato", linhas: [R.linha].filter(Boolean), pauta: { fato: [((M.dela || {}).rotulo || "") + " " + R.fato], naoPode: [] }, aplicado: null, fica: false }, dadiva: d });
+      } else decidirAVez(nova, c.de, { resposta: { cartao: c, sim } });
+      setSala(nova);
+      dispararTurnoDaSala(nova);
+    } catch (e) { calou("SA-E · a resposta do cartão", e); }
+  };
+  /* a memória do cartão perdeu-se (a aba de quem abriu recarregou): relê-se a mesa, e o cartão volta igual */
+  const refazerOCartao = () => {
+    const s = garantirSala(salaRef.current);
+    if (!s.turno.espera || !souAnfitriaoRef.current) return;
+    const nova = fecharEspera(s, "sim");
+    setSala(nova);
+    if (!dispararTurnoDaSala(nova) && !garantirSala(salaRef.current).turno.espera) publicarSala(nova);
+  };
+  const darOQueElePediu = (d, f) => {
+    try { if (!aTrocaPorTransacao(d)) aplicarOVereditoDaTroca(d.veredito); darABaixaNaBanca(d.veredito); } catch (e) { calou("SA-E · dar o que " + (f && f.n) + " pediu", e); }
+  };
+  const porARespostaDele = (dec, minha) => {
+    if (!dec || !dec.resposta) return;
+    const { cartao: c, sim } = dec.resposta, M = aMesaDaVez(garantirSala(salaNoArRef.current));
+    const v = sim && M.dela ? aDadiva(c.dar, M) : null;
+    if (v) aplicarAVezDeQuemEntrou(v, M.pos);
+    const R = aRespostaDoPedido(!!v, M.dela ? M.dela.nome : "", c.frase);
+    const linha = v ? v.linhas.join(" ") : R.linha;
+    const r0 = aPortaDeQuemAbriu(minha.texto) || {};
+    const veredito = { tipo: "ouvido", estado: v ? "aplicada" : "negada", ficha: null, mudou: [], motivo: v ? "" : "humano", linha, fato: R.fato, veto: [] };
+    portaUnicaRef.current = { entrada: minha.texto, frase: minha.texto, r: { ...r0, lido: true, troca: true, caminho: v ? "aplicado" : "nao", veredito, transacoes: [], cartao: null, seguinte: null }, em: Date.now() };
+  };
+  /* O CARTÃO DE QUEM ABRIU: a frase dele vai pelo caminho solo, e o cartão nasce quando o turno já tinha partido da mesa. O
+     turno volta a ela, à espera do clique dele: a dupla lê «está decidindo» (e não o Mestre tecendo), e a frase da dupla,
+     que já se resolveu, fica feita. */
+  const oMeuCartaoSegura = () => {
+    const env = salaEnvioRef.current, at = salaNoArRef.current;
+    if (!env || !at || !salaRef.current || !souAnfitriaoRef.current || !propostaDaFrase || propostaDaFrase.daSala || propostaDaFrase.pedido || propostaDaFrase.doAtor) return;
+    const s = garantirSala(salaRef.current);
+    if (s.turno.espera || Object.keys(s.turno.acoes).length) return;
+    const nova = porEspera({ ...s, turno: { numero: s.turno.numero, acoes: at.turno.acoes } }, { para: euRef.current, chave: aChaveDoCartao(s, euRef.current, propostaDaFrase.frase), tipo: "troca", resumo: oResumoDoCartao(propostaDaFrase) });
+    if (!nova.turno.espera) return;
+    for (const f of asFalasDoTurno(nova)) if (f.id !== euRef.current && !f.parado) decidirAVez(nova, f.id, { feita: true });
+    cartaoDaSalaRef.current = { chave: nova.turno.espera.chave, meu: true, envio: env };
+    setTurnoDaSalaSaiu(""); setSala(nova); publicarSala(nova);
+  };
+  useEffect(() => { try { oMeuCartaoSegura(); } catch (e) { calou("SA-E · o cartão de quem abriu segura o turno", e); } }, [propostaDaFrase]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* o cartão da mesa sai da tela quando a mesa já não espera por ele */
+  useEffect(() => {
+    try { const c = propostaDaFrase && propostaDaFrase.daSala, e = sala && sala.turno && sala.turno.espera; if (c && !(e && e.chave === c)) { setPropostaDaFrase(null); setPropostaAberta(false); } } catch (e) { calou("SA-E · o cartão que já passou", e); }
+  }, [propostaDaFrase, sala]);
+  /* o clique no meu próprio cartão, em quem abriu: o turno que esperava parte com ele, sem a dupla escrever outra vez */
+  const meuCartaoNaMesa = () => { const e = salaRef.current && souAnfitriaoRef.current && garantirSala(salaRef.current).turno.espera; const k = cartaoDaSalaRef.current; return e && k && k.meu && e.chave === k.chave ? k : null; };
+  const oTurnoSegueComigo = () => {
+    const k = meuCartaoNaMesa();
+    if (!k) return;
+    const limpa = limparTurno(salaRef.current);
+    cartaoDaSalaRef.current = null;
+    salaEnvioRef.current = { ...k.envio, em: Date.now() };
+    cliqueDaMesaRef.current = true;
+    setTimeout(() => { cliqueDaMesaRef.current = false; }, 0);
+    setTurnoDaSalaSaiu("osDois"); setSala(limpa); publicarSala(limpa);
+  };
+  const largarOMeuCartao = () => {
+    if (!meuCartaoNaMesa()) return;
+    cartaoDaSalaRef.current = null; salaEnvioRef.current = null;
+    const nova = fecharEspera(salaRef.current, "reescrever");
+    setSala(nova); publicarSala(nova);
+  };
+  /* o clique no cartão que a mesa me entregou: em quem entrou, nada age aqui — vai a escolha, e quem abriu aplica */
+  const responderOCartao = (escolha) => {
+    const p = propostaDaFrase;
+    setPropostaDaFrase(null); setPropostaAberta(false);
+    if (!salaRef.current || !p) return;
+    if (escolha === "reescrever" && !p.doPedido) { try { setEntrada(acaoDe(salaRef.current, euRef.current) || p.frase || ""); setCampoFocado(true); } catch (e) { calou("SA-E · a frase volta ao campo", e); } }
+    if (souAnfitriaoRef.current) resolverOCartao(escolha);
+    else mandarRecado(RECADOS.escolha, { chave: p.daSala, turno: p.turno, escolha });
   };
   const dispararTurnoDaSala = (m) => {
     const s = garantirSala(m || salaRef.current);
     if (!turnoCompleto(s)) return false;
+    /* SA-E: o cartão segura o turno dos dois (nunca pode custar o turno: se estoura, o turno sai como saía) */
+    try { if (segurarNoCartao(s)) return false; } catch (e) { calou("SA-E · o cartão ao dono", e); }
+    salaNoArRef.current = s;
     let texto = textoDoTurno(s);
     const limpa = limparTurno(s);
     try { setTurnoDaSalaSaiu(ocupadosDaSala(s).some((l) => estaParado(s, l)) ? "soComASua" : "osDois"); } catch (e) { calou("a nota do turno que saiu", e); }
@@ -15229,8 +15453,25 @@ export default function Taverna() {
     try { vez = aVezDaSalaAgora(s); } catch (e) { calou("SA-D · a vez da sala", e); vez = null; salaEnvioRef.current = null; }
     /* com a vez resolvida, a frase de quem abriu vai sozinha; sem ela, as duas rotuladas (o texto de antes) */
     if (vez && vez.frase) texto = vez.frase;
+    if (vez && vez.ida) { aMesaVaiJunta(vez); return true; }
     try { agirInterno(texto); } catch (e) { calou("turnoDaSala", e); }
     return true;
+  };
+
+  /* SA-E: a ida que quem entrou confirmou. É o clique do cartão de sempre (confirmarAProposta), com a proposta que ele viu. A
+     frase de quem abriu fica à vista e vai ao Narrador; se ela pedia uma troca, essa não aconteceu, e fica dito */
+  const aMesaVaiJunta = ({ ida, minha }) => {
+    try {
+      const r = mestreVivoLigado() ? aPortaDeQuemAbriu(minha.texto) : null;
+      const T0 = A_VEZ_DO_SEGUNDO_HEROI;
+      const comOsNomes = (x) => x.replace("{Nome}", String((fichaViva() || {}).nome || "").split(/\s+/)[0]).replace("{frase}", minha.texto);
+      const fica = !!(r && r.troca && r.caminho);
+      pushMsgs([{ autor: "jogador", texto: minha.rotulo + " " + minha.texto }, ...(fica ? [{ autor: "sistema", texto: comOsNomes(T0.tela.espera) }] : [])]);
+      if (fica) porNaPautaDoTurno({ fato: [minha.rotulo + " " + comOsNomes(T0.fato.espera)], naoPode: [comOsNomes(T0.naoPode.espera)] });
+    } catch (e) { calou("SA-E · a frase de quem abriu na ida", e); }
+    cliqueDaMesaRef.current = true;
+    try { confirmarAProposta(undefined, ida); } catch (e) { calou("SA-E · a ida da mesa", e); }
+    cliqueDaMesaRef.current = false;
   };
 
   /* R17 · O TURNO PARTE E A PÁGINA ABRE-SE PARA RECEBER A RESPOSTA.
@@ -15275,8 +15516,13 @@ export default function Taverna() {
        escreve DEPOIS de ler o primeiro, e por isso pode responder a ele
        dentro do mesmo turno. Se o turno saísse na primeira ação, seriam dois
        jogos de um jogador se revezando. */
-    if (salaRef.current) {
-      const nova = porAcao(salaRef.current, euRef.current, texto);
+    /* SA-E: o clique de um cartão da mesa já teve a frase da dupla: segue direto, pelo caminho de sempre */
+    const doClique = cliqueDaMesaRef.current; cliqueDaMesaRef.current = false;
+    if (salaRef.current && !doClique) {
+      /* escrever outra frase leva o cartão que esperava, como no solo */
+      try { largarOMeuCartao(); } catch (e) { calou("SA-E · a frase nova leva o cartão", e); }
+      const pc = porAcaoComCartao(salaRef.current, euRef.current, texto);
+      const nova = pc.sala;
       setSala(nova);
       try { setTurnoDaSalaSaiu(""); } catch (e) { calou("a nota do turno que saiu apaga", e); }
       setEntrada(""); apagarORascunho(); /* V6a: a parte partiu para a faixa */
@@ -15290,6 +15536,7 @@ export default function Taverna() {
         return;
       }
       publicarSala(nova);
+      if (pc.naoDeu) { resolverOCartao("reescrever"); return; }
       if (!turnoCompleto(nova)) return;
       dispararTurnoDaSala(nova);
       return;
@@ -30711,10 +30958,13 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       pushMsgs([{ autor: "sistema", texto: aTelaDaOferta(res, d.oferta, d.nome) }]);
     } catch (e) { calou("AT2 · a oferta de quem está em cena", e); }
   };
-  const confirmarAProposta = (minutosEscolhidos) => {
-    if (!aPortaDoEnvioAbre("o cartão", propostaDaFrase && propostaDaFrase.frase)) return; /* DE */
-    const p = propostaDaFrase;
-    if (!p || carregando || rolagem || p.impedido) return;
+  /* SA-E: `dada` (opcional) — a ida que quem entrou na sala já confirmou no aparelho dele; sem ela, o cartão da tela, como sempre */
+  const confirmarAProposta = (minutosEscolhidos, dada) => {
+    if (!dada && propostaDaFrase && propostaDaFrase.daSala) { if (!propostaDaFrase.impedido) responderOCartao("sim"); return; }
+    if (!dada && !aPortaDoEnvioAbre("o cartão", propostaDaFrase && propostaDaFrase.frase)) return; /* DE */
+    const p = dada || propostaDaFrase;
+    if (!p || (!dada && (carregando || rolagem)) || p.impedido) return;
+    if (!dada) { try { oTurnoSegueComigo(); } catch (e) { calou("SA-E · o clique de quem abriu", e); } }
     setPropostaDaFrase(null); setPropostaAberta(false);
     /* 23/11: o cartão da porta única (o preço do sistema) aplica pela releitura com a chave */
     if (p.porta) { confirmarOCartaoDaPorta(p); return; }
@@ -30777,6 +31027,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
 
   const reescreverAProposta = () => {
     const p = propostaDaFrase;
+    if (p && p.daSala) { responderOCartao("reescrever"); return; }
+    try { largarOMeuCartao(); } catch (e) { calou("SA-E · quem abriu reescreve", e); }
     setPropostaDaFrase(null); setPropostaAberta(false);
     /* CB3: «Agora não» perante o sinal é a percepção passiva (o 10 do dado) */
     try {
@@ -32167,12 +32419,14 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       const precoDaProposta = () => {
         try { return [propostaDaFrase.preco, emTempo(propostaDaFrase.minutos)].filter(Boolean).join(" · "); } catch (e) { calou("o preço da proposta", e); return ""; }
       };
+      const notaDoDono = (() => { try { const e = sala && sala.turno && sala.turno.espera; if (!propostaDaFrase || !e || e.para !== euRef.current) return null; return <div className="pt-2"><NotaDoCartaoDoDono nomeDaDupla={String((ocupadosDaSala(sala).find((l) => l.id !== euRef.current) || {}).nome || "").split(/\s+/)[0]} /></div>; } catch (e) { calou("SA-E · a nota do cartão", e); return null; } })();
       if (propostaDaFrase && propostaAberta && !propostaDaFrase.pedido) {
         return (
           <div className="pt-2" data-momento="proposta-aberta">
             <PropostaDaFrase proposta={propostaDaFrase} preco={precoDaProposta()} aberta impedida={bloqueado}
               onAbrir={() => setPropostaAberta(true)} onFechar={() => setPropostaAberta(false)}
               onConfirmar={confirmarAProposta} onReescrever={reescreverAProposta} rotuloDoTempo={emTempo} />
+            {notaDoDono}
           </div>
         );
       }
@@ -32276,6 +32530,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
           {doCoracao ? <div style={{ marginLeft: -((paginaDaFolha || {}).marginLeft || 0), marginRight: -((paginaDaFolha || {}).marginRight || 0) }}>{doCoracao}</div> : null}
           {outras ? <div className="pt-2 tv-fade" data-momento="outras-ofertas">{outras}</div> : null}
           {comMomento ? <div className="pt-2" ref={soleiraRef}><LimiteDasFichas key="soleira-do-momento"><SoleiraDoMomento momentos={momentos} /></LimiteDasFichas></div> : null}
+          {notaDoDono}
         </>
       );
     } catch (e) { calou("o momento por cima do campo", e); return null; }

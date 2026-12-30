@@ -18,7 +18,8 @@
    ============================================================ */
 import { deepStrictEqual } from "node:assert";
 import { readFileSync } from "node:fs";
-import { A_VEZ_DO_SEGUNDO_HEROI, comQuemAge, osLadosDoSegundo, aFichaDoSegundoHeroi, aVezDoSegundoHeroi, aFraseFica, aFraseMove, oEnvioDaSala, oConteudoDaSala } from "../src/a-vez-do-segundo-heroi.js";
+import { A_VEZ_DO_SEGUNDO_HEROI, comQuemAge, osLadosDoSegundo, aFichaDoSegundoHeroi, aVezDoSegundoHeroi, aFraseFica, aFraseMove, oEnvioDaSala, oConteudoDaSala, oPedidoAoHumano, aLeituraDoPedido, aRespostaDoPedido, oCartaoDoDono } from "../src/a-vez-do-segundo-heroi.js";
+import { aPropostaDaFrase } from "../src/motor/a-proposta-da-frase.js";
 import { criarSala, sentarNaSala, sentarFicha, porAcao, textoDoTurno, asFalasDoTurno, rotuloDoJogador, FICA_PARADO } from "../src/sala.js";
 import { SECOES, oCorteDaPauta, textoDaPauta, textoDaLei, prioDaLinha, AS_LINHAS_QUE_ADIANTAM, O_FATO_DE_CADA_HEROI, TETO_DA_PAUTA, PRIO_DE_FERRO } from "../src/pauta.js";
 import { aPortaUnica } from "../src/motor/uma-porta-so.js";
@@ -44,7 +45,7 @@ const vez = (frase, o = {}) => {
   const ficha = o.ficha || ISA();
   const aPosse = o.aPosse || POSSE(o.delta);
   const fG = aFichaDoSegundoHeroi(ficha, aPosse, "potto9");
-  return aVezDoSegundoHeroi({ frase, n: 2, nome: "Otto", dono: "potto9", ficha, retrato: fG ? retrato(fG) : null, aPosse, bancas: [BANCA()], lugar: LUGAR, fraseDoOutro: o.outro || "Olho o largo", emLuta: !!o.emLuta, porta: { turno: 5, vaiAoCorpo: [] } });
+  return aVezDoSegundoHeroi({ frase, n: 2, nome: "Otto", dono: "potto9", ficha, retrato: fG ? retrato(fG) : null, aPosse, bancas: [BANCA()], lugar: LUGAR, fraseDoOutro: o.outro || "Olho o largo", emLuta: !!o.emLuta, ...(o.donoDoOutro ? { donoDoOutro: o.donoDoOutro } : {}), porta: { turno: 5, vaiAoCorpo: [], ...(o.confirmado ? { confirmado: o.confirmado } : {}) } });
 };
 const moedasDoOtto = (ficha, posses) => posseDe("npc|Otto", posses, ficha, {}).moedas;
 
@@ -117,6 +118,60 @@ sec("§3 um humano não se testa");
   t("par: pedir a quem é do mundo não recusa como humano", !(rSolo.veredito && rSolo.veredito.motivo === "humano"), J(rSolo.caminho));
   const rSolo2 = aPortaUnica("Teodoro, me passa a rede?", { ...retrato(fSolo), pessoas: [{ nome: "Teodoro", papel: "pescador" }] }, { pendente: null, aPosse: POSSE(), turno: 5, vaiAoCorpo: [] });
   t("o solo é o mesmo objeto de saída, por deepEqual, a cada leitura", igual(rSolo, rSolo2));
+}
+
+sec("§3b o cartão ao dono (SA-E)");
+{
+  const D = { donoDoOutro: "pisa01" };
+  /* a compra: o cartão, o clique, a bolsa dele */
+  const c = vez("Compro a lanterna da Mirela", D).cartao;
+  const ok = vez("Compro a lanterna da Mirela", { ...D, confirmado: c.porta });
+  t("o clique aplica: a mesma frase com o cartão confirmado é fato", ok.tipo === "fato" && !!ok.aplicado, ok.tipo + J(ok.linhas));
+  t("…e a moeda sai da bolsa DELE (9 → 5), a de quem abriu fica nos 12", moedasDoOtto(ok.aplicado.ficha, ok.aplicado.posses) === 5 && ok.aplicado.ficha.moedas === 12);
+  t("confirmar OUTRO cartão não aplica: volta o cartão com o preço de agora", (() => { const x = vez("Compro a lanterna da Mirela", { ...D, confirmado: { ...c.porta, chave: "outra" } }); return x.tipo === "cartao" && !x.aplicado; })());
+  t("o clique com a bolsa vazia não aplica: recusa dita", (() => { const x = vez("Compro a lanterna da Mirela", { ...D, confirmado: c.porta, delta: { "npc|Otto": { moedas: -9 } } }); return !x.aplicado && x.linhas.length > 0; })());
+  const p = aPropostaDaFrase({ frase: c.frase, ...c.leitura }, {});
+  const antes = J(p);
+  const k = oCartaoDoDono(p, c, { dupla: "Isa Corre-Rio" });
+  t("o cartão visível: o verbo de sempre, e de quem é a bolsa", k && k.verbo === p.verbo && k.linhas.includes(A_VEZ_DO_SEGUNDO_HEROI.cartao.daBolsa) && !k.recuo, J(k));
+  t("…a bolsa que sobra é a dele (9 − 4), e não a de quem abriu", J(k.linhas).includes("5") && !J(k.linhas).includes("8"), J(k.linhas));
+  t("…não muta a proposta, cabe em 2 KB e atravessa o fio igual", J(p) === antes && J(k).length < 2048 && igual(JSON.parse(J(k)), k));
+  t("sem proposta não há cartão", oCartaoDoDono(null, c, {}) === null && oCartaoDoDono({}, c, {}) === null);
+  /* a ida leva os dois */
+  const ida = vez("Vou para Serra Funda", { ...D, outro: "Olho o largo" }).cartao;
+  const ki = oCartaoDoDono({ verbo: "Partir para Serra Funda", linhas: ["2 dias"], efeitos: ["viagem"], frase: ida.frase }, ida, { dupla: "Isa Corre-Rio" });
+  t("a ida diz que o outro vai também", ida.tipo === "lugar" && ki.linhas.some((x) => /Isa vai também/.test(x)) && !ki.linhas.includes(A_VEZ_DO_SEGUNDO_HEROI.cartao.daBolsa), J(ki));
+  t("par: a compra não diz que alguém vai junto", !k.linhas.some((x) => /vai também/.test(x)));
+  t("o «fico» do outro continua a cancelar, sem cartão", (() => { const x = vez("Vou para Serra Funda", { ...D, outro: "Fico aqui esperando" }); return x.tipo === "recusa" && !x.cartao; })());
+  /* o pedido ao herói do outro humano */
+  for (const [frase, dar] of [["Isa, me passa a luneta?", "Dou luneta a Otto"], ["Tomo a rede da Isa", "Dou rede a Otto"], ["Isa, me dá 5 moedas", "Dou 5 moedas a Otto"], ["Isa, me empresta a rede?", "Empresto rede a Otto"]]) {
+    const v = vez(frase, D);
+    t("«" + frase + "» é o cartão de quem tem a coisa", v.tipo === "cartao" && v.cartao.tipo === "pedido" && v.cartao.para === "pisa01" && v.cartao.de === "potto9" && v.cartao.dar === dar && !v.aplicado, J(v));
+    const f = ISA();
+    const ctx = (x) => ({ pendente: null, aPosse: POSSE(), turno: 5, vaiAoCorpo: [], ...(x ? { confirmado: x } : {}) });
+    let r = aPortaUnica(v.cartao.dar, { ...retrato(f), pessoas: [] }, ctx());
+    if (r.caminho === "cartao") r = aPortaUnica(v.cartao.dar, { ...retrato(f), pessoas: [] }, ctx(r.cartao));
+    t("…e a frase do dono aplica-se pela porta dele, sem dado", r.caminho === "aplicado" && r.transacoes.length > 0 && r.transacoes.every((x) => x.de === "heroi" || x.para === "npc|Otto"), r.caminho + J(r.transacoes));
+  }
+  const v = vez("Isa, me passa a luneta?", D).cartao;
+  const kp = oCartaoDoDono(aPropostaDaFrase(aLeituraDoPedido(v, 12), {}), v, { dupla: "Otto" });
+  t("o cartão do pedido: quem pede, o que sai, e «Não dar»", kp && /Otto escreveu/.test(kp.linhas[0]) && /luneta/i.test(kp.verbo) && kp.recuo === "Não dar" && kp.doPedido === true, J(kp));
+  const vm = vez("Isa, me dá 5 moedas", D).cartao;
+  t("o pedido de moedas mostra como fica a bolsa do dono", J(aPropostaDaFrase(aLeituraDoPedido(vm, 12), {}).linhas).includes("7"));
+  t("moedas sem quantia: não há o que clicar, fica a recusa dita", (() => { const x = vez("Isa, me dá umas moedas", D); return x.tipo === "recusa" && !x.cartao && x.linhas.length === 1; })());
+  t("sem o aparelho do outro, é a recusa de antes, igual em tudo", vez("Isa, me passa a luneta?").tipo === "recusa" && vez("Isa, me passa a luneta?").cartao === null);
+  t("e as linhas da recusa não mudaram com ele", igual(vez("Isa, me passa a luneta?").linhas, vez("Isa, me passa a luneta?", D).linhas));
+  /* o outro sentido: quem abriu pede ao de quem entrou */
+  const fI = ISA();
+  const rI = aPortaUnica("Otto, me passa o cantil?", { ...retrato(fI), pessoas: [] }, { pendente: null, aPosse: POSSE(), turno: 5, vaiAoCorpo: [] });
+  const cI = oPedidoAoHumano(rI, { para: "potto9", de: "pisa01", n: 1, nome: fI.nome, frase: "Otto, me passa o cantil?" });
+  t("quem abriu pede: o cartão é de quem entrou", cI && cI.para === "potto9" && cI.dar === "Dou cantil a Isa", J(cI));
+  const deu = vez(cI.dar);
+  t("…e o «sim» dele move o cantil do grupo para a mochila de quem abriu", deu.tipo === "fato" && deu.aplicado.ficha.inventario.includes("Cantil"));
+  const rSolo = aPortaUnica("Teodoro, me passa a rede?", { ...retrato({ nome: "Isa", moedas: 1, inventario: [], grupo: [] }), pessoas: [{ nome: "Teodoro" }] }, { pendente: null, aPosse: POSSE(), turno: 5, vaiAoCorpo: [] });
+  t("par: pedir a quem é do mundo nunca vira cartão de ninguém", oPedidoAoHumano(rSolo, { para: "x", nome: "Isa" }) === null && oPedidoAoHumano(null, { para: "x", nome: "Isa" }) === null);
+  const sim = aRespostaDoPedido(true, "Isa Corre-Rio", "me passa?"), nao = aRespostaDoPedido(false, "Isa Corre-Rio", "me passa?");
+  t("a resposta: dar cala a recusa; não dar diz-se, e o fato leva-a", sim.linha === "" && /me deu/.test(sim.fato) && /Isa não deu/.test(nao.linha) && /nada mudou/.test(nao.fato));
 }
 
 sec("§4 a mesma última coisa");
@@ -213,7 +268,8 @@ sec("§8 o texto e a fiação");
   const enviar = APP.slice(APP.indexOf("const enviar = useCallback("), APP.indexOf("const soltarAVez = tomarAVez();"));
   t("enviar: a ref de um uso é lida e limpa, só com sala e em quem abriu", /salaEnvioRef\.current = null; if \(se && salaRef\.current && souAnfitriaoRef\.current\)/.test(enviar));
   t("enviar: a guarda do convidado continua a primeira linha", enviar.indexOf("portaDoConvidadoRef.current(conteudo)") < enviar.indexOf("salaEnvioRef"));
-  const disp = APP.slice(APP.indexOf("const dispararTurnoDaSala = (m) =>"), APP.indexOf("const dispararTurnoDaSala = (m) =>") + 900);
+  /* SA-E (24/12): a janela cresceu de 900 para 1300 — antes da vez entra a linha do cartão que segura o turno */
+  const disp = APP.slice(APP.indexOf("const dispararTurnoDaSala = (m) =>"), APP.indexOf("const dispararTurnoDaSala = (m) =>") + 1300);
   t("dispararTurnoDaSala: a vez de quem entrou antes, e a frase de quem abriu sozinha", /aVezDaSalaAgora\(s\)/.test(disp) && /if \(vez && vez\.frase\) texto = vez\.frase;/.test(disp) && /agirInterno\(texto\)/.test(disp));
   t("retratoDoOuvido aceita a ficha (opcional)", /const retratoDoOuvido = \(fichaDada\) =>/.test(APP));
   const agir = APP.slice(APP.indexOf("const agirInterno = (texto) =>"), APP.indexOf("const agirInterno = (texto) =>") + 4000);

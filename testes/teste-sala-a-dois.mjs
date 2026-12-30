@@ -414,5 +414,71 @@ sec("12 · a lente e a porta única do convidado no App (SA-B, lida no código)"
   t("o mundo lentado só se veste: o convidado não grava (salvar) nem publica", /let gravou = convidadoDaSala \|\| gravar\(historicoEnxuto\(250\)\);/.test(APP) && /const publicarEstado = \(dados\) => \{\n\s*if \(!souAnfitriaoRef\.current \|\| !salaRef\.current\) return;/.test(APP));
 }
 
+sec("11. O CARTÃO AO DONO (SA-E): proposta e escolha");
+{
+  const { deepStrictEqual } = await import("node:assert");
+  const igual = (a, b) => { try { deepStrictEqual(a, b); return true; } catch { return false; } };
+  const S = await import("../src/sala.js");
+  const mesa = () => S.sentarFicha(S.sentarFicha(S.sentarNaSala(S.criarSala({ codigo: "ABCDEF", anfitriao: "pnara" }), { id: "pivo" }).sala, "pnara", { nome: "Nara Vela" }), "pivo", { nome: "Ivo Junco" });
+  const cheia = () => S.porAcao(S.porAcao(mesa(), "pivo", "Compro um odre"), "pnara", "Olho o cais");
+  const K = S.aChaveDoCartao(cheia(), "pivo", "Compro um odre");
+  const espera = (o = {}) => S.porEspera(cheia(), { para: "pivo", chave: K, tipo: "troca", resumo: "comprar o odre", ...o });
+  const esc = (o = {}) => ({ tipo: "escolha", de: "pivo", chave: K, turno: 0, escolha: "sim", ...o });
+  const s = espera();
+  t("sem cartão, o turno com as duas frases está completo", S.turnoCompleto(cheia()));
+  t("a espera do cartão segura o turno dos dois", !!s.turno.espera && !S.turnoCompleto(s));
+  t("sem espera, o turno é o objeto de antes, letra por letra", igual(S.garantirTurno({ numero: 3, acoes: { a: "x" } }), { numero: 3, acoes: { a: "x" } }));
+  t("e fechar a espera devolve a mesa exata de antes", igual(S.fecharEspera(s, "sim"), cheia()));
+  t("o «sim» deixa o turno completo", S.turnoCompleto(S.fecharEspera(s, "sim")));
+  const re = S.fecharEspera(s, "reescrever");
+  t("reescrever devolve a vez: a frase dele sai", S.acaoDe(re, "pivo") === "" && S.acaoDe(re, "pnara") === "Olho o cais");
+  t("reescrever não conta o turno: o número é o mesmo, e a mesa espera a frase nova", re.turno.numero === 0 && !S.turnoCompleto(re) && !re.turno.espera);
+  t("e com a frase nova o turno completa-se", S.turnoCompleto(S.porAcao(re, "pivo", "Sento na beira")));
+  t("a escolha do dono vale", S.aEscolhaVale(s, esc()) && S.aEscolhaVale(s, esc({ escolha: "reescrever" })));
+  t("escolha de quem não é o dono: ignorada", !S.aEscolhaVale(s, esc({ de: "pnara" })));
+  t("escolha com a chave de outro cartão: ignorada", !S.aEscolhaVale(s, esc({ chave: "0|pivo|outra" })));
+  t("escolha de um turno que passou: ignorada", !S.aEscolhaVale({ ...s, turno: { ...s.turno, numero: 1 } }, esc()));
+  t("escolha sem turno: ignorada", !S.aEscolhaVale(s, esc({ turno: undefined })));
+  t("escolha que não é sim nem reescrever: ignorada", !S.aEscolhaVale(s, esc({ escolha: "talvez" })));
+  t("escolha sem cartão à espera (o clique em dobro): ignorada", !S.aEscolhaVale(S.fecharEspera(s, "sim"), esc()));
+  t("escolha vazia não derruba", !S.aEscolhaVale(s, null) && !S.aEscolhaVale(null, esc()));
+  const prop = (o = {}) => ({ tipo: "proposta", de: "pnara", para: "pivo", chave: K, turno: 0, cartao: { verbo: "Comprar o odre", frase: "x" }, ...o });
+  t("a proposta chega ao dono, com a chave e o turno", (() => { const c = S.oCartaoQueChega(prop(), "pivo", s); return c && c.daSala === K && c.turno === 0 && c.verbo === "Comprar o odre"; })());
+  t("cartão de outro dono: ignorado", S.oCartaoQueChega(prop({ para: "pnara" }), "pivo", s) === null);
+  t("proposta de um turno que passou: ignorada", S.oCartaoQueChega(prop(), "pivo", { ...s, turno: { ...s.turno, numero: 2 } }) === null);
+  t("proposta sem cartão ou sem verbo: ignorada", S.oCartaoQueChega(prop({ cartao: null }), "pivo", s) === null && S.oCartaoQueChega(prop({ cartao: {} }), "pivo", s) === null);
+  t("a sala diz quem decide, e o quê", S.oQueADuplaDecide(s, "pivo") === "comprar o odre" && S.oQueADuplaDecide(s, "pnara") === "" && S.oQueADuplaDecide(cheia(), "pivo") === "");
+  t("um cartão de cada vez", igual(S.porEspera(s, { para: "pnara", chave: "z", resumo: "z" }).turno, s.turno));
+  t("cartão para quem não está sentado: não segura", !S.porEspera(cheia(), { para: "pzeca", chave: "z" }).turno.espera);
+  t("cartão de quem não escreveu: não segura", !S.porEspera(S.porAcao(mesa(), "pnara", "Olho"), { para: "pivo", chave: "z", tipo: "troca" }).turno.espera);
+  t("a chave muda com o turno, com o dono e com a frase", new Set([K, S.aChaveDoCartao(S.limparTurno(cheia()), "pivo", "Compro um odre"), S.aChaveDoCartao(cheia(), "pnara", "Compro um odre"), S.aChaveDoCartao(cheia(), "pivo", "Compro dois odres")]).size === 4);
+  t("a espera atravessa o fio (JSON) sem mudar", igual(S.garantirSala(JSON.parse(JSON.stringify(s))), S.garantirSala(s)));
+  t("limpar o turno leva a espera", !S.limparTurno(s).turno.espera);
+  t("porEspera não muta a sala", (() => { const c = cheia(), a = JSON.stringify(c); S.porEspera(c, { para: "pivo", chave: K }); return JSON.stringify(c) === a; })());
+  /* o pedido ao herói do outro */
+  const ped = S.porEspera(cheia(), { para: "pnara", de: "pivo", chave: "p", tipo: "pedido", resumo: "dar o remo a Ivo" });
+  t("o pedido é o cartão do dono da coisa, e segura os dois", ped.turno.espera.para === "pnara" && !S.turnoCompleto(ped));
+  t("não dar não tira frase nenhuma do turno", S.turnoCompleto(S.fecharEspera(ped, "reescrever")));
+  /* a frase nova com um cartão à espera */
+  let r = S.porAcaoComCartao(s, "pivo", "Vou pescar");
+  t("o dono escreve outra frase: o cartão sai, e a frase nova vale", !r.naoDeu && !r.sala.turno.espera && S.acaoDe(r.sala, "pivo") === "Vou pescar" && S.turnoCompleto(r.sala));
+  r = S.porAcaoComCartao(s, "pnara", "Espero");
+  t("par: o outro reescreve a dele, e o cartão continua à espera", !!r.sala.turno.espera && S.acaoDe(r.sala, "pnara") === "Espero");
+  r = S.porAcaoComCartao(ped, "pnara", "Fico olhando o rio");
+  t("quem devia responder ao pedido escreve outra coisa: não deu", r.naoDeu && !!r.sala.turno.espera);
+  r = S.porAcaoComCartao(ped, "pivo", "Deixa, eu busco o remo");
+  t("quem pediu escreve outra coisa: o pedido cai", !r.naoDeu && !r.sala.turno.espera);
+  t("sem cartão, é o porAcao de sempre", igual(S.porAcaoComCartao(mesa(), "pivo", "Oi").sala, S.porAcao(mesa(), "pivo", "Oi")));
+  t("o resumo: o verbo com a letra miúda, numa linha", S.oResumoDoCartao({ verbo: "Comprar o odre" }) === "comprar o odre" && S.oResumoDoCartao({ verbo: "X".repeat(300) }).length <= S.O_CARTAO_DA_SALA.tetoDoResumo && S.oResumoDoCartao(null) === "");
+  t("a rota não conhece os recados novos (são opacos)", !/escolha|proposta/.test(readFileSync(new URL("../api/sala.js", import.meta.url), "utf8")));
+  /* a fiação */
+  const APP = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const resp = APP.slice(APP.indexOf("const responderOCartao = (escolha) =>"), APP.indexOf("const dispararTurnoDaSala = (m) =>"));
+  t("o clique de quem entrou manda a escolha, e não age ali", /else mandarRecado\(RECADOS\.escolha/.test(resp) && !/enviar\(|agirInterno\(|agir\(|partirOTurno\(|salvar\(|mudarFicha\(/.test(resp));
+  const conf = APP.slice(APP.indexOf("const confirmarAProposta = ("));
+  t("o cartão da mesa sai antes de qualquer porta do cartão solo", conf.indexOf("propostaDaFrase.daSala") < conf.indexOf("aPortaDoEnvioAbre(") && conf.indexOf("daSala") > 0);
+  t("quem abriu só aplica a escolha que vale", /if \(aEscolhaVale\(salaRef\.current, r\)/.test(APP));
+}
+
 console.log(`\nsala a dois (SA1): ${bom} passaram, ${mau} falharam`);
 process.exit(mau ? 1 : 0);

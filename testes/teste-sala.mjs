@@ -173,7 +173,8 @@ sec("6. o protocolo, e o transporte que não sabe de nada");
      acompanha o catalogo. */
   /* SA-A (18/12): 7 → 8 — nasceu o `pulso` (o sinal de vida de cada aparelho);
      a asserção continua a provar que todo tipo enumerado é um recado válido */
-  t("todos os recados estão enumerados", Object.keys(A.RECADOS).length === 8 && Object.values(A.RECADOS).every((t) => A.recadoValido({ tipo: t, de: "p2" })));
+  /* SA-E (24/12): eram 8; o cartão ao dono trouxe dois, `proposta` e `escolha` */
+  t("todos os recados estão enumerados", Object.keys(A.RECADOS).length === 10 && Object.values(A.RECADOS).every((t) => A.recadoValido({ tipo: t, de: "p2" })));
   /* fora do navegador o canal EXISTE e é mudo. Devolver null obrigaria todo
      chamador a testar, e um deles ia esquecer — é A REDE dos acervos. */
   const c = T.abrirCanal("PROVA1", { aoReceber: () => {} });
