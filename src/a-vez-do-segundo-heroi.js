@@ -190,6 +190,12 @@ export function aFraseMove(frase, lugar) {
   } catch { return false; }
 }
 
+/* a ida de quem entrou, com o outro que fica: ninguém sai, e a tela diz por quê (`quem`: quem fica) */
+export function aIdaQueFica(rotulo, quem) {
+  const o = { Outro: primeiro(quem) || "Quem abriu a mesa" };
+  return Object.freeze({ tipo: "recusa", linhas: Object.freeze([tpl(V.tela.fica, o)]), pauta: Object.freeze({ fato: Object.freeze([rotulado(rotulo, tpl(V.fato.fica, o))]), naoPode: Object.freeze([tpl(V.naoPode.fica, o)]) }), aplicado: null, cartao: null, fica: false, transacoes: Object.freeze([]) });
+}
+
 /* a linha do lado dele, dita com o nome dele */
 const comNome = (linha, nome) => str(linha).replace(V.voce, primeiro(nome));
 /* o veto da porta fala na 1.ª pessoa («as minhas mãos»): com o rótulo, o Narrador sabe de quem são */
@@ -284,8 +290,7 @@ export function aVezDoSegundoHeroi(entrada) {
     }
     if (!e.emLuta && aFraseMove(frase, lugar)) {
       if (fraseDoOutro && aFraseFica(fraseDoOutro)) {
-        const quem = primeiro(nomeAnf) || "Quem abriu a mesa";
-        return saida("recusa", { linhas: [tpl(V.tela.fica, { Outro: quem })], fato: [rotulado(rotulo, tpl(V.fato.fica, { Outro: quem }))], naoPode: [tpl(V.naoPode.fica, { Outro: quem })] });
+        return aIdaQueFica(rotulo, nomeAnf);
       }
       return saida("cartao", { ...espera(), linhas: [tpl(V.tela.ida, { Nome: Outro, frase })], cartao: Object.freeze({ tipo: "lugar", frase, para: str(e.dono), n: e.n || 2 }) });
     }

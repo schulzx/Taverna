@@ -18,7 +18,7 @@
    ============================================================ */
 import { deepStrictEqual } from "node:assert";
 import { readFileSync } from "node:fs";
-import { A_VEZ_DO_SEGUNDO_HEROI, comQuemAge, osLadosDoSegundo, aFichaDoSegundoHeroi, aVezDoSegundoHeroi, aFraseFica, aFraseMove, oEnvioDaSala, oConteudoDaSala, oPedidoAoHumano, aLeituraDoPedido, aRespostaDoPedido, oCartaoDoDono } from "../src/a-vez-do-segundo-heroi.js";
+import { A_VEZ_DO_SEGUNDO_HEROI, comQuemAge, osLadosDoSegundo, aFichaDoSegundoHeroi, aVezDoSegundoHeroi, aFraseFica, aFraseMove, oEnvioDaSala, oConteudoDaSala, oPedidoAoHumano, aLeituraDoPedido, aRespostaDoPedido, oCartaoDoDono, aIdaQueFica } from "../src/a-vez-do-segundo-heroi.js";
 import { aPropostaDaFrase } from "../src/motor/a-proposta-da-frase.js";
 import { criarSala, sentarNaSala, sentarFicha, porAcao, textoDoTurno, asFalasDoTurno, rotuloDoJogador, FICA_PARADO } from "../src/sala.js";
 import { SECOES, oCorteDaPauta, textoDaPauta, textoDaLei, prioDaLinha, AS_LINHAS_QUE_ADIANTAM, O_FATO_DE_CADA_HEROI, TETO_DA_PAUTA, PRIO_DE_FERRO } from "../src/pauta.js";
@@ -143,6 +143,7 @@ sec("§3b o cartão ao dono (SA-E)");
   t("a ida diz que o outro vai também", ida.tipo === "lugar" && ki.linhas.some((x) => /Isa vai também/.test(x)) && !ki.linhas.includes(A_VEZ_DO_SEGUNDO_HEROI.cartao.daBolsa), J(ki));
   t("par: a compra não diz que alguém vai junto", !k.linhas.some((x) => /vai também/.test(x)));
   t("o «fico» do outro continua a cancelar, sem cartão", (() => { const x = vez("Vou para Serra Funda", { ...D, outro: "Fico aqui esperando" }); return x.tipo === "recusa" && !x.cartao; })());
+  t("a ida que fica é a mesma recusa, venha da porta ou do cartão", igual(vez("Vou para Serra Funda", { ...D, outro: "Fico aqui esperando" }), aIdaQueFica(rotuloDoJogador(2, "Otto"), "Isa Corre-Rio")));
   /* o pedido ao herói do outro humano */
   for (const [frase, dar] of [["Isa, me passa a luneta?", "Dou luneta a Otto"], ["Tomo a rede da Isa", "Dou rede a Otto"], ["Isa, me dá 5 moedas", "Dou 5 moedas a Otto"], ["Isa, me empresta a rede?", "Empresto rede a Otto"]]) {
     const v = vez(frase, D);

@@ -136,7 +136,7 @@ import { osCaidosDoLivro } from "./livro-de-factos.js";
 import { garantirPessoas, aSementeDoMundo } from "./quem-e-quem.js";
 import { garantirPosses, posseDe, QUEM_TEM_O_QUE } from "./quem-tem-o-que.js";
 import { aFrenteDaMesa, aPortaDoConvidado, A_PORTA_DO_CONVIDADO } from "./a-frente-da-mesa.js"; /* SA-B (22/12): a lente e a porta única do convidado */
-import { A_VEZ_DO_SEGUNDO_HEROI, aVezDoSegundoHeroi, aFichaDoSegundoHeroi, oEnvioDaSala, oConteudoDaSala, oPedidoAoHumano, aLeituraDoPedido, aRespostaDoPedido, oCartaoDoDono } from "./a-vez-do-segundo-heroi.js"; /* SA-D (22/12): a ação com dono */
+import { A_VEZ_DO_SEGUNDO_HEROI, aVezDoSegundoHeroi, aIdaQueFica, aFraseFica, aFichaDoSegundoHeroi, oEnvioDaSala, oConteudoDaSala, oPedidoAoHumano, aLeituraDoPedido, aRespostaDoPedido, oCartaoDoDono } from "./a-vez-do-segundo-heroi.js"; /* SA-D (22/12): a ação com dono */
 import { oDesafioDaTrocaAoDado, quemTemACoisa, aCoisaNaPosse } from "./o-que-e-de-outro.js";
 import { aplicarAsTransacoes, nomesDasTransacoes, oVereditoDaRecusa, oVereditoDoQueVeio, oLadoDaTroca } from "./a-troca-por-transacao.js";
 import { oDonoDaMoedaDaFrase, aMoedaQueATransacaoDeu, UMA_FRASE_UMA_COBRANCA } from "./motor/uma-frase-uma-cobranca.js";
@@ -15339,6 +15339,13 @@ export default function Taverna() {
     if (!oQueSeDecidiu(s, M.dela.id)) {
       const v = aVezDeQuemEntrou({ ...M, frase: M.dela.texto, f: M.dela });
       if (v && v.tipo === "cartao" && v.cartao && porOCartao(s, v.cartao, M)) return true;
+      /* a ida que só o cartão de sempre reconhece (a masmorra, o passo até alguém): sem isto, a frase ia ao Narrador como se
+         tivessem ido. É o mesmo cartão, e o «fico» de quem abriu cancela-a do mesmo modo */
+      if (v && v.tipo === "narra") {
+        const c = { tipo: "lugar", frase: M.dela.texto, para: M.dela.id, n: M.dela.n };
+        if (aFraseFica(M.minha.texto)) { if (comporOCartao(c, M)) decidirAVez(s, M.dela.id, { v: aIdaQueFica(M.dela.rotulo, M.minha.nome) }); }
+        else if (porOCartao(s, c, M)) return true;
+      }
     }
     if (!oQueSeDecidiu(s, M.minha.id) && mestreVivoLigado() && !perguntaDoOuvidoRef.current) {
       const c = oPedidoAoHumano(aPortaDeQuemAbriu(M.minha.texto), { para: M.dela.id, de: M.minha.id, n: M.minha.n, nome: M.fichaH.nome, frase: M.minha.texto });
