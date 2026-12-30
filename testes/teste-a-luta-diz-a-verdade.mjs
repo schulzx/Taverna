@@ -176,7 +176,9 @@ sec("§6 o golpe final e a vida que há para poupar");
 
 sec("§7 a fiação no App (as portas leem as fontes únicas)");
 {
-  t("o golpe da grade, com habilidade armada, vai pela porta da frase", /if \(\(armadasAgora\(\)\.valem \|\| \[\]\)\.length\) \{[\s\S]{0,600}agir\(fraseDoGolpe\(nomeA\)\);/.test(app));
+  /* 30/12 (SA-F) · ASSERÇÃO MOVIDA: a mesma porta serve também a quem entrou numa sala a dois, e a condição ganhou
+     essa segunda metade; com habilidade armada, o caminho é o de antes. */
+  t("o golpe da grade, com habilidade armada, vai pela porta da frase", /if \(\(armadasAgora\(\)\.valem \|\| \[\]\)\.length \|\| \(salaRef\.current && !souAnfitriaoRef\.current\)\) \{[\s\S]{0,600}agir\(fraseDoGolpe\(nomeA\)\);/.test(app));
   t("a habilidade que sai pela arma passa a régua do golpe (e não cobra o PM para nada)", /const pelaArma = portaDaHabilidade\(h\) === "arma";\s*if \(!pelaArma && h\.danoBase == null/.test(app));
   t("o acerto da habilidade soma o da tabela, como a previsão", /const bonusAtk = atr \+ 2 \+ Math\.floor\(\(\(pers\.nivel \|\| 1\) - 1\) \/ 4\) \+ bonusDoArmado\(h\);/.test(app));
   t("o PM cobrado é custoDoArmado, o mesmo da previsão", /const custo = custoDoArmado\(h, pers\);/.test(app));
