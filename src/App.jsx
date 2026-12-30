@@ -425,7 +425,7 @@ import { PainelHabilidades, PainelCaderno } from "./painel-habilidades.jsx";
 import { A_PORTA_DA_SALA, criarSala, garantirSala, sentarNaSala, sairDaSala, sentarFicha, assentoDe, ocupados as ocupadosDaSala, todosProntos, porAcao, acaoDe, turnoCompleto, textoDoTurno, asFalasDoTurno, limparTurno, normalizarCodigo, codigoValido, RECADOS, recadoValido, envelopeDaSala, LUGARES, A_PRESENCA, aPresenca, marcarVisto, marcarSaida, guardarAPresenca, dispensar, estaParado, aChaveDoCartao, oResumoDoCartao, porEspera, aEscolhaVale, fecharEspera, porAcaoComCartao, oCartaoQueChega, oQueADuplaDecide } from "./sala.js";
 /* SA-A (18/12): a presença na tela — as peças do pacote ST, sem forma nova */
 import { PeEmSala, NotaDoCartaoDoDono, TiraDaRodada } from "./painel-sala.jsx";
-import { presencaDe, notaDuplaSaiu, A_PRESENCA_NA_TELA } from "./a-sala-na-tela.js";
+import { presencaDe, notaDuplaSaiu, oPeEmSala, A_PRESENCA_NA_TELA } from "./a-sala-na-tela.js";
 /* O TURNO GUARDADO (v9.256, Fase X - X3). O motor resolve ANTES de falar
    com o Narrador; quando a fala cai, o mundo ja mudou. Daqui sai a
    classificacao do silencio (voz de mundo para a tela, motivo integro para
@@ -33105,7 +33105,17 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
      havia «Seguir sem», e a rodada parava ali. A tira já estava desenhada e feita; aqui entra no lugar da mão. */
   const vezDaDuplaNaLuta = (() => {
     try {
-      if (!emBatalha || !vezDaSala || !vezDaSala.eu.acao || vezDaSala.dupla.acao) return null;
+      if (!emBatalha || !vezDaSala) return null;
+      /* quem abriu foi embora no meio da luta: quem entrou lê «A mesa parou» aqui também, sobre o mesmo papel da
+         tira. Sem isto a mão continuava à vista, e nenhuma carta fazia nada (a bancada viu, 30/12). */
+      if (oPeEmSala(vezDaSala).modo === "mesaParou") return (
+        <div style={{ background: T.pergaminho, borderRadius: 4, padding: 16 }}>
+          <PeEmSala entrada={vezDaSala} telefone={!mesaLarga}
+            aoVoltarAoMenu={() => { try { guardarOLugarRef.current = true; largarASala(); setFase("menu"); } catch (e) { calou("sair da mesa parada na luta", e); } }}
+            aoAbrirDiario={() => abrirPortaDoSistema({ aba: "diario" })} aoAbrirCodex={() => abrirPortaDoSistema({ aba: "codex" })} />
+        </div>
+      );
+      if (!vezDaSala.eu.acao || vezDaSala.dupla.acao) return null;
       return <TiraDaRodada entrada={{ ...vezDaSala, vezDe: "dupla" }} telefone={!mesaLarga} aoSeguirSem={seguirSemADupla} />;
     } catch (e) { calou("a vez da dupla na luta", e); return null; }
   })();

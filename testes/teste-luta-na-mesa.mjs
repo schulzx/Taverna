@@ -367,7 +367,8 @@ console.log("\n18. F4 §12 · a luta no celular — as cinco lacunas (pranchas 1
   const TELA = ler("src/painel-batalha.jsx"), PEC = ler("src/painel-luta-mesa.jsx"), FIMx = ler("src/painel-fim-da-luta.jsx"), GR = ler("src/grade-de-batalha.jsx"), UI = ler("src/ui.jsx");
   t("a vez da dupla (sala a dois) mora no lugar da mão, depois da decisão e do dado, e o App só a monta com a minha frase escrita e a dela por escrever",
     /\) : p\.vezDaDupla \? \(/.test(TELA) && TELA.indexOf(") : p.dado ? (") < TELA.indexOf(") : p.vezDaDupla ? (") &&
-    /if \(!emBatalha \|\| !vezDaSala \|\| !vezDaSala\.eu\.acao \|\| vezDaSala\.dupla\.acao\) return null;/.test(APP));
+    /if \(!emBatalha \|\| !vezDaSala\) return null;/.test(APP) && /if \(!vezDaSala\.eu\.acao \|\| vezDaSala\.dupla\.acao\) return null;/.test(APP));
+  t("quem abriu foi embora no meio da luta: quem entrou lê que a mesa parou, com a saída para o menu", /oPeEmSala\(vezDaSala\)\.modo === "mesaParou"/.test(APP));
   t("a tela monta a tira e a folha só no celular, e a folha toma o lugar da mão", /<TiraDaRodada /.test(TELA) && /<FolhaDaRodada /.test(TELA) && /folhaAberta \|\| p\.vezDaDupla \|\| <MaoDeAcoes cartas=\{cartas\} tamanho="celular"/.test(TELA));
   t("o toque fora só fecha (é engolido) e Esc fecha", /abrirOuFechar\("fora"\)/.test(TELA) && /abrirOuFechar\("esc"\)/.test(TELA) && /e\.stopPropagation\(\); e\.preventDefault\(\); abrirOuFechar\("fora"\)/.test(TELA));
   t("as linhas do registro saíram da ficha do herói no celular", !/\{consulta\}\s*\{rastro\}/.test(TELA));
