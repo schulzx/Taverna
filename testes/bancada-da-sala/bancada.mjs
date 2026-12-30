@@ -29,6 +29,8 @@ import { subirApiLocal } from "./api.mjs";
 import { subirNavegador, dorme } from "./navegador.mjs";
 import { AJUDANTE, ABRIR_A_PORTA } from "./pagina.mjs";
 import { aFrenteDaMesa } from "../../src/a-frente-da-mesa.js";
+import { posseDe } from "../../src/quem-tem-o-que.js";
+import { idDe } from "../../src/quem-e-quem.js";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -206,6 +208,18 @@ const cartoesComForma = async (p) => p.avaliar(`Array.from(document.querySelecto
 const OFERTA_DO_MUNDO = "O que o mundo oferece agora";
 const largarCartao = async (p) => p.avaliar(`(async()=>{const daFrase=()=>Array.from(document.querySelectorAll("[data-momento]")).filter(e=>e.getAttribute("aria-label")!==${JSON.stringify(OFERTA_DO_MUNDO)});const pr=daFrase().filter(e=>e.getAttribute("data-momento")==="proposta").map(e=>e.querySelector("[data-momento-principal]")).find(Boolean);if(pr){pr.click();await new Promise(r=>setTimeout(r,500))}const b=daFrase().flatMap(e=>Array.from(e.querySelectorAll("button"))).find(b=>/^(Reescrever|Agora não|Não|Cancelar|Deixar)/i.test(b.innerText.trim()));const bs=daFrase().flatMap(e=>Array.from(e.querySelectorAll("button"))).map(b=>(b.innerText||b.getAttribute("aria-label")||"").trim().replace(/\\s+/g," ").slice(0,30));if(b){b.click();return "largou "+JSON.stringify(bs)}return "nada "+JSON.stringify(bs)})()`);
 
+/* a bolsa dos dois, pela posse, no save de quem abriu; e onde a mesa está */
+const bolsas = async (A) => {
+    const save = await A.avaliar(`(()=>{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^taverna_save/.test(k))continue;try{const j=JSON.parse(localStorage.getItem(k));if(j.personagem&&String(j.personagem.nome||"").startsWith(${JSON.stringify(ROTEIRO.fichas.anfitriao.nome)}))return {personagem:j.personagem,posses:j.posses||null,jornada:j.jornada||null,cidade:j.cidadeAtual||"",mapa:j.mapa||null,lugar:(j.lugar&&j.lugar.nome)||""}}catch{}}return null})()`);
+    if (!save) return { dela: null, dele: null, itens: "", onde: "", rota: "" };
+    const g = (save.personagem.grupo || []).find((x) => x.deJogador) || {};
+    const p = posseDe(idDe(g, "grupo"), save.posses, save.personagem, {});
+    const rotas = (save.mapa && save.mapa.rotas) || [], /* só a cidade que o herói conhece: a outra o jogo não reconhece pelo nome */
+    conhece = (n) => ((save.mapa && save.mapa.cidades) || []).some((c) => c.nome === n && c.descoberta !== false), r = rotas.find((x) => (x.de === save.cidade && conhece(x.para)) || (x.para === save.cidade && conhece(x.de)));
+    return { onde: JSON.stringify([save.cidade, save.lugar, save.jornada && save.jornada.para]), rota: r ? (r.de === save.cidade ? r.para : r.de) : "", dela: save.personagem.moedas, dele: p.moedas, itens: JSON.stringify([p.itens, p.usos, g.inventario, g.suprimentos, save.personagem.suprimentos]) };
+};
+const cartaoAberto = (p) => p.avaliar(`Array.from(document.querySelectorAll('[data-momento="proposta-aberta"]')).map(e=>e.innerText.replace(/\\s+/g," ")).join(" | ")`);
+
 /* ---------------- os momentos ---------------- */
 const MOMENTOS = {
   async criar(ctx) {
@@ -336,20 +350,69 @@ const MOMENTOS = {
     ctx.numeros.cartaoNaLuta = { anfitriao: (await cartoesComForma(ctx.A)) || "", convidado: (await cartoesComForma(ctx.C)) || "" };
     return { ok: r.viuAnfitriao && r.viuConvidado && r.estado.iguais && la === lc, viu: `narração nos dois: ${r.viuAnfitriao ? "A" : "-"}${r.viuConvidado ? "C" : "-"} (o turno ${r.partiu ? "partiu" : "NÃO partiu"}); luta aberta: anfitrião ${la ? "sim" : "não"}, convidado ${lc ? "sim" : "não"}; cartão no anfitrião «${ca || "nenhum"}», no convidado «${cc || "nenhum"}»; estado igual: ${r.estado.iguais ? "sim" : "não"}`, esperaConvidado: r.esperaConvidado };
   },
+  /* SA-E (24/12) · ASSERÇÃO MOVIDA, e o motivo: até aqui a compra passava se ninguém errado pagasse — e ninguém pagava,
+     porque o cartão de quem entrou não existia. Agora a régua é a promessa inteira: o cartão aparece SÓ na tela de quem
+     comprou; o outro lê que ele está decidindo, sem botão, e o turno espera; o clique aplica; e a moeda sai da bolsa de quem
+     comprou (uma tocha, que o balcão da cidade sempre tem: a banca do mercador sai do mundo sorteado, e a corda de antes
+     nem sempre estava à venda) — lida pela POSSE (posseDe, no save de quem abriu), porque `grupo[].moedas` é só a base desde o pacote C. */
   async compra(ctx, m) {
-    const antes = await estadoDosDois(ctx.A, ctx.C);
-    const r = await jogarTurno(ctx, { ordem: ["convidado", "anfitriao"], convidado: m.convidado, anfitriao: m.anfitriao });
-    ctx.turnos.push(r);
-    const cartao = async (p) => p.avaliar(`Array.from(document.querySelectorAll("[data-momento]")).map(e=>e.getAttribute("data-momento")+":"+e.innerText.replace(/\\s+/g," ").slice(0,60)).join(" | ")`);
-    const [ca, cc] = await Promise.all([cartao(ctx.A), cartao(ctx.C)]);
-    const d = r.estado;
-    const moedasHeroi = (x) => (x && x.anfitriao ? x.anfitriao.moedas : null);
-    const bento = (x) => (x && x.anfitriao ? (x.anfitriao.grupo.find((g) => g.deJogador) || {}) : {});
-    const mudouHeroi = moedasHeroi(antes) !== moedasHeroi(d);
-    const mudouBento = bento(antes).moedas !== bento(d).moedas;
-    /* passou: se alguém pagou, pagou o convidado; e o cartão (se houver) aparece para quem comprou */
-    const ok = r.viuAnfitriao && r.viuConvidado && d.iguais && !(mudouHeroi && !mudouBento) && !(ca && !cc);
-    return { ok, viu: `moedas do herói do anfitrião ${moedasHeroi(antes)}→${moedasHeroi(d)}; do companheiro do convidado ${bento(antes).moedas}→${bento(d).moedas}; cartão na tela do anfitrião: «${ca || "nenhum"}»; na do convidado: «${cc || "nenhum"}»` };
+    const { A, C, api } = ctx;
+    const cartao = cartaoAberto;
+    const antes = await bolsas(A);
+    const marca = novaMarca(), fala = `${marca} A banca fecha a conta, e a rua segue.`;
+    api.narrador.fila.push(fala);
+    await B(C, `__B.agir(${JSON.stringify(m.convidado)})`);
+    await dorme(1500);
+    await B(A, `__B.agir(${JSON.stringify(m.anfitriao)})`);
+    const abriu = await esperar(() => cartao(C), { ms: 30000 });
+    await dorme(2500);
+    const [ca, cc, ta] = [await cartao(A), await cartao(C), await texto(A)];
+    await foto(C, "compra-dono"); await foto(C, "compra-dono-375", { celular: true }); await foto(A, "compra-outro");
+    const decide = /está decidindo/.test(ta);
+    const esperou = api.narrador.fila.includes(fala);
+    const meio = await bolsas(A);
+    const clique = abriu ? await C.avaliar(`(()=>{const e=document.querySelector('[data-momento="proposta-aberta"]');const b=e&&Array.from(e.querySelectorAll("button")).filter(b=>!b.hasAttribute("aria-expanded")).find(b=>!/^(Reescrever|Agora não|Não dar)/i.test(b.innerText.trim()));if(!b)return "sem botão";if(b.disabled)return "impedido";b.click();return "clicou: "+b.innerText.trim()})()`) : "sem cartão";
+    const chegou = await esperar(async () => ((await marcas(A)) || []).includes(marca) && ((await marcas(C)) || []).includes(marca), { ms: 60000 });
+    await dorme(2500);
+    const depois = await bolsas(A), est = await estadoDosDois(A, C);
+    const i = api.narrador.fila.indexOf(fala); if (i >= 0) api.narrador.fila.splice(i, 1);
+    ctx.numeros.cartaoDoDono = { noDono: cc || "", noOutro: ca || "", clique };
+    const ok = !!abriu && !ca && decide && esperou && meio.dele === antes.dele && /^clicou/.test(clique) && !!chegou && depois.dele < antes.dele && depois.dela === antes.dela && depois.itens !== antes.itens && est.iguais;
+    return { ok, viu: `cartão só em quem comprou: ${abriu && !ca ? "sim" : "NÃO"} («${String(cc || "nenhum").slice(0, 160)}»; no outro «${ca || "nenhum"}»); o outro lê «está decidindo»: ${decide ? "sim" : "não"}; o turno esperou: ${esperou ? "sim" : "não"}; ${clique}; narração nos dois: ${chegou ? "sim" : "não"}; bolsa de quem comprou ${antes.dele}→${meio.dele}→${depois.dele}; de quem abriu ${antes.dela}→${depois.dela}; a coisa chegou: ${depois.itens !== antes.itens ? "sim" : "não"}; estado igual: ${est.iguais ? "sim" : "não"}` };
+  },
+  /* SA-E: cada caminho do cartão (roteiro-cartoes.json) */
+  async cartao(ctx, m) {
+    const { A, C, api } = ctx;
+    const pag = { anfitriao: A, convidado: C }, D = pag[m.dono], O = pag[m.dono === "convidado" ? "anfitriao" : "convidado"];
+    const antes = await bolsas(A);
+    const marca = novaMarca(), fala = `${marca} A rua segue.`;
+    api.narrador.fila.push(fala);
+    /* {perto}: o sítio que a própria soleira oferece («Ir até O Ossário do Corvo») */
+    const perto = await C.avaliar(`((document.body.innerText.match(/Ir até ([^\\n]+)/)||[])[1]||"").trim()`);
+    const pessoa = await C.avaliar(`((document.body.innerText.match(/(?:falar com|Ouvir) ([^\\n:.]+)/)||[])[1]||"").trim()`);
+    const f = (x) => x.replace("{cidade}", antes.rota).replace("{perto}", perto).replace("{pessoa}", pessoa);
+    await B(C, `__B.agir(${JSON.stringify(f(m.convidado))})`);
+    await dorme(1500);
+    await B(A, `__B.agir(${JSON.stringify(f(m.anfitriao))})`);
+    /* o cartão de quem abriu é o de sempre: nasce fechado, e o primeiro toque abre-o */
+    const abriu = await esperar(async () => { const c = await cartaoAberto(D); if (c) return c; await D.avaliar(`(()=>{const e=Array.from(document.querySelectorAll('[data-momento="proposta"]')).find(e=>e.innerText.includes("«"));const b=e&&e.querySelector("[data-momento-principal]");if(b)b.click();return 1})()`); return ""; }, { ms: 30000, passo: 900 });
+    await dorme(2500);
+    const noOutro = await cartaoAberto(O), decide = /está decidindo/.test(await texto(O)), esperou = api.narrador.fila.includes(fala);
+    await foto(D, "cartao-" + m.id);
+    const clique = await D.avaliar(`(()=>{const e=document.querySelector('[data-momento="proposta-aberta"]');const bs=e?Array.from(e.querySelectorAll("button")).filter(b=>!b.hasAttribute("aria-expanded")):[];const recuo=/^(Reescrever|Não dar)/i;const b=bs.find(b=>recuo.test(b.innerText.trim())===${m.resposta !== "sim"});if(!b)return "sem botão";if(b.disabled)return "impedido";b.click();return "clicou: "+b.innerText.trim()})()`);
+    let voltou = true;
+    if (m.depois) {
+      await dorme(4000);
+      voltou = api.narrador.fila.includes(fala) && (await D.avaliar(`(document.querySelector("textarea")||{}).value||""`)) === f(m[m.dono]);
+      await B(D, `__B.agir(${JSON.stringify(m.depois)})`);
+    }
+    const chegou = await esperar(async () => ((await marcas(A)) || []).includes(marca) && ((await marcas(C)) || []).includes(marca), { ms: 60000 });
+    await dorme(2500);
+    const depois = await bolsas(A), est = await estadoDosDois(A, C), ta = await texto(A);
+    const i = api.narrador.fila.indexOf(fala); if (i >= 0) api.narrador.fila.splice(i, 1);
+    const bolsa = m.parte ? depois.onde !== antes.onde : depois.dele - antes.dele === m.dele && depois.dela - antes.dela === m.dela;
+    const diz1 = (!m.linha || ta.includes(m.linha)) && (!m.nunca || !ta.includes(m.nunca)) && (!m.noCartao || String(abriu).includes(m.noCartao));
+    return { ok: !!abriu && !noOutro && decide && esperou && /^clicou/.test(clique) && voltou && !!chegou && bolsa && diz1 && est.iguais, viu: `cartão «${String(abriu || "nenhum").slice(0, 230)}»; no outro «${noOutro || "nenhum"}»; decidindo ${decide}; esperou ${esperou}; ${clique}; a frase voltou ${voltou}; narração ${!!chegou}; dele ${antes.dele}→${depois.dele}, dela ${antes.dela}→${depois.dela}; lugar ${antes.onde}→${depois.onde}; as linhas ${diz1}; estado igual ${est.iguais}` };
   },
   async parado(ctx, m) {
     const ini = marco(ctx);
