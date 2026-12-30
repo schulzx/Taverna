@@ -139,6 +139,29 @@ A ordem: **A** não depende de nada e tira os dois «sem saída». **B** antes d
 guarda de `enviar` o convidado continua a ter outra porta. **C** antes de **D**, porque a compra do
 Bento precisa da bolsa dele. **E** depois de **D** (o cartão nasce lá). **F** e **G** são livres.
 
+### 3.1 O estado em 30/12 (v9.707)
+
+**Feitos e juntados:** A, B, C, D (no ar desde a v9.706), **E** e **F** (v9.707). Falta o **G** (espera a
+assinatura existir), a fiação do resto das telas da §4, e a sessão jogada a dois. A porta continua fora do menu.
+
+**O que os pacotes E e F deixaram aberto** (achados dos agentes, nenhum medido por quem rege):
+
+| # | o achado | de onde |
+|---|---|---|
+| SA-1 | Quando o jogo devolve uma pergunta a quem abriu a mesa («quanto?»), o turno para depois de já ter partido, e os dois escrevem outra vez | E |
+| SA-2 | Enquanto o dono decide o cartão, o cabeçalho dele ainda diz «O turno sai quando os dois escreverem»; corrigir pede texto novo de tela | E |
+| SA-3 | Se quem entrou confirma uma ida, a troca que quem abriu pediu no mesmo turno não se aplica (o jogo avisa na tela) | E |
+| SA-4 | O cartão mostra «Comprar Tochas», com maiúscula no meio da frase | E |
+| SA-5 | Recarregar ou sumir **com o cartão aberto**: o código existe, nenhum momento da bancada passa por ele | E |
+| SA-6 | Na luta, quem entrou vê o herói dele à frente, mas na casa do tabuleiro de quem abriu: a lente troca a ficha e não a posição | F |
+| SA-7 | O registro da rodada de quem entrou não mostra o próprio golpe (chega no mundo recebido, não está à vista) | F |
+| SA-8 | A tira da rodada repete o nome inteiro («Bento Quatro-Ventos escolhe no aparelho de Bento Quatro-Ventos») | F |
+| SA-9 | Com um só inimigo de pé, um nome desconhecido («o dragão») cai nele; o alcance barra o golpe de arma e não a habilidade | F |
+| SA-10 | Empurrar, fugir e mover, no aparelho de quem abriu, ainda não passam pela sala; o herói de quem entrou anda pelo sistema, não pela frase | F |
+| SA-11 | A ida dentro da mesma cidade não passa pela porta do lugar, então o «fico» do outro não a segura | D |
+| SA-12 | O dado de quem entrou (furto contra alguém da cena) e pegar coisas do chão saem como linha honesta, não como rolagem (a pergunta da §6) | D |
+| SA-13 | A fileira de iniciativa por aparelho e o selo «em guarda» (§4) esperam o Figma | F |
+
 ## 4. O que precisa de tela (para o Figma)
 
 - **O saguão:** código grande e o botão de copiar; as duas cadeiras (vazia · entrou · ficha pronta);

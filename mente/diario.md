@@ -24,6 +24,27 @@ O coordenador, com o bastão das 21:55 às 22:05. A prova viva do mapa (v9.443) 
 
 ---
 
+## 30/12 · v9.707 · na sala a dois, o cartão tem dono e a luta ouve os dois · a v9.706 no ar · lote até 06dca5d7, o número por cima
+
+Quem rege (Fable), manual; as mãos foram dois agentes em Opus, cada um no seu worktree (SA-E e SA-F; as pastas já removidas, os ramos ficam). **A porta da sala continua fora do menu.**
+
+**A v9.706 subiu em 30/12** (hash provado `9a0fbfa9`: build limpo, 669 de 669 suítes, 36 de 36 varredores; o site mostrou a versão). Entre 24 e 30/12 a sessão caiu com a prova e os dois agentes no meio: nada se perdeu (os agentes foram retomados de onde estavam), mas **os dois scripts da prova em cópia limpa tinham sumido da pasta temporária**, e a primeira tentativa falhou sem rodar nada. Foram reescritos (`so-provar.sh`, `subir-provado.sh`) com as mesmas travas: o código do build e o da suíte guardados, a junção solta antes de apagar a cópia, e a guarda que só sobe o hash cuja prova diz `BUILD=0` e `TEST=0`.
+
+**Pacote E, o cartão ao dono.** O cartão de confirmação aparece só para quem escreveu; o outro lê que ele está decidindo; o turno dos dois espera o clique, e «reescrever» devolve a frase sem contar o turno. Pedir algo ao herói do outro humano vira um cartão para o dono da coisa, nunca dado. O cartão de ida diz que o outro vai junto. Dois recados novos em `src/sala.js` (`proposta`, `escolha`); a rota `api/sala.js` não mudou. O agente achou e fechou uma falha real: a ida que só o cartão do solo reconhece (a masmorra, ir até alguém) seguia para o Narrador como se tivessem ido.
+
+**Pacote F, a vez na luta.** `turnoDosCompanheiros` aceita `planos`; para o herói de quem entrou o plano sai de `src/o-plano-do-segundo-heroi.js` (novo, puro), e sem frase ele guarda e diz por quê. O herói do outro humano saiu da escolha de atores. A bancada, com a luta aberta de verdade, mostrou três buracos que o agente tapou com peças que já existiam: a rodada travava se a dupla sumisse (a `TiraDaRodada` estava pronta e desligada), o «Atacar» de quem abriu rolava sem esperar o outro, e quem entrou não sabia que quem abriu saiu no meio da luta.
+
+**A conferência, em número.**
+
+- Por quem rege, sobre o `main` com os dois juntos (quatro conflitos, todos em linhas de import): **bancada da sala a dois 21 de 21** (com o momento novo `luta-a-dois`, e `compra` valendo de verdade: o cartão só no dono, a moeda lida pela posse) e **roteiro dos cartões 11 de 11**; catorze suítes à mão (69, 175, 42, 158, 124, 189, 105, 70, 79, 181, 56, 52, exports 27, formas 41 e 0).
+- Pelos agentes, cada um na sua árvore (sem o pacote do outro): E com `frases-da-mao` 9 de 9, `frases-novas` 50 de 50, `npm test` 669 e 36; F com a saída solo de `turnoDosCompanheiros` idêntica em 600 de 600 estados semeados, `npm test` 670 e 36.
+
+**Decisões médias.** A compra do roteiro da bancada virou «Compro uma tocha» (o mercador sorteia a banca e nem sempre tinha corda). A luta não abria na bancada porque o roteiro atacava «o bandido», que não existe em cena: erro da bancada, consertado com o motivo ao lado. Asserções movidas em seis suítes, cada uma com o motivo.
+
+**O que não foi verificado.** Nenhuma sessão a dois com IA real. Recarregar ou sumir com o cartão aberto. Cura, habilidade e guarda por alcance só na suíte (na bancada todo golpe dele errou). Celular. Os treze achados abertos dos pacotes D, E e F estão em `mente/lancamento/a-sala-a-dois-o-modelo.md`, §3.1.
+
+---
+
 ## 24/12 · v9.706 · na sala a dois, a frase de quem entrou é dele: a ficha, a bolsa e o rótulo do herói dele · lote até a8d44314, o número por cima
 
 Quem rege (Fable), manual; a mão foi um agente em Opus no seu worktree (SA-D; a pasta já removida, o ramo fica). **A porta da sala continua fora do menu: quem joga hoje não vê nada disto.**
