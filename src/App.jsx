@@ -137,6 +137,7 @@ import { garantirPessoas, aSementeDoMundo } from "./quem-e-quem.js";
 import { garantirPosses, posseDe, QUEM_TEM_O_QUE } from "./quem-tem-o-que.js";
 import { aFrenteDaMesa, aPortaDoConvidado, A_PORTA_DO_CONVIDADO } from "./a-frente-da-mesa.js"; /* SA-B (22/12): a lente e a porta única do convidado */
 import { A_VEZ_DO_SEGUNDO_HEROI, aVezDoSegundoHeroi, aIdaQueFica, aFraseFica, aFichaDoSegundoHeroi, oEnvioDaSala, oConteudoDaSala, oPedidoAoHumano, aLeituraDoPedido, aRespostaDoPedido, oCartaoDoDono } from "./a-vez-do-segundo-heroi.js"; /* SA-D (22/12): a ação com dono */
+import { asFrasesDaLuta, osPlanosDaSala } from "./o-plano-do-segundo-heroi.js"; /* SA-F (30/12): a vez dele na luta */
 import { oDesafioDaTrocaAoDado, quemTemACoisa, aCoisaNaPosse } from "./o-que-e-de-outro.js";
 import { aplicarAsTransacoes, nomesDasTransacoes, oVereditoDaRecusa, oVereditoDoQueVeio, oLadoDaTroca } from "./a-troca-por-transacao.js";
 import { oDonoDaMoedaDaFrase, aMoedaQueATransacaoDeu, UMA_FRASE_UMA_COBRANCA } from "./motor/uma-frase-uma-cobranca.js";
@@ -501,7 +502,7 @@ import { carimbarALuta } from "./motor/carimbo-da-luta.js";
 import { REFS_DA_PAUTA, juntarNaPautaDeUmTurno, PAUTA_DE_UM_TURNO } from "./motor/pauta-do-turno.js";
 /* 14/12 (etapa AT2): a vez do ator — o companheiro e a gente da quest agem por conta própria, em código */
 import { garantirAtores } from "./o-ator.js";
-import { aVezDoAtor, osLacosPorId, osFeitosDoTurno, aNoticiaDosFeitos, aTelaDaOferta, A_VEZ_DO_ATOR, comQuemFala } from "./a-vez-do-ator.js";
+import { aVezDoAtor, osLacosPorId, osFeitosDoTurno, aNoticiaDosFeitos, aTelaDaOferta, A_VEZ_DO_ATOR, comQuemFala, aPresencaDosAtores } from "./a-vez-do-ator.js";
 /* CB lote 2 (10/11): o turno deles contado em passos, o golpe da habilidade na
    mesa, a economia da vez e a linha do caminho */
 import { passosDoTurno, duracaoDosPassos, golpeDaHabilidade } from "./turno-contado.js";
@@ -12247,7 +12248,7 @@ export default function Taverna() {
         let posseV = {};
         try { posseV = aPosseAgora(pV) || {}; } catch (e) { calou("AT2 · a posse", e); posseV = {}; }
         const rV = aVezDoAtor({
-          atores: atoresV, presenca: { aqui: PV.aqui || [], grupo: PV.grupo || [] }, doPasso: doPassoV, fichas: fichasV, lacos: lacosV,
+          atores: atoresV, /* SA-F (30/12): o herói do outro humano não é ator */ presenca: aPresencaDosAtores({ aqui: PV.aqui || [], grupo: PV.grupo || [] }, pV.grupo), doPasso: doPassoV, fichas: fichasV, lacos: lacosV,
           sinais: { numero: turnoDeRegistroRef.current + 1, familia: !daFraseV ? "agir" : lV ? lV.familia : (lidaV ? "agir" : ""), mudouOLugar: ondeNoEnvioAT2 !== ondeDaCenaAgora(), cartao: !!(lidaV && lidaV.cartao) || !!encontroPendenteRef.current, pergunta: !!(lidaV && lidaV.caminho === "pergunta"), dado: !!testeDoTurnoRef.current, luta: !!combateRef.current || !!encontroPendenteRef.current, falouCom: quemV },
           cena: { pedido: lV && lV.familia === "trocar" && lV.subtipo === "pedir" && quemV ? { a: quemV, sobre: lV.coisa || "" } : null, pergunta: lV && lV.pergunta && quemV ? { a: quemV, sobre: lV.coisa || "" } : null },
           posses: posseV.posses || null, ficha: pV, posse: posseV, semente: sementeMundo(), dia: diaRef.current,
@@ -18324,7 +18325,24 @@ export default function Taverna() {
        da mesma árvore que fazem a mesma coisa é pior que uma que não faz
        nada. */
     const comFuria = temComandoAtacar(persAtual) ? invocacoesDe(persAtual).map((g) => g.nome) : [];
-    const acoesComp = turnoDosCompanheiros({ grupo: persAtual.grupo || [], inimigos: combPos.inimigos, jogadorCaido, jogadorNome: persAtual.nome, jogador: persAtual, rodada: (combPos.rodada || 1), provocado: provocandoAgora, comFuria });
+    /* SA-F (30/12): A VEZ NA LUTA, A DOIS. O herói de quem entrou na sala faz o que o humano dele escreveu neste turno
+       (salaEnvioRef ainda guarda as falas: só `enviar`, depois da rodada, as consome); sem frase, guarda. O alcance é o
+       do golpe do herói (alcanceDoHeroi, vereditoDoGolpe), do lugar onde a rodada o deixou. Sem herói humano no grupo,
+       `planosDaSala` fica null e a vez dos companheiros é a de sempre. */
+    let planosDaSala = null;
+    try {
+      const humanos = (persAtual.grupo || []).filter((g) => g && g.deJogador === true);
+      if (humanos.length) {
+        const lutaS = combateRef.current || combPos;
+        const alcances = {};
+        for (const g of humanos) {
+          const lugarG = (lutaS.aliados || [])[(persAtual.grupo || []).indexOf(g)] || null;
+          if (lutaS.grade && lugarG) alcances[g.nome] = vereditoDoGolpe({ grade: lutaS.grade, meuLugar: lugarG, inimigos: combPos.inimigos, alcanceM: alcanceDoHeroi(g) }).aoAlcance.map((x) => x.nome);
+        }
+        planosDaSala = osPlanosDaSala({ frases: asFrasesDaLuta(salaEnvioRef.current, salaRef.current, persAtual.grupo, Date.now()), jogador: persAtual, grupo: persAtual.grupo, inimigos: combPos.inimigos, ausentes: nomesConhecidos(), alcances });
+      }
+    } catch (e) { calou("SA-F · os planos da sala", e); planosDaSala = null; }
+    const acoesComp = turnoDosCompanheiros({ grupo: persAtual.grupo || [], inimigos: combPos.inimigos, jogadorCaido, jogadorNome: persAtual.nome, jogador: persAtual, rodada: (combPos.rodada || 1), provocado: provocandoAgora, comFuria, planos: planosDaSala });
     if (temVozDeComando(persAtual) && invocacoesDe(persAtual).length) {
       const soInvocadas = invocacoesDe(persAtual);
       const extra = turnoDosCompanheiros({ grupo: soInvocadas, inimigos: combPos.inimigos, jogadorCaido, jogadorNome: persAtual.nome, jogador: persAtual, rodada: (combPos.rodada || 1), provocado: provocandoAgora });
@@ -18492,7 +18510,7 @@ export default function Taverna() {
               partesComp.push(`${ac.companheiro} reforçou uma guarda que já estava de pé — nada mudou na ficha; narre o gesto e não invente efeito novo`);
             }
           } catch (e) { calou("guarda-do-companheiro", e); }
-        }
+        } else if (ac.linha) pushMsgs([{ autor: "sistema", texto: ac.linha }]); /* SA-F: a guarda do herói do outro humano diz por quê */
       }
     }
       return { partesComp, acabouGF, naoPodeGF };
@@ -18652,8 +18670,10 @@ export default function Taverna() {
       } catch (e) { calou("o turno deles contado", e); contou = false; }
       if (!contou) for (const ev of golpesDelesDaVez) { try { sentirGolpe(ev); } catch (e) { calou("o golpe deles na mesa", e); } }
       const compTxt = partesComp.length ? ` Meus companheiros agiram: ${partesComp.join("; ")}.` : "";
+      /* SA-F: o que o outro humano quis e não aconteceu — o Narrador recebeu a frase dele, e sem isto a contava como feita */
+      const guardaTxt = acoesComp.filter((ac) => ac.nota).map((ac) => ` ${ac.nota}.`).join("");
       const morteTxt = (!envelopeSemSaida && persAtual.vida <= 0) ? ` ATENÇÃO: eu caí a 0 PV e estou ${persAtual.morto ? "à beira da morte" : "inconsciente, lutando pela vida (testes de morte). Um aliado pode me estabilizar ou curar para eu voltar"}.` : "";
-      entregar({ pers: persAtual, resumo: `${notaFuga}${notaRecuo} Turno dos inimigos (resolvido pelo sistema, dano já aplicado — narre só as decisões): ${partes.join("; ")}.${compTxt}${morteTxt}${envelopeSemSaida}` });
+      entregar({ pers: persAtual, resumo: `${notaFuga}${notaRecuo} Turno dos inimigos (resolvido pelo sistema, dano já aplicado — narre só as decisões): ${partes.join("; ")}.${compTxt}${guardaTxt}${morteTxt}${envelopeSemSaida}` });
     };
 
     /* A RODADA SUSPENDE AQUI quando há queda com escolha de verdade e a

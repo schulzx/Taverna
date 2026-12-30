@@ -16,7 +16,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { comQuemFala, aVezDoAtor } from "../src/a-vez-do-ator.js";
+import { comQuemFala, aVezDoAtor, aPresencaDosAtores } from "../src/a-vez-do-ator.js";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 let ok = 0, xx = 0;
@@ -99,12 +99,34 @@ sec("§4 pela vez inteira: falar com o companheiro deixa-lhe a vez");
   t("determinismo: a mesma semente, a mesma sessão", JSON.stringify(corre({ quem: "Mirela Sal-Grosso" }, 20).map((r) => [r.quem, r.porque])) === JSON.stringify(corre({ quem: "Mirela Sal-Grosso" }, 20).map((r) => [r.quem, r.porque])));
 }
 
+sec("§4b o herói do outro humano não é ator (SA-F, a sala a dois)");
+{
+  const PRES = { aqui: [tob, mir, estr], grupo: [tob, mir] };
+  const FICHAS = { [MIR]: { nome: "Mirela Sal-Grosso", vinculo: 60 }, [TOB]: { nome: "Tobias Fenda", vinculo: 60 }, [ESTR]: { nome: "Bernal Cardo" } };
+  const grupoDe = (humano) => [{ nome: "Tobias Fenda", vinculo: 60, ...(humano ? { deJogador: true, dono: "ptob" } : {}) }, { nome: "Mirela Sal-Grosso", vinculo: 60 }];
+  const corre = (humano, leitura, semente) => {
+    const grupo = grupoDe(humano); let atores = null; const out = [];
+    for (let k = 1; k <= 40; k++) {
+      const r = aVezDoAtor({ presenca: aPresencaDosAtores(PRES, grupo), doPasso: [], fichas: FICHAS, ficha: { nome: "Heroína", moedas: 4, inventario: [{ nome: "Corda" }], equipados: {}, grupo }, posse: { semente: "m", dia: 2, pessoas: {} }, posses: null, dia: 2, atores, semente, sinais: { numero: k, familia: "falar", falouCom: comQuemFala(leitura, PRES) } });
+      atores = r.atores; out.push(r);
+    }
+    return out;
+  };
+  const sem = ["s1", "s2", "s3"].flatMap((x) => corre(false, null, x)), com = ["s1", "s2", "s3"].flatMap((x) => corre(true, null, x));
+  t("sem a marca, o Tobias tem a vez alguma vez; com ela, nunca — e a Mirela continua a tê-la", sem.some((r) => r.quem === TOB) && com.every((r) => r.quem !== TOB) && com.some((r) => r.quem === MIR), { sem: sem.filter((r) => r.quem === TOB).length, com: com.filter((r) => r.quem === TOB).length });
+  t("falar com o herói do outro humano: ninguém toma a palavra dele", corre(true, { quem: "Tobias Fenda" }, "s1").every((r) => !r.quem));
+  t("sem herói humano, a presença é a mesma que veio", aPresencaDosAtores(PRES, grupoDe(false)) === PRES && aPresencaDosAtores(null, grupoDe(true)) === null);
+  const P = aPresencaDosAtores(PRES, grupoDe(true));
+  t("com ele, sai das duas listas, e a presença de entrada não muda", P.aqui.length === 2 && P.grupo.length === 1 && PRES.aqui.length === 3 && PRES.grupo.length === 2);
+}
+
 sec("§5 a fiação");
 {
   const APP = fs.readFileSync(path.join(AQUI, "../src/App.jsx"), "utf8");
   const i = APP.indexOf("const quemV = ");
   const trecho = i >= 0 ? APP.slice(i, i + 200) : "";
   t("o App acha com quem o jogador falou por comQuemFala (a conta mora no módulo)", /const quemV = comQuemFala\(lV, \{ aqui: PV\.aqui \|\| \[\], grupo: PV\.grupo \|\| \[\] \}\)/.test(trecho), trecho.slice(0, 120));
+  t("a escolha do ator recebe a presença sem o herói do outro humano (SA-F)", /presenca: aPresencaDosAtores\(\{ aqui: PV\.aqui \|\| \[\], grupo: PV\.grupo \|\| \[\] \}, pV\.grupo\)/.test(APP));
   t("o App não refaz a conta por nome (pNomeV saiu)", !/pNomeV/.test(APP));
   t("o App importa comQuemFala de a-vez-do-ator.js", /import \{[^}]*\bcomQuemFala\b[^}]*\} from "\.\/a-vez-do-ator\.js"/.test(APP));
 }

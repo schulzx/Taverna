@@ -246,6 +246,20 @@ export function comQuemFala(leitura, presenca) {
   }
 }
 
+/* 30/12 (SA-F, a sala a dois): O HERÓI DO OUTRO HUMANO NÃO É ATOR.
+   aPresencaDosAtores(presenca, grupo) → a presença sem quem tem `deJogador` no grupo
+     presenca: { aqui: [{ id, nome }], grupo: [{ id, nome }] }; grupo: o da ficha
+   Ele tem quem decida por ele: escolhido, o sistema punha palavras e ofertas na boca de uma pessoa que está do outro lado
+   da sala. Sai só da escolha — com quem o jogador fala (comQuemFala) continua a ler a presença inteira, e falar com ele
+   não dá a vez a mais ninguém. Sem `deJogador`, devolve a presença que veio, a mesma. */
+export function aPresencaDosAtores(presenca, grupo) {
+  const humanos = arr(grupo).filter((g) => ehObj(g) && g.deJogador === true && limpo(g.nome));
+  if (!humanos.length || !ehObj(presenca)) return presenca;
+  const nomes = new Set(humanos.map((g) => plano(g.nome)));
+  const fica = (x) => !(ehObj(x) && nomes.has(plano(nomeDe(x))));
+  return { ...presenca, aqui: arr(presenca.aqui).filter((x) => fica(x)), grupo: arr(presenca.grupo).filter((x) => fica(x)) };
+}
+
 /* oTurnoDaVez(sinais) → o turno que quemTemAVez lê
      sinais: { numero, familia (a da frase: O_OUVIDO.familias), mudouOLugar,
                cartao, pergunta (o turno acaba perguntando ao jogador), dado,

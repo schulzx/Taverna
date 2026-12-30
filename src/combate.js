@@ -888,7 +888,14 @@ export function aplicarTesteMorte(estado, res) {
    grupo do resto: o talento acelera as INVOCAÇÕES do herói, não os
    companheiros de carne. `provocado` continua valendo para todos, que é o
    que ele sempre significou. */
-export function turnoDosCompanheiros({ grupo = [], inimigos = [], jogadorCaido = false, jogadorNome = "", jogador = null, rodada = 1, provocado = false, comFuria = [] }) {
+/* `planos` (SA-F, 30/12): numa sala a dois, o herói do outro humano (`deJogador`)
+   faz o que o humano dele escreveu — o plano já lido (o-plano-do-segundo-heroi.js),
+   na forma que `decidirAcaoCompanheiro` devolve. Sem plano, GUARDA: a cabeça do
+   companheiro nunca decide por uma pessoa. A guarda dele leva o porquê (`linha`
+   para a tela, `nota` para o Narrador). Sem `deJogador` no grupo nada muda, nem a
+   ordem da sorte. */
+const GUARDA_SEM_PLANO = Object.freeze({ tipo: "guarda" });
+export function turnoDosCompanheiros({ grupo = [], inimigos = [], jogadorCaido = false, jogadorNome = "", jogador = null, rodada = 1, provocado = false, comFuria = [], planos = null }) {
   const furioso = (nome) => provocado || (comFuria || []).includes(nome);
   const vivos = (grupo || []).filter((g) => (g.vida || 0) > 0 && !g.morrendo);
   const acoes = [];
@@ -898,7 +905,7 @@ export function turnoDosCompanheiros({ grupo = [], inimigos = [], jogadorCaido =
        o que não fazia nada na ficha de ninguém. */
     const outros = (grupo || []).filter((g) => g.nome !== comp.nome);
     const alvoJogador = jogador ? { ...jogador, nome: jogador.nome || jogadorNome, morrendo: jogadorCaido || jogador.morrendo } : null;
-    const plano = decidirAcaoCompanheiro(comp, { aliados: outros, inimigos, jogador: alvoJogador, rodada });
+    const plano = comp.deJogador === true ? ((planos || {})[comp.nome] || GUARDA_SEM_PLANO) : decidirAcaoCompanheiro(comp, { aliados: outros, inimigos, jogador: alvoJogador, rodada });
 
     if (plano.tipo === "cura") {
       acoes.push({ companheiro: comp.nome, tipo: "cura", alvo: plano.alvo, habilidade: plano.habilidade, custo: Number(plano.habilidade.custo) || 0, valor: valorDaCura(comp, plano.habilidade) });
@@ -921,7 +928,7 @@ export function turnoDosCompanheiros({ grupo = [], inimigos = [], jogadorCaido =
        `arena.js` já sabe narrar. */
     if (plano.tipo === "guarda") {
       const h = plano.habilidade;
-      acoes.push(h ? { companheiro: comp.nome, tipo: "guarda", habilidade: h, custo: Number(h.custo) || 0 } : { companheiro: comp.nome, tipo: "guarda" });
+      acoes.push(h ? { companheiro: comp.nome, tipo: "guarda", habilidade: h, custo: Number(h.custo) || 0 } : { companheiro: comp.nome, tipo: "guarda", ...(plano.linha ? { linha: plano.linha, nota: plano.nota || "" } : {}) });
       continue;
     }
 
