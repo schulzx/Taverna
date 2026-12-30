@@ -82,6 +82,7 @@ export const A_FRASE_DO_SISTEMA = Object.freeze({
     Object.freeze({ chave: "ofertasDaSoleira>aoClicar:rumo.frase", familia: "atalho", o: "o rumo da busca, «Ir até…» (S7c): a ida" }),
     Object.freeze({ chave: "partirPeloMapaVivo:fP", familia: "atalho", o: "o lugar tocado na planta («Vou a …»): a ida" }),
     Object.freeze({ chave: "declararGolpe:fraseDoGolpe(nomeA)", familia: "atalho", o: "o botão do golpe na luta: a porta do golpe lê a frase" }),
+    Object.freeze({ chave: "declararGolpe:fraseDoGolpe(escolhido)", familia: "atalho", o: "o mesmo botão na sala a dois: a frase espera a da dupla, e a porta do golpe a lê" }),
     Object.freeze({ chave: "telaDaBatalha>aoAgir:txt", familia: "atalho", o: "os botões da tela da batalha" }),
     Object.freeze({ chave: "escolherNaArmadilha:op.frase || ARMADILHA_DA_SALA.opcoes.desarmar.frase", familia: "atalho", o: "desarmar a armadilha da sala: é teste, e o despachante o lê" }),
     Object.freeze({ chave: "lancarOChamado:ch.frase", familia: "atalho", o: "o pedido do Mestre: o chamado do dado nasce da leitura da frase" }),
