@@ -2712,7 +2712,7 @@ export function TelaDeBatalha(props) {
                 {p.decisao}
               </div>
             ) : p.dado ? <div className="shrink-0 min-w-0 flex items-center" style={{ minHeight: T_CARTA.altura }}>{p.dado}</div>
-              : p.reacao ? null : folhaAberta || <MaoDeAcoes cartas={cartas} tamanho="celular" aoTocar={tocarCarta} />}
+              : p.reacao ? null : folhaAberta || p.vezDaDupla || <MaoDeAcoes cartas={cartas} tamanho="celular" aoTocar={tocarCarta} />}
           {mostraJogadaT && !p.reacao && (
             <AJogada tamanho="celular" entrada={p.entrada || ""} aoEscrever={p.aoEscrever} veredito={vAgir} aoAgir={agirNaMesa}
               desligada={!armado && !!p.bloqueado} gaveta={gavetaDasHabilidades} />
@@ -2750,6 +2750,9 @@ export function TelaDeBatalha(props) {
       </div>
     ) : p.dado ? (
       <div className="shrink-0 min-w-0 flex items-center w-full" style={{ minHeight: T_CARTA.altura }}>{p.dado}</div>
+    ) : p.vezDaDupla ? (
+      /* a sala a dois (formas.md §8, F1): enquanto a dupla escolhe, a tira toma o lugar da mão */
+      <div className="shrink-0 min-w-0 w-full" data-vez-da-dupla="">{p.vezDaDupla}</div>
     ) : (
       <MaoDeAcoes cartas={cartas} tamanho={tamanho} entre={entreCartas} aoTocar={tocarCarta} aoApontar={setVerboSobre} />
     );

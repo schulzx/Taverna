@@ -173,6 +173,11 @@ sec("§8 a fiação");
   const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
   t("a vez dos companheiros recebe os planos da sala", /comFuria, planos: planosDaSala \}\)/.test(app) && /osPlanosDaSala\(\{ frases: asFrasesDaLuta\(salaEnvioRef\.current/.test(app));
   t("a guarda dele diz por quê na tela e ao Narrador", /else if \(ac\.linha\) \{/.test(app) && /\$\{compTxt\}\$\{guardaTxt\}/.test(app));
+  /* o toque em «Atacar» na grade chamava o golpe direto: a rodada saía sem a frase da dupla */
+  const golpe = app.slice(app.indexOf("const declararGolpe = "), app.indexOf("const resolverHabilidadeOfensiva = "));
+  const naSala = golpe.indexOf("if (salaRef.current) { agir(fraseDoGolpe(escolhido)); return; }");
+  t("o toque em «Atacar», na sala, vai pela frase antes de rolar", naSala > 0 && naSala < golpe.indexOf("aplicarGolpeDoJogador(fraseDoGolpe(escolhido)"));
+  t("quem entrou manda a frase sem a conta de alcance do aparelho dele", /\|\| \(salaRef\.current && !souAnfitriaoRef\.current\)\) \{/.test(golpe));
 }
 
 console.log(`\no plano do segundo herói: ${bons} passaram, ${maus} falharam`);

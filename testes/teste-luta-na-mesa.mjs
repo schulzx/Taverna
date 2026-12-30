@@ -284,7 +284,10 @@ console.log("\n17. F4 §10 passo 7 · o celular");
   t("a folha «Atacar · Cancelar» aposentou-se no celular (só o arranjo de antes, abaixo de 768, a teria)", /acaoDoFim \|\| acaoDoTelefone \|\| acao/.test(TELA));
   /* F4 §12 (20/11): entre a reação e a mão entrou a folha da rodada — a reação
      continua a ganhar (p.reacao vem antes), e a folha só existe sem ela */
-  t("a reação no celular toma o lugar da mão, no fluxo — nunca por cima da faixa do herói", /data-reacao-no-celular=""/.test(TELA) && /p\.reacao \? null : folhaAberta \|\| <MaoDeAcoes/.test(TELA) && /\{ intencaoDe, caixa: caixaDaMao, celular: true \}/.test(TELA));
+  /* SA-F (30/12) · ASSERÇÕES MOVIDAS (esta e a da folha do registro), e o motivo: entre a folha e a mão entrou a
+     vez da dupla da sala a dois (formas.md, §8 F1), que fora da sala é nula. A ordem que se guarda é a mesma: a
+     reação vence a folha, e a folha vence o que mora no lugar da mão. */
+  t("a reação no celular toma o lugar da mão, no fluxo — nunca por cima da faixa do herói", /data-reacao-no-celular=""/.test(TELA) && /p\.reacao \? null : folhaAberta \|\| p\.vezDaDupla \|\| <MaoDeAcoes/.test(TELA) && /\{ intencaoDe, caixa: caixaDaMao, celular: true \}/.test(TELA));
   t("a carta da reação no celular é compacta: o nome em duas linhas e «leva 1–4»", /if \(compacta\) \{/.test(REAx) && /P\.levaCurto/.test(REAx));
 }
 
@@ -362,7 +365,10 @@ console.log("\n18. F4 §12 · a luta no celular — as cinco lacunas (pranchas 1
     && vereditoDoAgir({ armado: "atacar", rotulo: "Atacar", alvo: "Goblin", curto: true }).diz === "Atacar · Goblin" && vereditoDoAgir({ armado: "atacar", rotulo: "Atacar", alvo: "Goblin", chance: "55 %" }).diz === "Atacar · Goblin · 55 %");
   /* o texto das peças */
   const TELA = ler("src/painel-batalha.jsx"), PEC = ler("src/painel-luta-mesa.jsx"), FIMx = ler("src/painel-fim-da-luta.jsx"), GR = ler("src/grade-de-batalha.jsx"), UI = ler("src/ui.jsx");
-  t("a tela monta a tira e a folha só no celular, e a folha toma o lugar da mão", /<TiraDaRodada /.test(TELA) && /<FolhaDaRodada /.test(TELA) && /folhaAberta \|\| <MaoDeAcoes cartas=\{cartas\} tamanho="celular"/.test(TELA));
+  t("a vez da dupla (sala a dois) mora no lugar da mão, depois da decisão e do dado, e o App só a monta com a minha frase escrita e a dela por escrever",
+    /\) : p\.vezDaDupla \? \(/.test(TELA) && TELA.indexOf(") : p.dado ? (") < TELA.indexOf(") : p.vezDaDupla ? (") &&
+    /if \(!emBatalha \|\| !vezDaSala \|\| !vezDaSala\.eu\.acao \|\| vezDaSala\.dupla\.acao\) return null;/.test(APP));
+  t("a tela monta a tira e a folha só no celular, e a folha toma o lugar da mão", /<TiraDaRodada /.test(TELA) && /<FolhaDaRodada /.test(TELA) && /folhaAberta \|\| p\.vezDaDupla \|\| <MaoDeAcoes cartas=\{cartas\} tamanho="celular"/.test(TELA));
   t("o toque fora só fecha (é engolido) e Esc fecha", /abrirOuFechar\("fora"\)/.test(TELA) && /abrirOuFechar\("esc"\)/.test(TELA) && /e\.stopPropagation\(\); e\.preventDefault\(\); abrirOuFechar\("fora"\)/.test(TELA));
   t("as linhas do registro saíram da ficha do herói no celular", !/\{consulta\}\s*\{rastro\}/.test(TELA));
   t("a vitória no celular: sem véu sobre o tapete, as cartas no lugar da mão", /fimComEspolio && !noTelefone && \(\s*<FimDaLuta/.test(TELA) && /<VitoriaNoCelular /.test(TELA) && /export function VitoriaNoCelular/.test(FIMx) && /order: 2/.test(FIMx) && /order: 3/.test(FIMx));

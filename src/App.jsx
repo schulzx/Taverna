@@ -424,7 +424,7 @@ import { selosDaMecanica } from "./selo-de-estado.js";
 import { PainelHabilidades, PainelCaderno } from "./painel-habilidades.jsx";
 import { A_PORTA_DA_SALA, criarSala, garantirSala, sentarNaSala, sairDaSala, sentarFicha, assentoDe, ocupados as ocupadosDaSala, todosProntos, porAcao, acaoDe, turnoCompleto, textoDoTurno, asFalasDoTurno, limparTurno, normalizarCodigo, codigoValido, RECADOS, recadoValido, envelopeDaSala, LUGARES, A_PRESENCA, aPresenca, marcarVisto, marcarSaida, guardarAPresenca, dispensar, estaParado, aChaveDoCartao, oResumoDoCartao, porEspera, aEscolhaVale, fecharEspera, porAcaoComCartao, oCartaoQueChega, oQueADuplaDecide } from "./sala.js";
 /* SA-A (18/12): a presença na tela — as peças do pacote ST, sem forma nova */
-import { PeEmSala, NotaDoCartaoDoDono } from "./painel-sala.jsx";
+import { PeEmSala, NotaDoCartaoDoDono, TiraDaRodada } from "./painel-sala.jsx";
 import { presencaDe, notaDuplaSaiu, A_PRESENCA_NA_TELA } from "./a-sala-na-tela.js";
 /* O TURNO GUARDADO (v9.256, Fase X - X3). O motor resolve ANTES de falar
    com o Narrador; quando a fala cai, o mundo ja mudou. Daqui sai a
@@ -14276,7 +14276,10 @@ export default function Taverna() {
          e o golpe da grade saía «Ataco», sem a habilidade e sem o PM: este botão chamava o golpe de arma
          direto, e só a frase passava pelo turno das habilidades. Agora a grade escreve a frase do golpe e
          manda-a pela porta da frase (agir): o PM é cobrado uma vez, lá, e a habilidade vale no golpe. */
-      if ((armadasAgora().valem || []).length) {
+      /* SA-F (30/12): NA SALA, O TOQUE EM «ATACAR» TAMBÉM ESPERA A DUPLA. O botão chamava o golpe direto e
+         a rodada saía sem a frase do outro (e, no aparelho de quem entrou, rolava um golpe que não valia).
+         Quem entrou manda a frase sem a conta de alcance: quem mede é o aparelho de quem abriu. */
+      if ((armadasAgora().valem || []).length || (salaRef.current && !souAnfitriaoRef.current)) {
         const vivosA = ((combateRef.current && combateRef.current.inimigos) || []).filter((e) => e && !e.derrotado && (e.vida || 0) > 0);
         const nomeA = (alvoPedido && vivosA.some((e) => e.nome === alvoPedido) && alvoPedido)
           || (alvosGolpeRef.current || []).find(Boolean) || ((vd && ((vd.aoAlcance || [])[0] || vd.maisProximo)) || {}).nome || ((vivosA[0] || {}).nome);
@@ -14301,6 +14304,7 @@ export default function Taverna() {
         || (declarado && vd.aoAlcance.find((a) => a.nome === declarado))
         || maisPertoAoAlcance(vd);
       if (!escolhido) return;
+      if (salaRef.current) { agir(fraseDoGolpe(escolhido)); return; } /* SA-F: a frase vai à sala, e a rodada espera a outra */
       aplicarGolpeDoJogador(fraseDoGolpe(escolhido), pers);
     } catch (e) { calou("declarar golpe", e); }
   };
@@ -33096,8 +33100,19 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
     catch (e) { calou("os objetos na mesa", e); return null; }
   })();
 
+  /* SA-F (30/12): A VEZ DA DUPLA NA LUTA (formas.md, a sala a dois §8, F1 e F1b). A tela da luta toma a
+     página, e com ela ia embora o pé em sala: quem abriu escrevia e nada dizia que se esperava o outro, nem
+     havia «Seguir sem», e a rodada parava ali. A tira já estava desenhada e feita; aqui entra no lugar da mão. */
+  const vezDaDuplaNaLuta = (() => {
+    try {
+      if (!emBatalha || !vezDaSala || !vezDaSala.eu.acao || vezDaSala.dupla.acao) return null;
+      return <TiraDaRodada entrada={{ ...vezDaSala, vezDe: "dupla" }} telefone={!mesaLarga} aoSeguirSem={seguirSemADupla} />;
+    } catch (e) { calou("a vez da dupla na luta", e); return null; }
+  })();
+
   const telaDaBatalha = emBatalha ? (
     <TelaDeBatalha
+      vezDaDupla={vezDaDuplaNaLuta}
       combate={combateDaMesa}
       lugar={lugarDaCena()}
       fim={!combate}
