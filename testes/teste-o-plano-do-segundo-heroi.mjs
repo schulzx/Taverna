@@ -163,8 +163,8 @@ sec("§6 turnoDosCompanheiros");
 
 sec("§7 o texto");
 {
-  const todos = Object.values(O_PLANO_DO_SEGUNDO_HEROI.guarda).flatMap((x) => [x.tela, x.nota]);
-  t("toda guarda tem tela e nota", todos.every((x) => typeof x === "string" && x.length > 10));
+  const todos = Object.values(O_PLANO_DO_SEGUNDO_HEROI.guarda).flatMap((x) => [x.tela, x.mesa, x.nota]);
+  t("toda guarda tem tela, mesa e nota", todos.every((x) => typeof x === "string" && x.length > 8));
   t("nenhum texto diz o nome do mecanismo nem fala em «tu»", !todos.some((x) => /plano|sistema|cadeira|anfitri|convidad|deJogador|\b(tu|teu|tua|ecr[ãa])\b/i.test(x)));
 }
 
@@ -172,7 +172,7 @@ sec("§8 a fiação");
 {
   const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
   t("a vez dos companheiros recebe os planos da sala", /comFuria, planos: planosDaSala \}\)/.test(app) && /osPlanosDaSala\(\{ frases: asFrasesDaLuta\(salaEnvioRef\.current/.test(app));
-  t("a guarda dele diz por quê na tela e ao Narrador", /else if \(ac\.linha\) pushMsgs/.test(app) && /\$\{compTxt\}\$\{guardaTxt\}/.test(app));
+  t("a guarda dele diz por quê na tela e ao Narrador", /else if \(ac\.linha\) \{/.test(app) && /\$\{compTxt\}\$\{guardaTxt\}/.test(app));
 }
 
 console.log(`\no plano do segundo herói: ${bons} passaram, ${maus} falharam`);

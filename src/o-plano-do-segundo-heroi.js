@@ -22,7 +22,7 @@
    primeira que é de luta e pode acontecer.
 
    SEM FRASE, GUARDA — nunca age sozinho. E a guarda diz sempre por quê: o
-   plano leva `linha` (a tela) e `nota` (o Narrador, que recebeu a frase
+   plano leva `linha` (a tela), `mesa` (a folha da rodada) e `nota` (o Narrador, que recebeu a frase
    dele e a contaria como feita).
 
    PURO E DETERMINÍSTICO: sem sorte, sem relógio (o `agora` entra), sem
@@ -54,21 +54,21 @@ export const O_PLANO_DO_SEGUNDO_HEROI = Object.freeze({
   exigeNomeAPartirDe: 2,
   /* o frasco que se dá ou se bebe na luta (pocoes.js); a tocha é do lugar, e não do corpo */
   frascos: Object.freeze(["cura", "mana", "atributo", "limpa"]),
-  /* por que ele guarda: a linha na tela e a nota ao Narrador */
+  /* por que ele guarda: na folha da rodada (`mesa`), na linha da cena (`tela`) e ao Narrador (`nota`) */
   guarda: Object.freeze({
-    semFrase: Object.freeze({ tela: "🛡 {Nome} fica em guarda: não disse o que faz nesta rodada.", nota: "{Nome} ficou em guarda nesta rodada: não atacou nem curou ninguém" }),
-    pediu: Object.freeze({ tela: "🛡 {Nome} fica em guarda nesta rodada.", nota: "{Nome} ficou em guarda nesta rodada: não atacou nem curou ninguém" }),
-    semAlvo: Object.freeze({ tela: "🛡 {Nome} não acha «{alvo}» nesta luta ({dePe} de pé): fica em guarda.", nota: "{Nome} procurou «{alvo}», que não está nesta luta: não golpeou ninguém e ficou em guarda" }),
-    ausente: Object.freeze({ tela: "🛡 {alvo} não está nesta luta: {Nome} fica em guarda.", nota: "{alvo} não está nesta luta: {Nome} não golpeou ninguém e ficou em guarda" }),
-    caido: Object.freeze({ tela: "🛡 {alvo} já caiu: {Nome} fica em guarda.", nota: "{alvo} já tinha caído: {Nome} não golpeou ninguém e ficou em guarda" }),
-    longe: Object.freeze({ tela: "📏 {alvo} está fora do alcance de {Nome}, que fica em guarda.", nota: "{alvo} está fora do alcance de {Nome}: não houve golpe, só a guarda" }),
-    aliado: Object.freeze({ tela: "🛡 {alvo} luta do mesmo lado: {Nome} segura o golpe e fica em guarda.", nota: "{Nome} não golpeou {alvo}, que luta do mesmo lado: ficou em guarda" }),
-    semCura: Object.freeze({ tela: "🛡 {Nome} não tem com que curar {alvo}: fica em guarda.", nota: "{Nome} não tem com que curar {alvo}: nenhuma ferida fechou, só a guarda" }),
-    inteiro: Object.freeze({ tela: "🛡 {alvo} não tem ferida para fechar: {Nome} guarda o que ia gastar e fica em guarda.", nota: "{alvo} não tinha ferida: {Nome} não gastou nada e ficou em guarda" }),
-    semItem: Object.freeze({ tela: "🛡 {Nome} não tem {alvo} na bolsa: fica em guarda.", nota: "{Nome} não tem {alvo} na bolsa: nada foi usado, só a guarda" }),
-    semPoder: Object.freeze({ tela: "🛡 {Nome} não tem {alvo}: fica em guarda.", nota: "{Nome} não tem {alvo}: nada disso saiu, só a guarda" }),
-    semMana: Object.freeze({ tela: "🛡 {Nome} não tem PM para {alvo}: fica em guarda.", nota: "{Nome} não tem PM para {alvo}: nada disso saiu, só a guarda" }),
-    naoServe: Object.freeze({ tela: "🛡 {alvo} não resolve nada nesta luta: {Nome} fica em guarda.", nota: "{Nome} não usou {alvo}: nada foi gasto, só a guarda" }),
+    semFrase: Object.freeze({ mesa: "em guarda · não disse o que faz", tela: "🛡 {Nome} fica em guarda: não disse o que faz nesta rodada.", nota: "{Nome} ficou em guarda nesta rodada: não atacou nem curou ninguém" }),
+    pediu: Object.freeze({ mesa: "em guarda", tela: "🛡 {Nome} fica em guarda nesta rodada.", nota: "{Nome} ficou em guarda nesta rodada: não atacou nem curou ninguém" }),
+    semAlvo: Object.freeze({ mesa: "em guarda · «{alvo}» não está na luta", tela: "🛡 {Nome} não acha «{alvo}» nesta luta ({dePe} de pé): fica em guarda.", nota: "{Nome} procurou «{alvo}», que não está nesta luta: não golpeou ninguém e ficou em guarda" }),
+    ausente: Object.freeze({ mesa: "em guarda · {alvo} não está na luta", tela: "🛡 {alvo} não está nesta luta: {Nome} fica em guarda.", nota: "{alvo} não está nesta luta: {Nome} não golpeou ninguém e ficou em guarda" }),
+    caido: Object.freeze({ mesa: "em guarda · {alvo} já caiu", tela: "🛡 {alvo} já caiu: {Nome} fica em guarda.", nota: "{alvo} já tinha caído: {Nome} não golpeou ninguém e ficou em guarda" }),
+    longe: Object.freeze({ mesa: "em guarda · {alvo} fora do alcance", tela: "📏 {alvo} está fora do alcance de {Nome}, que fica em guarda.", nota: "{alvo} está fora do alcance de {Nome}: não houve golpe, só a guarda" }),
+    aliado: Object.freeze({ mesa: "em guarda · {alvo} luta do mesmo lado", tela: "🛡 {alvo} luta do mesmo lado: {Nome} segura o golpe e fica em guarda.", nota: "{Nome} não golpeou {alvo}, que luta do mesmo lado: ficou em guarda" }),
+    semCura: Object.freeze({ mesa: "em guarda · sem com que curar {alvo}", tela: "🛡 {Nome} não tem com que curar {alvo}: fica em guarda.", nota: "{Nome} não tem com que curar {alvo}: nenhuma ferida fechou, só a guarda" }),
+    inteiro: Object.freeze({ mesa: "em guarda · {alvo} sem ferida", tela: "🛡 {alvo} não tem ferida para fechar: {Nome} guarda o que ia gastar e fica em guarda.", nota: "{alvo} não tinha ferida: {Nome} não gastou nada e ficou em guarda" }),
+    semItem: Object.freeze({ mesa: "em guarda · sem {alvo} na bolsa", tela: "🛡 {Nome} não tem {alvo} na bolsa: fica em guarda.", nota: "{Nome} não tem {alvo} na bolsa: nada foi usado, só a guarda" }),
+    semPoder: Object.freeze({ mesa: "em guarda · sem {alvo}", tela: "🛡 {Nome} não tem {alvo}: fica em guarda.", nota: "{Nome} não tem {alvo}: nada disso saiu, só a guarda" }),
+    semMana: Object.freeze({ mesa: "em guarda · sem PM para {alvo}", tela: "🛡 {Nome} não tem PM para {alvo}: fica em guarda.", nota: "{Nome} não tem PM para {alvo}: nada disso saiu, só a guarda" }),
+    naoServe: Object.freeze({ mesa: "em guarda · {alvo} não resolve aqui", tela: "🛡 {alvo} não resolve nada nesta luta: {Nome} fica em guarda.", nota: "{Nome} não usou {alvo}: nada foi gasto, só a guarda" }),
   }),
 });
 const T = O_PLANO_DO_SEGUNDO_HEROI;
@@ -87,6 +87,7 @@ const inteiro = (a) => (Number(a.vidaMax) || 0) > 0 && (Number(a.vida) || 0) >= 
 const guarda = (motivo, nome, alvo, outros) => Object.freeze({
   tipo: "guarda", motivo,
   linha: tpl(T.guarda[motivo].tela, { Nome: primeiro(nome), alvo, ...(outros || {}) }),
+  mesa: tpl(T.guarda[motivo].mesa, { Nome: primeiro(nome), alvo, ...(outros || {}) }),
   nota: tpl(T.guarda[motivo].nota, { Nome: primeiro(nome), alvo, ...(outros || {}) }),
 });
 

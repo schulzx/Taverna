@@ -18510,7 +18510,11 @@ export default function Taverna() {
               partesComp.push(`${ac.companheiro} reforçou uma guarda que já estava de pé — nada mudou na ficha; narre o gesto e não invente efeito novo`);
             }
           } catch (e) { calou("guarda-do-companheiro", e); }
-        } else if (ac.linha) pushMsgs([{ autor: "sistema", texto: ac.linha }]); /* SA-F: a guarda do herói do outro humano diz por quê */
+        } else if (ac.linha) {
+          /* SA-F: a guarda do herói do outro humano diz por quê, na cena e na folha da rodada */
+          pushMsgs([{ autor: "sistema", texto: ac.linha }]);
+          try { registoDaVezRef.current = [...(registoDaVezRef.current || []), { quem: ac.companheiro, alvo: "", diz: ac.mesa, teu: true, feriu: false }]; } catch (e) { calou("SA-F · a guarda na rodada", e); }
+        }
       }
     }
       return { partesComp, acabouGF, naoPodeGF };
