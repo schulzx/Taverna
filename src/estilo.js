@@ -6205,7 +6205,7 @@ export const CSS_DA_CASA = [
    ============================================================ */
 export const MEDIDAS_DA_SALA = {
   /* a chama de quem joga: 20 × 20; 16 dentro da etiqueta; o disco do retrato no celular */
-  chama: { lado: 20, naEtiqueta: 16, disco: 22 },
+  chama: { lado: 20, naEtiqueta: 16, disco: 22, fora: 4 },                /* fora: quanto o disco passa do canto do retrato */
   /* a etiqueta de quem joga: 22 de altura, pílula, Cinzel 12 */
   etiqueta: { alto: 22, respiro: 8, entre: 4, aro: 1, sobe: 11 },            /* sobe: quanto passa do topo do retrato (§8) */
   /* a nota da guarda no papel, sobre o pé do tapete (§8, F3) */

@@ -313,7 +313,7 @@ function FilaDaVez({ fila, rotulo, entes, intencaoDe, noTelefone, realce, aoReal
   };
   return (
     <div role="group" aria-label={rotulo || undefined} className={`flex items-center overflow-x-auto tv-scroll ${noTelefone ? "min-w-0" : "shrink-0"}`}
-      style={{ gap: F.entre * 2, padding: noTelefone ? 0 : `${F.entre}px ${F.entre * 2}px`, borderRadius: M.raio, background: noTelefone || nu ? "transparent" : T.panel, border: noTelefone || nu ? "none" : `1px solid ${T.line}`, ...(sala && !noTelefone ? { paddingTop: MEDIDAS_DA_SALA.etiqueta.sobe } : {}) }}>
+      style={{ gap: F.entre * 2, padding: noTelefone ? 0 : `${F.entre}px ${F.entre * 2}px`, borderRadius: M.raio, background: noTelefone || nu ? "transparent" : T.panel, border: noTelefone || nu ? "none" : `1px solid ${T.line}`, ...(sala ? (noTelefone ? { paddingRight: MEDIDAS_DA_SALA.chama.fora } : { paddingTop: MEDIDAS_DA_SALA.etiqueta.sobe }) : {}) }}>
       {fila.rostos.map((r, i) => um(r, i))}
       {fila.proximo && !noTelefone && (
         <>

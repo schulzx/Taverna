@@ -94,7 +94,7 @@ export function EtiquetaNoRetrato({ etiqueta = null }) {
 export function ChamaNoRetrato({ etiqueta = null }) {
   if (!etiqueta || etiqueta.tipo !== "dupla") return null;
   return (
-    <span data-chama-no-retrato="" style={{ position: "absolute", right: -4, bottom: -4, width: M.chama.disco, height: M.chama.disco, borderRadius: "50%", boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center",
+    <span data-chama-no-retrato="" style={{ position: "absolute", right: -M.chama.fora, bottom: -M.chama.fora, width: M.chama.disco, height: M.chama.disco, borderRadius: "50%", boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center",
       background: T.couroBaixo, border: `1px solid ${alfa(T.latao, 0.5)}`, pointerEvents: "none", zIndex: 1 }}>
       <EstiloDaSala />
       <ChamaDeQuemJoga estado={etiqueta.chama} lado={M.chama.naEtiqueta} rotulo={rotuloDaEtiqueta(etiqueta.nome, etiqueta.chama)} />
