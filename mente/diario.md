@@ -24,6 +24,31 @@ O coordenador, com o bastão das 21:55 às 22:05. A prova viva do mapa (v9.443) 
 
 ---
 
+## 31/12 · v9.708 · a sala à vista, o arnês da sessão a dois e a 37.ª sessão jogada, a primeira a dois com IA real · a v9.707 no ar · lote até 1f9cc9da, o número por cima
+
+Quem rege (Fable), manual; as mãos foram três agentes em Opus, cada um no seu worktree (SA-H, SA-J e SA-K; as pastas já removidas, os ramos ficam). **A porta da sala continua fora do menu.**
+
+**A v9.707 subiu em 30/12** (hash provado `7b93db20`: build limpo, 670 de 670 suítes, 36 de 36 varredores; o site mostrou a versão).
+
+**Pacote H, a sala à vista.** Na luta, quem entrou vê a peça dele na casa dele (a lente acha a peça pelo nome do herói) e o próprio golpe na folha da rodada (a folha viaja no recado `estado`, campo novo `rodada`, fora do save; `api/sala.js` não mudou). «VOCÊ» e «SUA DUPLA» na fila, no grupo e na coluna da luta; «É A SUA VEZ»; a tira diz «Bento escolhe no aparelho dele…»; «EM GUARDA» sob a peça por uma rodada. Quem decide o cartão lê «O turno sai quando você decidir. O cartão é só seu.» (duas linhas novas em `PALAVRAS_DA_SALA`). A primeira corrida da bancada do agente mostrou um buraco que ninguém procurava: na janela média (768 a 1179 px) a tira, o «Seguir sem» e «A mesa parou» não apareciam na luta.
+
+**Pacote K, o que a tela de quem entra ainda mentia** (quatro restos que o H e o J viram e não eram deles). A marca de transporte `[JOGADOR 2 — Nome]` saiu da tela: a folha diz «Bento: Sigo a Lia de perto…» nos dois aparelhos (`falaNaFolha`), e a mensagem guardada e o pedido ao Narrador não mudaram. Na luta, a ação, a reação e o passo de quem entrou são os dele (medido: com a rodada de quem abriu gasta, ele lia 0 ação e 1,5 m; agora lê a ficha dele). Um leitor só para o gênero da ficha (`genero` ou `sexo`), com catraca. A carta da dupla abre a ficha só para ler; seis funções do App conferem de quem é o herói antes de mexer.
+
+**Pacote J, o arnês da sessão a dois.** `testes/bancada-da-sala/sessao.mjs` monta a mesa, joga uma lista de passos com os dois aparelhos e escreve o que cada um mostrou; `repasse.mjs` deixa `/api/sala` sempre local e manda o resto para `--narrador`. O agente fechou sem commit, com uma corrida de prova por fazer; a prova foi de quem rege (43 de 43 passos, sem IA). **Decisão média de quem rege, no arnês:** o passo de toque ganhou `opcional` e `ate`, escrito por mim (dez linhas, por patch com âncora), porque o primeiro ensaio do roteiro travou em dois cartões que roteiro nenhum prevê (19 de 48 passos perdidos); abrir um agente para dez linhas de ferramenta de teste custaria mais que o conserto.
+
+**A 37.ª sessão jogada, a primeira a dois com IA real** (`mente/lancamento/mestre-vivo-sessao-37.md`). 11 turnos, 12 chamadas pagas, todas 200; maior pedido 67.737 caracteres; nenhum erro de console. **A sala joga de ponta a ponta**, e o Narrador conta as duas frases na ordem. Nove defeitos que quebram ou enganam: a ida que quem abriu escreve some e o Narrador chega sozinho; o herói de quem entrou vai à pauta como companheiro («comigo») e o Narrador fala por ele; «você» é só quem abriu; a provisão comprada por quem entrou não entra; o recibo do espólio aparece para quem não ganhou; linhas do sistema em segunda pessoa nos dois aparelhos; o cartão do dado no aparelho de quem não rola; a fileira de iniciativa fora da ordem; o botão do mundo impedido para quem abriu. **Dois agentes abertos contra a lista** (L, o motor e a pauta; M, a tela).
+
+**Decisões de quem rege, pela delegação da fila do lançamento (as duas desfeitas num commit):** em sala a prosa trata os dois heróis pelo nome, em terceira pessoa, sem «você»; as moedas de espólio dividem-se por igual entre os heróis de jogador de pé.
+
+**A conferência, em número.**
+
+- Por quem rege, sobre o `main`: depois do H, **bancada da sala 21 de 21** e **roteiro dos cartões 13 de 13** (dois momentos novos: recarregar e sumir com o cartão aberto), onze suítes à mão; depois do K, dez suítes à mão (105, 260, 124, 190, 102, 36, 73, exports 27, a tela da batalha 133 e 0, formas 41 e 0). O arnês: 43 de 43, depois 57 de 59 no ensaio e 57 de 59 com IA real (os dois que faltaram são o cartão da ida, o primeiro defeito da lista).
+- Pelos agentes, cada um na sua árvore: H com `npm test` 670 e 36, bancada 21 de 21 e cartões 13 de 13; K com `npm test` 670 e 36 e bancada 21 de 21 (os cartões 13 de 13 um commit antes do último).
+
+**O que não foi verificado.** A bancada da sala e o roteiro dos cartões **não foram repetidos por quem rege depois do K** (só as suítes e as três corridas do arnês). A carta da dupla só para ler e a economia da luta com a rodada gasta, no navegador. Uma pessoa de verdade em cada aparelho. A sala contra o Redis de verdade. O que a 37.ª deixou por medir está no relatório dela.
+
+---
+
 ## 30/12 · v9.707 · na sala a dois, o cartão tem dono e a luta ouve os dois · a v9.706 no ar · lote até 06dca5d7, o número por cima
 
 Quem rege (Fable), manual; as mãos foram dois agentes em Opus, cada um no seu worktree (SA-E e SA-F; as pastas já removidas, os ramos ficam). **A porta da sala continua fora do menu.**

@@ -162,6 +162,30 @@ assinatura existir), a fiação do resto das telas da §4, e a sessão jogada a 
 | SA-12 | O dado de quem entrou (furto contra alguém da cena) e pegar coisas do chão saem como linha honesta, não como rolagem (a pergunta da §6) | D |
 | SA-13 | A fileira de iniciativa por aparelho e o selo «em guarda» (§4) esperam o Figma | F |
 
+### 3.2 O estado em 31/12 (v9.708) e a 37.ª sessão
+
+**Feitos e juntados depois da §3.1:** **H** (a sala à vista: fecha SA-2, SA-5, SA-6, SA-7 e SA-8; o SA-4 só no
+resumo que o outro lê), **K** (a marca fora da tela, a economia da luta de quem entrou, um leitor só para o
+gênero, a carta da dupla só para ler) e **J** (o arnês da sessão a dois, `testes/bancada-da-sala/sessao.mjs`).
+Continuam abertos da §3.1: SA-1, SA-3, SA-9 a SA-13.
+
+**A primeira sessão a dois com IA real foi jogada** (`mestre-vivo-sessao-37.md`): a sala funciona de ponta a
+ponta. O que ela mostrou, e quem conserta:
+
+| # | o achado | pacote |
+|---|---|---|
+| SA-14 | A ida que quem abriu escreve não abre cartão nem linha; o Narrador narra a chegada, e o sistema continua no lugar antigo | L |
+| SA-15 | O herói de quem entrou vai à pauta como companheiro («comigo»); o Narrador fala por ele, na abertura inclusive | L |
+| SA-16 | A prosa diz «você» só para quem abriu, nos dois aparelhos. Decisão: em sala, os dois pelo nome, em terceira pessoa | L |
+| SA-17 | A provisão comprada por quem entrou não entra (a moeda sai), e a posse dele não enxerga as provisões | L |
+| SA-18 | O recibo do espólio aparece no aparelho de quem não ganhou. Decisão: moedas divididas por igual entre os heróis de jogador | M |
+| SA-19 | As linhas do sistema em segunda pessoa («lhe deve», «Você parte para cima») chegam iguais aos dois | M |
+| SA-20 | O cartão do dado de quem abriu aparece, com botões, no aparelho de quem entrou | M |
+| SA-21 | A fileira de iniciativa de quem entrou não mostra a ordem real | M |
+| SA-22 | O botão do mundo aparece impedido para quem abriu e livre para quem entrou | M |
+
+A porta só volta ao menu depois de uma segunda sessão a dois sobre L e M.
+
 ## 4. O que precisa de tela (para o Figma)
 
 - **O saguão:** código grande e o botão de copiar; as duas cadeiras (vazia · entrou · ficha pronta);
