@@ -22,6 +22,8 @@
      { "quem": "anfitriao" | "convidado", "frase": "…" }   escreve e envia
      { "quem": "…", "toque": "texto do botão" }            clica; o preço ao lado do rótulo não conta
                                                            («Comprar» acha «Comprar · ◉ 1»)
+       com "opcional": true, o botão que não aparece não é falha (o dado que o Mestre talvez peça, o
+       golpe final que talvez venha); com "ate": 8000, espera-se só esse tempo, em ms, e não os 90 s
      { "espera": "narracao" | "cartao" | 2500 }            a prosa nos dois aparelhos · um cartão em um deles · ms
      { "foto": "nome" }                                    os dois aparelhos, a 1440 e a 375
      { "recarrega": "anfitriao" | "convidado" }            recarrega a página e volta à cena
@@ -409,8 +411,11 @@ async function correr() {
           r = await tentar();
           if (r.r === "nenhum" && !seguirSem && (await S(pag[q], "abrirOFechado()"))) notas.push("O cartão estava fechado; um toque o abriu.");
           return r.r === "clicou";
-        }, { ms: LIMITE_DO_PASSO, passo: 1000 });
+        }, { ms: Number(s.ate) > 0 ? Number(s.ate) : LIMITE_DO_PASSO, passo: 1000 });
       }
+      /* o toque opcional que não achou o botão: diz-se, e não é falha (31/12, a 37.ª sessão: o dado e o
+         golpe final seguravam o turno, e o roteiro não tinha como prever nenhum dos dois) */
+      if (r.r !== "clicou" && s.opcional) { if (congelado[outro]) await congelar(outro, false); return { titulo, notas: [...notas, "Opcional: o botão não apareceu, e a sessão segue."] }; }
       await dorme(3000);
       if (congelado[outro]) { await congelar(outro, false); await dorme(2500); }
       if (r.r === "clicou" && r.texto !== t) notas.push(`O botão dizia: «${r.texto}».`);
