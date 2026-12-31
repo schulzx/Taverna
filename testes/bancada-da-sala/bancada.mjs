@@ -53,7 +53,9 @@ async function foto(p, nome, { celular = false } = {}) {
     const r = await p.cdp("Page.captureScreenshot", { format: "jpeg", quality: 72 });
     fs.writeFileSync(path.join(FOTOS, nome + ".jpg"), Buffer.from(r.data, "base64"));
   } catch (e) { diz("   foto " + nome + " falhou: " + String(e && e.message).slice(0, 120)); }
-  if (celular) { try { await p.cdp("Emulation.setDeviceMetricsOverride", { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false }); await dorme(800); } catch { /* segue */ } }
+  if (celular) { try { await p.cdp("Emulation.setDeviceMetricsOverride", { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false }); await dorme(400);
+    /* SA-H: a aba de trás só anuncia o tamanho novo quando desenha um quadro; sem estes dois ela ficava no arranjo do celular até a foto seguinte, e o momento lia outra tela */
+    for (let i = 0; i < 2; i++) { await p.cdp("Page.captureScreenshot", { format: "jpeg", quality: 10 }); await dorme(300); } } catch { /* segue */ } }
 }
 const t0 = Date.now();
 
@@ -400,6 +402,33 @@ const MOMENTOS = {
     await dorme(2500);
     const noOutro = await cartaoAberto(O), decide = /está decidindo/.test(await texto(O)), esperou = api.narrador.fila.includes(fala);
     await foto(D, "cartao-" + m.id);
+    /* SA-H (SA-2): o que o dono lê na tela dele enquanto decide */
+    const peDoDono = await texto(D), erraNoDono = /O turno sai quando os dois escreverem/.test(peDoDono);
+    /* SA-H (SA-5): o aparelho do dono recarrega com o cartão à frente, e o cartão volta antes do clique */
+    let voltouOCartao = true;
+    if (m.recarrega && abriu) {
+      await D.recarregar();
+      await dorme(3000);
+      voltouOCartao = !!(await esperar(async () => { for (const x of ["Continuar", "CONTINUAR"]) if ((await fase(D)) !== "jogo" && (await clicar(D, x)) === "clicou") break; const c = await cartaoAberto(D); return c && c.slice(0, 60) === String(abriu).slice(0, 60) ? c : ""; }, { ms: 60000, passo: 900 }));
+      await dorme(1500);
+      await foto(D, "cartao-" + m.id + "-de-volta");
+    }
+    /* SA-H (SA-5): o dono some com o cartão à frente, e quem abriu segue sem ele: conta como «reescrever» */
+    if (m.some && abriu) {
+      await D.cdp("Page.setWebLifecycleState", { state: "frozen" });
+      const nome = m.nomeDaDupla || "Bento";
+      const oferta = !!(await esperar(async () => new RegExp("Seguir sem " + nome).test(await texto(O)), { ms: 45000, passo: 1000 }));
+      await foto(O, "cartao-" + m.id + "-seguir-sem");
+      const tocou = oferta ? await clicar(O, "Seguir sem " + nome) : "nenhum";
+      const partiu = !!(await esperar(async () => ((await marcas(O)) || []).includes(marca), { ms: 60000 }));
+      await D.cdp("Page.setWebLifecycleState", { state: "active" });
+      const viu = !!(await esperar(async () => ((await marcas(D)) || []).includes(marca), { ms: 45000 }));
+      await dorme(2500);
+      const saiu = !(await cartaoAberto(D)), d = await bolsas(A), e2 = await estadoDosDois(A, C);
+      const i2 = api.narrador.fila.indexOf(fala); if (i2 >= 0) api.narrador.fila.splice(i2, 1);
+      const nada = d.dele === antes.dele && d.dela === antes.dela && d.onde === antes.onde;
+      return { ok: !noOutro && decide && esperou && !erraNoDono && oferta && tocou === "clicou" && partiu && viu && saiu && nada && e2.iguais, viu: `cartão «${String(abriu).slice(0, 120)}»; decidindo ${decide}; esperou ${esperou}; «Seguir sem ${nome}» ${oferta} (${tocou}); o turno de quem ficou partiu ${partiu}; de volta, ele vê a narração ${viu} e o cartão saiu ${saiu}; nada mudou de mão ${nada}; estado igual ${e2.iguais}` };
+    }
     const clique = await D.avaliar(`(()=>{const e=document.querySelector('[data-momento="proposta-aberta"]');const bs=e?Array.from(e.querySelectorAll("button")).filter(b=>!b.hasAttribute("aria-expanded")):[];const recuo=/^(Reescrever|Não dar)/i;const b=bs.find(b=>recuo.test(b.innerText.trim())===${m.resposta !== "sim"});if(!b)return "sem botão";if(b.disabled)return "impedido";b.click();return "clicou: "+b.innerText.trim()})()`);
     let voltou = true;
     if (m.depois) {
@@ -413,7 +442,7 @@ const MOMENTOS = {
     const i = api.narrador.fila.indexOf(fala); if (i >= 0) api.narrador.fila.splice(i, 1);
     const bolsa = m.parte ? depois.onde !== antes.onde : depois.dele - antes.dele === m.dele && depois.dela - antes.dela === m.dela;
     const diz1 = (!m.linha || ta.includes(m.linha)) && (!m.nunca || !ta.includes(m.nunca)) && (!m.noCartao || String(abriu).includes(m.noCartao));
-    return { ok: !!abriu && !noOutro && decide && esperou && /^clicou/.test(clique) && voltou && !!chegou && bolsa && diz1 && est.iguais, viu: `cartão «${String(abriu || "nenhum").slice(0, 230)}»; no outro «${noOutro || "nenhum"}»; decidindo ${decide}; esperou ${esperou}; ${clique}; a frase voltou ${voltou}; narração ${!!chegou}; dele ${antes.dele}→${depois.dele}, dela ${antes.dela}→${depois.dela}; lugar ${antes.onde}→${depois.onde}; as linhas ${diz1}; estado igual ${est.iguais}` };
+    return { ok: !!abriu && !noOutro && !erraNoDono && voltouOCartao && decide && esperou && /^clicou/.test(clique) && voltou && !!chegou && bolsa && diz1 && est.iguais, viu: `cartão «${String(abriu || "nenhum").slice(0, 230)}»; no outro «${noOutro || "nenhum"}»; decidindo ${decide}; o dono lê a espera dos dois ${erraNoDono}; ${m.recarrega ? `recarregou e o cartão voltou ${voltouOCartao}; ` : ""}esperou ${esperou}; ${clique}; a frase voltou ${voltou}; narração ${!!chegou}; dele ${antes.dele}→${depois.dele}, dela ${antes.dela}→${depois.dela}; lugar ${antes.onde}→${depois.onde}; as linhas ${diz1}; estado igual ${est.iguais}` };
   },
   async parado(ctx, m) {
     const ini = marco(ctx);
@@ -577,6 +606,11 @@ const MOMENTOS = {
     };
     const vista = async (p) => ((await p.avaliar("document.body.innerText")) || "").split("\n").map((x) => x.trim()).filter((x) => x && (x.includes(nome) || /^(⚔|🛡|📏|✦|🩶|🧪)/u.test(x)) && x.length < 260);
     const naLuta = async (p) => p.avaliar(`/INICIATIVA|Rodada\\s*[0-9]/i.test(document.body.innerText)||!!document.querySelector('[data-batalha]')`);
+    /* SA-H: O QUE CADA TELA MOSTRA DA SALA, lido do que está desenhado — a casa de cada peça, as etiquetas, a guarda, a
+       nota, a legenda da vez e a folha da rodada. A casa certa é a do mundo publicado (o de quem abriu, sem lente). */
+    const doTapete = () => { const achar = (o, f = 0) => { if (!o || typeof o !== "object" || f > 6) return null; if (o.combate && o.combate.heroi && Array.isArray(o.combate.aliados)) return o.combate; for (const v of Object.values(o)) { let w = v; if (typeof w === "string" && w[0] === "{") { try { w = JSON.parse(w); } catch { w = null; } } const r = achar(w, f + 1); if (r) return r; } return null; }; try { const c = achar(JSON.parse(doMundo())); return c ? [c.heroi, ...c.aliados].filter(Boolean).map((x) => ({ nome: x.nome, x: x.x, y: x.y })) : []; } catch { return []; } };
+    const aSalaNaTela = async (p) => p.avaliar(`(()=>{const q=(s)=>Array.from(document.querySelectorAll(s)),l=(e)=>e?e.innerText.replace(/\\s+/g," ").trim():"";const dono=(e)=>{const d=e.closest("[data-de]");return d?d.getAttribute("data-de"):""};return {pecas:q("[data-peca]").map(e=>({nome:e.getAttribute("data-peca"),casa:e.getAttribute("data-casa")})),etiquetas:q("[data-etiqueta]").map(e=>e.getAttribute("data-etiqueta")+":"+dono(e)),guarda:q("[data-em-guarda]").map(e=>e.getAttribute("data-em-guarda")),nota:l(document.querySelector("[data-nota-da-sala]")),registro:l(document.querySelector("[data-registro-da-rodada]"))}})()`);
+    const naCasa = (v) => { const m0 = doTapete(); return m0.length > 1 && m0.every((c) => { const e = v.pecas.find((x) => x.nome === c.nome); if (!e) return false; const [x, y] = e.casa.split(",").map(Number); return x === c.x && Math.abs(y - c.y) < 0.75; }); };
     /* 1. abre */
     const marca = novaMarca();
     const l1 = marca + " O golpe abre a briga, e a praça se afasta.";
@@ -611,6 +645,8 @@ const MOMENTOS = {
     await C.cdp("Page.setWebLifecycleState", { state: "active" });
     await esperar(async () => ((await marcas(C)) || []).includes(marca2), { ms: 45000 });
     await dorme(2500);
+    const mudaA = await aSalaNaTela(A), mudaC = await aSalaNaTela(C);
+    await foto(A, "sa-h-guarda-anfitriao"); await foto(C, "sa-h-guarda-convidado"); await foto(C, "sa-h-guarda-convidado-375", { celular: true });
     const vistaMuda = { A: (await vista(A)).slice(-8), C: (await vista(C)).slice(-8) };
     const reGuarda = new RegExp("🛡 " + nome + " fica em guarda: não disse");
     const guardou = { A: (await linhas(A)).some((x) => reGuarda.test(x)), C: (await linhas(C)).some((x) => reGuarda.test(x)) };
@@ -629,7 +665,7 @@ const MOMENTOS = {
       rodadas.push({ frase: fr, narracao: (r.viuAnfitriao ? "A" : "-") + (r.viuConvidado ? "C" : "-"), igual: r.estado.iguais, envio: r.envio, linhas: novasA.slice(0, 12), vistaA: (await vista(A)).slice(-6), vistaC: (await vista(C)).slice(-6) });
       if (i === 0) { const x = novasA.find((y) => /^🛡/u.test(y) && /na bolsa: fica em guarda/.test(y)); recusa = x || null; continue; }
       const g = novasA.find((x) => reGolpe.test(x));
-      if (g) golpeou = { linha: g, rodada: i, noConvidado: todasC.some((x) => reGolpe.test(x)) };
+      if (g) golpeou = { linha: g, rodada: i, noConvidado: todasC.some((x) => reGolpe.test(x)), tela: await aSalaNaTela(C), certa: naCasa(await aSalaNaTela(C)), mundo: doTapete() };
     }
     await foto(A, "sa-f-golpe-anfitriao"); await foto(C, "sa-f-golpe-convidado");
     /* o que ele fez sem que ninguém o escrevesse: na rodada muda e na do frasco que falta não pode haver golpe dele */
@@ -647,9 +683,21 @@ const MOMENTOS = {
       if (espera) { const mk = novaMarca(); api.narrador.fila.push(mk + " Os dois golpes caem juntos."); toque.envioDele = await mandou(C, m.golpe.replace("{alvo}", alvo)); await dorme(4000); /* o último golpe pergunta (poupar ou matar), como no solo: quem joga responde */ toque.oUltimoGolpe = await clicar(A, "Poupar"); toque.partiuComAsDuas = !!(await esperar(async () => ((await marcas(A)) || []).includes(mk), { ms: 60000 })); await dorme(2500); toque.linhasDepois = (await linhas(A)).slice(antesT); const sobra = api.narrador.fila.findIndex((x) => String(x).startsWith(mk)); toque.pediuAoNarrador = sobra < 0; if (sobra >= 0) api.narrador.fila.splice(sobra, 1); }
     }
     const est = await estadoDosDois(A, C);
+    /* SA-H: exigido na tela de quem entrou — a peça de cada um na casa dela, «VOCÊ» no herói dele e «SUA DUPLA» no outro, a
+       guarda sob a peça dele, e o golpe dele na folha da rodada; na de quem abriu, a guarda e a nota */
+    const v0 = golpeou && golpeou.tela, reFolha = new RegExp(nome + "[^→]{0,40}→[^→]*?(de dano|errou|cai)");
+    const aSala = {
+      casa: !!golpeou && golpeou.certa,
+      etiquetas: !!v0 && v0.etiquetas.some((x) => x.startsWith("voce:" + nome)) && v0.etiquetas.some((x) => x.startsWith("dupla:") && !x.includes(nome)) && !v0.etiquetas.some((x) => x.startsWith("dupla:" + nome)),
+      folha: !!v0 && reFolha.test(v0.registro),
+      guarda: mudaC.guarda.some((x) => x.startsWith(nome)) && mudaA.guarda.some((x) => x.startsWith(nome)),
+      nota: mudaA.nota === nome + " não escolheu nesta rodada: ficou em guarda." && !mudaC.nota,
+      tira: /A VEZ DE BENTO/i.test(tira) && tira.includes(nome + " escolhe no aparelho dele. A rodada sai quando ele escolher."),
+    };
+    ctx.numeros.aSalaNaLuta = { aSala, mudaA, mudaC };
     ctx.numeros.lutaADois = { alvo, cliques, envioMudo, tira, vistaMuda, rodadas, guardou, recusa, golpeou, toque };
-    return { ok: !!abriu && !!viuAbrir && la && lc && !!proposta && guardou.A && guardou.C && !!recusa && !sozinho && !!golpeou && golpeou.noConvidado && est.iguais,
-      viu: `a luta abriu contra «${alvo}»: anfitrião ${la ? "sim" : "não"}, convidado ${lc ? "sim" : "não"}; sem frase, a guarda dita: anfitrião ${guardou.A ? "sim" : "não"}, convidado ${guardou.C ? "sim" : "não"}; o frasco que não tem: «${recusa || "—"}»; o golpe escrito: ${golpeou ? "«" + golpeou.linha + "» na " + golpeou.rodada + ".ª tentativa, no aparelho dele " + (golpeou.noConvidado ? "sim" : "não") : "não saiu"}; estado igual: ${est.iguais ? "sim" : "não"}` };
+    return { ok: !!abriu && !!viuAbrir && la && lc && !!proposta && guardou.A && guardou.C && !!recusa && !sozinho && !!golpeou && golpeou.noConvidado && Object.values(aSala).every(Boolean) && est.iguais,
+      viu: `a luta abriu contra «${alvo}»: anfitrião ${la ? "sim" : "não"}, convidado ${lc ? "sim" : "não"}; sem frase, a guarda dita: anfitrião ${guardou.A ? "sim" : "não"}, convidado ${guardou.C ? "sim" : "não"}; o frasco que não tem: «${recusa || "—"}»; o golpe escrito: ${golpeou ? "«" + golpeou.linha + "» na " + golpeou.rodada + ".ª tentativa, no aparelho dele " + (golpeou.noConvidado ? "sim" : "não") : "não saiu"}; na tela: ${Object.entries(aSala).map(([k, x]) => k + " " + (x ? "sim" : "NÃO")).join(", ")}; estado igual: ${est.iguais ? "sim" : "não"}` };
   },
   /* SA-B (22/12): A PORTA ÚNICA DO CONVIDADO. Quem entrou toca os botões que, no solo, rodam um
      turno sem passar pelo campo (viajar, dormir, o dado, o encontro, os itens). Antes desta etapa,
