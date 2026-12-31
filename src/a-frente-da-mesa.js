@@ -112,7 +112,7 @@ const trocarAVez = (combate, ficha) => {
   const c = obj(combate);
   if (!c) return null;
   const saiu = {}, dele = {};
-  for (const [k, comeca] of Object.entries(A_FRENTE_DA_MESA.daVezDele)) if (obj(c[k])) { saiu[k] = c[k]; dele[k] = comeca(ficha); }
+  for (const k of Object.keys(A_FRENTE_DA_MESA.daVezDele)) if (obj(c[k])) { saiu[k] = c[k]; dele[k] = A_FRENTE_DA_MESA.daVezDele[k](ficha); }
   return Object.keys(saiu).length ? { saiu, combate: { ...c, ...dele } } : null;
 };
 

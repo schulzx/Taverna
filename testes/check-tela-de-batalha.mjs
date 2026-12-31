@@ -274,7 +274,7 @@ sec("5. as seis regiões estão na tela, e na ordem do turno");
   /* A PROSA É A PROTAGONISTA, e a região dela não é decoração: ela lê o
      log de verdade, pelo módulo, e corta pelo COMEÇO. */
   t("a narração lê a última fala do Mestre pelo módulo",
-    /ultimasLinhasDoMestre\(p\.mensagens/.test(TEL) && /mensagens=\{mensagens\}/.test(APP));
+    /ultimasLinhasDoMestre\(p\.mensagens/.test(TEL) && /mensagens=\{mensagensNaTela\}/.test(APP)); /* SA-K (31/12): a lista que se desenha é a sem a marca de transporte da sala; no solo é a mesma */
   /* duas linhas no monitor, UMA no telefone — e os dois números saem da
      mesma tabela. A prosa encolhe; o que ela nunca faz é sair. */
   /* MOVIDA (09/11, §CB 16.1 nº 3): no monitor a fala subiu ao bloco direito

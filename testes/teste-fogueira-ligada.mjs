@@ -80,8 +80,9 @@ sec("a página: a roda no lugar do relato, a manhã acima da prosa");
   t("a página volta ao topo quando a roda abre (a abertura e o fogo primeiro)", /areaRef\.current\.scrollTop = 0/.test(corpo("descansoLongo")));
   t("a roda toma o lugar do relato", /\{fogueiraNaPagina \? \([\s\S]{0,400}<PainelFogueira \{\.\.\.propsDaFogueira\(\)\} \/>/.test(APP));
   t("o acampamento sai da página enquanto a roda está aberta", /\{acampado && !fogueiraNaPagina && \(/.test(APP));
+  /* SA-K (31/12): o corte é na lista que se desenha (sem a marca de transporte da sala), do mesmo tamanho da guardada */
   t("o relato parte-se no início da manhã e os índices andam com o corte",
-    /mensagens\.slice\(0, k\)/.test(APP) && /<PainelFogueira manha=\{mf\} \/>/.test(APP) && /ouvirMestre\(i \+ k, texto\)/.test(APP) && /i: voz\.i - k/.test(APP));
+    /mensagensNaTela\.slice\(0, k\)/.test(APP) && /<PainelFogueira manha=\{mf\} \/>/.test(APP) && /ouvirMestre\(i \+ k, texto\)/.test(APP) && /i: voz\.i - k/.test(APP));
 }
 
 sec("o laço que afrouxa (backend, v9.415) chega ao coração");
