@@ -1,0 +1,61 @@
+{
+  "sobre": "A sessão de exemplo da sala a dois (SA-J, 30/12/2026): uma conversa, uma compra de quem entrou, um pedido de moedas, uma ida em que o outro fica, uma ida aceita e uma luta de duas rodadas. Como rodar: o cabeçalho de sessao.mjs.",
+  "mundo": { "nome": "O Farol de Sal", "genero": "Fantasia" },
+  "fichas": {
+    "anfitriao": { "nome": "Iara", "sobrenome": "Vidrilho", "conceito": "faroleira que deixou a luz apagar uma noite", "sexo": "♀ Mulher" },
+    "convidado": { "nome": "Tomé", "sobrenome": "Casca-Grossa", "conceito": "carregador do cais que aprendeu a ler tarde", "sexo": "♂ Homem" }
+  },
+  "passos": [
+    { "quem": "anfitriao", "frase": "Pergunto ao Tomé o que ele acha deste lugar, enquanto reparo em quem passa" },
+    { "quem": "convidado", "frase": "Digo à Iara que o vento daqui cheira a chuva, e que não gosto do silêncio" },
+    { "espera": "narracao" },
+    { "foto": "conversa" },
+
+    { "quem": "convidado", "frase": "Quero comprar uma tocha antes que escureça" },
+    { "quem": "anfitriao", "frase": "Seguro a lanterna apagada e espero por ele" },
+    { "espera": "cartao" },
+    { "foto": "compra" },
+    { "quem": "convidado", "toque": "Comprar" },
+    { "espera": "narracao" },
+
+    { "quem": "convidado", "frase": "Iara, você me empresta 2 moedas?" },
+    { "quem": "anfitriao", "frase": "Encosto na parede e tiro uma pedra da bota" },
+    { "espera": "cartao" },
+    { "foto": "pedido" },
+    { "quem": "anfitriao", "toque": "Emprestar|Dar" },
+    { "espera": "narracao" },
+
+    { "quem": "convidado", "frase": "Sigo até {perto|a estalagem} para ver de perto" },
+    { "quem": "anfitriao", "frase": "Não saio daqui, vou ficar onde estou" },
+    { "espera": "narracao" },
+
+    { "quem": "convidado", "frase": "Chamo a Iara e caminho até {perto|a estalagem}" },
+    { "quem": "anfitriao", "frase": "Ajeito o casaco e olho para o céu" },
+    { "espera": "cartao" },
+    { "quem": "convidado", "toque": "Ir|Seguir|Partir|Entrar" },
+    { "espera": "narracao" },
+    { "foto": "chegada" },
+
+    { "quem": "anfitriao", "frase": "Procuro com os olhos quem mais está por aqui" },
+    { "quem": "convidado", "frase": "Fico de costas para a Iara, cobrindo o outro lado" },
+    { "espera": "cartao" },
+    { "quem": "anfitriao", "toque": "Rolar d20" },
+    { "espera": "narracao" },
+
+    { "quem": "convidado", "frase": "Aperto o punho e espero o sinal da Iara" },
+    { "quem": "anfitriao", "frase": "Ataco {alvo}" },
+    { "espera": "cartao" },
+    { "quem": "anfitriao", "toque": "Atacar mesmo assim|Atacar" },
+    { "espera": "narracao" },
+    { "foto": "luta" },
+
+    { "quem": "convidado", "frase": "Avanço e bato em {alvo} com toda a força" },
+    { "quem": "anfitriao", "frase": "Mantenho a guarda alta e meço a distância" },
+    { "espera": "narracao" },
+
+    { "quem": "anfitriao", "frase": "Defendo o Tomé e espero a brecha" },
+    { "quem": "anfitriao", "toque": "Seguir sem Tomé" },
+    { "espera": "narracao" },
+    { "foto": "fim" }
+  ]
+}
