@@ -76,7 +76,10 @@ sec("§1 o save — campo novo, aditivo, e a sala não cresce");
   t("o load lê o quadro em calou, com o vazio no erro", APP.includes('try { quadroRef.current = garantirQuadro(sv.quadro); quadroVistoRef.current = null; } catch (e) { calou("o quadro do save", e); quadroRef.current = garantirQuadro(null); }'));
   t("a campanha nova começa o quadro vazio (o capítulo guarda-o, como o livro)", /if \(!cap\) factosRef\.current = garantirFactos\(null\); if \(!cap\) \{ try \{ quadroRef\.current = garantirQuadro\(null\);/.test(APP));
   /* tirado em publicarEstado, e não na desestruturação do salvar: cinco suítes leem essa linha à letra */
-  t("a sala não leva o quadro (o protocolo não cresce)", APP.includes('const { quadro: _quadroDoHeroi, ...save } = dados && typeof dados === "object" ? dados : {};') && APP.includes("mandarRecado(RECADOS.estado, { sala: { ...m, versao: m.versao + 1 }, save });"));
+  /* 30/12 (SA-H), asserção movida: o recado do mundo ganhou `rodada`, a folha da rodada que fechou, só com a luta aberta — quem
+     entrou não via o golpe do próprio herói (SA-7). O que esta linha guarda é o mesmo: o save viaja sem o quadro, há um só
+     lugar que publica o mundo, e nada mais entra no recado sem passar por aqui. */
+  t("a sala não leva o quadro (o recado do mundo só leva a sala, o save e a rodada da luta)", APP.includes('const { quadro: _quadroDoHeroi, ...save } = dados && typeof dados === "object" ? dados : {};') && (APP.match(/mandarRecado\(RECADOS\.estado, .*\);/g) || []).join("|") === "mandarRecado(RECADOS.estado, { sala: { ...m, versao: m.versao + 1 }, save, ...(combateRef.current && registroDaSalaRef.current ? { rodada: registroDaSalaRef.current } : {}) });");
   const R = REFS_DA_PAUTA.quadro;
   t("a tabela da pauta tem o ref (salvo, só lido) com o valor de partida do App", !!R && R.ref === "quadroRef" && R.salvo === true && R.escreve === false && J(R.padrao()) === J({ v: 1, cartas: {} }), J(R && R.padrao()));
   t("e o App dá-lhe o ref (refsDaPauta)", /const refsDaPauta = \(\) => \(\{[\s\S]*?\bquadroRef\b[\s\S]*?\}\);/.test(APP));
