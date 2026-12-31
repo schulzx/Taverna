@@ -499,6 +499,10 @@ export function rotuloDoJogador(n, nome) {
   return `[JOGADOR ${k} — ${String(nome || "").trim() || `cadeira ${k}`}]`;
 }
 
+/* A MARCA, para quem a lê de volta (SA-K, 31/12): [1] a cadeira, [2] o nome. É só do Narrador; a tela tira-a
+   (a-sala-na-tela.js#asFalasNaTela). Mora ao lado de quem a escreve: as duas mudam juntas. */
+export const A_MARCA_DE_TRANSPORTE = /\[JOGADOR (\d+) — ([^\]]+)\][ \t]*/g;
+
 /* asFalasDoTurno(sala) → [{ id, n, nome, texto, rotulo, parado }] — as frases do
    turno NA ORDEM DE CHEGADA (a das chaves de `turno.acoes`); a cadeira
    dispensada sem frase vai no fim, com FICA_PARADO. `n` é o número da cadeira. */

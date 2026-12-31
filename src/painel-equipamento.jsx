@@ -81,6 +81,7 @@ function LinhaDaComparacao({ l }) {
    nascido dentro do render perde o foco a cada letra (lei da casa). */
 function Gaveta({ slot, personagem, emCombate, mesa, inicial, aoEquipar, aoDesequipar, aoFechar }) {
   const p = personagem || {};
+  const soLer = !aoEquipar && !aoDesequipar; /* SA-K · §9: a carta da dupla mostra a peça e não oferece trocá-la */
   const atual = (p.equipados || {})[slot] || null;
   const servem = React.useMemo(
     () => itensParaEncaixe(p.inventario, slot).filter((it) => it !== atual && !(atual && nomeDe(it) === nomeDe(atual))),
@@ -137,19 +138,19 @@ function Gaveta({ slot, personagem, emCombate, mesa, inicial, aoEquipar, aoDeseq
           <LendaDoArtefacto item={escolhido} />
           {cmp.linhas.map((l) => <LinhaDaComparacao key={l.id} l={l} />)}
           {cmp.dorme ? <p className="tv-body" style={{ color: T.amberSoft, fontSize: FICHA_CARTA.texto.nota }}>Pede sintonia: até lá serve de peça, e o poder dorme.</p> : null}
-          <p className="tv-body italic" style={{ color: cmp.troca.ok ? T.inkDim : T.danger, fontSize: FICHA_CARTA.texto.nota }}>
+          {soLer ? null : <p className="tv-body italic" style={{ color: cmp.troca.ok ? T.inkDim : T.danger, fontSize: FICHA_CARTA.texto.nota }}>
             {cmp.troca.ok ? fraseDaTroca(slot) : `Agora não: ${cmp.troca.motivo}.`}
-          </p>
+          </p>}
         </div>
       ) : null}
       <div className="flex flex-col gap-2">
-        {escolhido ? (
+        {escolhido && !soLer ? (
           <Botao corpo primario desativado={!cmp.troca.ok} onClick={() => { if (!cmp.troca.ok) return; try { aoEquipar(escolhido, slot); } catch (e) { /* o App avisa */ } aoFechar(); }}>
             {rotuloDoEquipar(cmp.linhas)}
           </Botao>
         ) : null}
         <div className="grid grid-cols-2 gap-2">
-          {atual ? (
+          {atual && !soLer ? (
             <Botao corpo desativado={!cmp.troca.ok} onClick={() => { if (!cmp.troca.ok) return; try { aoDesequipar(slot); } catch (e) { /* o App avisa */ } aoFechar(); }}>
               {ENCAIXE.tirar[slot]}
             </Botao>
@@ -189,7 +190,7 @@ function EncaixeDoCorpo({ slot, item, aberto, aoAbrir }) {
 }
 
 /* O PAINEL. `personagem` (a ficha: equipados, inventario), `emCombate`,
-   `aoEquipar(item, slot)`, `aoDesequipar(slot)`. Opcionais: `limite` (a
+   `aoEquipar(item, slot)`, `aoDesequipar(slot)` (os dois null: só para ler). Opcionais: `limite` (a
    mochila «11 de 20»), `lex` (o léxico do mundo, para o retrato) e
    `semRosto` (a ficha da mesa já mostra a carta). */
 export function PainelEquipamento({ personagem, emCombate = false, aoEquipar = () => {}, aoDesequipar = () => {}, limite = null, lex = null, semRosto = false }) {

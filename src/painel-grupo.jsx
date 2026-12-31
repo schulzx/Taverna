@@ -31,6 +31,7 @@ import {
 } from "./estilo.js";
 import { Retrato } from "./ui.jsx";
 import { CabecalhoDaTela, NoDeTalento } from "./painel-ar-pecas.jsx";
+import { soParaLer } from "./a-sala-na-tela.js";
 import { Moldura } from "./painel-moldura.jsx";
 import { caDoHeroi } from "./painel-equipamento.jsx";
 import { molduraDe } from "./moldura.js";
@@ -299,10 +300,10 @@ export function PainelGrupo({ personagem, mundo = null, acampado = false, trocar
         ) : null}
         {grupo.map((c) => (
           <CartaDoCompanheiro key={c.nome} c={c} telefone={telefone}
-            aoAbrirBolsa={aoAbrirBolsa} aoVerFicha={aoVerFicha} aoRemover={removerDoGrupo}
-            aoTrocarCaminho={trocarCaminho ? (nome) => setCaminhoDe(caminhoDe === nome ? null : nome) : null}
+            aoAbrirBolsa={aoAbrirBolsa} aoVerFicha={aoVerFicha} aoRemover={soParaLer(c) ? null : removerDoGrupo}
+            aoTrocarCaminho={trocarCaminho && !soParaLer(c) ? (nome) => setCaminhoDe(caminhoDe === nome ? null : nome) : null}
             caminhoAberto={caminhoDe === c.nome}
-            caminho={trocarCaminho ? <SeletorCaminho mundo={mundo} alvo={c.nome} atual={c} acampado={acampado} trocarCaminho={trocarCaminho} fechar={() => setCaminhoDe(null)} /> : null} />
+            caminho={trocarCaminho && !soParaLer(c) ? <SeletorCaminho mundo={mundo} alvo={c.nome} atual={c} acampado={acampado} trocarCaminho={trocarCaminho} fechar={() => setCaminhoDe(null)} /> : null} />
         ))}
         {livres > 0 ? <LugarLivre telefone={telefone} /> : null}
       </div>

@@ -353,5 +353,99 @@ sec("13 · as leis do texto");
   t("a tabela é congelada", Object.isFrozen(W) && Object.isFrozen(S.SOLETRAR_O_CODIGO) && Object.isFrozen(S.A_PRESENCA_NA_TELA));
 }
 
+sec("a marca de transporte não chega à tela (SA-K)");
+const { readFileSync } = await import("node:fs");
+const { aFrenteDaMesa } = await import("../src/a-frente-da-mesa.js");
+const { O_FATO_DE_CADA_HEROI } = await import("../src/pauta.js");
+const { arrumarORelato } = await import("../src/glifos.js");
+const fonte = (a) => readFileSync(new URL("../src/" + a, import.meta.url), "utf8");
+{
+  /* a mesa montada por quem a monta no jogo: sala.js escreve as frases, a lente põe quem entrou à frente */
+  const mesaDe = (a, b) => {
+    let s = SALA.criarSala({ codigo: "BCDEFG", anfitriao: "p1", nome: "x" });
+    s = SALA.sentarNaSala(SALA.sentarFicha(s, "p1", a), { id: "p2", nome: "y" }).sala;
+    s = SALA.sentarFicha(s, "p2", b);
+    const naDeQuemAbriu = { ...a, grupo: [{ nome: "Brann" }, { ...b, deJogador: true, dono: "p2" }] };
+    return { s, A: naDeQuemAbriu, C: aFrenteDaMesa({ personagem: naDeQuemAbriu }, "p2", "p1").personagem };
+  };
+  const semMarca = (v) => !O_FATO_DE_CADA_HEROI.marca.test(v) && !/\[JOGADOR|cadeira \d/.test(v);
+  const pares = [
+    [{ nome: "Ana Rocha", genero: "mulher" }, { nome: "Davi Lume", genero: "homem" }, "Ana", "Davi"],
+    [{ nome: "Rui do Cais", sexo: "homem" }, { nome: "Rui Pedra-Alta", sexo: "homem" }, "Rui do Cais", "Rui Pedra-Alta"],
+    [{ nome: "Zé" }, { nome: "Íris Vantel", genero: "mulher" }, "Zé", "Íris"],
+    [{ nome: "Tarsila — a Muda", genero: "mulher" }, { nome: "D'Ávila Corvo", genero: "homem" }, "Tarsila", "D'Ávila"],
+  ];
+  const frases = ["Abro a porta devagar.", "«Quem vem lá?»", "Conto 2 — ou 3 — guardas [de longe]", "Escrevo:\numa carta\ne selo", "JOGADOR nenhum me engana"];
+  for (const [a, b, na, nb] of pares) {
+    const { s, A, C } = mesaDe(a, b);
+    frases.forEach((f, i) => {
+      const g = frases[(i + 1) % frases.length];
+      const cheio = SALA.textoDoTurno({ ...s, turno: { numero: 1, acoes: { p2: g, p1: f } } });
+      const [f2, f1] = SALA.asFalasDoTurno({ ...s, turno: { numero: 1, acoes: { p2: g, p1: f } } });
+      const lista = [{ autor: "mestre", texto: "A praça." }, { autor: "jogador", texto: f }, { autor: "jogador", texto: f2.rotulo + " " + f2.texto }, { autor: "jogador", texto: f1.rotulo + " " + f1.texto }, { autor: "jogador", texto: cheio }, { autor: "sistema", texto: f2.rotulo + " guarda o lugar" }];
+      const antes = JSON.stringify(lista);
+      const [tA, tC] = [S.asFalasNaTela(lista, A), S.asFalasNaTela(lista, C)];
+      const esperado = ["", na + ": " + f, nb + ": " + g, na + ": " + f, nb + ": " + g + "\n" + na + ": " + f];
+      t(`${na} e ${nb}, frase ${i + 1}: cada fala com o nome do herói, sem marca, igual nos dois aparelhos`,
+        [1, 2, 3, 4].every((k) => tA[k].naFolha === esperado[k]) && JSON.stringify(tA) === JSON.stringify(tC) && tA.every((m) => semMarca(m.texto) && semMarca(m.naFolha || "")) && tA[5].texto === nb + " guarda o lugar",
+        JSON.stringify(tA.map((m) => m.naFolha)));
+      t("  · a lista guardada não muda, nem o tamanho, nem a ordem", JSON.stringify(lista) === antes && tA.length === lista.length && tA[0] === lista[0]);
+    });
+  }
+  const { s, A, C } = mesaDe(pares[0][0], pares[0][1]);
+  t("o que o Narrador recebe continua com a marca (a de sempre, letra por letra)", SALA.textoDoTurno({ ...s, turno: { numero: 1, acoes: { p1: "Vou.", p2: "Fico." } } }) === "[JOGADOR 1 — Ana Rocha] Vou.\n[JOGADOR 2 — Davi Lume] Fico.");
+  t("quem escreve a marca, quem a lê de volta e a pauta falam da mesma", [SALA.rotuloDoJogador(2, "Davi Lume"), SALA.rotuloDoJogador(1, "")].every((r) => O_FATO_DE_CADA_HEROI.marca.test(r) && (r + " x").replace(SALA.A_MARCA_DE_TRANSPORTE, "") === "x"));
+  t("a cadeira sem nome na marca ganha o nome da ficha", S.asFalasNaTela([{ autor: "jogador", texto: SALA.rotuloDoJogador(2, "") + " Vou." }], C)[0].naFolha === "Davi: Vou.");
+  t("a cadeira parada diz-se com a palavra da casa, no gênero dela", S.asFalasNaTela([{ autor: "jogador", texto: SALA.rotuloDoJogador(1, "Ana Rocha") + " " + SALA.FICA_PARADO }], A)[0].naFolha === "Ana fica parada neste turno");
+  t("a prosa do Mestre que copiou a marca fica com o nome", S.asFalasNaTela([{ autor: "mestre", texto: "Então [JOGADOR 2 — Davi Lume] avança." }], A)[0].texto === "Então Davi avança.");
+  const solo = [{ autor: "jogador", texto: "Vou." }, null, { autor: "recibo" }];
+  t("no solo, o mesmo objeto; com companheiro do sistema também; e lixo não estoura", S.asFalasNaTela(solo, { nome: "Ana", grupo: [] }) === solo && S.asFalasNaTela(solo, { nome: "Ana", grupo: [{ nome: "Brann" }] }) === solo && S.asFalasNaTela(null, null) === null && S.asFalasNaTela(solo, A).length === 3);
+  t("a dupla que já não está no grupo: o histórico continua sem marca", S.asFalasNaTela([{ autor: "jogador", texto: "[JOGADOR 2 — Davi Lume] Fui." }], { nome: "Ana", grupo: [] })[0].naFolha === "Davi: Fui.");
+  t("a frase do cartão: sem marca é a mesma; com marca, com o nome", S.aFraseNaTela("Vou.", A) === "Vou." && S.aFraseNaTela("[JOGADOR 1 — Ana Rocha] Vou.\n[JOGADOR 2 — Davi Lume] Fico.", A) === "Ana: Vou.\nDavi: Fico." && S.aFraseNaTela(undefined, A) === undefined);
+  t("a frase que volta ao campo de quem abriu é só a dele", S.aFraseDeVolta("[JOGADOR 2 — Davi Lume] Fico.\n[JOGADOR 1 — Ana Rocha] Vou.") === "Vou." && S.aFraseDeVolta("Vou.") === "Vou.");
+  const luta = arrumarORelato(S.asFalasNaTela([{ autor: "jogador", texto: "[JOGADOR 2 — Davi Lume] Golpeio o lobo", naLuta: true }, { autor: "sistema", texto: "⚔ Davi → Lobo: 3 de dano", naLuta: true, fimDaLuta: { desfecho: "vitoria" } }], A), { frasesDosVerbos: [] }).find((x) => x.tipo === "luta");
+  t("a dobra da luta diz de quem foi a fala", !!luta && luta.linhas.some((l) => l.voz === "jogador" && l.texto === "Davi: Golpeio o lobo"), JSON.stringify(luta));
+  const app = fonte("App.jsx");
+  t("CATRACA: nenhum desenho do App recebe a lista crua, e a página escreve a da folha", !/mensagens=\{mensagens[}.]/.test(app) && !/PropostaDaFrase proposta=\{propostaDaFrase\}/.test(app) && !/momentoDaProposta\(propostaDaFrase,/.test(app) && /\{m\.naFolha \|\| m\.texto\}/.test(fonte("painel-relato.jsx")));
+}
+
+sec("um leitor só para o gênero da ficha (SA-K)");
+{
+  const linhas = fonte("a-sala-na-tela.js").replace(/\/\*[\s\S]*?\*\//g, "").split("\n");
+  const soltas = linhas.filter((l) => /\.(sexo|genero)\b/.test(l)).filter((l) => l.trim() !== "return texto(f.sexo) || texto(f.genero);" && !/oSexoDaFicha|h\.sexo/.test(l));
+  t("CATRACA: fora de oSexoDaFicha, ninguém lê o campo", soltas.length === 0, soltas.join(" | "));
+  t("CATRACA: nem por desestruturação", !linhas.some((l) => /(?:const|let|\()\s*\{[^}():]*\b(sexo|genero)\b[^}():]*\}/.test(l)));
+  const com = (campo, v, nome, o = {}) => ({ nome, [campo]: v, ...o });
+  const caido = S.presencaDe(ha(30000), AGORA, PRAZO);
+  for (const [v, ele, parado] of [["mulher", "ela", "parada"], ["homem", "ele", "parado"]]) {
+    const dois = ["sexo", "genero"].map((campo) => {
+      const q = (o) => com(campo, v, "Noa", o);
+      let s = SALA.criarSala({ codigo: "BCDEFG", anfitriao: "p1", nome: "x" });
+      s = SALA.sentarNaSala(SALA.sentarFicha(s, "p1", q({ nome: "Noa", raca: "Humano", classe: "Guerreiro", nivel: 1 })), { id: "p2", nome: "Eli" }).sala;
+      return JSON.stringify([
+        S.falaAEspera(q({ parado: true })), S.oPeEmSala({ eu: { nome: "Eli", acao: "x" }, dupla: q({ presenca: caido }), souQuemAbriu: true }), S.oPeEmSala({ eu: { nome: "Eli" }, dupla: q({ presenca: caido }) }),
+        S.aPropostaDeSeguirSem(q({ saiu: true })), S.aTiraDaRodada({ vezDe: "dupla", eu: { acao: "x" }, dupla: q({ presenca: caido }), souQuemAbriu: true }),
+        S.vereditoDeSair({ andando: true, dupla: { nome: "Eli" }, eu: q() }), S.vistaDoSaguao({ sala: s, eu: "p2" }), S.vistaDoSaguao({ sala: s, eu: "p1" }),
+      ].map((x) => JSON.parse(JSON.stringify(x, (k, y) => (k === "ficha" ? undefined : y)))));
+    });
+    t(`ficha de ${v}: só \`genero\` e só \`sexo\` dão a mesma tela`, dois[0] === dois[1]);
+    t(`  · e concorda: ${ele}, ${parado}`, dois[1].includes("fica " + parado) && new RegExp("até " + ele + " voltar").test(dois[1]) && dois[1].includes(v === "mulher" ? "guerreira" : "guerreiro"), dois[1].slice(0, 200));
+  }
+  t("sem gênero na ficha, o nome no lugar do pronome", S.aPropostaDeSeguirSem({ nome: "Noa", saiu: true }).texto === "Seguir sem Noa até Noa voltar" && !!S.aPropostaDeSeguirSem(null));
+}
+
+sec("a carta da dupla abre só para ler (SA-K, §9)");
+{
+  t("só o herói com uma pessoa do outro lado", S.soParaLer({ nome: "Davi", deJogador: true }) && !S.soParaLer({ nome: "Brann" }) && !S.soParaLer(null) && !S.soParaLer({ deJogador: "sim" }));
+  const P = { nome: "Ana", grupo: [{ nome: "Davi Lume", deJogador: true }, { nome: "Brann" }, null] };
+  t("pelo nome, só ele: o companheiro do sistema e o meu herói seguem com os verbos", S.soParaLerPeloNome(P, "Davi Lume") && !S.soParaLerPeloNome(P, "Brann") && !S.soParaLerPeloNome(P, "eu") && !S.soParaLerPeloNome(P, "Ana") && !S.soParaLerPeloNome(null, "Davi Lume"));
+  const app = fonte("App.jsx");
+  for (const f of ["equiparComp", "desequiparComp", "desmontarEquip", "trocarCaminho", "removerDoGrupo", "transferirItem"]) {
+    const i = app.indexOf("  const " + f + " = (");
+    t(`a porta ${f} confere de quem é a ficha antes de mexer`, i > 0 && app.slice(i, i + 420).includes("soParaLerPeloNome("));
+  }
+  t("a carta aberta entrega linhas sem ação e nenhum equipar", app.includes("if (soLer) { linhas = linhas.map((l) => ({ ...l, acoes: [] })); aoEquiparAqui = null; aoDesequiparAqui = null; }"));
+}
+
 console.log(`\na sala na tela: ${bons} passaram, ${maus} falharam`);
 process.exit(maus ? 1 : 0);

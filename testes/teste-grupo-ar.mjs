@@ -98,6 +98,8 @@ const ENTRADA = `
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PainelGrupo, CartaDoCompanheiro, PistaDoVinculo, SeletorCaminho } from "./painel-grupo.jsx";
+import { PainelFichaCarta } from "./painel-ficha-carta.jsx";
+export { PainelFichaCarta };
 export const html = (el) => renderToStaticMarkup(el);
 export { React, PainelGrupo, CartaDoCompanheiro, PistaDoVinculo, SeletorCaminho };
 `;
@@ -119,6 +121,19 @@ const ilsa = { ...garantirFichaCompanheiro({ nome: "Ilsa", classe: "Clérigo", n
 const bram = { ...garantirFichaCompanheiro({ nome: "Bram", nivel: 3, vida: 30, vidaMax: 30 }), classe: "", vinculo: 31 };
 const heroi = { nome: "Vera", nivel: 7, moedas: 120, grupo: [ilsa, bram] };
 const acoes = { trocarCaminho: nada, removerDoGrupo: nada, aoAbrirBolsa: nada, aoVerFicha: nada, aoFechar: nada };
+
+sec("4z. na sala a dois, a carta da dupla só se lê (SA-K, 31/12)");
+{
+  const dela = { ...ilsa, deJogador: true, dono: "p2" };
+  for (const leiaute of ["mesa", "telefone"]) {
+    const tg = texto(html(R.PainelGrupo, { personagem: { ...heroi, grupo: [dela, bram] }, leiaute, ...acoes }));
+    t(`${leiaute}: a ficha e a bolsa dela abrem; tirar e trocar o caminho, só do companheiro do sistema`, tg.includes("Abrir a bolsa de Ilsa") && (tg.match(/Ver a ficha/g) || []).length === 2 && (tg.match(/Tirar do grupo/g) || []).length === 1 && !tg.includes("Trilhar novo caminho") && tg.includes("Definir caminho"));
+  }
+  const ficha = texto(html(R.PainelFichaCarta, { personagem: dela, companheiro: true, aoEquipar: null, aoDesequipar: null, quem: "Ilsa" }));
+  t("a ficha dela desenha-se sem os dois verbos, com PV", ficha.includes("Ilsa") && /22 ?\/ ?30/.test(ficha) && !/Equipar|Desmontar|Passar a|Soltar/.test(ficha), ficha.slice(0, 200));
+  const eq = fs.readFileSync(path.join(SRC, "painel-equipamento.jsx"), "utf8");
+  t("a gaveta do encaixe, sem os dois verbos, não mostra nem equipar nem tirar", /const soLer = !aoEquipar && !aoDesequipar;/.test(eq) && /\{escolhido && !soLer \? \(\s*<Botao corpo primario/.test(eq) && /\{atual && !soLer \? \(\s*<Botao corpo/.test(eq));
+}
 
 sec("4a. o vínculo e os quatro marcos");
 {
@@ -179,9 +194,10 @@ sec("5. a ligação no App");
   t("o App importa o painel e o seletor de lá", /import \{ PainelGrupo, SeletorCaminho \} from "\.\/painel-grupo\.jsx";/.test(APP) && !/function SeletorCaminho\(/.test(APP) && !/function CartaoMembro\(/.test(APP));
   t("na gaveta (telefone) e em tela inteira (mesa)", /subGestao === "grupo" && !heroiNaMesa && \(\s*<LimiteDasFichas key="grupo-na-gaveta">\s*<PainelGrupo \{\.\.\.propsDoGrupo\} \/>/.test(APP)
     && /if \(!\(aba === "gestao" && subGestao === "grupo" && heroiNaMesa\)\) return null;/.test(APP) && /<PainelGrupo \{\.\.\.propsDoGrupo\} aoFechar=\{fecharGrupo\} \/>/.test(APP));
+  /* SA-K (31/12): a carta de quem é da dupla abre na ficha, mesmo pela porta da bolsa da mesa; por isso o `soLer` na conta */
   t("as portas abrem a carta do companheiro: a bolsa no boneco, a ficha na ficha",
     /aoAbrirBolsa: abrirCartaDoCompanheiro\("equipamento"\), aoVerFicha: abrirCartaDoCompanheiro\("ficha"\)/.test(APP)
-    && /const daBolsa = abaDaCarta && comp \? abaDaCarta === "equipamento" : aba === "inv" \|\| !!comp;/.test(APP));
+    && /const daBolsa = \(abaDaCarta \|\| soLer\) && comp \? abaDaCarta === "equipamento" : aba === "inv" \|\| !!comp;/.test(APP));
   t("a fiação nova não custa o turno", /try \{ setInvDe\(nome\); setAbaDaCarta\(qual\); setSubGestao\("ficha"\); \} catch \(e\) \{ calou\(/.test(APP)
     && /try \{ trocarCaminho\(alvo, esc\); \} catch/.test(APP) && /try \{ removerDoGrupo\(nome\); \} catch/.test(APP) && /calou\("o grupo por cima", e\)/.test(APP));
 }

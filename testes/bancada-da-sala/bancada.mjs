@@ -73,6 +73,19 @@ const B = (p, expr) => p.avaliar(`window.__B?(${expr}):null`);
 const fase = (p) => B(p, "__B.fase()");
 const clicar = (p, t, exato = false) => B(p, `__B.clicar(${JSON.stringify(t)},{exato:${exato}})`);
 const texto = (p) => B(p, "__B.texto()");
+/* SA-K (31/12): A FALA NA FOLHA, nos dois aparelhos: nenhuma marca de transporte no que está desenhado, e cada frase
+   com o nome do herói. Sem frases (na luta, com a página recolhida), só a marca */
+const asFalasNaPagina = async (ctx, falas = {}) => {
+  const linhas = [falas.anfitriao && "Lia: " + falas.anfitriao, falas.convidado && "Bento: " + falas.convidado].filter(Boolean);
+  const faltas = [];
+  for (const [quem, p] of [["A", ctx.A], ["C", ctx.C]]) {
+    const pagina = String((await p.avaliar("document.body.innerText")) || "").replace(/\s+/g, " ");
+    const marca = /\[JOGADOR[^\]]*\]?/.exec(pagina);
+    if (marca) faltas.push(quem + " mostra «" + marca[0] + "»");
+    for (const l of linhas) if (!pagina.includes(l)) faltas.push(quem + " não mostra «" + l + "»");
+  }
+  return { ok: !faltas.length, diz: faltas.length ? faltas.join("; ") : "sem marca" + (linhas.length ? ", cada uma com o nome" : "") };
+};
 const ficha = (p) => B(p, "__B.ficha()");
 const marcas = (p) => B(p, "__B.marcas()");
 
@@ -322,7 +335,9 @@ const MOMENTOS = {
   async turno(ctx, m) {
     const r = await jogarTurno(ctx, m);
     ctx.turnos.push(r);
-    return { ok: r.viuAnfitriao && r.viuConvidado && r.estado.iguais, viu: `narração nos dois: ${r.viuAnfitriao ? "A" : "-"}${r.viuConvidado ? "C" : "-"}; estado igual: ${r.estado.iguais ? "sim" : "não"}; envio ${JSON.stringify(Object.fromEntries(Object.entries(r.envio).map(([k, v]) => [k, v.r])))}${r.cartaoSegurou ? `; o turno parou no cartão «${r.cartaoSegurou.slice(0, 80)}»` : ""}`, esperaConvidado: r.esperaConvidado };
+    /* SA-K: o momento também exige a fala com o nome do herói, sem a marca: a bancada passava com «[JOGADOR 2 — …]» à vista */
+    const falas = await asFalasNaPagina(ctx, m);
+    return { ok: r.viuAnfitriao && r.viuConvidado && r.estado.iguais && falas.ok, viu: `narração nos dois: ${r.viuAnfitriao ? "A" : "-"}${r.viuConvidado ? "C" : "-"}; estado igual: ${r.estado.iguais ? "sim" : "não"}; as falas na folha: ${falas.diz}; envio ${JSON.stringify(Object.fromEntries(Object.entries(r.envio).map(([k, v]) => [k, v.r])))}${r.cartaoSegurou ? `; o turno parou no cartão «${r.cartaoSegurou.slice(0, 80)}»` : ""}`, esperaConvidado: r.esperaConvidado };
   },
   async "so-um"(ctx, m) {
     const { A, C } = ctx;
@@ -483,7 +498,8 @@ const MOMENTOS = {
     await dorme(2000);
     const r = await jogarTurno(ctx, { anfitriao: "Respiro fundo e sigo", convidado: "Sigo junto", espera: 45000 });
     ctx.turnos.push(r);
-    return { ok: !!volta && r.viuAnfitriao && r.viuConvidado && r.estado.iguais, viu: `depois de recarregar, ${m.quem} ${volta ? "volta à cena" : "NÃO volta à cena (" + (await fase(p)) + ")"}; o turno seguinte chega aos dois: ${r.viuAnfitriao ? "A" : "-"}${r.viuConvidado ? "C" : "-"}; estado igual: ${r.estado.iguais ? "sim" : "não"}` };
+    const falas = await asFalasNaPagina(ctx, { anfitriao: "Respiro fundo e sigo", convidado: "Sigo junto" }); /* SA-K: também no histórico que voltou */
+    return { ok: !!volta && r.viuAnfitriao && r.viuConvidado && r.estado.iguais && falas.ok, viu: `as falas na folha: ${falas.diz}; depois de recarregar, ${m.quem} ${volta ? "volta à cena" : "NÃO volta à cena (" + (await fase(p)) + ")"}; o turno seguinte chega aos dois: ${r.viuAnfitriao ? "A" : "-"}${r.viuConvidado ? "C" : "-"}; estado igual: ${r.estado.iguais ? "sim" : "não"}` };
   },
   async "sair-e-voltar"(ctx) {
     const { nav, A } = ctx;
@@ -683,6 +699,10 @@ const MOMENTOS = {
       if (espera) { const mk = novaMarca(); api.narrador.fila.push(mk + " Os dois golpes caem juntos."); toque.envioDele = await mandou(C, m.golpe.replace("{alvo}", alvo)); await dorme(4000); /* o último golpe pergunta (poupar ou matar), como no solo: quem joga responde */ toque.oUltimoGolpe = await clicar(A, "Poupar"); toque.partiuComAsDuas = !!(await esperar(async () => ((await marcas(A)) || []).includes(mk), { ms: 60000 })); await dorme(2500); toque.linhasDepois = (await linhas(A)).slice(antesT); const sobra = api.narrador.fila.findIndex((x) => String(x).startsWith(mk)); toque.pediuAoNarrador = sobra < 0; if (sobra >= 0) api.narrador.fila.splice(sobra, 1); }
     }
     const est = await estadoDosDois(A, C);
+    /* SA-K: a marca de transporte também não aparece com a luta à frente; e a economia que cada tela desenha, para se ler */
+    const falasNaLuta = await asFalasNaPagina(ctx);
+    const aEconomia = (p) => p.avaliar(`Array.from(document.querySelectorAll('[role=group][aria-label]')).map((e)=>e.getAttribute("aria-label")).filter((x)=>/ (livre|gasta)/.test(x))`);
+    ctx.numeros.aEconomiaNaLuta = { quemAbriu: await aEconomia(A), quemEntrou: await aEconomia(C), falas: falasNaLuta };
     /* SA-H: exigido na tela de quem entrou — a peça de cada um na casa dela, «VOCÊ» no herói dele e «SUA DUPLA» no outro, a
        guarda sob a peça dele, e o golpe dele na folha da rodada; na de quem abriu, a guarda e a nota */
     const v0 = golpeou && golpeou.tela, reFolha = new RegExp(nome + "[^→]{0,40}→[^→]*?(de dano|errou|cai)");
@@ -696,8 +716,8 @@ const MOMENTOS = {
     };
     ctx.numeros.aSalaNaLuta = { aSala, mudaA, mudaC };
     ctx.numeros.lutaADois = { alvo, cliques, envioMudo, tira, vistaMuda, rodadas, guardou, recusa, golpeou, toque };
-    return { ok: !!abriu && !!viuAbrir && la && lc && !!proposta && guardou.A && guardou.C && !!recusa && !sozinho && !!golpeou && golpeou.noConvidado && Object.values(aSala).every(Boolean) && est.iguais,
-      viu: `a luta abriu contra «${alvo}»: anfitrião ${la ? "sim" : "não"}, convidado ${lc ? "sim" : "não"}; sem frase, a guarda dita: anfitrião ${guardou.A ? "sim" : "não"}, convidado ${guardou.C ? "sim" : "não"}; o frasco que não tem: «${recusa || "—"}»; o golpe escrito: ${golpeou ? "«" + golpeou.linha + "» na " + golpeou.rodada + ".ª tentativa, no aparelho dele " + (golpeou.noConvidado ? "sim" : "não") : "não saiu"}; na tela: ${Object.entries(aSala).map(([k, x]) => k + " " + (x ? "sim" : "NÃO")).join(", ")}; estado igual: ${est.iguais ? "sim" : "não"}` };
+    return { ok: !!abriu && !!viuAbrir && la && lc && !!proposta && guardou.A && guardou.C && !!recusa && !sozinho && !!golpeou && golpeou.noConvidado && Object.values(aSala).every(Boolean) && falasNaLuta.ok && est.iguais,
+      viu: `as falas: ${falasNaLuta.diz}; a luta abriu contra «${alvo}»: anfitrião ${la ? "sim" : "não"}, convidado ${lc ? "sim" : "não"}; sem frase, a guarda dita: anfitrião ${guardou.A ? "sim" : "não"}, convidado ${guardou.C ? "sim" : "não"}; o frasco que não tem: «${recusa || "—"}»; o golpe escrito: ${golpeou ? "«" + golpeou.linha + "» na " + golpeou.rodada + ".ª tentativa, no aparelho dele " + (golpeou.noConvidado ? "sim" : "não") : "não saiu"}; na tela: ${Object.entries(aSala).map(([k, x]) => k + " " + (x ? "sim" : "NÃO")).join(", ")}; estado igual: ${est.iguais ? "sim" : "não"}` };
   },
   /* SA-B (22/12): A PORTA ÚNICA DO CONVIDADO. Quem entrou toca os botões que, no solo, rodam um
      turno sem passar pelo campo (viajar, dormir, o dado, o encontro, os itens). Antes desta etapa,

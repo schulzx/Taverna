@@ -404,7 +404,7 @@ export function Relato({ mensagens, carregando = false, voz = null, abertura = n
           return (
             <div key={i} className="tv-fade tv-coluna" data-fala="jogador">
               <div className="tv-body whitespace-pre-wrap"
-                style={{ fontSize: TIPOS.prosa, lineHeight: PAGINA.entrelinha, fontStyle: "italic", color: TINTA.meio, paddingLeft: 12, borderLeft: `2px solid ${esperaResposta ? TINTA.porta : TINTA.dim}` }}>{m.texto}</div>
+                style={{ fontSize: TIPOS.prosa, lineHeight: PAGINA.entrelinha, fontStyle: "italic", color: TINTA.meio, paddingLeft: 12, borderLeft: `2px solid ${esperaResposta ? TINTA.porta : TINTA.dim}` }}>{m.naFolha || m.texto}</div>
             </div>
           );
         }

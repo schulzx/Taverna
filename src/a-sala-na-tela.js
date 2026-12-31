@@ -27,7 +27,8 @@
    Duas pessoas, pelos nomes: a tela nunca diz «anfitrião» nem «convidado».
    `souQuemAbriu` é a única palavra do bastidor, e não sai daqui para a tela.
    ============================================================ */
-import { CODIGO_TAM, A_PORTA_DA_SALA, normalizarCodigo, codigoValido, garantirSala } from "./sala.js";
+import { CODIGO_TAM, A_PORTA_DA_SALA, normalizarCodigo, codigoValido, garantirSala, A_MARCA_DE_TRANSPORTE, FICA_PARADO } from "./sala.js";
+import { A_FRENTE_DA_MESA } from "./a-frente-da-mesa.js";
 import { diaEHora, fusoDoAparelho, PALAVRAS_DA_CONTA, PALAVRAS_DO_LIMITE } from "./a-conta.js";
 import { PLANOS_DE_JOGO, turnosDeChamadas } from "./o-direito-de-jogar.js";
 import { noSexo } from "./criacao-da-mesa.js";
@@ -147,6 +148,8 @@ export const PALAVRAS_DA_SALA = Object.freeze({
   semResposta: "sem resposta há {tempo}",
   saiu: "saiu da mesa há {tempo}",
   parado: "fica {parado} neste turno",
+  /* a fala de cada herói na folha do relato (SA-K, 31/12): de quem é, pelo nome */
+  falaNaFolha: "{nome}: {fala}",
   voltou: "voltou à mesa e está escrevendo…",
   escolhendo: "está escolhendo…",
   semConexao: "sem conexão há {tempo}",
@@ -208,7 +211,7 @@ export function pronomesDe(nome, sexo) {
   if (sexo === "homem") return { ele: "ele", Ele: "Ele", dele: "dele", parado: "parado" };
   return { ele: n, Ele: n, dele: n ? "de " + n : "", parado: "parado" };
 }
-/* o sexo escrito na ficha do herói: a criação guarda-o em `genero` (ficha-da-criacao.js); o cartão do menu, em `sexo` */
+/* O LEITOR ÚNICO (SA-K): nenhuma outra linha deste módulo lê o campo. O sexo escrito na ficha do herói: a criação guarda-o em `genero` (ficha-da-criacao.js); o cartão do menu, em `sexo` */
 export function oSexoDaFicha(ficha) {
   const f = ehObjeto(ficha) ? ficha : {};
   return texto(f.sexo) || texto(f.genero);
@@ -219,6 +222,78 @@ export function oNomeNaSala(nome, doOutro = "") {
   return p && p.toLowerCase() === texto(doOutro).split(/\s+/)[0].toLowerCase() ? n : p;
 }
 const comNome = (nome, sexo, extra) => ({ nome: texto(nome), NOME: texto(nome).toUpperCase(), ...pronomesDe(nome, sexo), ...(extra || {}) });
+
+/* ---------------- A FALA NA FOLHA (SA-K, 31/12) ----------------
+   A mensagem guardada e o envelope levam a marca de transporte (sala.js, rotuloDoJogador), que é do Narrador. A
+   tela recebe a mesma lista SEM ela, na mesma ordem e no mesmo tamanho (a voz, a abertura e as portas contam por
+   índice): na fala do jogador, `texto` é só a frase e `naFolha` é uma linha por herói, com o nome; numa linha de
+   outra voz, o nome fica no lugar da marca. Nada aqui se guarda nem se manda. */
+
+/* a dupla pela ficha que a tela desenha: quem abriu e quem entrou. Com a lente (a tela de quem entrou), os lugares trocam */
+const osDoisHerois = (personagem) => {
+  const P = ehObjeto(personagem) ? personagem : null;
+  const outro = P && Array.isArray(P.grupo) ? P.grupo.find(soParaLer) || null : null;
+  if (!outro) return null;
+  return P[A_FRENTE_DA_MESA.marcaDaFrente] ? { abriu: outro, entrou: P } : { abriu: P, entrou: outro };
+};
+const temAMarca = (x) => typeof x === "string" && x.search(A_MARCA_DE_TRANSPORTE) >= 0;
+
+/* as falas de uma mensagem do jogador: [{ n, nome, fala }]. Sem marca, é de quem abriu (n 1) */
+const lerAsFalas = (bruto) => {
+  const marcas = [...bruto.matchAll(A_MARCA_DE_TRANSPORTE)];
+  if (!marcas.length) return [{ n: 1, nome: "", fala: bruto.trim() }];
+  const antes = bruto.slice(0, marcas[0].index).trim();
+  return [
+    ...(antes ? [{ n: 1, nome: "", fala: antes }] : []),
+    ...marcas.map((m, i) => ({ n: Number(m[1]) || 1, nome: m[2] === "cadeira " + m[1] ? "" : m[2], fala: bruto.slice(m.index + m[0].length, i + 1 < marcas.length ? marcas[i + 1].index : undefined).trim() })),
+  ];
+};
+/* o herói de uma fala: a ficha da cadeira, se se conhece; senão, o nome que a marca trouxe */
+const heroiDaFala = (f, dois) => {
+  const ficha = dois ? (f.n === 1 ? dois.abriu : dois.entrou) : null;
+  const outro = dois ? (f.n === 1 ? dois.entrou : dois.abriu) : null;
+  return { nome: oNomeNaSala(f.nome || (ficha && ficha.nome), outro && outro.nome), sexo: oSexoDaFicha(ficha) };
+};
+const linhaDaFala = (f, dois) => {
+  const W = PALAVRAS_DA_SALA, h = heroiDaFala(f, dois);
+  if (f.fala === FICA_PARADO) return [h.nome, encher(W.parado, comNome(h.nome, h.sexo))].filter(Boolean).join(" ");
+  return h.nome ? encher(W.falaNaFolha, { nome: h.nome, fala: f.fala }) : f.fala;
+};
+
+/* uma frase solta (o cartão da proposta, o cartão da noite): a mesma, sem a marca. Sem marca, a mesma cadeia */
+export function aFraseNaTela(frase, personagem) {
+  if (!temAMarca(frase)) return frase;
+  const dois = osDoisHerois(personagem);
+  return lerAsFalas(frase).map((f) => linhaDaFala(f, dois)).join("\n");
+}
+/* a frase que volta ao campo de quem abriu quando o turno cai: só a dele, como ele a escreveu */
+export function aFraseDeVolta(frase) {
+  if (!temAMarca(frase)) return frase;
+  return lerAsFalas(frase).filter((f) => f.n === 1 && f.fala !== FICA_PARADO).map((f) => f.fala).join("\n");
+}
+/* a lista do relato. Sem dupla e sem marca nenhuma (o solo), O MESMO objeto */
+export function asFalasNaTela(mensagens, personagem) {
+  if (!Array.isArray(mensagens)) return mensagens;
+  const dois = osDoisHerois(personagem);
+  if (!dois && !mensagens.some((m) => ehObjeto(m) && temAMarca(m.texto))) return mensagens;
+  return mensagens.map((m) => {
+    if (!ehObjeto(m) || typeof m.texto !== "string") return m;
+    if (m.autor !== "jogador") return temAMarca(m.texto) ? { ...m, texto: m.texto.replace(A_MARCA_DE_TRANSPORTE, (_, n, nome) => heroiDaFala({ n: Number(n), nome: nome === "cadeira " + n ? "" : nome }, dois).nome + " ") } : m;
+    const falas = lerAsFalas(m.texto);
+    return { ...m, texto: falas.map((f) => f.fala).join("\n"), naFolha: falas.map((f) => linhaDaFala(f, dois)).join("\n") };
+  });
+}
+
+/* ---------------- A CARTA DA DUPLA (§9) ----------------
+   O herói com uma pessoa do outro lado: a ficha dele abre só para ler. Usar, dar, equipar, vender, largar e tirar do
+   grupo são de quem o joga. Um companheiro do sistema não é: false. */
+export function soParaLer(membro) {
+  return ehObjeto(membro) && membro.deJogador === true;
+}
+/* o mesmo, pelo nome com que a tela o chama */
+export function soParaLerPeloNome(personagem, nome) {
+  return !!(ehObjeto(personagem) && Array.isArray(personagem.grupo) && personagem.grupo.some((g) => soParaLer(g) && texto(g.nome) === texto(nome)));
+}
 
 /* ---------------- O CÓDIGO (§3, §10, §15) ---------------- */
 
@@ -344,7 +419,7 @@ export function falaAEspera(quem) {
     if (acao) return { ...base, estado: "sua", fala: acao, reescrever: true };
     return { ...base, estado: "naoEscreveu", estadoTexto: W.naoEscreveu };
   }
-  const nomes = comNome(q.nome, q.sexo);
+  const nomes = comNome(q.nome, oSexoDaFicha(q));
   if (q.parado) return { ...base, estado: "parado", estadoTexto: encher(W.parado, nomes) };
   if (acao) return { ...base, estado: "escreveu", fala: acao };
   if (p.estado === "saiu") return { ...base, estado: "saiu", estadoTexto: encher(W.saiu, { tempo: p.tempo }) };
@@ -392,7 +467,7 @@ export function oPeEmSala(entrada) {
   const dupla = ehObjeto(e.dupla) ? e.dupla : {};
   if (e.turnoSaiu === "osDois") return { modo: "saiu", nota: W.duasFalasSairam };
   if (e.turnoSaiu === "soComASua") return { modo: "saiu", nota: W.seguiuSem };
-  const nomes = comNome(dupla.nome, dupla.sexo);
+  const nomes = comNome(dupla.nome, oSexoDaFicha(dupla));
   const pres = ehObjeto(dupla.presenca) ? dupla.presenca : presencaDe(null, 0, null);
   const sumiu = pres.estado === "semResposta" || pres.estado === "saiu";
   if (!e.souQuemAbriu && sumiu) {
@@ -423,7 +498,7 @@ export function oPeEmSala(entrada) {
     cabecalho, cartao,
     linhas: [minha, dela],
     nota: minha.nota || "",
-    seguirSem: podeSeguir ? aPropostaDeSeguirSem({ nome: dupla.nome, sexo: dupla.sexo, saiu: dela.estado === "saiu", luta: !!e.luta }) : null,
+    seguirSem: podeSeguir ? aPropostaDeSeguirSem({ nome: dupla.nome, sexo: oSexoDaFicha(dupla), saiu: dela.estado === "saiu", luta: !!e.luta }) : null,
     anuncio: dela.estado,
   };
 }
@@ -431,9 +506,11 @@ export function oPeEmSala(entrada) {
 /* «Seguir sem Bento», com o preço antes do toque (§6, D1, D2, F1b). Quando a
    dupla saiu de vez, vale até ela voltar (decisão de quem rege, modelo §8.3;
    o texto é o de §18.1). Na luta, ela fica em guarda nesta rodada. */
-export function aPropostaDeSeguirSem({ nome, sexo, saiu = false, luta = false } = {}) {
+export function aPropostaDeSeguirSem(entrada) {
+  const quem = ehObjeto(entrada) ? entrada : {};
+  const { nome, saiu = false, luta = false } = quem;
   const W = PALAVRAS_DA_SALA;
-  const n = comNome(nome, sexo);
+  const n = comNome(nome, oSexoDaFicha(quem));
   if (luta) return { texto: encher(W.seguirSem, n), preco: encher(W.seguirSemPrecoLuta, n), nota: "", ateVoltar: false };
   if (saiu) return { texto: encher(W.seguirSemAteVoltar, n), preco: encher(W.seguirSemAteVoltarPreco, n), nota: "", ateVoltar: true };
   return { texto: encher(W.seguirSem, n), preco: encher(W.seguirSemPreco, n), nota: encher(W.seguirSemNota, n), ateVoltar: false };
@@ -556,7 +633,8 @@ export function oReciboSemPreco() {
    Quem pode começar: SÓ quem abriu, com as duas fichas prontas (§8.1). */
 const quemEOHeroi = (ficha) => {
   const f = ehObjeto(ficha) ? ficha : {};
-  const raca = noSexo(f.raca, f.sexo), classe = noSexo(f.classe, f.sexo);
+  const sexo = oSexoDaFicha(f);
+  const raca = noSexo(f.raca, sexo), classe = noSexo(f.classe, sexo);
   if (!raca || !classe) return "";
   return encher(PALAVRAS_DA_SALA.quemE, { raca, classe: classe.charAt(0).toLowerCase() + classe.slice(1), nivel: numero(f.nivel) || 1 });
 };
@@ -570,9 +648,8 @@ export function vistaDoSaguao(entrada) {
   const outro = sala.lugares.find((l) => l && l.id !== eu) || null;
   const souQuemAbriu = !!eu && sala.anfitriao === eu;
   const nomeDo = (l) => (l ? texto(fichaPronta(l) ? l.ficha.nome : l.nome) : "");
-  const sexoDo = (l) => (l && ehObjeto(l.ficha) ? l.ficha.sexo : "");
   const nOutro = nomeDo(outro);
-  const nomes = comNome(nOutro, sexoDo(outro));
+  const nomes = comNome(nOutro, oSexoDaFicha(outro && outro.ficha));
   const euPronto = fichaPronta(meu), outroPronto = fichaPronta(outro);
   const mundo = e.mundoPronto !== false;
   const pres = ehObjeto(e.presencaDaDupla) ? e.presencaDaDupla : presencaDe(null, 0, null);
@@ -666,7 +743,7 @@ export function vereditoDeSair(entrada) {
       botao: { rotulo: W.voltarAoMenu, papel: "secundario" }, ficar: W.continuarJogando };
   }
   return { ...base, id: "levantarEntrou", titulo: W.levantarTitulo,
-    frase: encher(W.levantarFraseEntrou, { dupla: nDupla, eu: texto(eu.nome), parado: pronomesDe(eu.nome, eu.sexo).parado }),
+    frase: encher(W.levantarFraseEntrou, { dupla: nDupla, eu: texto(eu.nome), parado: pronomesDe(eu.nome, oSexoDaFicha(eu)).parado }),
     linhas: [
       ...(quando ? [{ rotulo: W.oSeuLugar, valor: encher(W.guardadoAte, { quando }) }] : []),
       { rotulo: W.aSuaCampanhaSolo, valor: W.intacta },
@@ -708,7 +785,7 @@ export function aTiraDaRodada(entrada) {
   if (e.vezDe !== "dupla") return null;
   const W = PALAVRAS_DA_SALA;
   const dupla = ehObjeto(e.dupla) ? e.dupla : {};
-  const nomes = comNome(dupla.nome, dupla.sexo);
+  const nomes = comNome(dupla.nome, oSexoDaFicha(dupla));
   const minha = falaAEspera({ ...(ehObjeto(e.eu) ? e.eu : {}), sou: true });
   const dela = falaAEspera({ ...dupla, sou: false, luta: true });
   const sumiu = dela.estado === "semResposta" || dela.estado === "saiu";
@@ -716,7 +793,7 @@ export function aTiraDaRodada(entrada) {
     titulo: cabecalhoDaVez("dupla", dupla.nome),
     frase: encher(W.escolheNoAparelho, nomes),
     linhas: [minha, dela],
-    seguirSem: e.souQuemAbriu && sumiu ? aPropostaDeSeguirSem({ nome: dupla.nome, sexo: dupla.sexo, luta: true }) : null,
+    seguirSem: e.souQuemAbriu && sumiu ? aPropostaDeSeguirSem({ nome: dupla.nome, sexo: oSexoDaFicha(dupla), luta: true }) : null,
   };
 }
 

@@ -1292,7 +1292,7 @@ export function arrumarORelato(mensagens, opcoes) {
         if (!ehMsg(x)) continue;
         if (x.autor === "mestre") { fechar(); out.push({ tipo: "mestre", i: k, m: x }); continue; }
         if (x.autor === "jogador") {
-          if (!ehEcoDoVerbo(x.texto, frases)) linhas.push({ voz: "jogador", texto: textoDe(x) });
+          if (!ehEcoDoVerbo(x.texto, frases)) linhas.push({ voz: "jogador", texto: x.naFolha || textoDe(x) }); /* SA-K: na sala, com o nome do herói */
           continue;
         }
         const morada = moradaDaLinha(x);

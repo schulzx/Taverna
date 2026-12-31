@@ -425,7 +425,7 @@ import { PainelHabilidades, PainelCaderno } from "./painel-habilidades.jsx";
 import { A_PORTA_DA_SALA, criarSala, garantirSala, sentarNaSala, sairDaSala, sentarFicha, assentoDe, ocupados as ocupadosDaSala, todosProntos, porAcao, acaoDe, turnoCompleto, textoDoTurno, asFalasDoTurno, limparTurno, normalizarCodigo, codigoValido, RECADOS, recadoValido, envelopeDaSala, LUGARES, A_PRESENCA, aPresenca, marcarVisto, marcarSaida, guardarAPresenca, dispensar, estaParado, aChaveDoCartao, oResumoDoCartao, porEspera, aEscolhaVale, fecharEspera, porAcaoComCartao, oCartaoQueChega, oQueADuplaDecide } from "./sala.js";
 /* SA-A (18/12): a presença na tela — as peças do pacote ST, sem forma nova */
 import { PeEmSala, NotaDoCartaoDoDono, NotaEmGuarda, TiraDaRodada } from "./painel-sala.jsx";
-import { presencaDe, notaDuplaSaiu, oPeEmSala, oSexoDaFicha, oNomeNaSala, aSalaNaLuta, etiquetaDe, rotuloDasMoedas, A_PRESENCA_NA_TELA } from "./a-sala-na-tela.js";
+import { asFalasNaTela, aFraseNaTela, aFraseDeVolta, soParaLer, soParaLerPeloNome, presencaDe, notaDuplaSaiu, oPeEmSala, oSexoDaFicha, oNomeNaSala, aSalaNaLuta, etiquetaDe, rotuloDasMoedas, A_PRESENCA_NA_TELA } from "./a-sala-na-tela.js";
 /* O TURNO GUARDADO (v9.256, Fase X - X3). O motor resolve ANTES de falar
    com o Narrador; quando a fala cai, o mundo ja mudou. Daqui sai a
    classificacao do silencio (voz de mundo para a tela, motivo integro para
@@ -3611,7 +3611,8 @@ function PainelLateral({ abasAbertas = [], estadoDasAbas = {}, portaoFechado = n
           const seguro = (nome, fz) => () => { try { fz(); } catch (e) { calou(nome, e); } };
           const grupoAqui = (personagem.grupo || []).filter((g) => g && g.nome);
           const comp = invDe !== "eu" ? grupoAqui.find((g) => g.nome === invDe) || null : null;
-          const daBolsa = abaDaCarta && comp ? abaDaCarta === "equipamento" : aba === "inv" || !!comp;
+          const soLer = soParaLer(comp); /* SA-K · §9: a carta da dupla abre na ficha, e só para ler */
+          const daBolsa = (abaDaCarta || soLer) && comp ? abaDaCarta === "equipamento" : aba === "inv" || !!comp;
           const pessoas = [{ id: "eu", rotulo: personagem.nome || "Você" }, ...grupoAqui.map((g) => ({ id: g.nome, rotulo: g.nome }))];
           const portas = abertasAqui.filter((x) => x.id !== "ficha").map((x) => ({ id: x.id, rotulo: x.rotulo }));
           const abrirPorta = (id) => {
@@ -3643,6 +3644,7 @@ function PainelLateral({ abasAbertas = [], estadoDasAbas = {}, portaoFechado = n
                 ...itensComuns.map((raw, i) => ({ chave: "c" + i + nomeDe_(raw), nome: nomeDe_(raw), descricao: (raw && typeof raw === "object" && raw.descricao) || "",
                   acoes: [{ id: "passar", rotulo: passar, fazer: seguro("passar do companheiro", () => transferirItem(comp.nome, "eu", "inventario", nomeDe_(raw))) }] })),
               ];
+              if (soLer) { linhas = linhas.map((l) => ({ ...l, acoes: [] })); aoEquiparAqui = null; aoDesequiparAqui = null; }
             } else {
               const destinos = grupoAqui.map((g) => g.nome);
               const dar = (origem, nome) => (destinos.length ? { destinos, fazer: (d) => { try { transferirItem("eu", d, origem, nome); } catch (e) { calou("dar a um companheiro", e); } } } : null);
@@ -3682,7 +3684,7 @@ function PainelLateral({ abasAbertas = [], estadoDasAbas = {}, portaoFechado = n
           const bolsaAqui = (
             <BolsaDaCarta itens={linhas} sintonia={sintonia} oficina={oficina}
               moedas={comp ? null : (personagem.moedas || 0)} essencia={comp ? null : (personagem.essencia || 0)}
-              vazio={comp ? "Bolsos vazios. O que lhe der pela sua bolsa aparece aqui." : "Bolsos vazios — explore, negocie ou saqueie."} />
+              vazio={soLer ? "Bolsos vazios." : comp ? "Bolsos vazios. O que lhe der pela sua bolsa aparece aqui." : "Bolsos vazios — explore, negocie ou saqueie."} />
           );
           const detalhes = comp ? null : (
             <details className="rounded-lg" style={{ border: "1px solid " + T.line }}>
@@ -12878,7 +12880,7 @@ export default function Taverna() {
       setFalha({ conteudo, persAtual: fichaDaEntrada, histBase: base, casa: destino.silencio.casa, linha: destino.linha, podeTentar: destino.podeTentar, frase: destino.frase, reenvio: destino.reenvio });
       /* 08/12 (Pacote AJ, AJ4): a frase que volta à caixa (e ao «Tentar de novo») volta com a ficha do sistema do turno que caiu */
       try { const fR = destino.frase ? aFichaDoReenvio(fichaDoTurnoRef.current, destino.frase) : null; if (fR) fraseDoSistemaRef.current = fR; } catch (err) { calou("AJ · a ficha do reenvio", err); }
-      if (destino.frase) { try { setEntrada(destino.frase); } catch (err) { calou("devolver a frase a caixa", err); } }
+      if (destino.frase) { try { setEntrada(aFraseDeVolta(destino.frase)); } catch (err) { calou("devolver a frase a caixa", err); } }
     } finally {
       /* o portão jamais pode engolir um turno: se a tela ficou retida por
          qualquer motivo, tudo o que estava preso sai aqui */
@@ -24464,6 +24466,7 @@ export default function Taverna() {
      ele não equipar". Bônus valem no combate por código (arma = dano, defesa = CA). */
   const equiparComp = (nomeComp, item) => {
     if (!item || !item.nome) return;
+    if (soParaLerPeloNome(personagemRef.current || personagem, nomeComp)) return; /* SA-K · §9: a ficha da dupla é de quem a joga */
     /* o companheiro tem o mesmo corpo e a mesma rodada */
     const agoraC = podeTrocarAgora(item.tipo || "arma", { emCombate: !!combateRef.current });
     if (!agoraC.ok) { pushMsgs([{ autor: "sistema", texto: `⛔ ${nomeComp} não pode: ${agoraC.motivo}.` }]); return; }
@@ -24486,6 +24489,7 @@ export default function Taverna() {
   };
 
   const desequiparComp = (nomeComp, slot) => {
+    if (soParaLerPeloNome(personagemRef.current || personagem, nomeComp)) return; /* SA-K · §9: a ficha da dupla é de quem a joga */
     const agoraD = podeTrocarAgora(slot, { emCombate: !!combateRef.current });
     if (!agoraD.ok) { pushMsgs([{ autor: "sistema", texto: `⛔ ${nomeComp} não pode: ${agoraD.motivo}.` }]); return; }
     setPersonagem((p) => ({
@@ -24504,6 +24508,7 @@ export default function Taverna() {
   /* ---------------- FORJA (fabricação básica, 100% por código) ----------------
      Desmontar equipamento → essência. Essência + moedas → item procedural novo. */
   const desmontarEquip = (de, nome) => {
+    if (soParaLerPeloNome(personagemRef.current || personagem, de)) return; /* SA-K · §9: a ficha da dupla é de quem a joga */
     if (de === "eu") {
       const it = (personagem.equipamento || []).find((e) => e.nome === nome);
       if (!it) return;
@@ -26894,6 +26899,7 @@ export default function Taverna() {
      - vale para o jogador (alvo "eu") ou um companheiro (nome). */
   const CUSTO_DEFINIR = 20, CUSTO_TROCAR = 80;
   const trocarCaminho = (alvo, { raca, classe, subclasse, profissao }) => {
+    if (soParaLerPeloNome(personagemRef.current || personagem, alvo)) return; /* SA-K · §9: a ficha da dupla é de quem a joga */
     if (!acampadoRef.current) { pushMsgs([{ autor: "sistema", texto: "⛺ Você precisa estar acampado para refletir sobre um novo caminho. Monte acampamento primeiro." }]); return; }
     const ehJogador = alvo === "eu";
     const atual = ehJogador ? personagem : (personagem.grupo || []).find((g) => g.nome === alvo);
@@ -26919,6 +26925,7 @@ export default function Taverna() {
   };
 
   const removerDoGrupo = (nome) => {
+    if (soParaLerPeloNome(personagemRef.current || personagem, nome)) return; /* SA-K · §9: a ficha da dupla é de quem a joga */
     setPersonagem((p) => ({ ...p, grupo: (p.grupo || []).filter((g) => g.nome !== nome) }));
     pushMsgs([{ autor: "sistema", texto: `${nome} deixou o grupo.` }]);
     notaRef.current = (notaRef.current ? notaRef.current + "\n" : "") + oEnvelopeDaFicha("saiuDoGrupo", { nome });
@@ -29281,6 +29288,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
 
   /* Transfere um item entre você e um companheiro (qualquer direção). */
   const transferirItem = (de, para, origem, nomeIt) => {
+    if (soParaLerPeloNome(personagemRef.current || personagem, de)) return; /* SA-K · §9: a ficha da dupla é de quem a joga */
     const p = personagem;
     const igual = (x) => ((typeof x === "string" ? x : (x && x.nome) || "").toLowerCase() === nomeIt.toLowerCase());
     let np = { ...p, grupo: [...(p.grupo || [])] };
@@ -29362,7 +29370,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       const cartao = oCartaoDaSessao(resumo, { semente: sementeMundo(), vilao: vilaoDoRegistro() });
       const fio = guardarOFio();
       try { salvar(); } catch (e) { calou("V10 · guardar ao levantar", e); }
-      setLevantar({ cartao, fio });
+      setLevantar({ cartao: cartao ? { ...cartao, frase: aFraseNaTela(cartao.frase, personagemRef.current) } : cartao, fio });
       return true;
     } catch (e) { calou("V10 · compor o cartão", e); return false; }
   };
@@ -32086,13 +32094,18 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
      (entra no relato só com o toque); depois, a linha do chamado que o toque
      escreveu cala-se enquanto a fala viva (LinhaDoChamado) está na folha — por
      null, que guarda os índices (a voz, a abertura, a prosa tocável). */
+  /* SA-K (31/12): a tela lê cada fala com o nome do herói; a marca de transporte fica na mensagem guardada, que é a
+     que o Narrador recebe. No solo, a mesma lista */
+  const mensagensNaTela = useMemo(() => {
+    try { return asFalasNaTela(mensagens, personagem); } catch (e) { calou("SA-K · as falas na tela", e); return mensagens; }
+  }, [mensagens, personagem]);
   const mensagensDaFolha = (() => {
     try {
       const ch = chamadoVivo;
-      if (!ch) return mensagens;
-      if (!ch.lance) return ch.frase && !ch.pedido ? [...mensagens, { autor: "jogador", texto: ch.frase }] : mensagens;
-      return mensagens.map((m, i) => (i >= (ch.desde || 0) && m && m.autor === "sistema" && m.texto === ch.textoDaLinha ? null : m));
-    } catch (e) { calou("MC3 · a folha com o chamado", e); return mensagens; }
+      if (!ch) return mensagensNaTela;
+      if (!ch.lance) return ch.frase && !ch.pedido ? [...mensagensNaTela, ...asFalasNaTela([{ autor: "jogador", texto: ch.frase }], personagem)] : mensagensNaTela;
+      return mensagensNaTela.map((m, i) => (i >= (ch.desde || 0) && m && m.autor === "sistema" && m.texto === ch.textoDaLinha ? null : m));
+    } catch (e) { calou("MC3 · a folha com o chamado", e); return mensagensNaTela; }
   })();
   const horizonteDoRelato = (() => {
     try {
@@ -32475,11 +32488,12 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       const precoDaProposta = () => {
         try { return [propostaDaFrase.preco, emTempo(propostaDaFrase.minutos)].filter(Boolean).join(" · "); } catch (e) { calou("o preço da proposta", e); return ""; }
       };
+      const propostaNaTela = (() => { try { const f = propostaDaFrase && aFraseNaTela(propostaDaFrase.frase, personagem); return propostaDaFrase && f !== propostaDaFrase.frase ? { ...propostaDaFrase, frase: f } : propostaDaFrase; } catch (e) { calou("SA-K · a frase no cartão", e); return propostaDaFrase; } })();
       const notaDoDono = (() => { try { const e = sala && sala.turno && sala.turno.espera; if (!propostaDaFrase || !e || e.para !== euRef.current) return null; return <div className="pt-2"><NotaDoCartaoDoDono nomeDaDupla={String((ocupadosDaSala(sala).find((l) => l.id !== euRef.current) || {}).nome || "").split(/\s+/)[0]} /></div>; } catch (e) { calou("SA-E · a nota do cartão", e); return null; } })();
       if (propostaDaFrase && propostaAberta && !propostaDaFrase.pedido) {
         return (
           <div className="pt-2" data-momento="proposta-aberta">
-            <PropostaDaFrase proposta={propostaDaFrase} preco={precoDaProposta()} aberta impedida={bloqueado}
+            <PropostaDaFrase proposta={propostaNaTela} preco={precoDaProposta()} aberta impedida={bloqueado}
               onAbrir={() => setPropostaAberta(true)} onFechar={() => setPropostaAberta(false)}
               onConfirmar={confirmarAProposta} onReescrever={reescreverAProposta} rotuloDoTempo={emTempo} />
             {notaDoDono}
@@ -32525,7 +32539,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
         }
       } catch (e) { calou("MC3 · o chamado na soleira", e); }
       if (propostaDaFrase) {
-        const m = momentoDaProposta(propostaDaFrase, { preco: precoDaProposta(), impedida: bloqueado,
+        const m = momentoDaProposta(propostaNaTela, { preco: precoDaProposta(), impedida: bloqueado,
           onAbrir: () => setPropostaAberta(true), onConfirmar: confirmarAProposta, onReescrever: reescreverAProposta });
         if (m && m.qual) momentos[m.qual] = m.momento;
       } else {
@@ -33152,7 +33166,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
       aoSair={() => setFimDaLuta(null)}
       personagem={personagem}
       grupo={personagem.grupo || []}
-      mensagens={mensagens}
+      mensagens={mensagensNaTela}
       carregando={carregando}
       bloqueado={bloqueado && !(falaDaEntrada && !rolagem)}
       entrada={entrada}
@@ -33655,7 +33669,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
                 if (!mf || !(k >= 0) || k > mensagens.length) return <Relato mensagens={mensagensDaFolha} carregando={carregando} voz={voz} abertura={abertura} aoAbrir={abrirPortaDoSistema} portaViva={portaDoSistemaViva} aoOuvir={ouvirMestre} horizonte={horizonteDoRelato} tocaveis={tocaveisDaProsa} achados={achadosDoRelato} />;
                 return (
                   <>
-                    <Relato mensagens={mensagens.slice(0, k)} carregando={false} voz={voz} abertura={abertura} aoAbrir={abrirPortaDoSistema} portaViva={portaDoSistemaViva} aoOuvir={ouvirMestre} horizonte={horizonteDoRelato} tocaveis={tocaveisDaProsa} achados={achadosDoRelato} />
+                    <Relato mensagens={mensagensNaTela.slice(0, k)} carregando={false} voz={voz} abertura={abertura} aoAbrir={abrirPortaDoSistema} portaViva={portaDoSistemaViva} aoOuvir={ouvirMestre} horizonte={horizonteDoRelato} tocaveis={tocaveisDaProsa} achados={achadosDoRelato} />
                     <div className="tv-coluna">
                       <LimiteDaFogueira aoEstourar={() => setManhaDaFogueira(null)}><PainelFogueira manha={mf} /></LimiteDaFogueira>
                     </div>
