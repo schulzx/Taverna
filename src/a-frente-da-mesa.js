@@ -10,7 +10,7 @@
 
    ---------------- A LENTE ----------------
    aFrenteDaMesa(save, meuId, quemAbriu?) → o mesmo mundo, com o MEU herói
-   à frente. Troca só três coisas:
+   à frente. Troca só o que é do herói:
      · a FICHA: o membro `deJogador && dono === meuId` sobe a `personagem`,
        e quem estava à frente desce ao grupo, no mesmo lugar, com
        `deJogador` e `dono` (o id de quem abriu, se se sabe);
@@ -18,6 +18,11 @@
        vem para o lugar do herói (`combate.heroi`) e a de quem desce vai para o
        lugar dela em `combate.aliados`. A peça é achada pelo NOME do herói, que é
        o que ela traz escrito, e não pelo lugar na lista;
+     · A VEZ NA RODADA (SA-K, 31/12), só com luta aberta: a ação, a bônus, o passo
+       que resta (`combate.economia`) e a reação (`combate.recursos`) que o motor
+       guarda são os de quem abriu. Quem sobe traz os DELE: a rodada dele começa
+       cheia pela ficha dele (economiaNova, a mesma conta que renova a de quem
+       abriu), porque o que ele faz só se gasta quando a rodada fecha;
      · a POSSE: as moedas de quem sobe se materializam pela posse
        (quem-tem-o-que.js#posseDe), que é onde a moeda de quem anda no
        grupo vive — a ficha de grupo não é a fonte dela.
@@ -48,6 +53,8 @@
    ============================================================ */
 import { posseDe } from "./quem-tem-o-que.js";
 import { idDe } from "./quem-e-quem.js";
+import { novosRecursos } from "./combate.js";
+import { economiaNova } from "./motor/combate-do-turno.js";
 
 /* as duas marcas da lente — os nomes dos campos que ela escreve, e só eles */
 export const A_FRENTE_DA_MESA = Object.freeze({
@@ -55,6 +62,8 @@ export const A_FRENTE_DA_MESA = Object.freeze({
   marcaDeQuemDesceu: "desceu",
   /* o que a peça de um aliado traz da abertura da luta e a do herói não: à frente, taparia a vida de agora da ficha */
   soNoAliado: Object.freeze(["vida", "vidaMax"]),
+  /* o que a luta guarda de quem está à frente, fora da peça: cada campo, e como ele começa a rodada de uma ficha */
+  daVezDele: Object.freeze({ economia: (ficha) => economiaNova(ficha), recursos: () => novosRecursos() }),
 });
 
 /* a porta do convidado: o tamanho de uma frase de quem joga, a etiqueta
@@ -97,6 +106,16 @@ const trocarAsPecas = (combate, nome, i, volta = null) => {
   return { saiu, combate: { ...c, heroi: sobe, aliados: c.aliados.map((a, k) => (k === j ? { ...h, ...(volta || {}) } : a)) } };
 };
 
+/* a luta com a vez na rodada de quem sobe. `saiu`: a de quem abriu, guardada para a volta. null sem luta, ou quando a luta
+   não traz nenhum dos campos (a tela então já conta pela ficha à frente) */
+const trocarAVez = (combate, ficha) => {
+  const c = obj(combate);
+  if (!c) return null;
+  const saiu = {}, dele = {};
+  for (const [k, comeca] of Object.entries(A_FRENTE_DA_MESA.daVezDele)) if (obj(c[k])) { saiu[k] = c[k]; dele[k] = comeca(ficha); }
+  return Object.keys(saiu).length ? { saiu, combate: { ...c, ...dele } } : null;
+};
+
 /* O REGISTRO DA RODADA na tela de quem entrou (SA-H): as mesmas linhas, com a ferida contada de quem está à frente — a
    linha marcada é a do golpe que feriu o herói DELE. Lixo é null, como numa luta sem rodada. */
 export function oRegistroDaFrente(registro, nome) {
@@ -129,7 +148,9 @@ export function aFrenteDaMesa(save, meuId, quemAbriu = null) {
       grupo: P.grupo.map((g, k) => (k === j ? eu : g)),
     };
     const mesa = lente.pecas ? trocarAsPecas(S.combate, desceu.nome, j, lente.pecas) : null;
-    return { ...S, personagem: frente, ...(mesa ? { combate: mesa.combate } : {}) };
+    let luta = mesa ? mesa.combate : S.combate;
+    if (obj(lente.vez) && obj(luta)) luta = { ...luta, ...lente.vez };
+    return { ...S, personagem: frente, ...(luta !== S.combate ? { combate: luta } : {}) };
   }
   /* a frente já é de um jogador (outra lente, outro dono): não se mexe */
   /* e uma frente que já traz os campos que a troca escreve não se troca: a volta não saberia desfazer */
@@ -147,6 +168,8 @@ export function aFrenteDaMesa(save, meuId, quemAbriu = null) {
     [L.marcaDeQuemDesceu]: true,
   };
   const mesa = trocarAsPecas(S.combate, meu.nome, i);
+  const vez = trocarAVez(mesa ? mesa.combate : S.combate, meu);
+  const luta = vez ? vez.combate : mesa ? mesa.combate : S.combate;
   const frente = {
     ...sem(meu, ["deJogador", "dono", "moedas", "grupo"]),
     moedas: Number.isFinite(moedas) ? Math.max(0, moedas) : 0,
@@ -156,9 +179,10 @@ export function aFrenteDaMesa(save, meuId, quemAbriu = null) {
       temMoedas: tem(meu, "moedas"), ...(tem(meu, "moedas") ? { moedas: meu.moedas } : {}),
       temGrupo: tem(meu, "grupo"), ...(tem(meu, "grupo") ? { grupo: meu.grupo } : {}),
       ...(mesa ? { pecas: mesa.saiu } : {}),
+      ...(vez ? { vez: vez.saiu } : {}),
     },
   };
-  return { ...S, personagem: frente, ...(mesa ? { combate: mesa.combate } : {}) };
+  return { ...S, personagem: frente, ...(luta !== S.combate ? { combate: luta } : {}) };
 }
 
 /* a porta única do convidado: a frase de quem joga vira a ação dele; o resto, a recusa dita */

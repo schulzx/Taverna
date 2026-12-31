@@ -219,5 +219,28 @@ sec("10. o registro da rodada de quem entrou (SA-H)");
   t("lixo, vazio e nulo: nada", oRegistroDaFrente(null, "x") === null && oRegistroDaFrente([], "x") === null && oRegistroDaFrente([null, {}, 3], "x") === null && oRegistroDaFrente("x") === null);
 }
 
+sec("11. a vez na rodada é a do herói à frente (SA-K)");
+{
+  const { economiaDaVez } = await import("../src/vez-na-mesa.js");
+  const peca = (nome, x, y) => ({ nome, tamanho: "medio", x, y });
+  const eu = (x = {}) => heroiMeu({ classe: "Guerreiro", nivel: 2, ...x });
+  const luta = (extra = {}) => ({ grade: { largura: 14, altura: 10 }, rodada: 3, inimigos: [{ nome: "Salteador", vida: 7, x: 6, y: 2 }], heroi: peca("Iara Sete-Luas", 1, 8), aliados: [peca("Tobias Mão-de-Brasa", 3, 7)], economia: { acao: 0, extra: 0, movM: 1.5 }, recursos: { acao: true, bonus: true, reacao: false, movimento: true }, ...extra });
+  const m = (combate, ficha = eu()) => congelar({ personagem: heroiDela({ grupo: [ficha] }), combate });
+  const conta = (S) => { const v = economiaDaVez(S.combate, S.personagem, { passoTotalM: 9 }); return [v.acao.resta, v.bonus.resta, v.reacao.resta, v.movimento.restaM].join("|"); };
+  const S = m(luta()), L = aFrenteDaMesa(S, EU, ELA);
+  t("quem abriu gastou tudo: a conta dela, na tela dela", conta(S) === "0|0|false|1.5", conta(S));
+  t("na de quem entrou, a rodada dele está inteira: ação, bônus da classe dele, reação e passo", conta(L) === "1|1|true|9", conta(L));
+  t("a bônus sai da ficha dele: sem ela na classe, sem ela na conta", (() => { const s = m(luta({ economia: { acao: 1, extra: 1 } }), eu({ classe: "Mago", nivel: 1 })); return aFrenteDaMesa(s, EU, ELA).combate.economia.extra === 0; })());
+  t("duas voltas devolvem o mundo, com a economia e a reação de quem abriu", igual(aFrenteDaMesa(L, EU, ELA), S) && igual(aFrenteDaMesa(L, EU), S));
+  t("a rodada, os inimigos e o terreno são de todos: os mesmos objetos", L.combate.inimigos === S.combate.inimigos && L.combate.grade === S.combate.grade && L.combate.rodada === 3);
+  for (const [n, c] of [["sem reação guardada", luta({ recursos: undefined })], ["sem economia", luta({ economia: null })], ["sem a minha peça no tapete", luta({ aliados: [] })], ["sem tapete nenhum", { inimigos: [], economia: { acao: 0, extra: null } }]]) {
+    const s = m(c);
+    t("luta " + n + ": a volta fecha", igual(aFrenteDaMesa(aFrenteDaMesa(s, EU, ELA), EU, ELA), s));
+  }
+  t("luta sem economia não ganha uma inventada (a tela conta pela ficha)", aFrenteDaMesa(m(luta({ economia: null, recursos: null })), EU, ELA).combate.economia === null);
+  const solo = congelar({ personagem: heroiDela({ grupo: [companheiro("Brann")] }), combate: luta() });
+  t("no solo, e em quem abriu, o mesmo objeto", aFrenteDaMesa(solo, EU, ELA) === solo && aFrenteDaMesa(S, ELA, ELA) === S);
+}
+
 console.log(`\na frente da mesa (SA-B): ${bom} passaram, ${mau} falharam`);
 process.exit(mau ? 1 : 0);
