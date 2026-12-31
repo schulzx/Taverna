@@ -11,7 +11,7 @@
    sessão nenhuma: são mesas inventadas, com os pares que separam os dois lados
    (a marca sem o meu id, o meu id sem a marca). */
 import assert from "node:assert/strict";
-const { aFrenteDaMesa, aPortaDoConvidado, A_FRENTE_DA_MESA, A_PORTA_DO_CONVIDADO } = await import("../src/a-frente-da-mesa.js");
+const { aFrenteDaMesa, oRegistroDaFrente, aPortaDoConvidado, A_FRENTE_DA_MESA, A_PORTA_DO_CONVIDADO } = await import("../src/a-frente-da-mesa.js");
 const { posseDe } = await import("../src/quem-tem-o-que.js");
 const { idDe } = await import("../src/quem-e-quem.js");
 
@@ -178,6 +178,45 @@ sec("8. a IA fica com quem abriu a mesa: a linha de quem entrou");
 {
   t("a linha da IA fechada fala com «você» e não nomeia mecanismo", /você/.test(A_PORTA_DO_CONVIDADO.semIA) && !/\btu\b|anfitri|turno|solo|convidad|envelope|sistema|\bIA\b/i.test(A_PORTA_DO_CONVIDADO.semIA));
   t("o intervalo entre duas voltas ao mundo da mesa é um número da tabela", Number.isFinite(A_PORTA_DO_CONVIDADO.intervaloMs) && A_PORTA_DO_CONVIDADO.intervaloMs > 0);
+}
+
+sec("9. a luta aberta: cada herói na sua casa (SA-H)");
+{
+  const peca = (nome, x, y, extra = {}) => ({ nome, tamanho: "medio", x, y, ...extra });
+  const lobo = { nome: "Lobo da Neve", vida: 9, vidaMax: 9, invocada: true };
+  const luta = (aliados, extra = {}) => ({ grade: { largura: 14, altura: 10 }, rodada: 2, inimigos: [{ nome: "Salteador", vida: 7, x: 6, y: 2 }], heroi: peca("Iara Sete-Luas", 1, 8), aliados, ...extra });
+  const mesa = (grupo, combate) => congelar({ personagem: heroiDela({ grupo }), combate });
+  const nim = { nome: "Nim", vida: 11, vidaMax: 11 };
+  const casa = (p) => (p ? p.nome + "@" + p.x + "," + p.y : "nada");
+  const provar = (nome, m, minha) => {
+    const v = aFrenteDaMesa(m, EU, ELA);
+    t(nome + ": a minha peça vem à frente na casa dela, e a de quem abriu fica na dela", casa(v.combate.heroi) === minha && v.combate.aliados.some((a) => casa(a) === "Iara Sete-Luas@1,8") && !v.combate.aliados.some((a) => a.nome === "Tobias Mão-de-Brasa"), casa(v.combate.heroi));
+    t(nome + ": cada ficha do grupo continua alinhada com a peça dela", v.personagem.grupo.every((g, i) => !v.combate.aliados[i] || v.combate.aliados[i].nome === g.nome));
+    t(nome + ": duas voltas devolvem o mundo", igual(aFrenteDaMesa(v, EU, ELA), m) || igual(aFrenteDaMesa(v, EU), m));
+    return v;
+  };
+  const eu = peca("Tobias Mão-de-Brasa", 3, 7, { vida: 25, vidaMax: 25 });
+  const so = provar("os dois", mesa([heroiMeu()], luta([eu])), "Tobias Mão-de-Brasa@3,7");
+  t("a vida da abertura da luta não tapa a da ficha de quem está à frente", !("vida" in so.combate.heroi) && !("vidaMax" in so.combate.heroi));
+  provar("com companheiro e invocação antes de mim", mesa([nim, lobo, heroiMeu()], luta([peca("Nim", 2, 6, { vida: 11 }), peca("Lobo da Neve", 4, 4, { vida: 9 }), eu])), "Tobias Mão-de-Brasa@3,7");
+  const fora = aFrenteDaMesa(mesa([nim, heroiMeu()], luta([eu, peca("Nim", 2, 6, { vida: 11 })])), EU, ELA);
+  t("as peças noutra ordem que o grupo: a minha é achada pelo nome, e não pelo lugar", casa(fora.combate.heroi) === "Tobias Mão-de-Brasa@3,7");
+  const semMim = mesa([heroiMeu()], luta([peca("Nim", 2, 6)]));
+  t("sem peça minha no tapete, a luta fica como veio (o mesmo objeto)", aFrenteDaMesa(semMim, EU, ELA).combate === semMim.combate);
+  for (const [n, c] of [["nula", null], ["sem tapete", { inimigos: [] }], ["sem lista de aliados", { heroi: peca("Iara Sete-Luas", 1, 8) }]]) {
+    const m = mesa([heroiMeu()], c);
+    t("luta " + n + ": intocada, e a volta fecha", aFrenteDaMesa(m, EU, ELA).combate === c && igual(aFrenteDaMesa(aFrenteDaMesa(m, EU, ELA), EU, ELA), m));
+  }
+  const solo = mesa([nim], luta([peca("Nim", 2, 6)]));
+  t("no solo, com a luta aberta, é o mesmo objeto", aFrenteDaMesa(solo, EU, ELA) === solo && aFrenteDaMesa(solo, null) === solo);
+}
+
+sec("10. o registro da rodada de quem entrou (SA-H)");
+{
+  const r = congelar([{ quem: "Iara", alvo: "Salteador", diz: "4 de dano", teu: true, feriu: false }, { quem: "Salteador", alvo: "Tobias", diz: "3 de dano", teu: false, feriu: false, fere: true }, { quem: "Salteador", alvo: "Iara", diz: "2 de dano", teu: false, feriu: true, fere: true }, { quem: "Salteador", alvo: "Tobias", diz: "errou", teu: false, feriu: false, fere: false }]);
+  const v = oRegistroDaFrente(r, "Tobias");
+  t("as mesmas linhas, e a ferida é a de quem está à frente", v.map((l) => l.diz).join("|") === r.map((l) => l.diz).join("|") && v.map((l) => l.feriu).join() === "false,true,false,false");
+  t("lixo, vazio e nulo: nada", oRegistroDaFrente(null, "x") === null && oRegistroDaFrente([], "x") === null && oRegistroDaFrente([null, {}, 3], "x") === null && oRegistroDaFrente("x") === null);
 }
 
 console.log(`\na frente da mesa (SA-B): ${bom} passaram, ${mau} falharam`);

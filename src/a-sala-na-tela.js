@@ -21,7 +21,7 @@
    · C · a bolsa: rotuloDasMoedas;
    · D · a ação com dono: notaDaRecusa;
    · E · o cartão ao dono: oPeEmSala (dupla.decidindo), notaDoCartaoDoDono;
-   · F · a vez na luta: aTiraDaRodada, cabecalhoDaVez, notaEmGuarda;
+   · F, H · a vez na luta: aTiraDaRodada, aSalaNaLuta, etiquetaDe, notaEmGuarda;
    · G · só quem cria assina: vistaDaFolha (cobranca, podeAbrir).
 
    Duas pessoas, pelos nomes: a tela nunca diz «anfitrião» nem «convidado».
@@ -157,6 +157,9 @@ export const PALAVRAS_DA_SALA = Object.freeze({
   esperaUm: "O turno espera por {nome}.",
   esperaCartao: "O turno sai quando {nome} decidir.",
   cartaoSoDele: "O cartão é só {dele}.",
+  /* o mesmo cabeçalho na tela de quem decide (SA-H, 30/12: a tabela só tinha o lado do outro) */
+  esperaSeuCartao: "O turno sai quando você decidir.",
+  cartaoSoSeu: "O cartão é só seu.",
   duasFalasSairam: "As duas falas saíram. O Mestre escreve o turno.",
   seguiuSem: "O turno saiu só com a sua fala. O Mestre escreve.",
   /* «seguir sem» (D1, D2, F1b; §18.1 com a decisão de quem rege, modelo §8.3) */
@@ -204,6 +207,16 @@ export function pronomesDe(nome, sexo) {
   if (sexo === "mulher") return { ele: "ela", Ele: "Ela", dele: "dela", parado: "parada" };
   if (sexo === "homem") return { ele: "ele", Ele: "Ele", dele: "dele", parado: "parado" };
   return { ele: n, Ele: n, dele: n ? "de " + n : "", parado: "parado" };
+}
+/* o sexo escrito na ficha do herói: a criação guarda-o em `genero` (ficha-da-criacao.js); o cartão do menu, em `sexo` */
+export function oSexoDaFicha(ficha) {
+  const f = ehObjeto(ficha) ? ficha : {};
+  return texto(f.sexo) || texto(f.genero);
+}
+/* o nome com que a sala chama alguém: o primeiro («Bento escolhe…»); inteiro só quando os dois heróis têm o mesmo */
+export function oNomeNaSala(nome, doOutro = "") {
+  const n = texto(nome), p = n.split(/\s+/)[0];
+  return p && p.toLowerCase() === texto(doOutro).split(/\s+/)[0].toLowerCase() ? n : p;
 }
 const comNome = (nome, sexo, extra) => ({ nome: texto(nome), NOME: texto(nome).toUpperCase(), ...pronomesDe(nome, sexo), ...(extra || {}) });
 
@@ -362,7 +375,7 @@ export function falaLida(f) {
 }
 
 /* ---------------- O PÉ EM SALA (§5, §6, §7) ----------------
-   entrada: { eu: { nome, sexo, acao, semConexao }, dupla: { nome, sexo,
+   entrada: { eu: { nome, sexo, acao, decidindo, semConexao }, dupla: { nome, sexo,
    acao, escrevendo, decidindo, parado, voltou, presenca }, souQuemAbriu,
    turnoSaiu: "" | "osDois" | "soComASua", luta }
    Devolve { modo, ... }:
@@ -400,7 +413,8 @@ export function oPeEmSala(entrada) {
     return { modo: "deSempre", porCima: dela.estado === "naoEscreveu" ? null : dela };
   }
   let cabecalho = W.esperaOsDois, cartao = "";
-  if (dela.estado === "decidindo") { cabecalho = encher(W.esperaCartao, nomes); cartao = encher(W.cartaoSoDele, nomes); }
+  if (texto(eu.decidindo)) { cabecalho = W.esperaSeuCartao; cartao = W.cartaoSoSeu; }
+  else if (dela.estado === "decidindo") { cabecalho = encher(W.esperaCartao, nomes); cartao = encher(W.cartaoSoDele, nomes); }
   else if (dela.estado === "semResposta" || dela.estado === "saiu") cabecalho = encher(W.esperaUm, nomes);
   const podeSeguir = !!e.souQuemAbriu && (dela.estado === "semResposta" || dela.estado === "saiu");
   return {
@@ -709,6 +723,37 @@ export function aTiraDaRodada(entrada) {
 /* F3 · a nota sobre o tapete, por uma rodada */
 export function notaEmGuarda(nome) {
   return texto(nome) ? encher(PALAVRAS_DA_SALA.emGuarda, { nome: texto(nome) }) : "";
+}
+
+/* O QUE A TELA DA LUTA SABE DA SALA (§8; SA-H). null fora da sala, ou sem o herói de outro humano no grupo: a luta do
+   solo não recebe nada.
+   entrada: { vez (a de oPeEmSala), heroi (o da frente), grupo, registro (as linhas da rodada que fechou), fim }
+   Devolve { eu, dupla: { nome, chama }, vezDe: "eu" | "dupla" | "" (a mesa parou), legenda, nomeDaVez, guardas: [nome de cada peça em
+   guarda], nota (o nome de quem não escolheu, para a nota sobre o tapete; nunca o de quem lê) } */
+export function aSalaNaLuta(entrada) {
+  const e = ehObjeto(entrada) ? entrada : {};
+  const v = ehObjeto(e.vez) ? e.vez : null;
+  const heroi = ehObjeto(e.heroi) ? texto(e.heroi.nome) : "";
+  const outro = (Array.isArray(e.grupo) ? e.grupo : []).find((g) => ehObjeto(g) && g.deJogador === true);
+  if (!v || !outro || !heroi) return null;
+  const nome = texto(outro.nome), curto = oNomeNaSala(nome, heroi);
+  const eu = ehObjeto(v.eu) ? v.eu : {}, ela = ehObjeto(v.dupla) ? v.dupla : {};
+  const vezDe = oPeEmSala(v).modo === "mesaParou" ? "" : texto(eu.acao) && !texto(ela.acao) ? "dupla" : "eu";
+  const emGuarda = e.fim ? [] : (Array.isArray(e.registro) ? e.registro : []).filter((l) => ehObjeto(l) && l.guarda && (l.quem === nome || l.quem === heroi));
+  return {
+    eu: heroi, dupla: { nome, chama: (ehObjeto(ela.presenca) && ela.presenca.chama) || "acesa" },
+    vezDe, legenda: vezDe ? cabecalhoDaVez(vezDe, curto) : "", nomeDaVez: vezDe === "dupla" ? curto : oNomeNaSala(heroi, nome),
+    guardas: [...new Set(emGuarda.map((l) => l.quem))],
+    nota: emGuarda.some((l) => l.quem === nome && l.guarda === "semFrase") ? curto : "",
+  };
+}
+
+/* a etiqueta de um nome na luta ou na mesa: { tipo, chama, nome } ou null (o companheiro da história, o inimigo, o solo) */
+export function etiquetaDe(sala, nome) {
+  if (!ehObjeto(sala) || !texto(nome)) return null;
+  const ela = ehObjeto(sala.dupla) ? sala.dupla : {};
+  const tipo = etiquetaDoHeroi({ aFrente: nome === sala.eu, deJogador: nome === ela.nome });
+  return tipo ? { tipo, chama: ela.chama || "acesa", nome } : null;
 }
 
 /* ---------------- A FICHA À FRENTE (B, C, G; §9) ----------------

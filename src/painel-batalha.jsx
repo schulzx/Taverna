@@ -77,7 +77,7 @@ import { metrosTxt, podeDarUmPasso, garantirGrade, nomeDoLugar } from "./grid.js
 import { custoEscrito } from "./mesa-de-batalha.js";
 /* V6 parte 2: a mão de ações em cartas de osso, com a linha do dado */
 import { CARTA_DE_ACAO } from "./luta-na-mesa.js";
-import { ESCUDO_DO_MESTRE, PECAS_DA_MESA } from "./estilo.js";
+import { ESCUDO_DO_MESTRE, PECAS_DA_MESA, MEDIDAS_DA_SALA } from "./estilo.js";
 /* F4 §10 (19/11): a mesa da prancha 10a — a mão de oito cartas com a linha do
    dado, a jogada, a coluna direita em papel e a coluna do grupo. As contas
    são de luta-na-mesa.js; as peças, de painel-luta-mesa.jsx. */
@@ -87,6 +87,8 @@ import { faceMinimaQueBasta } from "./batalha-na-tela.js";
 import { MaoDeAcoes, AJogada, FalaDoMestreNoPapel, ElesVaoNoPapel, OAlvoNoPapel, ColunaDoGrupoNaLuta, PlaquetaDaRodada, AvisoDoSilencio, TiraDaRodada, FolhaDaRodada } from "./painel-luta-mesa.jsx";
 import { FimDaLuta, SaidaDaLuta, VitoriaNoCelular } from "./painel-fim-da-luta.jsx";
 import { ContextoDaReacaoNaMesa } from "./painel-reacao.jsx";
+import { EtiquetaNoRetrato, ChamaNoRetrato } from "./etiqueta-de-quem-joga.jsx"; /* SA-H: a sala a dois na luta (formas.md §«SA» §8) */
+import { etiquetaDe } from "./a-sala-na-tela.js";
 import { mecanicaDe } from "./condicoes.js";
 import { selosDaMecanica } from "./selo-de-estado.js";
 import { tituloDe } from "./divindades.js";
@@ -267,7 +269,7 @@ function FioComRuna({ dosDoisLados = false }) {
    agiu fica a 45 % (§CB 17.2). */
 /* F4 §10: `nu` — na mesa da prancha 10a a fila pousa direto no feltro, sem a
    caixa do painel */
-function FilaDaVez({ fila, rotulo, entes, intencaoDe, noTelefone, realce, aoRealcar, aoAbrirEles = null, vezDeles = false, nu = false }) {
+function FilaDaVez({ fila, rotulo, entes, intencaoDe, noTelefone, realce, aoRealcar, aoAbrirEles = null, vezDeles = false, nu = false, sala = null }) {
   if (!fila || !fila.rostos.length) return null;
   const F = FILA_DA_VEZ;
   const um = (r, i, proximo = false) => {
@@ -278,9 +280,11 @@ function FilaDaVez({ fila, rotulo, entes, intencaoDe, noTelefone, realce, aoReal
     const op = r.estado === "caido" ? F.caido : r.estado === "agiu" || proximo ? F.agiu : 1;
     const vista = inimigo && intencaoDe ? intencaoDe.get(r.nome) : null;
     const glifo = vista && INTENCAO_NA_MESA.glifo[vista.tipo];
+    const etiqueta = sala && !inimigo && !proximo ? etiquetaDe(sala, r.heroi ? sala.eu : r.nome) : null;
     const rosto = (
       <span className="relative inline-flex" style={{ filter: r.estado === "caido" ? "grayscale(1)" : "none" }}>
         <RostoNaLuta ente={entes(r)} inimigo={inimigo} tamanho={tam} anel={anel} semCarta={!!(inimigo && aoAbrirEles)} />
+        {etiqueta && (noTelefone ? <ChamaNoRetrato etiqueta={etiqueta} /> : <EtiquetaNoRetrato etiqueta={etiqueta} />)}
         {glifo && r.estado !== "caido" && (
           <span aria-hidden="true" className="absolute inline-flex items-center justify-center"
             style={{ right: -4, bottom: -4, width: INTENCAO_NA_MESA.discoNaFila, height: INTENCAO_NA_MESA.discoNaFila, borderRadius: INTENCAO_NA_MESA.discoNaFila, background: T.pagina, border: `1px solid ${INTENCAO_NA_MESA.cor[vista.tipo]}` }}>
@@ -309,7 +313,7 @@ function FilaDaVez({ fila, rotulo, entes, intencaoDe, noTelefone, realce, aoReal
   };
   return (
     <div role="group" aria-label={rotulo || undefined} className={`flex items-center overflow-x-auto tv-scroll ${noTelefone ? "min-w-0" : "shrink-0"}`}
-      style={{ gap: F.entre * 2, padding: noTelefone ? 0 : `${F.entre}px ${F.entre * 2}px`, borderRadius: M.raio, background: noTelefone || nu ? "transparent" : T.panel, border: noTelefone || nu ? "none" : `1px solid ${T.line}` }}>
+      style={{ gap: F.entre * 2, padding: noTelefone ? 0 : `${F.entre}px ${F.entre * 2}px`, borderRadius: M.raio, background: noTelefone || nu ? "transparent" : T.panel, border: noTelefone || nu ? "none" : `1px solid ${T.line}`, ...(sala && !noTelefone ? { paddingTop: MEDIDAS_DA_SALA.etiqueta.sobe } : {}) }}>
       {fila.rostos.map((r, i) => um(r, i))}
       {fila.proximo && !noTelefone && (
         <>
@@ -742,7 +746,7 @@ function Recurso({ rotulo, atual, max, cor }) {
 /* §CB 17.2: no turno deles «A tua vez» passa a «A vez deles · <nome>» (`danger`,
    `vezDeles` é o nome de quem age); no fim volta, com um pulso (tv-pulse, uma vez:
    `pulso` é a chave que o reacende). `vez`: economiaDaVez (vez-na-mesa.js). */
-function TurnoAtual({ personagem, economia, recursos = null, acaoBonus, selos = [], compacto = false, emJogo = null, passoM = null, passoTotal = null, vezDeles = "", pulso = 0, vez = null, grupo = null }) {
+function TurnoAtual({ personagem, economia, recursos = null, acaoBonus, selos = [], compacto = false, emJogo = null, passoM = null, passoTotal = null, vezDeles = "", pulso = 0, vez = null, grupo = null, legenda = "Sua vez" }) {
   const grave = personagem.vidaMax > 0 && personagem.vida / personagem.vidaMax <= 1 / 3;
   /* S7c: o herói a 0 PV não tem «Sua vez» — a forma diz que caiu, e o que acontece */
   const caido = oHeroiCaido(personagem, grupo);
@@ -755,7 +759,7 @@ function TurnoAtual({ personagem, economia, recursos = null, acaoBonus, selos = 
       <div className="flex items-center" style={{ gap: M.cartao + 4 }}>
         <RostoNaLuta ente={personagem} tamanho={compacto ? M.aperto.retratoDoHeroi : FILA_DA_VEZ.vez + 18} anel={grave ? T.danger : T.amber} />
         <span className="flex flex-col min-w-0" style={{ gap: 2 }}>
-          <span className="tv-mono" style={{ ...LEGENDA, color: vezDeles ? T.danger : T.amber, fontWeight: 700 }}>{caido ? caido.legenda : vezDeles ? `A vez deles · ${vezDeles}` : "Sua vez"}</span>
+          <span className="tv-mono" style={{ ...LEGENDA, color: vezDeles ? T.danger : T.amber, fontWeight: 700 }}>{caido ? caido.legenda : vezDeles ? `A vez deles · ${vezDeles}` : legenda}</span>
           <span className="tv-display truncate" style={{ fontSize: compacto ? M.aperto.nomeDoHeroi : M.letra.nomeDoHeroi, color: T.ink, fontWeight: 600, lineHeight: 1.1 }}>{personagem.nome}</span>
           {linhaDaClasse && <span className="tv-mono truncate" style={{ fontSize: TIPOS.piso, color: T.inkDim }}>{linhaDaClasse}</span>}
         </span>
@@ -997,7 +1001,7 @@ function ORastroDosDados({ linhas, registo = null, rodada = null }) {
   const reg = Array.isArray(registo) ? registo.filter((x) => x && x.quem) : [];
   if (!reg.length && !linhas.length) return null;
   return (
-    <div className="shrink-0" style={{ padding: M.cartao, borderRadius: M.raioControle, background: T.panel, border: `1px solid ${T.line}` }}>
+    <div data-registro-da-rodada="" className="shrink-0" style={{ padding: M.cartao, borderRadius: M.raioControle, background: T.panel, border: `1px solid ${T.line}` }}>
       {rodada != null && rodada > 0 && <div className="tv-mono" style={{ ...LEGENDA, color: T.inkDim, marginBottom: 6 }}>A rodada {rodada}</div>}
       {reg.length > 0 ? reg.map((l, i) => (
         <div key={l.chave != null ? l.chave : i} className={`flex items-baseline flex-wrap${l.nova ? " tv-fade" : ""}`}
@@ -1292,6 +1296,8 @@ export function TelaDeBatalha(props) {
   const grupo = Array.isArray(p.grupo) ? p.grupo : [];
   const inimigos = Array.isArray(combate.inimigos) ? combate.inimigos : [];
   const vd = p.veredito || null;
+  /* SA-H · o que a luta sabe da sala a dois (a-sala-na-tela.js#aSalaNaLuta); null no solo, e então nada aqui muda */
+  const sala = p.sala || null;
 
   /* O VERBO ARMADO. Mora aqui e não no `App.jsx` de propósito: armar
      NUNCA GASTA — `vereditoDoGolpe` é pergunta e não acto —, logo é
@@ -2155,7 +2161,7 @@ export function TelaDeBatalha(props) {
      título ao do telefone, e a pílula e os chips encolhem. No telefone,
      nada muda: a faixa continua a ser a sua linha. */
   const faixa = (<>{!esperando && <FilaDaVez fila={fila} rotulo={rotuloDaFila} entes={enteDoSelo} intencaoDe={intencaoDe} noTelefone={noTelefone} vezDeles={contando}
-    realce={realce} aoRealcar={setRealce} aoAbrirEles={arranjo === "duas" ? () => setElesAberto((v) => !v) : null} />}</>);
+    realce={realce} aoRealcar={setRealce} aoAbrirEles={arranjo === "duas" ? () => setElesAberto((v) => !v) : null} sala={sala} />}</>);
   /* CB 2: margem 24 · a fila · a fala numa linha, sem respiro por baixo (a
      mesa já tem o seu topo) */
   /* §CB 16.2: os três patamares de B1b são os que `geometriaDaMesa` conta
@@ -2190,8 +2196,8 @@ export function TelaDeBatalha(props) {
           <span className="flex flex-col items-end shrink-0" style={{ gap: 2 }}>
             {/* F4d: depois do fim não há vez de ninguém — a legenda sai, o nome fica */}
             {!p.fim && <span key={pulsoDaVez ? `pulso${pulsoDaVez}` : undefined} className={`tv-mono${pulsoDaVez && !contando ? " tv-pulse" : ""}`}
-              style={{ ...LEGENDA, color: contando || oHeroiCaido(personagem, grupo) ? T.danger : T.amber, fontWeight: 700, animationIterationCount: 1 }}>{contando ? "A vez deles" : oHeroiCaido(personagem, grupo) ? oHeroiCaido(personagem, grupo).legenda : "Sua vez"}</span>}
-            <span className="tv-display truncate" style={{ fontSize: M.letra.nomeDoAliado, color: T.ink, maxWidth: 120 }}>{contando ? passoDeles.quem : personagem.nome}</span>
+              style={{ ...LEGENDA, color: contando || oHeroiCaido(personagem, grupo) ? T.danger : T.amber, fontWeight: 700, animationIterationCount: 1 }}>{contando ? "A vez deles" : oHeroiCaido(personagem, grupo) ? oHeroiCaido(personagem, grupo).legenda : sala ? sala.legenda : "Sua vez"}</span>}
+            <span className="tv-display truncate" style={{ fontSize: M.letra.nomeDoAliado, color: T.ink, maxWidth: 120 }}>{contando ? passoDeles.quem : sala ? sala.nomeDaVez || personagem.nome : personagem.nome}</span>
           </span>
         ) : (
           /* §CB 16.1 nº 3: o bloco direito, que estava vazio, leva a fala */
@@ -2269,7 +2275,7 @@ export function TelaDeBatalha(props) {
           /* F4d: a luta acabou, ninguém «vai» mais nada — as etiquetas saíam pela
              fresta das cartas do espólio, por baixo do véu */
           previsaoDoGolpe={prevGolpe} intencoes={p.fim ? [] : intencoes} caminho={p.caminho || null} golpes={p.golpes || null}
-          aoApontarInimigo={apontarInimigo} aoTocarInimigo={tocarInimigo} realce={realce} reguaPresa={noTelefone} heroiNome={nomeDoHeroi}
+          aoApontarInimigo={apontarInimigo} aoTocarInimigo={tocarInimigo} realce={realce} reguaPresa={noTelefone} heroiNome={nomeDoHeroi} guardas={sala ? sala.guardas : null}
           quedas={p.quedas || null} aoMudarQueda={p.aoMudarQueda} veuDoUltimo={p.decisao && p.ultimoGolpe ? p.ultimoGolpe : null}
           /* CB 17: o d20 do herói no alvo, e o passo corrente do turno deles */
           lance={p.lance || null} aoLance={setLanceNaMesa} acelerado={!!(td && td.acelerado)}
@@ -2283,6 +2289,12 @@ export function TelaDeBatalha(props) {
           na ponta direita dele (`setPeDaArena`) */}
       {/* V6 parte 2 (F4 §1 nº 6): a reação já não sobe do Pé por cima das casas
           — abre no lugar da mão de ações (ver `reacaoNaMao`, abaixo) */}
+      {/* SA-H · F3: a nota da guarda, no papel, sobre o pé do tapete, por uma rodada; o texto do pé continua à vista */}
+      {p.notaDaSala && !p.fim && (
+        <div style={{ position: "relative", height: 0, zIndex: 5, pointerEvents: "none" }}>
+          <div data-nota-da-sala="" style={{ position: "absolute", left: "50%", bottom: MEDIDAS_DA_SALA.notaNoTapete.baixo, transform: "translateX(-50%)", width: "max-content", maxWidth: `calc(100% - ${2 * MEDIDAS_DA_SALA.notaNoTapete.lado}px)` }}>{p.notaDaSala}</div>
+        </div>
+      )}
       <PeDoCampo texto={textoDoPeAgora} armado={!!armado && !contando} tom={tomDoPe} reacao={null} noTelefone={noTelefone} aoPortal={setPeDaArena}
         glifo={glifoDoPe} corDoGlifo={corDoGlifoDoPe} calaOPortal={contando && noTelefone}
         controlo={contando ? <ControloDoTurnoDeles acelerado={!!td.acelerado} aoAcelerar={td.aoAcelerar} aoSaltar={saltarTurno} noTelefone={noTelefone} /> : null} />
@@ -2343,7 +2355,10 @@ export function TelaDeBatalha(props) {
         comChao={p.espolio.desfecho === "vitoria" && Array.isArray(p.espolio.noChao) && p.espolio.noChao.some((c) => c && !c.recolhido)} />
     </section>
   ) : null;
-  const acao = (
+  const acao = p.vezDaDupla && !p.fim && !p.decisao && !p.dado ? (
+    /* SA-H: na janela média (abaixo da mesa da prancha) a tira também toma o lugar dos verbos */
+    <div className="shrink-0 min-w-0 w-full" data-vez-da-dupla="">{p.vezDaDupla}</div>
+  ) : (
     <section className="flex flex-col shrink-0 min-w-0 w-full" style={respiroDaAcao}>
       {reacaoNaMao}
       {/* F4c: o Mestre que calou — o cartão da página, também aqui */}
@@ -2460,7 +2475,7 @@ export function TelaDeBatalha(props) {
   const elesEstreita = noTelefone || arranjo === "duas" || (geo.coluna || 0) < B3.colunaEstreita.intencao;
   const tu = (
     <TurnoAtual personagem={personagem} economia={combate.economia} recursos={combate.recursos || null} acaoBonus={p.acaoBonus} selos={modificadores} compacto={baixo}
-      emJogo={emJogo} passoM={p.passoM} passoTotal={p.passoTotal} vez={vezDoHeroi} vezDeles={contando ? passoDeles.quem : ""} pulso={contando ? 0 : pulsoDaVez} grupo={grupo} />
+      emJogo={emJogo} passoM={p.passoM} passoTotal={p.passoTotal} vez={vezDoHeroi} vezDeles={contando ? passoDeles.quem : ""} pulso={contando ? 0 : pulsoDaVez} grupo={grupo} legenda={sala ? sala.legenda : undefined} />
   );
   const eles = (
     <QuemEstaDePe grupo={grupo} inimigos={inimigos} veredito={vd} compacto={baixo} cede={!noTelefone}
@@ -2766,7 +2781,7 @@ export function TelaDeBatalha(props) {
             <PlaquetaDaRodada rodada={combate.rodada || 1} />
             <div className="flex-1 min-w-0 flex justify-center">
               {!esperando && <FilaDaVez fila={fila} rotulo={rotuloDaFila} entes={enteDoSelo} intencaoDe={intencaoDe} noTelefone={false} vezDeles={contando}
-                realce={realce} aoRealcar={setRealce} nu />}
+                realce={realce} aoRealcar={setRealce} nu sala={sala} />}
             </div>
           </header>
           {campo}
@@ -2784,7 +2799,7 @@ export function TelaDeBatalha(props) {
         </div>
         <aside aria-label="O grupo" className="flex flex-col min-h-0 shrink-0" style={{ order: 0, width: ML.grupo.largura }}>
           <ColunaDoGrupoNaLuta heroi={{ ...personagem, nome: personagem.nome }} grupo={grupo} vez={vezDoHeroi} aVez={!contando && !caido}
-            aviso={avisoDoCaido} selos={selosDoHeroi} />
+            aviso={avisoDoCaido} selos={selosDoHeroi} sala={sala} />
         </aside>
         <aside aria-label="A mesa do Mestre" className="flex flex-col min-h-0 shrink-0" style={{ order: 2, width: ML.direita.largura, gap: ML.direita.gap }}>
           <div className="flex flex-col min-h-0 overflow-y-auto tv-scroll tv-sem-barra" style={{ flex: "1 1 0", gap: ML.direita.gap, padding: "4px 4px 8px" }}>

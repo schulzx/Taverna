@@ -470,6 +470,7 @@ sec("11. O CARTÃO AO DONO (SA-E): proposta e escolha");
   t("quem pediu escreve outra coisa: o pedido cai", !r.naoDeu && !r.sala.turno.espera);
   t("sem cartão, é o porAcao de sempre", igual(S.porAcaoComCartao(mesa(), "pivo", "Oi").sala, S.porAcao(mesa(), "pivo", "Oi")));
   t("o resumo: o verbo com a letra miúda, numa linha", S.oResumoDoCartao({ verbo: "Comprar o odre" }) === "comprar o odre" && S.oResumoDoCartao({ verbo: "X".repeat(300) }).length <= S.O_CARTAO_DA_SALA.tetoDoResumo && S.oResumoDoCartao(null) === "");
+  t("SA-4 · o nome do item no meio da frase vai em miúda, e o nome próprio de dentro fica", S.oResumoDoCartao({ tipo: "compra", verbo: "Comprar 2 × Tochas, Odre" }) === "comprar 2 × tochas, odre" && S.oResumoDoCartao({ tipo: "venda", verbo: "Vender Lâmina de Kolvar" }) === "vender lâmina de Kolvar" && S.oResumoDoCartao({ tipo: "passo", verbo: "Ir até O Ossário" }) === "ir até O Ossário");
   t("a rota não conhece os recados novos (são opacos)", !/escolha|proposta/.test(readFileSync(new URL("../api/sala.js", import.meta.url), "utf8")));
   /* a fiação */
   const APP = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");

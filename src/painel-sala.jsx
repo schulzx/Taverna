@@ -39,7 +39,7 @@
    RecusaNaPagina (E3) · NotaDoCartaoDoDono (E1) · NotaEmGuarda (F3)
    ============================================================ */
 import React from "react";
-import { T, FOLHA_DA_CASA, PECAS_DA_CASA, MEDIDAS_DA_SALA, GLIFOS_DA_CHEGADA, alfa } from "./estilo.js";
+import { T, FOLHA_DA_CASA, PECAS_DA_CASA, MEDIDAS_DA_SALA, SOMBRA_DA_MESA, GLIFOS_DA_CHEGADA, alfa } from "./estilo.js";
 import { letraDaMesa } from "./mesa-do-mestre.js";
 import { NotaDoMestre } from "./pecas-da-mesa.jsx";
 import { Vinculo, BotaoDaMesa } from "./painel-chegada.jsx";
@@ -373,5 +373,10 @@ export function RecusaNaPagina({ falas = [], oQue = "", nome = "", escreveu = ""
 /* F3 · sobre o tapete, por uma rodada */
 export function NotaEmGuarda({ nome = "" }) {
   const t = notaEmGuarda(nome);
-  return t ? <NotaDoMestre tipo="regra">{t}</NotaDoMestre> : null;
+  const N = M.notaNoTapete;
+  return t ? (
+    <div style={{ padding: `${N.respiroY}px ${N.respiroX}px`, borderRadius: N.raio, background: T.ossoLume, boxShadow: SOMBRA_DA_MESA.peca }}>
+      <NotaDoMestre tipo="regra">{t}</NotaDoMestre>
+    </div>
+  ) : null;
 }

@@ -25,6 +25,8 @@ import { T, COMPOSICAO_DA_MESA, PECAS_DA_MESA, SOMBRA_DA_MESA, MESA_NO_TELEFONE,
 import { letraDaMesa, CartaDePe, Estampa, ObjetoPousado, PecaDeRecurso, VelaRelogio, DesenhoDoEscudo } from "./pecas-da-mesa.jsx";
 import { DesenhoDoObjeto } from "./painel-mesa-do-mestre.jsx";
 import { DadoDoLance } from "./painel-bandeja.jsx";
+import { ChamaNoRetrato } from "./etiqueta-de-quem-joga.jsx";
+import { rotuloDaEtiqueta } from "./a-sala-na-tela.js";
 import { estadoDaCarta, pilhasDoRecurso } from "./mesa-do-mestre.js";
 
 const C = COMPOSICAO_DA_MESA;
@@ -190,7 +192,7 @@ export function ColunaDoGrupo({ composicao, heroi = null, companheiros = [], emC
 }
 
 /* ---------------- A DIREITA: a bandeja, a vela, as peças, os objetos ---------------- */
-export function ColunaDasPecas({ bandeja = null, hora = 12, falaDaHora = "", tempoAberto = false, aoAbrirTempo = null, prazo = "", recursos = null, aoAbrirRecursos = null, objetos = [], rodape = null, fundoDaBandeja = null }) {
+export function ColunaDasPecas({ bandeja = null, hora = 12, falaDaHora = "", tempoAberto = false, aoAbrirTempo = null, prazo = "", recursos = null, aoAbrirRecursos = null, objetos = [], rodape = null, fundoDaBandeja = null, nomeDasMoedas = null }) {
   const B = C.direita.bandeja;
   const O = C.direita.objetos;
   const r = recursos || {};
@@ -217,7 +219,7 @@ export function ColunaDasPecas({ bandeja = null, hora = 12, falaDaHora = "", tem
             <PecaDeRecurso tipo="racoes" quantidade={r.racoes || 0} />
             <PecaDeRecurso tipo="agua" quantidade={r.agua || 0} />
             <PecaDeRecurso tipo="tochas" quantidade={r.tochas || 0} />
-            <PecaDeRecurso tipo="moedas" quantidade={r.moedas || 0} />
+            <PecaDeRecurso tipo="moedas" quantidade={r.moedas || 0} nome={nomeDasMoedas} />
           </button>
         </section>
       ) : null}
@@ -278,18 +280,22 @@ export function VeuDaPagina({ alfa: a = 0, cima = 0 }) {
 
 /* um retrato da faixa: 44 com o aro do estado, PV (conta) e PM (losango)
    em Cinzel 12 ao lado. Tocar abre a ficha (do herói ou do companheiro). */
+/* a sala a dois (§9 a 375): a chama no canto do retrato da dupla, por fora do recorte dele; sem ela, o retrato de sempre */
+const comChama = (etiqueta, retrato) => (etiqueta && etiqueta.tipo === "dupla" ? <span style={{ position: "relative", flex: "none", display: "inline-flex" }}>{retrato}<ChamaNoRetrato etiqueta={etiqueta} /></span> : retrato);
 const ARO_DO_RETRATO = { repouso: T.latao, vez: T.amber, ferido: T.lacreLume, caido: T.ossoSombra };
-function RetratoDaFaixa({ nome = "", retrato = null, vida = 0, vidaMax = 0, mana = 0, manaMax = 0, aoTocar = null }) {
+function RetratoDaFaixa({ nome = "", retrato = null, vida = 0, vidaMax = 0, mana = 0, manaMax = 0, aoTocar = null, etiqueta = null }) {
   const F = MT.faixa;
   const estado = estadoDaCarta({ vida, vidaMax });
   const numero = { color: T.ink, ...letraDaMesa("rotulo") };
   return (
     <button type="button" onClick={aoTocar || undefined} disabled={!aoTocar} className="tv-anel-foco flex items-center"
-      aria-label={`${nome}: ${vida} de ${vidaMax} de vida${manaMax ? `, ${mana} de ${manaMax} de magia` : ""}. Abrir a ficha.`}
+      aria-label={`${etiqueta && etiqueta.tipo === "dupla" ? rotuloDaEtiqueta(nome, etiqueta.chama) : nome}: ${vida} de ${vidaMax} de vida${manaMax ? `, ${mana} de ${manaMax} de magia` : ""}. Abrir a ficha.`}
       style={{ gap: 6, minHeight: F.alto, padding: 0, background: "transparent", border: 0, cursor: aoTocar ? "pointer" : "default", flex: "none" }}>
+      {comChama(etiqueta, (
       <span style={{ width: F.retrato, height: F.retrato, flex: "none", borderRadius: F.raio, border: `${F.aro}px solid ${ARO_DO_RETRATO[estado] || T.latao}`, overflow: "hidden", background: T.couroBaixo, boxShadow: SOMBRA_DA_MESA.peca, filter: estado === "caido" ? "grayscale(1) brightness(.7)" : "none" }}>
         {retrato ? <img src={retrato} alt="" draggable="false" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
       </span>
+      ))}
       <span className="flex flex-col" style={{ gap: 0, alignItems: "flex-start" }}>
         <span className="flex items-center" style={{ gap: 4 }}><span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "50%", background: T.lacreLume }} /><span style={numero}>{vida}</span></span>
         {manaMax ? <span className="flex items-center" style={{ gap: 4 }}><span aria-hidden="true" style={{ width: 7, height: 7, background: T.violet, transform: "rotate(45deg) scale(.85)" }} /><span style={numero}>{mana}</span></span> : null}

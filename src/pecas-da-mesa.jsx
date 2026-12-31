@@ -22,9 +22,11 @@
    a mesa cheia, o relato (a nota e o lacre), o escudo e teste-pecas-da-mesa.
    ============================================================ */
 import React from "react";
-import { T, PECAS_DA_MESA, SOMBRA_DA_MESA, ESCALA_DA_MESA, PISOS_DA_MESA, TAMANHO_DO_TEXTO, VELA, alfa } from "./estilo.js";
+import { T, PECAS_DA_MESA, SOMBRA_DA_MESA, ESCALA_DA_MESA, PISOS_DA_MESA, TAMANHO_DO_TEXTO, VELA, MEDIDAS_DA_SALA, alfa } from "./estilo.js";
 import { letraDaMesa, pilhasDoRecurso, alturaDaVela, vigiliasQueFaltam, rotuloDaVela, contasAcesas, estadoDaCarta, contornoDoLacre } from "./mesa-do-mestre.js";
 import { DesenhoDoObjeto } from "./painel-mesa-do-mestre.jsx";
+import { EtiquetaNoRetrato } from "./etiqueta-de-quem-joga.jsx";
+import { rotuloDaEtiqueta } from "./a-sala-na-tela.js";
 import { OBJETO_ABERTO, FITA, CASA, RARIDADE_DA_CASA, GLIFOS_DE_ITEM, corpoDoObjeto, familiaDoItem, molduraDaCasa } from "./objetos-abertos.js";
 
 const P = PECAS_DA_MESA;
@@ -204,17 +206,20 @@ export function VelaRelogio({ hora = 12 }) {
    A CARTA DE PÉ — o retrato do grupo a 140 px, com a vida e a magia como
    contas no pé (redondas e losangos). Repouso (aro latão) · a vez (âmbar,
    sobe 6) · ferido (lacreLume) · caído (sem cor, «ainda respira»).
+   `etiqueta` (só na sala a dois, formas.md §«SA» §8 e §9): «VOCÊ» ou «SUA DUPLA»
+   na borda de cima do retrato; sem ela, a carta de sempre.
    ============================================================ */
 const ARO_DA_CARTA = { repouso: T.latao, vez: T.amber, ferido: T.lacreLume, caido: T.ossoSombra };
 const PALAVRA_DO_ESTADO = { repouso: "", vez: ", é a vez dele", ferido: ", ferido", caido: ", caído — ainda respira" };
-export function CartaDePe({ nome = "", legenda = "", retrato = null, vida = 0, vidaMax = 0, mana = 0, manaMax = 0, vez = false, aoTocar = null }) {
+export function CartaDePe({ nome = "", legenda = "", retrato = null, vida = 0, vidaMax = 0, mana = 0, manaMax = 0, vez = false, aoTocar = null, etiqueta = null }) {
   const C = P.carta;
   const estado = estadoDaCarta({ vida, vidaMax, vez });
   const pv = contasAcesas(vida, vidaMax);
   const pm = contasAcesas(mana, manaMax);
   const [subiu, setSubiu] = React.useState(false);
   React.useEffect(() => { setSubiu(estado === "vez" && !poucoMovimento()); }, [estado]);
-  const rotulo = `${nome}: ${vida} de ${vidaMax} de vida${manaMax ? `, ${mana} de ${manaMax} de magia` : ""}${PALAVRA_DO_ESTADO[estado]}`;
+  const dito = !etiqueta ? nome : etiqueta.tipo === "dupla" ? rotuloDaEtiqueta(nome, etiqueta.chama) : `${nome}, você`;
+  const rotulo = `${dito}: ${vida} de ${vidaMax} de vida${manaMax ? `, ${mana} de ${manaMax} de magia` : ""}${PALAVRA_DO_ESTADO[estado]}`;
   const Casca = aoTocar ? "button" : "div";
   const casca = aoTocar ? { type: "button", onClick: aoTocar, className: "tv-anel-foco" } : { role: "img" };
   const contas = (n, acesa, apagada, forma) => (
@@ -230,7 +235,8 @@ export function CartaDePe({ nome = "", legenda = "", retrato = null, vida = 0, v
   return (
     <Casca {...casca} aria-label={rotulo} data-estado={estado}
       style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", width: C.alvo.largura, minHeight: C.alvo.alto, padding: 0, background: "transparent", border: 0, cursor: aoTocar ? "pointer" : "default",
-        transform: subiu ? `translateY(-${M.sobe}px)` : "none", transition: `transform ${M.vez}ms ease-out` }}>
+        transform: subiu ? `translateY(-${M.sobe}px)` : "none", transition: `transform ${M.vez}ms ease-out`, ...(etiqueta ? { position: "relative", marginTop: MEDIDAS_DA_SALA.etiqueta.sobe } : {}) }}>
+      <EtiquetaNoRetrato etiqueta={etiqueta} />
       <span style={{ position: "relative", display: "block", width: C.largura, height: C.alto, borderRadius: C.raio, border: `${C.aro}px solid ${ARO_DA_CARTA[estado]}`, overflow: "hidden", background: T.couroBaixo, boxShadow: SOMBRA_DA_MESA.pousado, filter: estado === "caido" ? "grayscale(1) brightness(.7)" : "none" }}>
         {retrato ? <img src={retrato} alt="" draggable="false" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /> : null}
         <span aria-hidden="true" style={{ position: "absolute", inset: C.fio - C.aro, borderRadius: C.raio - 2, border: `1px solid ${alfa(T.lataoLume, 0.4)}`, pointerEvents: "none" }} />

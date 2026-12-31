@@ -312,6 +312,34 @@ sec("12 · o cartão, a recusa, a luta e as marcas (D, E, F, G)");
   t("os pronomes saem da ficha, nunca inventados", S.pronomesDe("Lia", "mulher").ele === "ela" && S.pronomesDe("Bento", "homem").dele === "dele" && S.pronomesDe("Rui", "").dele === "de Rui");
 }
 
+sec("12b · a sala à vista na luta (SA-H)");
+{
+  const pres = (l) => S.presencaDe(l, AGORA, PRAZO);
+  const aqui = pres({ visto: ha(1000) });
+  const vez = (eu, dupla, extra = {}) => ({ eu: { nome: "Lia", sexo: "mulher", ...eu }, dupla: { nome: "Bento", sexo: "homem", presenca: aqui, ...dupla }, souQuemAbriu: true, ...extra });
+  const heroi = { nome: "Lia da Ponte" }, bento = { nome: "Bento Quatro-Ventos", deJogador: true };
+  const ler = (x) => S.aSalaNaLuta({ vez: vez({}, {}), heroi, grupo: [{ nome: "Nim" }, bento], ...x });
+  t("o sexo da ficha: `genero` (a criação) ou `sexo` (o menu)", S.oSexoDaFicha({ genero: "homem" }) === "homem" && S.oSexoDaFicha({ sexo: "mulher", genero: "homem" }) === "mulher" && S.oSexoDaFicha(null) === "");
+  t("o nome na sala é o primeiro; inteiro quando os dois têm o mesmo", S.oNomeNaSala("Bento Quatro-Ventos", "Lia da Ponte") === "Bento" && S.oNomeNaSala("Bento Quatro-Ventos", "Bento Lima") === "Bento Quatro-Ventos" && S.oNomeNaSala(null) === "");
+  t("SA-8 · com a ficha da criação, a tira diz o texto exato", S.aTiraDaRodada({ vezDe: "dupla", eu: { acao: "x" }, dupla: { nome: S.oNomeNaSala("Bento Quatro-Ventos", "Lia"), sexo: S.oSexoDaFicha({ genero: "homem" }), presenca: aqui } }).frase === "Bento escolhe no aparelho dele. A rodada sai quando ele escolher.");
+  let v = ler({});
+  t("F2 · a sua vez: a legenda, e quem é quem", v.vezDe === "eu" && v.legenda === "É A SUA VEZ" && v.nomeDaVez === "Lia" && v.eu === "Lia da Ponte" && v.dupla.nome === "Bento Quatro-Ventos" && v.dupla.chama === "acesa");
+  v = ler({ vez: vez({ acao: "Ataco" }, {}) });
+  t("F1 · escrevi, falta a dupla: «A VEZ DE BENTO»", v.vezDe === "dupla" && v.legenda === "A VEZ DE BENTO" && v.nomeDaVez === "Bento");
+  v = ler({ registro: [{ quem: bento.nome, guarda: "semFrase" }, { quem: "Nim", guarda: "pediu" }] });
+  t("F3 · em guarda: a etiqueta da peça e a nota de quem não escolheu", v.guardas.join() === bento.nome && v.nota === "Bento" && S.notaEmGuarda(v.nota) === "Bento não escolheu nesta rodada: ficou em guarda.");
+  v = ler({ registro: [{ quem: bento.nome, guarda: "longe" }] });
+  t("guardou por outro motivo: a etiqueta sim, a nota não", v.guardas.length === 1 && v.nota === "");
+  v = S.aSalaNaLuta({ vez: vez({}, {}), heroi: { nome: bento.nome }, grupo: [{ nome: heroi.nome, deJogador: true }], registro: [{ quem: bento.nome, guarda: "semFrase" }] });
+  t("na tela de quem guardou, a etiqueta na peça dele, sem a nota do outro", v.guardas.join() === bento.nome && v.nota === "");
+  t("a rodada seguinte sem guarda, ou a luta no fim: nada fica", ler({ registro: [{ quem: bento.nome, diz: "4 de dano" }] }).guardas.length === 0 && ler({ registro: [{ quem: bento.nome, guarda: "semFrase" }], fim: true }).guardas.length === 0);
+  t("fora da sala, ou sem outro humano: null", S.aSalaNaLuta(null) === null && ler({ vez: null }) === null && ler({ grupo: [{ nome: "Nim" }] }) === null);
+  v = ler({});
+  t("a etiqueta de cada nome: você, a dupla, e nada no companheiro", S.etiquetaDe(v, heroi.nome).tipo === "voce" && S.etiquetaDe(v, bento.nome).tipo === "dupla" && S.etiquetaDe(v, "Nim") === null && S.etiquetaDe(null, heroi.nome) === null);
+  const pe = S.oPeEmSala(vez({ acao: "Compro uma tocha", decidindo: "comprar tochas" }, { acao: "Olho a rua" }));
+  t("SA-2 · o pé de quem decide: «O turno sai quando você decidir.»", JSON.stringify(pe).includes(W.esperaSeuCartao) && JSON.stringify(pe).includes(W.cartaoSoSeu) && !JSON.stringify(pe).includes(W.esperaOsDois) && W.esperaSeuCartao === "O turno sai quando você decidir.");
+}
+
 sec("13 · as leis do texto");
 {
   const valores = [];

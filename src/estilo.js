@@ -6207,7 +6207,9 @@ export const MEDIDAS_DA_SALA = {
   /* a chama de quem joga: 20 × 20; 16 dentro da etiqueta; o disco do retrato no celular */
   chama: { lado: 20, naEtiqueta: 16, disco: 22 },
   /* a etiqueta de quem joga: 22 de altura, pílula, Cinzel 12 */
-  etiqueta: { alto: 22, respiro: 8, entre: 4, aro: 1 },
+  etiqueta: { alto: 22, respiro: 8, entre: 4, aro: 1, sobe: 11 },            /* sobe: quanto passa do topo do retrato (§8) */
+  /* a nota da guarda no papel, sobre o pé do tapete (§8, F3) */
+  notaNoTapete: { baixo: 12, lado: 12, respiroX: 12, respiroY: 6, raio: 4 },
   /* a peça de letra: Mesa 52 × 60 (Spectral Bold 32) · Celular 44 × 52 (28) */
   letra: { mesa: { largura: 52, alto: 60, corpo: 32 }, celular: { largura: 44, alto: 52, corpo: 28 }, raio: 4, entre: 6 },
   /* o código da sala: 370 × 112 · 304 × 104; o ponto de latão no meio */

@@ -45,6 +45,7 @@ import { Rosto } from "./rosto.jsx";
 import { sementeDe, estadoDe } from "./semente.js";
 import { fasesDoChefe, viradaPorId } from "./masmorras.js";
 import { IconeEscudoAlerta, Glifo, PilulaDaPrevisao, PilulaDaIntencao } from "./ui.jsx";
+import { EtiquetaDeQuemJoga } from "./etiqueta-de-quem-joga.jsx";
 /* CB 18 (lote 3, formas.md §CB 18): o degrau, as superfícies, os objetos, o
    empurrão e a reação. As peças leem por props (o contrato está no cabeçalho
    das props); a conta é de batalha-na-tela.js, as medidas das tabelas de CB 18. */
@@ -347,7 +348,7 @@ const Contorno = ({ linhas, cor, largura = 0.05, tracejado = null, opacidade = 1
    qualquer lado, e sobe 3 px com o lume. A cara sai de `estadoDaPeca`
    (luta-na-mesa.js), que a suíte prova em Node. `conta`: o número do inimigo
    entre os iguais; `aVez`: é a vez dele. */
-function Ficha({ ent, tipo, cor, x, y, lado, ms, grande, rotulo = null, pxDaCasa = 0, golpe = null, anel = null, age = null, aVez = false, conta = 0 }) {
+function Ficha({ marca = null, ent, tipo, cor, x, y, lado, ms, grande, rotulo = null, pxDaCasa = 0, golpe = null, anel = null, age = null, aVez = false, conta = 0 }) {
   /* o clipPath precisa de id único e ESTÁVEL: derivado de x,y ele trocaria
      no meio do deslizamento e o rosto piscaria a cada passo */
   const uid = React.useId();
@@ -373,7 +374,7 @@ function Ficha({ ent, tipo, cor, x, y, lado, ms, grande, rotulo = null, pxDaCasa
   const umPx = 1 / Math.max(1, pxDaCasa || 1);
   const tremorPx = golpe ? (GOLPE_SENTIDO[golpe.variante] && GOLPE_SENTIDO[golpe.variante].tremor ? GOLPE_SENTIDO[golpe.variante].tremor.px : 0) : 0;
   return (
-    <g style={{ transform: `translate(${cx}px, ${cy - peca.sobe * umPxDaPeca}px)`, transition: `transform ${ms}ms linear` }}>
+    <g data-peca={marca || undefined} data-casa={marca ? `${x},${y}` : undefined} style={{ transform: `translate(${cx}px, ${cy - peca.sobe * umPxDaPeca}px)`, transition: `transform ${ms}ms linear` }}>
       {/* a sombra da peça pousada no chão, e o lado (3 px por baixo) */}
       <circle cx={S.dx * umPxDaPeca} cy={(S.dy + peca.sobe) * umPxDaPeca} r={r} fill={T.veuDaNoite} opacity={S.alfa} />
       <circle cy={3 * umPxDaPeca} r={r} fill={T[PECA_NO_TAPETE.lado[peca.sobe ? "aVez" : peca.lado]]} />
@@ -842,7 +843,7 @@ export function GridDeBatalha({ combate, grupo = [], heroiFicha = null, previsao
                          a um toque (aoMudarQueda(chave, escolha));
        veuDoUltimo     — o nome do último (ou do importante): o véu a 45 %
                          sobre o campo, menos a casa dele, com o anel âmbar. */
-  previsaoDoGolpe = null, intencoes = null, caminho = null, golpes = null, aoApontarInimigo = null, aoTocarInimigo = null, realce = null, reguaPresa = false, heroiNome = "",
+  previsaoDoGolpe = null, intencoes = null, caminho = null, golpes = null, aoApontarInimigo = null, aoTocarInimigo = null, realce = null, reguaPresa = false, heroiNome = "", guardas = null,
   quedas = null, aoMudarQueda = null, veuDoUltimo = null,
   /* CB 17 (formas.md §CB 17.6, item 3):
        lance    — o d20 do herói, que rola NO ALVO: { alvo, dados: [{ natural,
@@ -2116,7 +2117,7 @@ export function GridDeBatalha({ combate, grupo = [], heroiFicha = null, previsao
         {/* AS FICHAS */}
         <g style={{ pointerEvents: "none" }}>
           {aliados.map((a, i) => (a.vida || 0) > 0 && a.x != null ? (
-            <Ficha key={`al${i}`} ent={a} tipo="aliado" cor={T.ok} x={ondeEsta(a).x} y={ondeEsta(a).y - sobeEm(ondeEsta(a))} lado={ladoDe(a)} ms={msDoPasso(a)} grande={grande} pxDaCasa={ladoEmPx(grande)}
+            <Ficha key={`al${i}`} marca={guardas ? a.nome : null} ent={a} tipo="aliado" cor={T.ok} x={ondeEsta(a).x} y={ondeEsta(a).y - sobeEm(ondeEsta(a))} lado={ladoDe(a)} ms={msDoPasso(a)} grande={grande} pxDaCasa={ladoEmPx(grande)}
               golpe={golpeEm(a.nome)} anel={realce && realce === a.nome ? T.ink : null} age={quemAge === a.nome ? T.amber : null} />
           ) : null)}
           {inimigos.map((e, i) => e.x != null ? (
@@ -2131,7 +2132,7 @@ export function GridDeBatalha({ combate, grupo = [], heroiFicha = null, previsao
             /* a ficha completa entra por baixo: a entidade da grade só tem
                nome e lugar, e o rosto precisa da classe e da vida — a
                posição da grade ganha por cima, que é a verdade do turno */
-            <Ficha ent={{ ...(heroiFicha || {}), ...heroi }} rotulo="você" tipo="heroi" cor={T.amber} lado={ladoDe(heroi)} grande={grande} pxDaCasa={ladoEmPx(grande)}
+            <Ficha ent={{ ...(heroiFicha || {}), ...heroi }} rotulo="você" marca={guardas ? heroi.nome : null} tipo="heroi" cor={T.amber} lado={ladoDe(heroi)} grande={grande} pxDaCasa={ladoEmPx(grande)}
               x={andando ? andando.rota[andando.i].x : heroi.x}
               y={(andando ? andando.rota[andando.i].y : heroi.y) - sobeEm(andando ? andando.rota[andando.i] : heroi)}
               ms={andando ? andando.ms : 260}
@@ -2349,6 +2350,21 @@ export function GridDeBatalha({ combate, grupo = [], heroiFicha = null, previsao
                 background: EI.chao, border: `${EI.aroPx}px solid ${EI.aro}`, color: EI.tinta, fontSize: EI.letra, fontWeight: 700 }}>
               <Glifo nome={INTENCAO_NA_MESA.glifo.atacar} tamanho={EI.glifo} cor={EI.perigo} />
               <span>{gr.etiqueta}</span>
+            </span>
+          );
+        })}
+        {/* SA-H · «EM GUARDA» sob a peça (formas.md §«SA» §8, F3). Só na sala a dois: `guardas` são os nomes das peças
+            que guardaram na rodada que fechou. Na última linha do tapete pousa sobre o pé da peça; na primeira, onde a
+            etiqueta das intenções desce, fica abaixo dela */}
+        {(guardas || []).map((nome) => {
+          const ehHeroi = nome === ((heroiFicha && heroiFicha.nome) || heroiNome);
+          const de = ehHeroi ? heroi : aliados.find((a) => a.nome === nome);
+          if (!de || de.x == null || (!ehHeroi && !((de.vida || 0) > 0))) return null;
+          const n = ladoDe(de), noFim = de.y + n >= g.altura;
+          const desce = de.y <= 0 && fusaoDasIntencoes.porAlvo.some((gr) => gr.alvo === nome) ? ETIQUETA_DA_INTENCAO.alto + ETIQUETA_DA_INTENCAO.folga : 0;
+          return (
+            <span key={`guarda${nome}`} data-em-guarda={nome} style={{ position: "absolute", zIndex: 2, left: `${((de.x + n / 2) / g.largura) * 100}%`, top: `${((de.y + n) / g.altura) * 100}%`, transform: noFim ? "translate(-50%, -100%)" : `translate(-50%, ${desce}px)` }}>
+              <EtiquetaDeQuemJoga tipo="guarda" />
             </span>
           );
         })}

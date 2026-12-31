@@ -17,8 +17,12 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as PECAS from "./pecas-da-sala.jsx";
 import * as PAINEL from "./painel-sala.jsx";
+import * as MESA from "./painel-mesa.jsx";
+import { ColunaDoGrupoNaLuta } from "./painel-luta-mesa.jsx";
+import { GridDeBatalha } from "./grade-de-batalha.jsx";
+import { TelaDeBatalha } from "./painel-batalha.jsx";
 export const html = (el) => renderToStaticMarkup(el);
-export { React, PECAS, PAINEL };
+export { React, PECAS, PAINEL, MESA, ColunaDoGrupoNaLuta, GridDeBatalha, TelaDeBatalha };
 `;
 
 export async function aSalaEmNode() {

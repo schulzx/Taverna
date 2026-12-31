@@ -135,7 +135,7 @@ import { garantirFactos } from "./livro-de-factos.js";
 import { osCaidosDoLivro } from "./livro-de-factos.js";
 import { garantirPessoas, aSementeDoMundo } from "./quem-e-quem.js";
 import { garantirPosses, posseDe, QUEM_TEM_O_QUE } from "./quem-tem-o-que.js";
-import { aFrenteDaMesa, aPortaDoConvidado, A_PORTA_DO_CONVIDADO } from "./a-frente-da-mesa.js"; /* SA-B (22/12): a lente e a porta única do convidado */
+import { aFrenteDaMesa, oRegistroDaFrente, aPortaDoConvidado, A_PORTA_DO_CONVIDADO } from "./a-frente-da-mesa.js"; /* SA-B (22/12): a lente e a porta única do convidado */
 import { A_VEZ_DO_SEGUNDO_HEROI, aVezDoSegundoHeroi, aIdaQueFica, aFraseFica, aFichaDoSegundoHeroi, oEnvioDaSala, oConteudoDaSala, oPedidoAoHumano, aLeituraDoPedido, aRespostaDoPedido, oCartaoDoDono } from "./a-vez-do-segundo-heroi.js"; /* SA-D (22/12): a ação com dono */
 import { asFrasesDaLuta, osPlanosDaSala } from "./o-plano-do-segundo-heroi.js"; /* SA-F (30/12): a vez dele na luta */
 import { oDesafioDaTrocaAoDado, quemTemACoisa, aCoisaNaPosse } from "./o-que-e-de-outro.js";
@@ -424,8 +424,8 @@ import { selosDaMecanica } from "./selo-de-estado.js";
 import { PainelHabilidades, PainelCaderno } from "./painel-habilidades.jsx";
 import { A_PORTA_DA_SALA, criarSala, garantirSala, sentarNaSala, sairDaSala, sentarFicha, assentoDe, ocupados as ocupadosDaSala, todosProntos, porAcao, acaoDe, turnoCompleto, textoDoTurno, asFalasDoTurno, limparTurno, normalizarCodigo, codigoValido, RECADOS, recadoValido, envelopeDaSala, LUGARES, A_PRESENCA, aPresenca, marcarVisto, marcarSaida, guardarAPresenca, dispensar, estaParado, aChaveDoCartao, oResumoDoCartao, porEspera, aEscolhaVale, fecharEspera, porAcaoComCartao, oCartaoQueChega, oQueADuplaDecide } from "./sala.js";
 /* SA-A (18/12): a presença na tela — as peças do pacote ST, sem forma nova */
-import { PeEmSala, NotaDoCartaoDoDono, TiraDaRodada } from "./painel-sala.jsx";
-import { presencaDe, notaDuplaSaiu, oPeEmSala, A_PRESENCA_NA_TELA } from "./a-sala-na-tela.js";
+import { PeEmSala, NotaDoCartaoDoDono, NotaEmGuarda, TiraDaRodada } from "./painel-sala.jsx";
+import { presencaDe, notaDuplaSaiu, oPeEmSala, oSexoDaFicha, oNomeNaSala, aSalaNaLuta, etiquetaDe, rotuloDasMoedas, A_PRESENCA_NA_TELA } from "./a-sala-na-tela.js";
 /* O TURNO GUARDADO (v9.256, Fase X - X3). O motor resolve ANTES de falar
    com o Narrador; quando a fala cai, o mundo ja mudou. Daqui sai a
    classificacao do silencio (voz de mundo para a tela, motivo integro para
@@ -8720,9 +8720,9 @@ export default function Taverna() {
          a ação de alguém é `sala.js`, e uma segunda leitura aqui envelheceria
          no dia em que a forma do turno mudasse */
       return {
-        eu: { nome: eu.nome, sexo: (eu.ficha || {}).sexo, acao: acaoDe(m, eu.id) },
+        eu: { nome: oNomeNaSala(eu.nome, ela.nome), sexo: oSexoDaFicha(eu.ficha), acao: acaoDe(m, eu.id), decidindo: oQueADuplaDecide(m, eu.id) },
         dupla: {
-          nome: ela.nome, sexo: (ela.ficha || {}).sexo, acao: acaoDe(m, ela.id), decidindo,
+          nome: oNomeNaSala(ela.nome, eu.nome), sexo: oSexoDaFicha(ela.ficha), acao: acaoDe(m, ela.id), decidindo,
           ...(oQueADuplaDecide(m, ela.id) ? { acao: "" } : {}),
           presenca: presencaDela,
           parado: estaParado(m, ela),
@@ -10259,6 +10259,9 @@ export default function Taverna() {
   /* A RODADA N (CB 2): o registo da rodada que acabou — os golpes e o balanço das intenções */
   const [registoDaRodada, setRegistoDaRodada] = useState(null);
   const registoDaVezRef = useRef([]);
+  /* SA-H (30/12): a rodada que fechou, para viajar com o mundo da sala (publicarEstado) e chegar à folha de quem entrou.
+     Nunca vai ao save. */
+  const registroDaSalaRef = useRef(null);
   /* ============================================================
      CB 17 (lote 2) · O D20 NO ALVO E O TURNO DELES, CONTADO
      Estado de TELA, nunca de jogo: nada disto vai ao save, e o estado da
@@ -14822,7 +14825,8 @@ export default function Taverna() {
        retrato) é do herói, como o livro de factos, e não atravessa a sala —
        o convidado recebe o mesmo objeto de antes, e o protocolo não cresce */
     const { quadro: _quadroDoHeroi, ...save } = dados && typeof dados === "object" ? dados : {};
-    mandarRecado(RECADOS.estado, { sala: { ...m, versao: m.versao + 1 }, save });
+    /* SA-H: `rodada` vai ao lado do save, nunca dentro dele; um aparelho de versão antiga ignora-a */
+    mandarRecado(RECADOS.estado, { sala: { ...m, versao: m.versao + 1 }, save, ...(combateRef.current && registroDaSalaRef.current ? { rodada: registroDaSalaRef.current } : {}) });
     setSala({ ...m, versao: m.versao + 1 });
     try { setTurnoDaSalaSaiu(""); } catch (e) { calou("a nota do turno que saiu apaga", e); }
   };
@@ -14960,6 +14964,8 @@ export default function Taverna() {
         setSala(marcarVisto(guardarAPresenca(r.sala, salaRef.current, r.de), r.de, Date.now(), r.em));
         setOMestreTecendo(false);
         aplicarMundoDaSala(r.save);
+        /* SA-H (SA-7): a folha da rodada é estado da tela de quem abriu; quem entrou recebe-a com o mundo */
+        try { registroDaSalaRef.current = oRegistroDaFrente(r.rodada, ((saveRef.current || {}).personagem || {}).nome); setRegistoDaRodada(registroDaSalaRef.current); } catch (e) { calou("SA-H · a rodada de quem entrou", e); }
         return;
       }
       if (r.tipo === RECADOS.saiu && salaRef.current) {
@@ -18184,7 +18190,7 @@ export default function Taverna() {
            contar, cada golpe vai à mesa no passo de quem o deu; se não, vão
            todos de uma vez no fim (finalizarRodada), como sempre */
         golpesDelesDaVez.push(eventoDoGolpe(a.r, { vidaAntes: vidaAntesDoGolpe, vidaMax: alvoMax, lado: a.virado ? "aliado" : "inimigo", golpeNome: a.golpeNome || "" }));
-        registoDaVezRef.current = [...(registoDaVezRef.current || []), { quem: a.inimigo, alvo: a.alvoNome, diz: a.r.dano > 0 ? `${a.r.critico ? "crítico · " : ""}${a.r.dano} de dano` : "errou", teu: false, feriu: a.alvoRef === "jogador" && a.r.dano > 0 }];
+        registoDaVezRef.current = [...(registoDaVezRef.current || []), { quem: a.inimigo, alvo: a.alvoNome, diz: a.r.dano > 0 ? `${a.r.critico ? "crítico · " : ""}${a.r.dano} de dano` : "errou", teu: false, feriu: a.alvoRef === "jogador" && a.r.dano > 0, fere: a.r.dano > 0 }];
       } catch (e) { calou("o golpe deles na mesa", e); }
     }
     /* CB15 (lote 3): O SOPRO DEIXA O CHÃO em todas as casas que queimou (a
@@ -18391,6 +18397,9 @@ export default function Taverna() {
        roda DEPOIS da resposta — nunca um golpe aplicado às cegas. */
     const aplicarTurnoDosCompanheiros = (escolhaDaRodada, comoFezDaRodada) => {
       const partesComp = [];
+      /* SA-H (SA-7): a cura, o frasco e o reforço do herói do outro humano também entram na folha da rodada; o companheiro da
+         história segue como era */
+      const oFeitoDoHumano = (ac, alvo, diz) => { try { if (diz && (persAtual.grupo || []).some((g) => g && g.deJogador === true && g.nome === ac.companheiro)) registoDaVezRef.current = [...(registoDaVezRef.current || []), { quem: ac.companheiro, alvo: alvo || "", diz, teu: true, feriu: false }]; } catch (e) { calou("SA-H · o feito do herói do outro na rodada", e); } };
       const pendentesPorNome = new Map(quedasPendentesComp.map((q) => [q.nome, q]));
       let cenaJaNarradaComp = false;
       let acabouGF = [];
@@ -18460,11 +18469,13 @@ export default function Taverna() {
         persAtual = gastarManaComp(r2.pers, ac.companheiro, ac.custo);
         pushMsgs([{ autor: "sistema", texto: `🩶 ${ac.companheiro} · ${ac.habilidade.nome} → ${ac.alvo}: +${r2.curado} PV (${r2.texto})` }]);
         partesComp.push(`${ac.companheiro} lançou ${ac.habilidade.nome} em ${ac.alvo} (+${r2.curado} PV, agora ${r2.texto}) — o PV JÁ subiu, narre o gesto`);
+        oFeitoDoHumano(ac, ac.alvo, `${ac.habilidade.nome} · +${r2.curado} de vida`);
       } else if (ac.tipo === "pocao") {
         const r3 = pocaoDeCompanheiro(persAtual, ac);
         persAtual = r3.pers;
         pushMsgs([{ autor: "sistema", texto: r3.texto }]);
         partesComp.push(r3.paraMestre);
+        oFeitoDoHumano(ac, ac.alvo, (typeof ac.item === "string" ? ac.item : (ac.item && ac.item.nome) || (ac.consumivel && ac.consumivel.nome)) || "");
       } else if (ac.tipo === "buff") {
         const r4 = buffDeCompanheiro(persAtual, ac);
         persAtual = gastarManaComp(r4.pers, ac.companheiro, ac.custo);
@@ -18472,6 +18483,7 @@ export default function Taverna() {
         /* v9.237 (C3): e o que o companheiro largou para erguer isto. */
         if (r4.troca) pushMsgs([{ autor: "sistema", texto: r4.troca }]);
         partesComp.push(r4.paraMestre);
+        oFeitoDoHumano(ac, "", ac.habilidade.nome);
       } else if (ac.tipo === "guarda") {
         /* ---------------- A GUARDA DO COMPANHEIRO (v9.232) ----------------
            Este `tipo` chegava aqui e não encontrava ramo nenhum: o Druida
@@ -18517,7 +18529,7 @@ export default function Taverna() {
         } else if (ac.linha) {
           /* SA-F: a guarda do herói do outro humano diz por quê, na cena e na folha da rodada */
           pushMsgs([{ autor: "sistema", texto: ac.linha }]);
-          try { registoDaVezRef.current = [...(registoDaVezRef.current || []), { quem: ac.companheiro, alvo: "", diz: ac.mesa, teu: true, feriu: false }]; } catch (e) { calou("SA-F · a guarda na rodada", e); }
+          try { registoDaVezRef.current = [...(registoDaVezRef.current || []), { quem: ac.companheiro, alvo: "", diz: ac.mesa, teu: true, feriu: false, guarda: ac.motivo || "pediu" }]; } catch (e) { calou("SA-F · a guarda na rodada", e); }
         }
       }
     }
@@ -18580,6 +18592,7 @@ export default function Taverna() {
         const doBalanco = bal.filter((b) => b && PALAVRA_DO_BALANCO[b.desfecho]).map((b) => ({ quem: b.inimigo, alvo: "", diz: PALAVRA_DO_BALANCO[b.desfecho], teu: false, feriu: false }));
         const reg = [...(registoDaVezRef.current || []), ...doBalanco];
         setRegistoDaRodada(reg.length ? reg : null);
+        registroDaSalaRef.current = reg.length ? reg : null;
         registoDaVezRef.current = [];
       } catch (e) { calou("o registo da rodada", e); }
 
@@ -31154,9 +31167,12 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
     const aberta = !!combate;
     if (aberta === lutaAbertaRef.current) return;
     lutaAbertaRef.current = aberta;
+    /* SA-H: em quem entrou a folha chega com o mundo, e esta luta pode já ir a meio (recarregou): fica a que veio */
+    const daSala = !!salaRef.current && !souAnfitriaoRef.current;
+    if (!daSala) registroDaSalaRef.current = null;
     if (!aberta) return;
     try {
-      setAlvoPrevisto(null); setGolpesDaRajada(null); setRegistoDaRodada(null); setQuedasDoMeio([]); registoDaVezRef.current = [];
+      setAlvoPrevisto(null); setGolpesDaRajada(null); setRegistoDaRodada(daSala ? registroDaSalaRef.current : null); setQuedasDoMeio([]); registoDaVezRef.current = [];
       try { setAlvoDoEmpurrao(null); setReacoesDaRajada(null); reacoesRajadaRef.current = []; } catch (e) { calou("o chão da luta que acabou", e); }
       setLanceNaLuta(null); lanceDaRajadaRef.current = []; porOTurno(null);
       setEntradaNaMesa(null); setEscolhaNoEncontro(null);
@@ -32174,6 +32190,11 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
      do grupo e o trilho liam. As portas são as de antes (a ficha, o
      companheiro, o painel, o tempo, as pistas, os mantimentos). Em calou:
      uma mesa que estoura dá null, e a casca fica só com a página. */
+  /* SA-H: quem é «você» e quem é «sua dupla» nas cartas, na fila e no tapete, e quem guardou na rodada que fechou. null fora
+     da sala a dois: as peças ficam as de sempre. */
+  const salaDaTela = (() => {
+    try { return vezDaSala && personagem ? aSalaNaLuta({ vez: vezDaSala, heroi: personagem, grupo: personagem.grupo, registro: registoDaRodada, fim: !combate }) : null; } catch (e) { calou("SA-H · a sala na tela", e); return null; }
+  })();
   const dadosDaMesaCheia = (() => {
     try {
       /* V4b (16/11): também no telefone — a faixa, a estampa e as portas leem daqui */
@@ -32186,7 +32207,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
         const comPM = ehHeroi ? pm : (Number(e.manaMax) || 0) > 0;
         return { nome: e.nome || "", legenda: [classeNoGenero(e.classe, e.genero || e.sexo), e.nivel ? "nível " + e.nivel : ""].filter(Boolean).join(" · "), retrato, vida, vidaMax,
           mana: comPM ? Number(e.mana) || 0 : 0, manaMax: comPM ? Number(e.manaMax) || 0 : 0,
-          vez: !!ehHeroi && estadoDaCarta({ vida, vidaMax }) === "repouso", aoTocar };
+          vez: !!ehHeroi && estadoDaCarta({ vida, vidaMax }) === "repouso", aoTocar, etiqueta: etiquetaDe(salaDaTela, e.nome) };
       };
       let quest = null, pistas = null;
       try {
@@ -33123,6 +33144,8 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
   const telaDaBatalha = emBatalha ? (
     <TelaDeBatalha
       vezDaDupla={vezDaDuplaNaLuta}
+      sala={salaDaTela}
+      notaDaSala={salaDaTela && salaDaTela.nota ? <NotaEmGuarda nome={salaDaTela.nota} /> : null}
       combate={combateDaMesa}
       lugar={lugarDaCena()}
       fim={!combate}
@@ -33450,7 +33473,7 @@ ESCALA DE FATOS (não de vibes): gd 0 = mortal, mesmo lendário; gd 1 = herói c
                     passado sai da coluna quando o turno novo não rola — a legenda
                     dele ficava depois da prosa turnos a fio */}
                 <ColunaDasPecas bandeja={bandeja.length > 0 && (!mestreVivoLigado() || (bandeja[0] && bandeja[0].n !== bandejaVista)) ? <LimiteDasFichas key="bandeja"><Bandeja naColuna emVoo={!!lanceNoAr} lancamentos={bandeja} fresca={!!(bandeja[0] && bandeja[0].n !== bandejaVista)} /></LimiteDasFichas> : null}
-                  fundoDaBandeja={dadosDaMesaCheia.luz.feltroFundo}
+                  fundoDaBandeja={dadosDaMesaCheia.luz.feltroFundo} nomeDasMoedas={rotuloDasMoedas(!!salaDaTela, null)}
                   hora={(minuto || 0) / 60} falaDaHora={dadosDaMesaCheia.falaDaHora} prazo={dadosDaMesaCheia.prazo}
                   tempoAberto={tempoAberto} aoAbrirTempo={() => { try { setTempoAberto((v) => !v); } catch (e) { calou("V4 · a vela abre o tempo", e); } }}
                   recursos={dadosDaMesaCheia.recursos} aoAbrirRecursos={abrirOsMantimentos} objetos={dadosDaMesaCheia.objetos}

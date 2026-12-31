@@ -24,6 +24,7 @@ import { Glifo, PipDoRecurso, Retrato } from "./ui.jsx";
 import { CartaDePe, GlifoDeItem } from "./pecas-da-mesa.jsx";
 import { letraDaMesa } from "./mesa-do-mestre.js";
 import { retratoDe } from "./retratos.js";
+import { etiquetaDe } from "./a-sala-na-tela.js";
 import { sementeDe, estadoDe } from "./semente.js";
 import { golpePorExtenso } from "./batalha-na-tela.js";
 import { metrosTxt } from "./grid.js";
@@ -414,12 +415,12 @@ export function OQueRestaNaVez({ vez = null }) {
 
 /* 03/12 (Pacote G): a classe sai no gênero de quem a carrega (nomes.js#classeNoGenero) */
 const legendaDe = (e) => [classeNoGenero(e.classe, e.genero), e.nivel ? `nível ${e.nivel}` : ""].filter(Boolean).join(" · ");
-export function ColunaDoGrupoNaLuta({ heroi = null, grupo = [], vez = null, aVez = true, aviso = null, selos = null }) {
+export function ColunaDoGrupoNaLuta({ heroi = null, grupo = [], vez = null, aVez = true, aviso = null, selos = null, sala = null }) {
   const G = ML.grupo;
   if (!heroi) return null;
   const cartaDe = (e, ehHeroi) => ({ nome: e.nome || "", legenda: legendaDe(e), retrato: pinturaDe(e),
     vida: Math.max(0, Number(e.vida) || 0), vidaMax: Math.max(0, Number(e.vidaMax) || 0),
-    mana: Math.max(0, Number(e.mana) || 0), manaMax: Math.max(0, Number(e.manaMax) || 0), vez: !!ehHeroi && aVez });
+    mana: Math.max(0, Number(e.mana) || 0), manaMax: Math.max(0, Number(e.manaMax) || 0), vez: !!ehHeroi && aVez, etiqueta: etiquetaDe(sala, e.nome) });
   return (
     <section aria-label={G.rotulo} className="flex flex-col min-h-0 overflow-y-auto tv-scroll tv-sem-barra" style={{ width: G.largura, gap: 12 }}>
       <span style={{ color: T.inkMeio, ...letraDaMesa("rotulo") }}>{G.rotulo}</span>

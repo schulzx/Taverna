@@ -928,7 +928,7 @@ export function turnoDosCompanheiros({ grupo = [], inimigos = [], jogadorCaido =
        `arena.js` já sabe narrar. */
     if (plano.tipo === "guarda") {
       const h = plano.habilidade;
-      acoes.push(h ? { companheiro: comp.nome, tipo: "guarda", habilidade: h, custo: Number(h.custo) || 0 } : { companheiro: comp.nome, tipo: "guarda", ...(plano.linha ? { linha: plano.linha, mesa: plano.mesa || "", nota: plano.nota || "" } : {}) });
+      acoes.push(h ? { companheiro: comp.nome, tipo: "guarda", habilidade: h, custo: Number(h.custo) || 0 } : { companheiro: comp.nome, tipo: "guarda", ...(plano.linha ? { linha: plano.linha, mesa: plano.mesa || "", nota: plano.nota || "", motivo: plano.motivo || "" } : {}) });
       continue;
     }
 

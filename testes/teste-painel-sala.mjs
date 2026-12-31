@@ -217,6 +217,34 @@ sec("6 · as peças (§2)");
   t("o estilo da sala se desenha", desenha(h(Q.EstiloDaSala)).includes("tvSalaRespira"));
 }
 
+sec("6b · a sala à vista na mesa e na luta (SA-H)");
+{
+  const sala = { eu: "Bento", dupla: { nome: "Lia", chama: "acesa" }, vezDe: "eu", legenda: W.suaVez, guardas: ["Bento"], nota: "" };
+  const eu = { nome: "Bento", vida: 20, vidaMax: 25 }, lia = { nome: "Lia", vida: 9, vidaMax: 18, deJogador: true }, nim = { nome: "Nim", vida: 5, vidaMax: 5 };
+  const com = (c) => ({ ...c, etiqueta: S.etiquetaDe(sala, c.nome) });
+  const etiquetas = (html) => (html.match(/data-etiqueta="\w+"/g) || []).map((x) => x.slice(15, -1)).join();
+  const col = (f) => desenha(h(R.MESA.ColunaDoGrupo, { heroi: f(eu), companheiros: [f(lia), f(nim)] }));
+  t("§9 · O GRUPO: «VOCÊ» na primeira, «SUA DUPLA» com a chama, e nada no companheiro", etiquetas(col(com)) === "voce,dupla" && col(com).includes('data-chama="acesa"'));
+  t("§9 · quem lê com leitor de tela ouve quem é quem", /aria-label="Bento, você: 20 de 25/.test(col(com)) && /aria-label="Lia, sua dupla, ligada: 9 de 18/.test(col(com)));
+  t("§9 · fora da sala a coluna é a de sempre, byte a byte", col((c) => c) === col((c) => ({ ...c, etiqueta: S.etiquetaDe(null, c.nome) })) && etiquetas(col((c) => c)) === "");
+  const pilha = (n) => leia(h(R.MESA.ColunaDasPecas, { recursos: { moedas: 40 }, nomeDasMoedas: n }));
+  t("§9 · «suas moedas» no rótulo da pilha; fora da sala, o de sempre", pilha(S.rotuloDasMoedas(true, null)).includes("suas moedas") && !pilha(S.rotuloDasMoedas(false, null)).includes("suas") && pilha(S.rotuloDasMoedas(false, null)) === pilha(null));
+  const faixa = (f) => desenha(h(R.MESA.FaixaDoTelefone, { heroi: f(eu), companheiros: [f(lia), f(nim)], recursos: { moedas: 40 } }));
+  t("§9 · no celular, só a chama no retrato da dupla", (faixa(com).match(/data-chama-no-retrato/g) || []).length === 1 && etiquetas(faixa(com)) === "" && !faixa((c) => c).includes("data-chama"));
+  const naLuta = (s) => desenha(h(R.ColunaDoGrupoNaLuta, { heroi: eu, grupo: [lia, nim], sala: s }));
+  t("§8 · a coluna do grupo na luta leva as mesmas etiquetas", etiquetas(naLuta(sala)) === "voce,dupla" && etiquetas(naLuta(null)) === "");
+  const combate = { grade: { largura: 12, altura: 8, terreno: {} }, rodada: 2, heroi: { nome: "Bento", tamanho: "medio", x: 4, y: 5 }, aliados: [{ nome: "Lia", tamanho: "medio", x: 1, y: 6 }, { nome: "Nim", tamanho: "medio", x: 2, y: 6 }], inimigos: [{ nome: "Salteador", vida: 7, vidaMax: 7, x: 7, y: 2 }] };
+  const tapete = (g) => desenha(h(R.GridDeBatalha, { combate, grupo: [lia, nim], heroiFicha: eu, heroiNome: "Bento", guardas: g }));
+  t("F3 · «EM GUARDA» sob a peça certa, e a peça na casa dela", (tapete(["Bento"]).match(/data-em-guarda="Bento"/g) || []).length === 1 && etiquetas(tapete(["Bento"])) === "guarda" && /data-peca="Bento" data-casa="4,5/.test(tapete(["Bento"])) && /data-peca="Lia" data-casa="1,6/.test(tapete([])));
+  t("F3 · no solo o tapete não sabe da sala", !/data-peca|data-em-guarda|data-etiqueta/.test(tapete(null)));
+  const tela = (x) => desenha(h(R.TelaDeBatalha, { combate, grupo: [lia, nim], personagem: eu, veredito: null, ...x }));
+  t("a tela da luta desenha com a sala e sem ela", etiquetas(tela({ sala })).split(",").filter((x) => x === "guarda").length === 1 && etiquetas(tela({ sala })).includes("voce,dupla") && !/data-etiqueta|data-chama|data-peca/.test(tela({})));
+  const larga = tela({ sala, vezDaDupla: h("b", null, "a tira") });
+  t("F1 · a tira aparece também no arranjo de janela média (e lá a legenda é a da sala)", larga.includes("data-vez-da-dupla") && larga.includes("a tira") && larga.includes(W.suaVez) && !tela({}).includes(W.suaVez));
+  const nota = tela({ sala, notaDaSala: h(P.NotaEmGuarda, { nome: "Lia" }) });
+  t("F3 · a nota da guarda pousa sobre o tapete", nota.includes("data-nota-da-sala") && nota.includes("Lia não escolheu nesta rodada: ficou em guarda."));
+}
+
 sec("7 · as leis");
 {
   const tudo = lidoTudo.join(" \n ").toLowerCase();

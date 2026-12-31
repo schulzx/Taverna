@@ -10,10 +10,14 @@
 
    ---------------- A LENTE ----------------
    aFrenteDaMesa(save, meuId, quemAbriu?) → o mesmo mundo, com o MEU herói
-   à frente. Troca só duas coisas:
+   à frente. Troca só três coisas:
      · a FICHA: o membro `deJogador && dono === meuId` sobe a `personagem`,
        e quem estava à frente desce ao grupo, no mesmo lugar, com
        `deJogador` e `dono` (o id de quem abriu, se se sabe);
+     · a CASA DO TAPETE (SA-H, 30/12), só com luta aberta: a peça de quem sobe
+       vem para o lugar do herói (`combate.heroi`) e a de quem desce vai para o
+       lugar dela em `combate.aliados`. A peça é achada pelo NOME do herói, que é
+       o que ela traz escrito, e não pelo lugar na lista;
      · a POSSE: as moedas de quem sobe se materializam pela posse
        (quem-tem-o-que.js#posseDe), que é onde a moeda de quem anda no
        grupo vive — a ficha de grupo não é a fonte dela.
@@ -49,6 +53,8 @@ import { idDe } from "./quem-e-quem.js";
 export const A_FRENTE_DA_MESA = Object.freeze({
   marcaDaFrente: "lente",
   marcaDeQuemDesceu: "desceu",
+  /* o que a peça de um aliado traz da abertura da luta e a do herói não: à frente, taparia a vida de agora da ficha */
+  soNoAliado: Object.freeze(["vida", "vidaMax"]),
 });
 
 /* a porta do convidado: o tamanho de uma frase de quem joga, a etiqueta
@@ -71,6 +77,33 @@ const sem = (o, chaves) => { const r = { ...o }; for (const k of chaves) delete 
 
 /* quem do grupo é meu: o primeiro membro com a marca e o meu id */
 const oMeuNoGrupo = (grupo, meuId) => grupo.findIndex((g) => obj(g) && g.deJogador === true && g.dono === meuId);
+
+/* a peça de alguém entre os aliados do tapete: pelo nome que ela traz; a peça sem nome (luta antiga) fica no lugar da
+   ficha dela no grupo. -1 quando não há peça */
+const aPecaDe = (aliados, nome, i) => {
+  const daqui = obj(aliados[i]);
+  if (daqui && (daqui.nome == null || daqui.nome === nome)) return i;
+  return aliados.findIndex((a) => obj(a) && a.nome != null && a.nome === nome);
+};
+/* a luta com as duas peças trocadas de lugar. `saiu`: o que a peça que sobe deixa guardado (soNoAliado); `volta`: o que a
+   que desce recebe de novo. null quando não há luta, tapete ou peça: nada se troca */
+const trocarAsPecas = (combate, nome, i, volta = null) => {
+  const c = obj(combate), h = c && obj(c.heroi);
+  if (!h || !Array.isArray(c.aliados)) return null;
+  const j = aPecaDe(c.aliados, nome, i);
+  if (j < 0) return null;
+  const saiu = {}, sobe = { ...c.aliados[j] };
+  if (!volta) for (const k of A_FRENTE_DA_MESA.soNoAliado) if (tem(sobe, k)) { saiu[k] = sobe[k]; delete sobe[k]; }
+  return { saiu, combate: { ...c, heroi: sobe, aliados: c.aliados.map((a, k) => (k === j ? { ...h, ...(volta || {}) } : a)) } };
+};
+
+/* O REGISTRO DA RODADA na tela de quem entrou (SA-H): as mesmas linhas, com a ferida contada de quem está à frente — a
+   linha marcada é a do golpe que feriu o herói DELE. Lixo é null, como numa luta sem rodada. */
+export function oRegistroDaFrente(registro, nome) {
+  if (!Array.isArray(registro)) return null;
+  const linhas = registro.filter((l) => obj(l) && l.quem).map((l) => (l.teu ? l : { ...l, feriu: !!l.fere && !!nome && l.alvo === nome }));
+  return linhas.length ? linhas : null;
+}
 
 export function aFrenteDaMesa(save, meuId, quemAbriu = null) {
   const S = obj(save);
@@ -95,7 +128,8 @@ export function aFrenteDaMesa(save, meuId, quemAbriu = null) {
       ...sem(desceu, [L.marcaDeQuemDesceu, "deJogador", "dono"]),
       grupo: P.grupo.map((g, k) => (k === j ? eu : g)),
     };
-    return { ...S, personagem: frente };
+    const mesa = lente.pecas ? trocarAsPecas(S.combate, desceu.nome, j, lente.pecas) : null;
+    return { ...S, personagem: frente, ...(mesa ? { combate: mesa.combate } : {}) };
   }
   /* a frente já é de um jogador (outra lente, outro dono): não se mexe */
   /* e uma frente que já traz os campos que a troca escreve não se troca: a volta não saberia desfazer */
@@ -112,6 +146,7 @@ export function aFrenteDaMesa(save, meuId, quemAbriu = null) {
     deJogador: true, dono: quemAbriu == null ? "" : quemAbriu,
     [L.marcaDeQuemDesceu]: true,
   };
+  const mesa = trocarAsPecas(S.combate, meu.nome, i);
   const frente = {
     ...sem(meu, ["deJogador", "dono", "moedas", "grupo"]),
     moedas: Number.isFinite(moedas) ? Math.max(0, moedas) : 0,
@@ -120,9 +155,10 @@ export function aFrenteDaMesa(save, meuId, quemAbriu = null) {
       dono: meuId,
       temMoedas: tem(meu, "moedas"), ...(tem(meu, "moedas") ? { moedas: meu.moedas } : {}),
       temGrupo: tem(meu, "grupo"), ...(tem(meu, "grupo") ? { grupo: meu.grupo } : {}),
+      ...(mesa ? { pecas: mesa.saiu } : {}),
     },
   };
-  return { ...S, personagem: frente };
+  return { ...S, personagem: frente, ...(mesa ? { combate: mesa.combate } : {}) };
 }
 
 /* a porta única do convidado: a frase de quem joga vira a ação dele; o resto, a recusa dita */

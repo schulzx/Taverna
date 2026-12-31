@@ -316,11 +316,16 @@ export function aChaveDoCartao(sala, para, frase) {
   return `${m.turno.numero}|${String(para || "")}|${h.toString(36)}`;
 }
 
+/* os cartões cujo verbo leva o nome de um item como o catálogo o escreve («Comprar 2 × Tochas»): no meio da frase da sala
+   a primeira letra dele é miúda. Só a primeira: o nome próprio que vem dentro («Lâmina de Kolvar») fica como é */
+const COM_ITEM_NO_VERBO = Object.freeze(["compra", "pagar", "venda", "escambo"]);
+const oItemNaFrase = (v) => v.replace(/(^\S+ |, | por )((?:\d+ × )?)(\p{Lu})/gu, (_, a, n, l) => a + n + l.toLowerCase());
 /* o resumo que o outro lê: o verbo do cartão, com a primeira letra miúda («comprar uma corda») */
 export function oResumoDoCartao(cartao) {
   const c = cartao && typeof cartao === "object" ? cartao : {};
-  const v = String(c.verbo || c.frase || "").trim().replace(/\s+/g, " ");
-  if (!v) return "";
+  const dito = String(c.verbo || c.frase || "").trim().replace(/\s+/g, " ");
+  if (!dito) return "";
+  const v = c.verbo && COM_ITEM_NO_VERBO.includes(c.tipo) ? oItemNaFrase(dito) : dito;
   const r = v.charAt(0).toLowerCase() + v.slice(1);
   return r.length > O_CARTAO_DA_SALA.tetoDoResumo ? r.slice(0, O_CARTAO_DA_SALA.tetoDoResumo - 1).trimEnd() + "…" : r;
 }
